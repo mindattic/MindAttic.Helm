@@ -130,7 +130,9 @@ on the renderer's `BridgePage`, which attaches to the session over UiHost's /ter
 
 - **Out**: the session's output goes to an xterm that is never drawn, so cursor moves and redraws land where the CLI put them,
   and its scrollback and screen show as plain selectable text that follows the end while scrolled there. It takes another
-  viewer's size when the host reports one.
+  viewer's size when the host reports one. Only the CLI's content shows (M.ORCH-T4899): a TUI's own input box at the foot of
+  its screen and everything under it (hints, status lines) are cut, the box found as the second-last rule or box edge among
+  the last 15 lines (`chromeStart`), so a rule in the content above stays. A shell keeps everything, its prompt included.
 - **In**: one input line. Enter sends it with a carriage return; with the line empty, the arrows (application cursor mode when
   the CLI asked), Esc, Tab, Shift+Tab, Enter, Backspace, Delete, Home, End and Page Up/Down go to the CLI as bytes
   (`passthroughKey`), so its menus and history answer; Up and Down recall sent lines while the line has text; Ctrl+C with

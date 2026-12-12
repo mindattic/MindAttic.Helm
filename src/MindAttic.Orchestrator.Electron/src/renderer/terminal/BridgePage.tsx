@@ -46,9 +46,10 @@ const SHOW_TIP = "Open the CLI itself in its own window; it keeps running headle
 
 /**
  * `screen`'s scrollback and screen as plain text, a wrapped row joined to the row it continues and the blank rows after the
- * last written one left out.
+ * last written one left out. With `contentOnly`, only the CLI's content (owner, 2026-12-12, M.ORCH-T4899): its own input box at
+ * the foot of its screen and everything under it (hints, status lines) are cut, see {@link chromeStart}.
  */
-export function screenText(screen: Pick<Screen, "buffer">): string {
+export function screenText(screen: Pick<Screen, "buffer">, contentOnly = false): string {
   const buffer = screen.buffer.active;
   const lines: string[] = [];
   for (let y = 0; y < buffer.length; y++) {
@@ -59,8 +60,42 @@ export function screenText(screen: Pick<Screen, "buffer">): string {
     if (line.isWrapped && last !== undefined) lines[lines.length - 1] = last + text;
     else lines.push(text);
   }
-  while (lines.length > 0 && lines.at(-1) === "") lines.pop();
+  trimBlankEnd(lines);
+  if (contentOnly) {
+    lines.length = chromeStart(lines);
+    trimBlankEnd(lines);
+  }
   return lines.join("\n");
+}
+
+function trimBlankEnd(lines: string[]): void {
+  while (lines.length > 0 && (lines.at(-1) ?? "").trim() === "") lines.pop();
+}
+
+/** How far up from the last written line a CLI's input box and status lines can reach. */
+const CHROME_LINES = 15;
+
+/** Box-drawing characters a CLI draws its input box and rules with. */
+const BOX = /[\u2500-\u257f]/gu;
+
+/** Whether `line` is a rule or a box edge: at least ten characters, nearly all of them box-drawing ones. */
+export function isRule(line: string): boolean {
+  const text = line.replace(/\s/g, "");
+  if (text.length < 10) return false;
+  return (text.match(BOX)?.length ?? 0) >= text.length * 0.9;
+}
+
+/**
+ * Where a CLI's own chrome starts in `lines` (its trailing blanks gone): among the rules and box edges in the last
+ * {@link CHROME_LINES} lines, the second-last, since a TUI such as Claude Code draws its input box between its last two (a
+ * rule above and below the prompt, or a box's top and bottom edges), with its hints and status under it; a rule in the
+ * content above stays. The last one when there is only one; the length of `lines` when there is none, so a shell or a plain
+ * CLI keeps everything.
+ */
+export function chromeStart(lines: readonly string[]): number {
+  const rules: number[] = [];
+  for (let i = Math.max(0, lines.length - CHROME_LINES); i < lines.length; i++) if (isRule(lines[i] ?? "")) rules.push(i);
+  return rules.at(-2) ?? rules.at(-1) ?? lines.length;
 }
 
 /**
@@ -137,7 +172,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
     const redraw = () => {
       frame ||= requestAnimationFrame(() => {
         frame = 0;
-        setText(screenText(kept));
+        setText(screenText(kept, !shell));
       });
     };
     const live = new TermConnection(sessionId, { cols: SCREEN_COLS, rows: SCREEN_ROWS }, {
@@ -164,7 +199,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
       connection.current = undefined;
       screen.current = undefined;
     };
-  }, [sessionId]);
+  }, [sessionId, shell]);
 
   // Whether the CLI's own window is open (M.ORCH-T4895), asked once per session.
   useEffect(() => {
