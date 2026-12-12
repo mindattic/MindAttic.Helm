@@ -88,3 +88,20 @@ folder (M.ORCH-T4863). Quick Save All and the autosave keep open chats as tabs (
 
 Checked live on v1453: a chat sent a PNG and a text file from outside its folder answered with the image's colour and the file's
 contents, using no tools, and its `turn.start` carried the message's text.
+
+## Codex chats
+
+A Codex CLI is a chat too (M.ORCH-T4883): `chat.create` takes `provider` (`Claude` when absent, or `Codex`), kept in
+`chats.json`, and ChatHost runs a Codex chat on its Codex engine (`src/engines/codex.ts`) instead of the Agent SDK. Each message is
+one `codex exec --json` turn in the chat's folder; the first starts a Codex thread and every later one resumes it (`codex exec
+resume <thread>`), so the chat is one conversation that also survives a ChatHost restart. Codex's JSONL events become the SDK's
+message shapes, so the same normaliser and the same page render it: replies as text, reasoning as thinking, commands as `Bash`
+cards, file changes as `Edit` cards, MCP calls and web searches as their tools, its plan as the todo list, Codex's own notices as
+quoted lines, and `turn.completed`'s tokens as the turn's usage (cost 0: Codex bills its own plan). Images go by `--image`; files
+are `@path` mentions in the text. Codex asks nothing in exec mode, so the permission mode picks its sandbox: plan is read-only,
+bypassPermissions runs unsandboxed, the rest write inside the workspace. A Claude login's credentials from `chat.launchEnv` are
+removed from its environment. `MINDATTIC_CODEX_EXE` names the exe, else `codex` on PATH.
+
+New CLI, the dispatcher and `ChatHostDirect` open Codex as a chat wherever they open Claude as one (`NewCli.ChatProviders`).
+Gemini (M.ORCH-T4884) and a peer machine's starts (M.ORCH-T4885) still open terminals, headless under TermHost.
+

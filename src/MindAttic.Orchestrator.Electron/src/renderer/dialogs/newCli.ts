@@ -16,10 +16,13 @@ export const apiKeyEmail = "api-key@mindattic.vault";
 
 export const isApiKey = (email: string): boolean => email.toLowerCase() === apiKeyEmail;
 
-/** The provider a CLI runs when none is picked, and the only one that opens as a chat. */
+/** The provider a CLI runs when none is picked. */
 export const claude = "Claude";
 
-export const supportsChat = (provider: string): boolean => provider.toLowerCase() === claude.toLowerCase();
+/** The providers ChatHost runs headless as chats (M.ORCH-T4853, M.ORCH-T4883), as Core's NewCli.ChatProviders. */
+export const chatProviders: readonly string[] = [claude, "Codex"];
+
+export const supportsChat = (provider: string): boolean => chatProviders.some((p) => p.toLowerCase() === provider.toLowerCase());
 
 /** What the dialog holds; `model` "" is the provider's own default. */
 export interface NewCliForm {
@@ -132,7 +135,7 @@ export function formProblem(form: NewCliForm, logins: readonly LoginCard[]): str
   const why = loginProblem(login);
   if (why) return why;
   if (!form.provider) return "Pick a provider.";
-  if (form.kind === "chat" && !supportsChat(form.provider)) return "Only Claude opens as a chat.";
+  if (form.kind === "chat" && !supportsChat(form.provider)) return "Only Claude and Codex open as chats.";
   if (!form.repo.trim()) return "Pick a repo, or type a folder's full path.";
   return undefined;
 }

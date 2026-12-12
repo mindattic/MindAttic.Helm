@@ -27,12 +27,26 @@ public sealed record ChatOpenRequest(string Login, string Cwd)
     public string? Resume { get; init; }
     public string? Title { get; init; }
     public string? AgentId { get; init; }
+    /// <summary>The CLI the chat runs (M.ORCH-T4883): null for Claude, else a provider ChatHost has an engine for (<see cref="NewCli.ChatProviders"/>).</summary>
+    public string? Provider { get; init; }
 }
 
 public static class NewCli
 {
     /// <summary>The page kinds a CLI opens as.</summary>
     public const string Terminal = "terminal", Chat = "chat";
+
+    /// <summary>The providers ChatHost runs headless as chats (M.ORCH-T4853 Claude, M.ORCH-T4883 Codex).</summary>
+    public static readonly IReadOnlyList<string> ChatProviders = [Orchestrator.Providers.Claude, Orchestrator.Providers.Codex];
+
+    /// <summary>Whether <paramref name="provider"/> (null for Claude) opens as a chat.</summary>
+    public static bool IsChatProvider(string? provider) =>
+        ChatProviders.Contains(provider ?? Orchestrator.Providers.Claude, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary><paramref name="provider"/> as chat.create names it: null for Claude, else the provider's own key.</summary>
+    public static string? ChatProviderOf(string? provider) =>
+        provider is null || provider.Equals(Orchestrator.Providers.Claude, StringComparison.OrdinalIgnoreCase) ? null
+        : ChatProviders.FirstOrDefault(p => p.Equals(provider, StringComparison.OrdinalIgnoreCase)) ?? provider;
 
     /// <summary>The Launcher's providers with the models each offers (<see cref="LauncherProviders.ModelsFor"/>).</summary>
     public static IReadOnlyList<CliProviderChoice> Providers(string? settingsPath = null) =>
@@ -46,8 +60,8 @@ public static class NewCli
             yield return $"Not a provider: \"{provider}\".";
         if (p.Kind is { } kind && kind != Terminal && kind != Chat)
             yield return $"Not a page kind: \"{kind}\" (terminal or chat).";
-        if (p.Kind == Chat && !provider.Equals(Orchestrator.Providers.Claude, StringComparison.OrdinalIgnoreCase))
-            yield return "Only Claude opens as a chat.";
+        if (p.Kind == Chat && !IsChatProvider(provider))
+            yield return "Only Claude and Codex open as chats.";
         if (p.Model is { } model && model.Any(char.IsWhiteSpace))
             yield return $"Not a model id: \"{model}\".";
         if (p.CommandLine is null)
@@ -79,8 +93,7 @@ public static class NewCli
     /// M.ORCH-T4883, M.ORCH-T4884) or a process with no link to ChatHost stays a terminal.
     /// </summary>
     internal static string KindOf(DashboardModel model, NewCliCommand p) =>
-        p.CommandLine is null && !p.Elevated
-            && (p.Provider ?? Orchestrator.Providers.Claude).Equals(Orchestrator.Providers.Claude, StringComparison.OrdinalIgnoreCase)
+        p.CommandLine is null && !p.Elevated && IsChatProvider(p.Provider)
             && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
@@ -186,6 +199,7 @@ public static class NewCli
             {
                 Model = string.IsNullOrWhiteSpace(p.Model) ? null : p.Model.Trim(),
                 Prompt = string.IsNullOrWhiteSpace(p.Prompt) ? null : p.Prompt,
+                Provider = ChatProviderOf(p.Provider),
             }, ct).ConfigureAwait(false);
             log.Information("New CLI: opened chat {ChatId:l} in {Repo:l} on {Login:l}", chatId, target.Title, p.Login);
             return true;

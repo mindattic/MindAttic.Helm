@@ -257,11 +257,15 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
         // on the page. Titled for the ticket and running as the claim's agent, so the orphan watch and the claim see it (M.ORCH-T4861).
         // The API key's login opens as a chat too, its launch billing the Vault key (M.ORCH-T4880). Only ChatHost being down or
         // refusing falls back to a TermHost, which runs headless and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
-        if (OpenChat is { } openChat && provider == Providers.Claude && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin)
+        if (OpenChat is { } openChat && Ui.Dashboard.NewCli.IsChatProvider(provider) && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin)
         {
             try
             {
-                var chatId = openChat(new(chatLogin, directory) { Title = title, Prompt = string.IsNullOrWhiteSpace(prompt) ? null : prompt, AgentId = agentId });
+                var chatId = openChat(new(chatLogin, directory)
+                {
+                    Title = title, Prompt = string.IsNullOrWhiteSpace(prompt) ? null : prompt, AgentId = agentId,
+                    Provider = Ui.Dashboard.NewCli.ChatProviderOf(provider),
+                });
                 OrchestratorLog.For("Dispatch").Information("{Title:l}: opened as chat {ChatId:l}", title, chatId);
                 return (null, Task.FromResult(true));
             }

@@ -34,6 +34,7 @@ import { SessionManager } from "./sessions/SessionManager.js";
 import { ChatIndex } from "./store/ChatIndex.js";
 import { TranscriptStore } from "./store/TranscriptStore.js";
 import { UiHostClient } from "./uihost/UiHostClient.js";
+import { codexProvider, codexQuery } from "./engines/codex.js";
 
 // The stress harness's fake engine (M.ORCH-T4265): on only with --fake or MINDATTIC_CHATHOST_FAKE=1, never by a setting. A fake
 // ChatHost keeps its own lock, discovery file, token and chats in the stress folder, so it runs beside the real one and neither
@@ -87,6 +88,8 @@ const host = roles.guard(createNodeHost({
 const uiHost = new UiHostClient(uiHostDir);
 const chats = new SessionManager({
   queryFn: fake ? createFakeQuery() : query,
+  // Other CLIs run headless behind the same chat protocol (M.ORCH-T4883, feature M.ORCH-T4879).
+  engines: fake ? {} : { [codexProvider]: codexQuery() },
   launchEnv: fake ? fakeLaunchEnv : (login, cwd) => uiHost.launchEnv(login, cwd),
   log,
   imagesDir: promptImagesDir(),

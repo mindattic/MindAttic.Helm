@@ -35,6 +35,7 @@ const apiKey = login("api-key@mindattic.vault", { displayName: "API key" });
 const providers: CliProvider[] = [
   { key: "Claude", name: "Claude Code", models: ["claude-sonnet-5-5", "claude-opus-4-8"] },
   { key: "Codex", name: "OpenAI Codex", models: [] },
+  { key: "Gemini", name: "Google Gemini", models: [] },
 ];
 const form: NewCliForm = {
   login: "ryan@example.com",
@@ -70,7 +71,7 @@ void test("Start waits for a usable login, a repo, and chat only on Claude", () 
   assert.equal(formProblem({ ...form, login: "" }, logins), "Pick a login.");
   assert.equal(formProblem({ ...form, login: "locked@example.com" }, logins), "locked is locked.");
   assert.equal(formProblem({ ...form, repo: "  " }, logins), "Pick a repo, or type a folder's full path.");
-  assert.equal(formProblem({ ...form, provider: "Codex", kind: "chat" }, logins), "Only Claude opens as a chat.");
+  assert.equal(formProblem({ ...form, provider: "Gemini", kind: "chat" }, logins), "Only Claude and Codex open as chats.");
 });
 
 void test("the API key starts only when picked", () => {
@@ -81,9 +82,10 @@ void test("unpicked fields resolve to the default login, Claude and its first mo
   const logins = [apiKey, login("ryan@example.com")];
   const picks = { repo: "MindAttic.Orchestrator", kind: "chat" as const, elevated: false };
   assert.deepEqual(resolveForm(picks, logins, providers), { ...form, kind: "chat", model: "claude-sonnet-5-5" });
-  assert.deepEqual(resolveForm({ ...picks, provider: "Codex" }, logins, providers), {
+  assert.deepEqual(resolveForm({ ...picks, provider: "Codex" }, logins, providers), { ...form, provider: "Codex", model: "", kind: "chat" });
+  assert.deepEqual(resolveForm({ ...picks, provider: "Gemini" }, logins, providers), {
     ...form,
-    provider: "Codex",
+    provider: "Gemini",
     model: "",
     kind: "terminal",
   });

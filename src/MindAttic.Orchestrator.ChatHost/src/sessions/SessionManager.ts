@@ -34,6 +34,8 @@ import { keptPermissionMode, nextSeqAfter, titleFromMessage } from "./Resume.js"
 
 export interface SessionManagerOptions {
   readonly queryFn: QueryFn;
+  /** Engines for chats of other providers, by provider key (M.ORCH-T4883); a chat whose provider has none runs `queryFn`. */
+  readonly engines?: Readonly<Record<string, QueryFn>>;
   readonly launchEnv: LaunchEnvFn;
   readonly log: Logger;
   /** Where image attachments are kept. */
@@ -102,16 +104,19 @@ export class SessionManager {
       model: params.model ?? null,
       permissionMode: params.permissionMode ?? null,
       agentId: params.agentId ?? null,
+      provider: params.provider !== undefined && params.provider !== "Claude" ? params.provider : null,
     };
+    if (entry.provider !== null && this.#options.engines?.[entry.provider] === undefined)
+      throw new BridgeError("refused", `ChatHost has no ${entry.provider} engine.`);
     index.add(entry);
     if (params.title === undefined) this.#untitled.add(chatId);
     // A resumed session's earlier turns go first, so the page shows the conversation it continues (M.ORCH-T4856).
-    const history = params.resume === undefined ? [] : await importHistory(launch.env, params.resume);
+    const history = params.resume === undefined || entry.provider !== null ? [] : await importHistory(launch.env, params.resume);
     history.forEach((event, index) => {
       this.#options.transcripts.append({ chatId, seq: index + 1, at: event.at, ...event.body });
     });
     this.#open(entry, launch, history.length + 1);
-    log.info("Chat created", { chatId, login: params.login, cwd, billing: launch.billing, resumes: params.resume !== undefined, history: history.length });
+    log.info("Chat created", { chatId, provider: entry.provider ?? "Claude", login: params.login, cwd, billing: launch.billing, resumes: params.resume !== undefined, history: history.length });
     return { chatId };
   }
 
@@ -148,7 +153,8 @@ export class SessionManager {
   }
 
   #open(entry: Omit<ChatIndexEntry, "createdAt" | "updatedAt" | "closedAt">, launch: ChatLaunch | undefined, firstSeq: number): void {
-    const { queryFn, launchEnv, log, emit, transcripts, index } = this.#options;
+    const { launchEnv, log, emit, transcripts, index } = this.#options;
+    const queryFn = (entry.provider ? this.#options.engines?.[entry.provider] : undefined) ?? this.#options.queryFn;
     const { chatId } = entry;
     this.#chats.set(
       chatId,
