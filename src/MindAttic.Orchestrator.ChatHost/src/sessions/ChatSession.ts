@@ -8,6 +8,7 @@ import type { ChatCommand, ChatEvent, ChatEventBody, ChatModel, ChatPermissionRe
 import type { ChatInfo, ChatLaunch, ChatPermissionMode, ChatState } from "../protocol/chat-rpc.js";
 import { redact } from "../redact.js";
 import type { UserContent } from "./Attachments.js";
+import { elevatedSpawn } from "./Elevated.js";
 import { HeldMessages, InputQueue } from "./InputQueue.js";
 import { Permissions, type PermissionAnswer } from "./Permissions.js";
 import { askUserQuestionTool, Questions, type QuestionAnswer } from "./Questions.js";
@@ -33,6 +34,8 @@ export interface ChatSessionOptions {
   readonly sdkSessionId?: string | null | undefined;
   /** The claim's agent id its claude.exe runs as (MINDATTIC_AGENT_ID, M.ORCH-T4861); none for a chat no ticket started. */
   readonly agentId?: string | null | undefined;
+  /** Whether its claude.exe runs elevated (M.ORCH-T4886), started through a UAC prompt by {@link elevatedSpawn}. */
+  readonly elevated?: boolean | undefined;
   /** The seq a restored chat's next event gets; the ones before are in its transcript. */
   readonly firstSeq?: number | undefined;
   readonly queryFn: QueryFn;
@@ -388,6 +391,7 @@ export class ChatSession {
       includePartialMessages: true,
       canUseTool: this.#canUseTool,
     };
+    if (this.#options.elevated === true) options.spawnClaudeCodeProcess = elevatedSpawn;
     if (model !== undefined) options.model = model;
     if (permissionMode !== undefined) {
       options.permissionMode = permissionMode;

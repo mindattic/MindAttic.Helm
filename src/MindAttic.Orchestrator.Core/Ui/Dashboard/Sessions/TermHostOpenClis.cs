@@ -182,18 +182,18 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
     /// <summary>
     /// Reopens a Claude tab as a chat (M.ORCH-T4859), as a new Claude CLI opens (M.ORCH-T4853): its saved Claude session resumed in
     /// ChatHost on the same login and folder, the page showing its earlier turns, and what quick load types (its /quickload,
-    /// /crossrepo, /allocate) sent as messages. Null, and it reopens as a terminal, for another provider, an elevated tab, a raw
-    /// command line, or a process with no link to ChatHost.
+    /// /crossrepo, /allocate) sent as messages; an elevated tab's chat elevated too (M.ORCH-T4886). Null, and it reopens as a
+    /// terminal, for another provider, a raw command line, or a process with no link to ChatHost.
     /// </summary>
     private (IOpenCli? Cli, string Line)? ReopenChat(RestoreTab tab, PaneRequest request)
     {
         if (!request.Provider.Equals(Orchestrator.Providers.Claude, StringComparison.OrdinalIgnoreCase) || request.DirectProvider
-            || request.Elevated || request.CommandLine is not null) return null;
+            || request.CommandLine is not null) return null;
         if (!NewCli.TryChatOpener(model, out var open) || !NewCli.TryChatSender(model, out var send)) return null;
         var settings = model.Store.LoadSettings();
         if ((NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) throw new InvalidOperationException(held);
         var resume = Guid.TryParse(tab.SessionId, out _) ? tab.SessionId : null;
-        var chatId = Task.Run(() => open(new(request.Email ?? "", request.Directory) { Resume = resume, Title = request.Title }, CancellationToken.None))
+        var chatId = Task.Run(() => open(new(request.Email ?? "", request.Directory) { Resume = resume, Title = request.Title, Elevated = request.Elevated }, CancellationToken.None))
             .GetAwaiter().GetResult();
         var cli = new ChatCli(chatId, send) { Name = request.Title, Directory = request.Directory, Login = request.Email, Request = request,
             HandoffCode = tab.HandoffCode, SessionId = resume };

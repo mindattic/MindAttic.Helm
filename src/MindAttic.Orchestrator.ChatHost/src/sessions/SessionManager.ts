@@ -105,7 +105,9 @@ export class SessionManager {
       permissionMode: params.permissionMode ?? null,
       agentId: params.agentId ?? null,
       provider: params.provider !== undefined && params.provider !== "Claude" ? params.provider : null,
+      elevated: params.elevated === true,
     };
+    if (entry.elevated && entry.provider !== null) throw new BridgeError("refused", "Only a Claude chat runs elevated.");
     if (entry.provider !== null && this.#options.engines?.[entry.provider] === undefined)
       throw new BridgeError("refused", `ChatHost has no ${entry.provider} engine.`);
     index.add(entry);
@@ -167,6 +169,7 @@ export class SessionManager {
         permissionMode: keptPermissionMode(entry.permissionMode),
         sdkSessionId: entry.sdkSessionId,
         agentId: entry.agentId,
+        elevated: entry.elevated === true,
         firstSeq,
         launch,
         queryFn,

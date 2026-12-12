@@ -29,6 +29,9 @@ public sealed record ChatOpenRequest(string Login, string Cwd)
     public string? AgentId { get; init; }
     /// <summary>The CLI the chat runs (M.ORCH-T4883): null for Claude, else a provider ChatHost has an engine for (<see cref="NewCli.ChatProviders"/>).</summary>
     public string? Provider { get; init; }
+    /// <summary>Whether its claude.exe runs elevated (M.ORCH-T4886): ChatHost starts it through a UAC prompt when the chat's
+    /// first message goes. Claude only.</summary>
+    public bool Elevated { get; init; }
 }
 
 public static class NewCli
@@ -89,13 +92,14 @@ public static class NewCli
     }
 
     /// <summary>
-    /// The page <paramref name="p"/> opens as on this machine. A Claude CLI always opens as a chat where ChatHost is linked
-    /// (M.ORCH-T4853, M.ORCH-T4880): headless in ChatHost, its output formatted on the page and answered from the composer, never a
-    /// raw terminal, whatever kind was asked for. A raw command line, an elevated start, another provider (until its chat engine,
-    /// M.ORCH-T4883, M.ORCH-T4884) or a process with no link to ChatHost stays a terminal.
+    /// The page <paramref name="p"/> opens as on this machine. A CLI of a <see cref="ChatProviders"/> provider always opens as a
+    /// chat where ChatHost is linked (M.ORCH-T4853, M.ORCH-T4880): headless in ChatHost, its output formatted on the page and
+    /// answered from the composer, never a raw terminal, whatever kind was asked for; an elevated Claude one too, its claude.exe
+    /// started through a UAC prompt (M.ORCH-T4886). A raw command line, an elevated start of another provider or a process with
+    /// no link to ChatHost stays a terminal.
     /// </summary>
     internal static string KindOf(DashboardModel model, NewCliCommand p) =>
-        p.CommandLine is null && !p.Elevated && IsChatProvider(p.Provider)
+        p.CommandLine is null && (!p.Elevated || ChatProviderOf(p.Provider) is null) && IsChatProvider(p.Provider)
             && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
@@ -204,6 +208,7 @@ public static class NewCli
                 Model = string.IsNullOrWhiteSpace(p.Model) ? null : p.Model.Trim(),
                 Prompt = string.IsNullOrWhiteSpace(p.Prompt) ? null : p.Prompt,
                 Provider = ChatProviderOf(p.Provider),
+                Elevated = p.Elevated,
             }, ct).ConfigureAwait(false);
             log.Information("New CLI: opened chat {ChatId:l} in {Repo:l} on {Login:l}", chatId, target.Title, p.Login);
             return true;

@@ -164,11 +164,13 @@ public static class CliToChat
         var cli = found[0];
         var cwd = string.IsNullOrWhiteSpace(cli.Cwd) ? running.Cwd : cli.Cwd;
         if (string.IsNullOrWhiteSpace(cwd)) return No("its folder isn't known");
+        // An elevated terminal's chat runs elevated too (M.ORCH-T4886), so turning it never drops its rights.
+        var elevated = TermPaneFile.Read(tabId)?.Elevated == true;
         // Closed first, so two Claude processes never write the one session.
         if (!TabActions.Close(model.Tabs, tabId)) return No("its terminal couldn't be closed");
         try
         {
-            var chatId = await open(new(cli.Account ?? "", cwd.Trim()) { Resume = cli.SessionId, Title = tab.Title, AgentId = running.AgentId }, ct)
+            var chatId = await open(new(cli.Account ?? "", cwd.Trim()) { Resume = cli.SessionId, Title = tab.Title, AgentId = running.AgentId, Elevated = elevated }, ct)
                 .ConfigureAwait(false);
             log.Information("CLI to chat {Tab:l}: session reopened as chat {ChatId:l}", tabId, chatId);
             return chatId;

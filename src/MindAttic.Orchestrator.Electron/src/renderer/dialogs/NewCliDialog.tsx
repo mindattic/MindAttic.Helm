@@ -240,7 +240,7 @@ export function NewCliDialog({
             onSelectOption={(option) => { setPicks((p) => ({ ...p, repo: option.value })); }}
           />
         </FormRow>
-        <FormRow label="Elevation" hint={form.elevated ? "An elevated CLI opens as a terminal." : undefined}>
+        <FormRow label="Elevation" hint={form.elevated ? (form.kind === "chat" ? "Windows asks for consent when its first message starts it." : "An elevated CLI opens as a terminal.") : undefined}>
           <Checkbox checked={form.elevated} disabled={peer !== undefined || form.shell !== undefined} onCheckedChange={(elevated) => { setPicks((p) => ({ ...p, elevated })); }}>
             Run as administrator
           </Checkbox>

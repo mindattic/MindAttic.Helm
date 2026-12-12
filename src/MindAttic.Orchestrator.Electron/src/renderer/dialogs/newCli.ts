@@ -118,9 +118,9 @@ export function resolveForm(
     provider,
     model: picks.model ?? modelsFor(providers, provider)[0] ?? "",
     repo: picks.repo,
-    // No page pick (M.ORCH-T4882): a Claude CLI on this machine is always a chat; a shell, another machine, an elevated start or
-    // another provider (until its chat engine) stays a terminal.
-    kind: supportsChat(provider) && !picks.shell && !picks.machine && !picks.elevated ? "chat" : "terminal",
+    // No page pick (M.ORCH-T4882): a CLI on this machine is always a chat, an elevated Claude one too (M.ORCH-T4886); a shell,
+    // another machine or an elevated start of another provider stays a terminal.
+    kind: supportsChat(provider) && !picks.shell && !picks.machine && (!picks.elevated || provider === claude) ? "chat" : "terminal",
     elevated: picks.elevated && !picks.shell,
     ...(picks.shell ? { shell: picks.shell } : picks.machine ? { machine: picks.machine } : {}),
   };

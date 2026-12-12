@@ -77,6 +77,7 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
         if (!string.IsNullOrWhiteSpace(request.Title)) parameters["title"] = request.Title.Trim();
         if (request.AgentId is not null) parameters["agentId"] = request.AgentId;
         if (request.Provider is not null) parameters["provider"] = request.Provider;
+        if (request.Elevated) parameters["elevated"] = true;
         var result = await connection.CallAsync("chat.create", parameters, cancel);
         connection.Relist();
         return result?["chatId"]?.GetValue<string>() ?? throw new ChatHostError("ChatHost opened no chat.");

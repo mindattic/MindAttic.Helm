@@ -53,7 +53,7 @@ formatted, and the person answers in the composer with text, pasted or dropped i
 
 | Start | Where | Falls back to a terminal when |
 |---|---|---|
-| New CLI dialog, `cmd.cli.new` (any kind asked for, M.ORCH-T4880) | Core `NewCli.KindOf` (M.ORCH-T4853) | another provider, a raw command line, elevated, no ChatHost link |
+| New CLI dialog, `cmd.cli.new` (any kind asked for, M.ORCH-T4880) | Core `NewCli.KindOf` (M.ORCH-T4853) | a raw command line, an elevated start of another provider, no ChatHost link |
 | Quick Load | `TermHostOpenClis.ReopenChat`, resuming the saved session (M.ORCH-T4859) | the same |
 | Queue Start | `Dispatcher.OpenChat` set by `QueueCommands` (M.ORCH-T4860) | the chat failing to open |
 | Daemon dispatch (orphans, org reach, assigned branches) | `Dispatcher.OpenChat` through `ChatHostDirect` (M.ORCH-T4858) | ChatHost down or refusing |
@@ -118,6 +118,21 @@ has one, its models and slash commands are the session's own, interrupt sends `s
 Checked live on Antigravity 1.5.2: a turn ran `echo hi` through a permission request, streamed its answer and reported its tokens.
 
 New CLI, the dispatcher and `ChatHostDirect` open every provider in `NewCli.ChatProviders` (Claude, Codex, Gemini, Kimi) as a
-chat. A peer machine's starts (M.ORCH-T4885), elevated starts and shells (M.ORCH-T4886) still open terminals, headless under
-TermHost.
+chat. A peer machine's starts (M.ORCH-T4885) and shells (M.ORCH-T4889) still open terminals, headless under TermHost.
+
+## Elevated chats
+
+An elevated Claude start is a chat too (M.ORCH-T4886): `chat.create` takes `elevated`, kept in `chats.json`, and the chat's
+query starts claude.exe through `spawnClaudeCodeProcess` (`src/sessions/Elevated.ts`) instead of the SDK's own spawn. Windows
+gives an elevated process's standard streams to no unelevated parent, so ChatHost listens on three named pipes
+(`mindattic-chat-elevated-<uuid>-ctl`, `-in` and `-out`, each taking its first connection only) and starts a Windows PowerShell
+relay with `Start-Process -Verb RunAs`, its script base64 on the command line. The relay connects back, reads the command, its
+pre-quoted arguments, folder and environment from the control pipe, so no credential is ever on a command line, starts claude.exe
+elevated, writes each read of `-in` to its stdin and flushes it, and copies its stdout to `-out`. It reports `exit <code>` on the
+control pipe, and kills the process tree (`taskkill /T`) on `kill` or when ChatHost goes away. The UAC prompt shows when the
+chat's first message starts its query; a declined prompt or no relay within two minutes ends the turn with the reason. Only a
+Claude chat runs elevated: `chat.create` refuses `elevated` with another provider.
+
+Checked live: the relay round-tripped two messages, stdin's end and exit code 7, and a kill; and a real Agent SDK query ran a turn
+through `ElevatedProcess` (with `-Verb RunAs` taken out, so no prompt showed).
 

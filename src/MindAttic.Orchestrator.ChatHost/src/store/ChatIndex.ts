@@ -15,6 +15,8 @@ export interface ChatIndexEntry {
   readonly provider?: string | null;
   /** The claim's agent id it runs as (M.ORCH-T4861); absent or null for a chat no ticket started. */
   readonly agentId?: string | null;
+  /** Whether its claude.exe runs elevated (M.ORCH-T4886); absent or false for an ordinary chat. */
+  readonly elevated?: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly closedAt: string | null;
