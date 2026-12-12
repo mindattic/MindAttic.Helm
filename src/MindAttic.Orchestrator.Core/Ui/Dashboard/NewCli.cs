@@ -36,8 +36,10 @@ public static class NewCli
     /// <summary>The page kinds a CLI opens as.</summary>
     public const string Terminal = "terminal", Chat = "chat";
 
-    /// <summary>The providers ChatHost runs headless as chats (M.ORCH-T4853 Claude, M.ORCH-T4883 Codex).</summary>
-    public static readonly IReadOnlyList<string> ChatProviders = [Orchestrator.Providers.Claude, Orchestrator.Providers.Codex];
+    /// <summary>The providers ChatHost runs headless as chats: Claude (M.ORCH-T4853), Codex (M.ORCH-T4883), Gemini, which runs
+    /// Antigravity (M.ORCH-T4887), and Kimi (M.ORCH-T4888); the last two over the Agent Client Protocol.</summary>
+    public static readonly IReadOnlyList<string> ChatProviders =
+        [Orchestrator.Providers.Claude, Orchestrator.Providers.Codex, Orchestrator.Providers.Gemini, ProviderCredentials.Kimi];
 
     /// <summary>Whether <paramref name="provider"/> (null for Claude) opens as a chat.</summary>
     public static bool IsChatProvider(string? provider) =>
@@ -61,7 +63,7 @@ public static class NewCli
         if (p.Kind is { } kind && kind != Terminal && kind != Chat)
             yield return $"Not a page kind: \"{kind}\" (terminal or chat).";
         if (p.Kind == Chat && !IsChatProvider(provider))
-            yield return "Only Claude and Codex open as chats.";
+            yield return $"Only {string.Join(", ", ChatProviders)} open as chats.";
         if (p.Model is { } model && model.Any(char.IsWhiteSpace))
             yield return $"Not a model id: \"{model}\".";
         if (p.CommandLine is null)
@@ -193,6 +195,8 @@ public static class NewCli
         if (apiKey) login = ApiKeyPerson.Email;
         else if (Dispatcher.LoginOf(p.Login) is { } signedIn) login = signedIn.Email ?? p.Login;
         else return No($"{p.Login} isn't signed in on this machine");
+        // Kimi reads its key only from its config.toml, synced from the Vault before it starts, as for a terminal (M.ORCH-T2042).
+        ProviderCredentials.Prepare(ChatProviderOf(p.Provider));
         try
         {
             var chatId = await open(new(login, target.Path)

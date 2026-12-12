@@ -19,8 +19,8 @@ export const isApiKey = (email: string): boolean => email.toLowerCase() === apiK
 /** The provider a CLI runs when none is picked. */
 export const claude = "Claude";
 
-/** The providers ChatHost runs headless as chats (M.ORCH-T4853, M.ORCH-T4883), as Core's NewCli.ChatProviders. */
-export const chatProviders: readonly string[] = [claude, "Codex"];
+/** The providers ChatHost runs headless as chats (M.ORCH-T4853, T4883, T4887, T4888), as Core's NewCli.ChatProviders. */
+export const chatProviders: readonly string[] = [claude, "Codex", "Gemini", "Kimi"];
 
 export const supportsChat = (provider: string): boolean => chatProviders.some((p) => p.toLowerCase() === provider.toLowerCase());
 
@@ -135,7 +135,7 @@ export function formProblem(form: NewCliForm, logins: readonly LoginCard[]): str
   const why = loginProblem(login);
   if (why) return why;
   if (!form.provider) return "Pick a provider.";
-  if (form.kind === "chat" && !supportsChat(form.provider)) return "Only Claude and Codex open as chats.";
+  if (form.kind === "chat" && !supportsChat(form.provider)) return `Only ${chatProviders.join(", ")} open as chats.`;
   if (!form.repo.trim()) return "Pick a repo, or type a folder's full path.";
   return undefined;
 }

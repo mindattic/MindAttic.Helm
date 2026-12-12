@@ -102,6 +102,22 @@ are `@path` mentions in the text. Codex asks nothing in exec mode, so the permis
 bypassPermissions runs unsandboxed, the rest write inside the workspace. A Claude login's credentials from `chat.launchEnv` are
 removed from its environment. `MINDATTIC_CODEX_EXE` names the exe, else `codex` on PATH.
 
-New CLI, the dispatcher and `ChatHostDirect` open Codex as a chat wherever they open Claude as one (`NewCli.ChatProviders`).
-Gemini (M.ORCH-T4884) and a peer machine's starts (M.ORCH-T4885) still open terminals, headless under TermHost.
+## Antigravity and Kimi chats
+
+The Gemini provider (which runs Google Antigravity, `agy`) and Kimi are chats too (M.ORCH-T4887, M.ORCH-T4888), on one engine for
+any CLI that speaks the Agent Client Protocol (`src/engines/acp.ts`): one `agy acp` or `kimi acp` process per query, JSON-RPC on
+stdio. It sends `initialize`, then `session/load` of the chat's session (its replayed history ignored; ChatHost has it) or
+`session/new`, then one `session/prompt` per message, its text and images as prompt blocks. Each `session/update` becomes an SDK
+message: text and thoughts streamed as partial messages, a tool call as a tool card (execute as `Bash`, edit as `Edit`, read as
+`Read`, search as `Grep`, fetch as `WebFetch`) and its finish as the tool's result, a plan as the todo list. The prompt's
+`usage` is the turn's. A `session/request_permission` goes through the chat's own `canUseTool`, so the person allows or denies it
+on the page as for Claude; bypassPermissions allows every one. The chat's permission mode picks the agent's like mode where it
+has one, its models and slash commands are the session's own, interrupt sends `session/cancel`. `MINDATTIC_AGY_EXE` and
+`MINDATTIC_KIMI_EXE` name the exes. Kimi's Vault key is synced into its `config.toml` before its chat opens, as for a terminal.
+
+Checked live on Antigravity 1.5.2: a turn ran `echo hi` through a permission request, streamed its answer and reported its tokens.
+
+New CLI, the dispatcher and `ChatHostDirect` open every provider in `NewCli.ChatProviders` (Claude, Codex, Gemini, Kimi) as a
+chat. A peer machine's starts (M.ORCH-T4885), elevated starts and shells (M.ORCH-T4886) still open terminals, headless under
+TermHost.
 

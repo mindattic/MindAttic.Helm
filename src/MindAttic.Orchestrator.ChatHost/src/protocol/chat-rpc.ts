@@ -15,8 +15,8 @@ export const chatCreateParams = z.object({
   model: z.string().min(1).optional(),
   permissionMode: z.enum(permissionModes).optional(),
   title: z.string().min(1).optional(),
-  /** The CLI the chat runs (M.ORCH-T4883): Claude when absent, else another engine ChatHost has, such as Codex. */
-  provider: z.enum(["Claude", "Codex", "Gemini"]).optional(),
+  /** The CLI the chat runs (M.ORCH-T4883): Claude when absent, else another engine ChatHost has: Codex, Gemini (Antigravity) or Kimi. */
+  provider: z.enum(["Claude", "Codex", "Gemini", "Kimi"]).optional(),
   /** A Claude session id (M.ORCH-T4855): the chat's first query resumes that session instead of starting a fresh one. */
   resume: z.uuid().optional(),
   /** The claim's agent id a dispatched ticket's chat runs as (M.ORCH-T4861): its claude.exe gets it as MINDATTIC_AGENT_ID. */

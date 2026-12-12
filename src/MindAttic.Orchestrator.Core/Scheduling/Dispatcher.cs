@@ -259,6 +259,7 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
         // refusing falls back to a TermHost, which runs headless and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
         if (OpenChat is { } openChat && Ui.Dashboard.NewCli.IsChatProvider(provider) && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin)
         {
+            Sessions.ProviderCredentials.Prepare(Ui.Dashboard.NewCli.ChatProviderOf(provider));
             try
             {
                 var chatId = openChat(new(chatLogin, directory)
