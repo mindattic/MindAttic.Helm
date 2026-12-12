@@ -153,8 +153,9 @@ State of the keys checked by reading Electron's code against these rows (M.ORCH-
   `passthroughKey` in `compose.ts`. Unlike WPF, a key the CLI didn't take is not given back to the box (the box shows that it
   wasn't taken), a tab on another mesh node is not reached, and the keys are bound in the field's own key handler, not as kit
   commands, until the kit fires commands for keys without Ctrl, Alt or Meta inside a text field (M.COMP-T538).
-- Rows 75 and 76, terminal: match. Ctrl+V and Shift+Insert paste through `pastePayload` (bracketed when the CLI asks); Ctrl+C copies and
-  Ctrl+X cuts a selection, and both go to the CLI with none (`TerminalPage.tsx`, `termRules.ts`).
+- Rows 75 and 76, terminal: no drawn terminal is left (M.ORCH-T4890); a TermHost CLI shows through the two-lane bridge page
+  (`BridgePage.tsx`). A paste of several lines goes through `pastePayload` (bracketed when the CLI asks, confirmed when each line
+  would press Enter); Ctrl+C copies a selection and goes to the CLI with none.
 
 ### Window and tray behaviours
 

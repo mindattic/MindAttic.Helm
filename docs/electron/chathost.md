@@ -120,12 +120,23 @@ Checked live on Antigravity 1.5.2: a turn ran `echo hi` through a permission req
 New CLI, the dispatcher and `ChatHostDirect` open every provider in `NewCli.ChatProviders` (Claude, Codex, Gemini, Kimi) as a
 chat. A peer machine's starts (M.ORCH-T4885) still open terminals, headless under TermHost.
 
-A shell (a raw command line on no login, from New CLI's shell pick or the Shells menu) has no chat engine: it runs under TermHost
-as before, but its page is text, not a terminal (M.ORCH-T4889). Core's tabs slice gives its tab the provider `Shell` (read once
-from its pane file, `TabsFeed.ShellProvider`), and the renderer's `ShellPage` attaches to the session like the terminal page,
-feeds its output to an xterm that is never drawn (so cursor moves and redraws land where the shell put them), and shows that
-buffer as plain selectable text that follows the end, with one input line under it: Enter sends the line, Up and Down step back
-through what was sent, Ctrl+C with nothing selected and the Interrupt button send Ctrl+C.
+## The two-lane bridge
+
+No frontend draws a terminal any more (M.ORCH-T4890). Whatever still runs under TermHost (a shell, M.ORCH-T4889; a peer
+machine's CLI; one opened while ChatHost was down; a Codex, Antigravity or Kimi terminal from before their chat engines) shows
+on the renderer's `BridgePage`, which attaches to the session over UiHost's /term as the terminal page did and has two lanes:
+
+- **Out**: the session's output goes to an xterm that is never drawn, so cursor moves and redraws land where the CLI put them,
+  and its scrollback and screen show as plain selectable text that follows the end while scrolled there. It takes another
+  viewer's size when the host reports one.
+- **In**: one input line. Enter sends it with a carriage return; with the line empty, the arrows (application cursor mode when
+  the CLI asked), Esc, Tab, Shift+Tab, Enter, Backspace, Delete, Home, End and Page Up/Down go to the CLI as bytes
+  (`passthroughKey`), so its menus and history answer; Up and Down recall sent lines while the line has text; Ctrl+C with
+  nothing selected and the Interrupt button send Ctrl+C. A paste of several lines goes as one paste (`pastePayload`, bracketed
+  or confirmed), dropped files type their paths, and the phone layout's touch keys and say row reach it (`registerShownTerminal`).
+
+Core's tabs slice gives a shell's tab the provider `Shell` (read once from its pane file, `TabsFeed.ShellProvider`), and its
+page leaves out Open as chat, Restart session and the usage strip.
 
 ## Elevated chats
 
