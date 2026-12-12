@@ -11,7 +11,15 @@ export type PermissionBlock = Extract<TurnBlock, { type: "permission" }>;
 
 /** The call the request is for, as its tool card would show it before it runs. */
 function previewTool(block: PermissionBlock): ToolBlock {
-  return { type: "tool", id: block.toolUseId, name: block.toolName, input: block.input, partialJson: "", result: null, children: [] };
+  return {
+    type: "tool",
+    id: block.toolUseId,
+    name: block.toolName,
+    input: block.input,
+    partialJson: "",
+    result: null,
+    children: [],
+  };
 }
 
 /**
@@ -39,7 +47,12 @@ export function PermissionCard({ chatId, block }: { readonly chatId: string; rea
       });
   };
   const onKey = (key: AskKey, armed: boolean) => {
-    const decision = permissionKeyDecision(key, { resolved: block.decision !== null, busy, allowAlways: block.allowAlways, armed });
+    const decision = permissionKeyDecision(key, {
+      resolved: block.decision !== null,
+      busy,
+      allowAlways: block.allowAlways,
+      armed,
+    });
     if (decision === null) return false;
     answer(decision);
     return true;
@@ -53,7 +66,12 @@ export function PermissionCard({ chatId, block }: { readonly chatId: string; rea
     </>
   );
   return (
-    <AskFrame title={title} resolved={block.decision && decisionText(block.decision)} onKey={onKey} testId="chat-permission">
+    <AskFrame
+      title={title}
+      resolved={block.decision && decisionText(block.decision)}
+      onKey={onKey}
+      testId="chat-permission"
+    >
       {Body ? <Body tool={tool} /> : <pre className="orch-tool__code">{view.summary(block.input)}</pre>}
       {block.decision === null && (
         <>
@@ -67,11 +85,32 @@ export function PermissionCard({ chatId, block }: { readonly chatId: string; rea
             disabled={busy}
           />
           <div className="orch-ask__actions">
-            <Button variant="primary" label="1 Allow" busy={busy} disabled={busy} onClick={() => { answer("allow"); }} />
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={busy}
+              onClick={() => {
+                answer("allow");
+              }}
+            >
+              1 Allow
+            </Button>
             {block.allowAlways && (
-              <Button label={`2 ${allowAlwaysLabel(block.suggestions)}`} disabled={busy} onClick={() => { answer("allowAlways"); }} />
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  answer("allowAlways");
+                }}
+              >{`2 ${allowAlwaysLabel(block.suggestions)}`}</Button>
             )}
-            <Button label="3 Deny" disabled={busy} onClick={() => { answer("deny"); }} />
+            <Button
+              disabled={busy}
+              onClick={() => {
+                answer("deny");
+              }}
+            >
+              3 Deny
+            </Button>
           </div>
           {error && <div className="orch-chat__notice orch-chat__notice--error">{error}</div>}
         </>

@@ -520,8 +520,14 @@
   padding: var(--ma-space-2);
 }
 
-.orch-composer__input {
+/* The kit's TextArea takes className on its <textarea>, inside a .ma-textarea field: the field is what fills the row (M.ORCH-T4897). */
+.orch-composer__box > .ma-textarea {
   flex: 1;
+  min-width: 0;
+}
+
+.orch-composer__input {
+  width: 100%;
   max-height: 40vh;
   overflow-y: auto;
 }

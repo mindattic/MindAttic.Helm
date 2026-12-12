@@ -75,7 +75,9 @@ function QuestionView({
         onValueChange={(v) => {
           onChange(setOther(question, draft, v), false);
         }}
-        placeholder={question.multiSelect ? "Other (sent after the options picked)" : "Other (sent instead of an option)"}
+        placeholder={
+          question.multiSelect ? "Other (sent after the options picked)" : "Other (sent instead of an option)"
+        }
         aria-label={`Other answer to ${question.question}`}
         disabled={busy}
       />
@@ -155,7 +157,9 @@ export function QuestionCard({ chatId, block }: { readonly chatId: string; reado
             />
           ))}
           <div className="orch-ask__actions">
-            <Button variant="primary" label="Submit" busy={busy} disabled={busy || !valid} onClick={submit} />
+            <Button variant="primary" busy={busy} disabled={busy || !valid} onClick={submit}>
+              Submit
+            </Button>
           </div>
           {error && <div className="orch-chat__notice orch-chat__notice--error">{error}</div>}
         </>

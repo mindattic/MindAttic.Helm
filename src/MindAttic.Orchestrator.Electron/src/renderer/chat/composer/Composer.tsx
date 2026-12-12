@@ -319,13 +319,15 @@ export function Composer({ chatId, transcript, onSent }: ComposerProps) {
             void attach(files);
           }}
         />
+        {/* The kit's label names only an icon-only button; a text button draws its children (M.ORCH-T4897). */}
         <Button
           size="sm"
-          label="Attach"
           title="Attach images or files; you can also paste or drop them"
           disabled={disabledReason !== null}
           onClick={() => filePicker.current?.click()}
-        />
+        >
+          Attach
+        </Button>
         {popup && (
           <CompletionPopup
             label={popup.kind === "mention" ? "Files" : "Commands"}
@@ -354,16 +356,19 @@ export function Composer({ chatId, transcript, onSent }: ComposerProps) {
           aria-label="Message"
         />
         {running ? (
-          <Button size="sm" label="Stop" title="Interrupt the running turn (Esc)" onClick={interrupt} />
+          <Button size="sm" title="Interrupt the running turn (Esc)" onClick={interrupt}>
+            Stop
+          </Button>
         ) : (
           <Button
             size="sm"
             variant="primary"
-            label="Send"
             title="Send (Enter); Shift+Enter adds a line"
             disabled={!canSend(draft, disabledReason, attachments.length)}
             onClick={send}
-          />
+          >
+            Send
+          </Button>
         )}
       </div>
       {(error ?? disabledReason) && <div className="orch-composer__status orch-chat__meta">{error ?? disabledReason}</div>}

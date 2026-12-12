@@ -56,8 +56,24 @@ export function PlanApproval({ chatId, requestId, input, decision }: PlanApprova
             disabled={busy}
           />
           <div className="orch-plan__actions">
-            <Button variant="primary" label="Approve" busy={busy} disabled={busy} onClick={() => { answer(true); }} />
-            <Button label="Keep planning" disabled={busy} onClick={() => { answer(false); }} />
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={busy}
+              onClick={() => {
+                answer(true);
+              }}
+            >
+              Approve
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                answer(false);
+              }}
+            >
+              Keep planning
+            </Button>
           </div>
           {error && <div className="orch-chat__notice orch-chat__notice--error">{error}</div>}
         </>

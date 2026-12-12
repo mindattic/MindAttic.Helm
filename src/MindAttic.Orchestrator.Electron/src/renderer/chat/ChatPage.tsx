@@ -88,7 +88,13 @@ const ChatRow = memo(function ChatRow({ chatId, item }: { readonly chatId: strin
 });
 
 /** Memoised like ChatRow: a streaming turn renders only the block the delta changed. */
-const TurnBlockView = memo(function TurnBlockView({ chatId, block }: { readonly chatId: string; readonly block: TurnBlock }) {
+const TurnBlockView = memo(function TurnBlockView({
+  chatId,
+  block,
+}: {
+  readonly chatId: string;
+  readonly block: TurnBlock;
+}) {
   switch (block.type) {
     case "text":
       return <StreamingMarkdown text={block.text} />;
@@ -125,7 +131,9 @@ function CopyTurn({ text }: { readonly text: string }) {
   };
   return (
     <div className="orch-chat__turn-actions">
-      <Button size="sm" variant="tool" label={copied ? "Copied" : "Copy"} onClick={copy} />
+      <Button size="sm" variant="tool" onClick={copy}>
+        {copied ? "Copied" : "Copy"}
+      </Button>
     </div>
   );
 }
