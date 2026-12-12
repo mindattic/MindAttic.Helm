@@ -55,6 +55,57 @@ public static class CliToChat
         return said;
     }
 
+    /// <summary>Per model, the terminal tabs <see cref="Sweep"/> already took up since the last link to ChatHost (M.ORCH-T4881).</summary>
+    private static readonly ConditionalWeakTable<DashboardModel, HashSet<string>> swept = new();
+
+    /// <summary>
+    /// Keeps no terminal CLI on a page (M.ORCH-T4881, feature M.ORCH-T4879): from now on, while <paramref name="linked"/> says
+    /// ChatHost is linked, every local terminal tab is turned into a chat as <see cref="ConvertAsync"/> turns one, at once when idle
+    /// and else as soon as it's idle, checked whenever the tabs change. <see cref="Relinked"/> starts over after a new link, so a
+    /// tab that couldn't turn while ChatHost was down is tried again. Another provider's terminal and a raw command line stay
+    /// (logged once per link) until their own chat engines.
+    /// </summary>
+    public static void KeepAsChats(DashboardModel model, Func<bool> linked)
+    {
+        model.Tabs.Changed += () =>
+        {
+            if (linked()) Sweep(model);
+        };
+        if (linked()) Sweep(model);
+    }
+
+    /// <summary>ChatHost linked again: every terminal tab is tried afresh.</summary>
+    public static void Relinked(DashboardModel model)
+    {
+        var seen = swept.GetValue(model, _ => new(StringComparer.OrdinalIgnoreCase));
+        lock (seen) seen.Clear();
+        Sweep(model);
+    }
+
+    private static void Sweep(DashboardModel model)
+    {
+        var seen = swept.GetValue(model, _ => new(StringComparer.OrdinalIgnoreCase));
+        List<TabEntry> fresh;
+        lock (seen)
+            fresh = [.. model.Tabs.Slice().Logins.SelectMany(l => l.Tabs).Where(t => t.Node is null && t.Kind == TabKind.Terminal && seen.Add(t.Id))];
+        foreach (var tab in fresh)
+        {
+            if (tab.Status != TabState.Idle)
+            {
+                WhenIdle(model, tab.Id);
+                continue;
+            }
+            _ = Task.Run(async () =>
+            {
+                try { await ConvertAsync(model, tab.Id, CancellationToken.None).ConfigureAwait(false); }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    OrchestratorLog.For("Dashboard").Warning("CLI to chat {Tab:l}: the automatic turn failed: {Error:l}", tab.Id, ex.Message);
+                }
+            });
+        }
+    }
+
     /// <summary>Turns tab <paramref name="tabId"/> into a chat the first time the tabs show it idle (M.ORCH-T4868); a tab that
     /// closes first is forgotten. One watcher per model, on <see cref="TabsModel.Changed"/>; the turn runs off that event, since
     /// it closes the tab and so changes the tabs again.</summary>
@@ -117,7 +168,8 @@ public static class CliToChat
         if (!TabActions.Close(model.Tabs, tabId)) return No("its terminal couldn't be closed");
         try
         {
-            var chatId = await open(new(cli.Account ?? "", cwd.Trim()) { Resume = cli.SessionId, Title = tab.Title }, ct).ConfigureAwait(false);
+            var chatId = await open(new(cli.Account ?? "", cwd.Trim()) { Resume = cli.SessionId, Title = tab.Title, AgentId = running.AgentId }, ct)
+                .ConfigureAwait(false);
             log.Information("CLI to chat {Tab:l}: session reopened as chat {ChatId:l}", tabId, chatId);
             return chatId;
         }

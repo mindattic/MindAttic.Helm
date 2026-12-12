@@ -42,6 +42,12 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
     private volatile Connection? current;
 
     /// <summary>Sends <paramref name="text"/> to the chat as <c>chat.send</c>; answers its message id.</summary>
+    /// <summary>Whether ChatHost is linked now.</summary>
+    public bool IsLinked => current is not null;
+
+    /// <summary>Raised each time a link to ChatHost is made, after its hello (M.ORCH-T4881).</summary>
+    public event Action? Linked;
+
     /// <exception cref="InvalidOperationException">ChatHost isn't connected.</exception>
     public async Task<string> SendAsync(string chatId, string text, CancellationToken cancel = default)
     {
@@ -146,6 +152,7 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
             }, closed.Token);
             onHello();
             current = connection;
+            Linked?.Invoke();
             var subscribed = new HashSet<string>();
             while (true)
             {

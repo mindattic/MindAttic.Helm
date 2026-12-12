@@ -72,7 +72,11 @@ ends a chat's query only on close, a switch to `bypassPermissions`, or Claude Co
 has no claude.exe until its next message. The orphan watch therefore counts an open chat in ChatHost's `chats/chats.json` (its
 folder, its title naming the ticket) as hosted, never its pid alone.
 
-An open terminal CLI becomes a chat with **Open as chat** on its page (`cmd.cli.toChat`, M.ORCH-T4857) or Dashboard >
+UiHost turns every local terminal CLI into a chat by itself while ChatHost is linked (`CliToChat.KeepAsChats`, M.ORCH-T4881): an
+idle one at once, a working or asking one as soon as it's idle, checked whenever the tabs change and tried afresh on each new link.
+Another provider's terminal and a raw command line stay until their chat engines. The chat keeps the terminal's agent id.
+
+An open terminal CLI also becomes a chat with **Open as chat** on its page (`cmd.cli.toChat`, M.ORCH-T4857) or Dashboard >
 **Open every CLI as a chat** (`cmd.cli.allToChat`, M.ORCH-T4865): an idle Claude CLI's TermHost is closed and its Claude session
 reopened in ChatHost (`chat.create`'s `resume`, M.ORCH-T4855) on the same login and folder. The chat opens with the session's
 earlier turns, read from its Claude JSONL under the login's config folder (the latest 4000 lines, subagent and meta lines left out,

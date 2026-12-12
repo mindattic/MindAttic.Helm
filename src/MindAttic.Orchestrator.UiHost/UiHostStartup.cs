@@ -116,6 +116,10 @@ public static class UiHostStartup
             NewCli.SendChatsWith(services.GetRequiredService<DashboardModel>(), (chatId, text, ct) => link.SendAsync(chatId, text, ct));
             var chatsModel = services.GetRequiredService<MindAttic.Orchestrator.Ui.Dashboard.Chats.ChatsModel>();
             NewCli.ListChatsWith(services.GetRequiredService<DashboardModel>(), () => chatsModel.Source.Value.Chats);
+            // No CLI stays a terminal on a page (M.ORCH-T4881): each local terminal tab turns into a chat once ChatHost is linked.
+            var dashboardModel = services.GetRequiredService<DashboardModel>();
+            CliToChat.KeepAsChats(dashboardModel, () => link.IsLinked);
+            link.Linked += () => CliToChat.Relinked(dashboardModel);
             return link;
         });
         builder.Services.AddSingleton(services =>
