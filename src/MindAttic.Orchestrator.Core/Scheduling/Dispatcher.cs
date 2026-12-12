@@ -255,9 +255,9 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
         // manually-opened Terminals tab already is.
         // A Claude ticket on a login of its own opens as a chat where ChatHost is linked (M.ORCH-T4860): headless, its output formatted
         // on the page. Titled for the ticket and running as the claim's agent, so the orphan watch and the claim see it (M.ORCH-T4861).
-        // The API key's login and any failure fall back to a TermHost.
-        if (OpenChat is { } openChat && provider == Providers.Claude && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin
-            && !Billing.ApiKeyPerson.Is(chatLogin))
+        // The API key's login opens as a chat too, its launch billing the Vault key (M.ORCH-T4880). Only ChatHost being down or
+        // refusing falls back to a TermHost, which runs headless and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
+        if (OpenChat is { } openChat && provider == Providers.Claude && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin)
         {
             try
             {

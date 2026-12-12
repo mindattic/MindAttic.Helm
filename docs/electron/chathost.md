@@ -53,11 +53,15 @@ formatted, and the person answers in the composer with text, pasted or dropped i
 
 | Start | Where | Falls back to a terminal when |
 |---|---|---|
-| New CLI dialog, `cmd.cli.new` with no kind | Core `NewCli.KindOf` (M.ORCH-T4853) | another provider, a raw command line, elevated, no ChatHost link |
+| New CLI dialog, `cmd.cli.new` (any kind asked for, M.ORCH-T4880) | Core `NewCli.KindOf` (M.ORCH-T4853) | another provider, a raw command line, elevated, no ChatHost link |
 | Quick Load | `TermHostOpenClis.ReopenChat`, resuming the saved session (M.ORCH-T4859) | the same |
-| Queue Start | `Dispatcher.OpenChat` set by `QueueCommands` (M.ORCH-T4860) | the API key's login, or the chat failing to open |
+| Queue Start | `Dispatcher.OpenChat` set by `QueueCommands` (M.ORCH-T4860) | the chat failing to open |
 | Daemon dispatch (orphans, org reach, assigned branches) | `Dispatcher.OpenChat` through `ChatHostDirect` (M.ORCH-T4858) | ChatHost down or refusing |
 | `orchestrator start` | `ChatHostDirect` (M.ORCH-T4864) | a start from another mesh machine, elevated, ChatHost down |
+
+No CLI runs inside a UI app (feature M.ORCH-T4879). The API key's login opens as a chat on its own login, whose `chat.launchEnv`
+bills the Vault key, never on the global login (M.ORCH-T4880). A terminal fallback runs headless under TermHost, never in a
+frontend, and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
 
 `ChatHostDirect` is one local connection to ChatHost from a process with no standing link (the daemon, the CLI): `session.hello`
 (with a `capabilities` list, which the kit requires, M.ORCH-T4866), then `chat.create` and `chat.send`.

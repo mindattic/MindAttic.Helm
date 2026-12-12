@@ -73,14 +73,15 @@ public static class NewCli
     }
 
     /// <summary>
-    /// The page <paramref name="p"/> opens as on this machine. A kind given is kept. With none, a Claude CLI opens as a chat
-    /// (M.ORCH-T4853): headless in ChatHost, its output formatted on the page and answered from the composer, never a raw
-    /// terminal. A raw command line, an elevated start, another provider, or a process with no link to ChatHost stays a terminal.
+    /// The page <paramref name="p"/> opens as on this machine. A Claude CLI always opens as a chat where ChatHost is linked
+    /// (M.ORCH-T4853, M.ORCH-T4880): headless in ChatHost, its output formatted on the page and answered from the composer, never a
+    /// raw terminal, whatever kind was asked for. A raw command line, an elevated start, another provider (until its chat engine,
+    /// M.ORCH-T4883, M.ORCH-T4884) or a process with no link to ChatHost stays a terminal.
     /// </summary>
     internal static string KindOf(DashboardModel model, NewCliCommand p) =>
-        p.Kind ?? (p.CommandLine is null && !p.Elevated
+        p.CommandLine is null && !p.Elevated
             && (p.Provider ?? Orchestrator.Providers.Claude).Equals(Orchestrator.Providers.Claude, StringComparison.OrdinalIgnoreCase)
-            && ChatOpeners.TryGetValue(model, out _) ? Chat : Terminal);
+            && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
     public static bool Start(DashboardModel model, NewCliCommand p)
@@ -168,13 +169,15 @@ public static class NewCli
         }
         if (!ChatOpeners.TryGetValue(model, out var open)) return No("this process has no link to ChatHost");
         if (Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
-        var global = ApiKeyPerson.Is(p.Login);
-        if (!global && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(model.Store), email))
+        // The API key's person opens on its own login, whose launch bills the Vault key (ClaudeLaunchEnv.BillsApiKey), never on
+        // the global login, which would bill that login's seat (M.ORCH-T4880).
+        var apiKey = ApiKeyPerson.Is(p.Login);
+        if (!apiKey && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(model.Store), email))
             return No($"{p.Login} is locked");
         var settings = model.Store.LoadSettings();
         if ((NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) return No(held);
         string login;
-        if (global) login = "";
+        if (apiKey) login = ApiKeyPerson.Email;
         else if (Dispatcher.LoginOf(p.Login) is { } signedIn) login = signedIn.Email ?? p.Login;
         else return No($"{p.Login} isn't signed in on this machine");
         try
