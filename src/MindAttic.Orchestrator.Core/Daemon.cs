@@ -130,8 +130,9 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         // row the hooks read, and pushed to every dashboard, as it lands (and by every tick, should the watcher miss one).
         SyncVaultSettings();
         using var vaultWatch = store.WatchVault(() => { if (SyncVaultSettings()) waiter.Poke(); });
-        // The fallback viewers (M.ORCH-T960) are retired (M.ORCH-T4850): CLIs are headless, and every frontend renders their text
-        // through UiHost, so the daemon never opens a raw TermViewer window ("Life Raft") for one, whatever the dashboard is doing.
+        // The life rafts (M.ORCH-T960, back by M.ORCH-T4893 after M.ORCH-T4850 retired them): CLIs run headless, and only when the
+        // Orchestrator crashes (UiHost died without a clean exit, UiHostAlive) and no WPF dashboard is up does each hosted CLI get
+        // its own TermViewer window, so its work goes on in sight. A frontend closed on purpose, a deploy or an idle exit opens none.
         if (ShowFallbackViewers) StartFallbackViewers(cancel);
         void OnReading(ClaudeMeterProbe probe, ReportedUsage reading) =>
             status?.PublishReadings([Status.MeterReading.Of(probe.Label, reading, signedIn: null, "probe")]);
@@ -655,9 +656,13 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
     /// <summary>Whether <see cref="Run"/> serves the status stream (M.ORCH-T854); a test's daemon doesn't.</summary>
     internal bool ServeStatus { get; init; } = true;
 
-    /// <summary>Opens a standalone TermViewer for each hosted CLI while the dashboard is down (M.ORCH-T960); off everywhere since
-    /// M.ORCH-T4850, which retired them: CLIs are headless and the frontends render them.</summary>
-    internal bool ShowFallbackViewers { get; init; }
+    /// <summary>Opens a standalone TermViewer for each hosted CLI while the Orchestrator is crashed (M.ORCH-T960, M.ORCH-T4893);
+    /// off in tests.</summary>
+    internal bool ShowFallbackViewers { get; init; } = true;
+
+    /// <summary>Whether an Orchestrator UI is up for the life rafts (M.ORCH-T4893): the old WPF dashboard, or any frontend's
+    /// UiHost unless it crashed. With no UI ever started, or every one closed cleanly, it counts as up: rafts are for a crash.</summary>
+    internal static bool OrchestratorUp() => DashboardPresence.IsUp() || !UiHostAlive.Crashed();
 
     /// <summary>The daemon's dispatches open a Claude ticket as a chat straight in ChatHost (M.ORCH-T4858), as UiHost's queue does
     /// (M.ORCH-T4860); with ChatHost down or refusing, the dispatcher falls back to a terminal.</summary>
@@ -691,6 +696,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                         new FallbackViewers
                         {
                             Say = (level, line) => Say(level, line),
+                            DashboardUp = OrchestratorUp,
                             OwnWindows = () => cliWindows is not null && store.TryLoadSettings(out var s) && cliWindows.GetValue(s) is true,
                         }.Run(cancel);
                     }

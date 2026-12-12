@@ -156,3 +156,12 @@ Claude chat runs elevated: `chat.create` refuses `elevated` with another provide
 Checked live: the relay round-tripped two messages, stdin's end and exit code 7, and a kill; and a real Agent SDK query ran a turn
 through `ElevatedProcess` (with `-Verb RunAs` taken out, so no prompt showed).
 
+## Life rafts
+
+CLIs run as their own processes so no frontend's threads ever bound them, and headless so the UI shows only their text
+(owner, 2026-12-12). If the Orchestrator itself crashes, they surface as life rafts (M.ORCH-T4893): UiHost keeps
+`uihost.alive` (its pid, beside `uihost.json`) while it runs and removes it on every clean exit (idle exit, `host.shutdown`, a
+redeploy). A marker left naming a process that is no longer a UiHost is a crash, and while it lasts (and no old WPF dashboard is
+up) the daemon's fallback viewers (`FallbackViewers`, M.ORCH-T960) open each hosted CLI in its own TermViewer window, until a
+UiHost runs again and writes its own pid. A frontend closed on purpose opens none. Chats' rafts are M.ORCH-T4894; showing or hiding
+a CLI by hand is M.ORCH-T4895.

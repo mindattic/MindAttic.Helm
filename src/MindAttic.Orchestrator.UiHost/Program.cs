@@ -43,7 +43,11 @@ try
     app.MapElectronHost();
     app.MapTermSocket();
     app.MapPeerChatSocket();
+    // Running, for the daemon's crash check (M.ORCH-T4893): a clean exit takes the mark away; a crash leaves it, and the CLIs'
+    // life rafts open until a UiHost runs again.
+    MindAttic.Orchestrator.Sessions.UiHostAlive.Mark(Environment.ProcessId);
     await app.RunAsync();
+    MindAttic.Orchestrator.Sessions.UiHostAlive.Clear(Environment.ProcessId);
     return 0;
 }
 catch (Exception ex)
