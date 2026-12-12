@@ -28,6 +28,7 @@ const card: LoginCardEntry = {
   fiveHour: window(42, "mid", "2026-12-08T15:14:30Z"),
   weekly: window(71, "high", "2026-12-10T15:14:00Z"),
   billing: null,
+  weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
   org: null,
 };
 

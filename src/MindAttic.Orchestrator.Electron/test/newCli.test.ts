@@ -27,6 +27,7 @@ const login = (email: string, more: Partial<LoginCard> = {}): LoginCard => ({
   fiveHour: window,
   weekly: window,
   billing: null,
+  weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
   org: null,
   ...more,
 });

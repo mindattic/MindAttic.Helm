@@ -42,6 +42,7 @@ const login = (over: Partial<LoginCard> = {}): LoginCard => ({
   fiveHour: window5,
   weekly: window5,
   billing: null,
+  weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
   org: null,
   ...over,
 });
