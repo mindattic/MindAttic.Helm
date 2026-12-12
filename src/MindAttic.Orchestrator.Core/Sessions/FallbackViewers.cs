@@ -215,6 +215,10 @@ public sealed class FallbackViewers
     public Func<bool> OwnWindows { get; init; } = () => false;
     /// <summary>Where what it does and what fails is logged; null logs nothing.</summary>
     public Action<LogEventLevel, string>? Say { get; init; }
+
+    /// <summary>Run once each time the dashboard is first counted down, before the sessions are looked at: the chat life rafts
+    /// (<see cref="Chats.ChatRafts"/>, M.ORCH-T4894) turn open chats into hosted CLIs here, so this pass already gives them windows.</summary>
+    public Action? WentDown { get; init; }
     /// <summary>The memory level now (M.ORCH-T1496); tests stand in their own, since the shared guard is process-wide.</summary>
     public Func<Activity.MemoryState?> Memory { get; init; } = () => Activity.MemoryGuard.Shared.Last;
 
@@ -281,6 +285,8 @@ public sealed class FallbackViewers
         finally { foreach (var h in handles.Skip(1)) h.Dispose(); }
     }
 
+    private const string UiHostProcessName = "MindAttic.Orchestrator.UiHost";
+
     private void FindDashboards()
     {
         ForgetDashboards();
@@ -288,7 +294,8 @@ public sealed class FallbackViewers
         {
             using var me = Process.GetCurrentProcess();
             var session = me.SessionId;
-            foreach (var p in AppExes.WpfNames.SelectMany(Process.GetProcessesByName))
+            // UiHost too (M.ORCH-T4893): every frontend goes through it, so its exit is the Orchestrator's crash to wake for.
+            foreach (var p in AppExes.WpfNames.Append(UiHostProcessName).SelectMany(Process.GetProcessesByName))
             {
                 // The dashboard's mutex is Local\: only this session's copy is the one DashboardUp sees.
                 try { if (p.SessionId == session && !p.HasExited) { dashboards.Add(p); continue; } }
@@ -340,6 +347,8 @@ public sealed class FallbackViewers
             wasDown = true;
             saidMissing = false;
             Tell(LogEventLevel.Information, $"fallback viewers: the dashboard has been down since {watch.DownSinceUtc:HH:mm:ss}Z; each hosted CLI gets its own window");
+            try { WentDown?.Invoke(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { log.Error(ex, "The chat life rafts failed; contained"); }
         }
 
         var sessions = Sessions();

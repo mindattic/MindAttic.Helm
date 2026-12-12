@@ -42,6 +42,14 @@ public static class ChatHostDirect
             return true;
         }, connector, cancel);
 
+    /// <summary>Closes open chat <paramref name="chatId"/> (M.ORCH-T4894): its claude.exe ends and the index marks it closed.</summary>
+    public static Task CloseAsync(string chatId, IChatHostConnector? connector = null, CancellationToken cancel = default) =>
+        RunAsync(async call =>
+        {
+            await call("chat.close", new JsonObject { ["chatId"] = chatId }).ConfigureAwait(false);
+            return true;
+        }, connector, cancel);
+
     /// <summary>One connection: hello, then <paramref name="work"/>'s calls, then closed.</summary>
     private static Task<T> RunAsync<T>(Func<Func<string, JsonObject, Task<JsonNode?>>, Task<T>> work, IChatHostConnector? connector,
         CancellationToken cancel) => RunAsync(work, connector ?? new ChatHostSocket(), "ChatHost", "daemon", cancel);

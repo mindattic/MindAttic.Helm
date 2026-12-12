@@ -697,6 +697,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                         {
                             Say = (level, line) => Say(level, line),
                             DashboardUp = OrchestratorUp,
+                            WentDown = () => Chats.ChatRafts.Raft(new SessionControl(OrchestratorOptions.Load(store)), (level, line) => Say(level, line)),
                             OwnWindows = () => cliWindows is not null && store.TryLoadSettings(out var s) && cliWindows.GetValue(s) is true,
                         }.Run(cancel);
                     }

@@ -163,7 +163,13 @@ CLIs run as their own processes so no frontend's threads ever bound them, and he
 `uihost.alive` (its pid, beside `uihost.json`) while it runs and removes it on every clean exit (idle exit, `host.shutdown`, a
 redeploy). A marker left naming a process that is no longer a UiHost is a crash, and while it lasts (and no old WPF dashboard is
 up) the daemon's fallback viewers (`FallbackViewers`, M.ORCH-T960) open each hosted CLI in its own TermViewer window, until a
-UiHost runs again and writes its own pid. A frontend closed on purpose opens none. Chats' rafts are M.ORCH-T4894.
+UiHost runs again and writes its own pid. A frontend closed on purpose opens none. The watch wakes on a UiHost's exit as it does
+on the old dashboard's.
+
+A chat has no console, so it rafts by becoming a hosted CLI first (M.ORCH-T4894, `ChatRafts`): once the crash is counted, each
+open Claude chat with a session (not elevated) is closed in ChatHost, or, with ChatHost gone too, marked closed in its
+`chats.json`, and its Claude session resumes in a TermHost on the same login and folder, which the same pass gives a window. Once a
+UI is back, `CliToChat.KeepAsChats` turns it into a chat again. Codex, Antigravity and Kimi chats stay as they are.
 
 A CLI can also be shown by hand (M.ORCH-T4895): the bridge page's **Show CLI** (`cmd.cli.visible`) opens the headless CLI itself
 in its own TermViewer window on its session (`FallbackViewers.OpenOwn`, which holds the session's viewer slot), and **Hide CLI**
