@@ -1,0 +1,41 @@
+/* A shell as text (M.ORCH-T4889): its output as selectable plain text in the terminal's colours, one input line under it. */
+.orch-shell-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.orch-shell-page__output {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--ma-space-2) var(--ma-space-3);
+  overflow: auto;
+  background: #0c0c0c;
+  color: #cccccc;
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.orch-shell-page__input {
+  flex: none;
+  margin: 0;
+  padding: var(--ma-space-2) var(--ma-space-3);
+  border: none;
+  border-top: 1px solid var(--ma-border, #333333);
+  outline: none;
+  background: var(--ma-chrome);
+  color: inherit;
+  font-family: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+}
+
+.orch-shell-page__input:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ma-accent, #3b78ff);
+}

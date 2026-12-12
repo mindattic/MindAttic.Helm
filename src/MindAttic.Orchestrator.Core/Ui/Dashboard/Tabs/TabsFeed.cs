@@ -195,12 +195,21 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
             .Select(g => new LoginTabs(g.Key, [.. g.Select(s => EntryOf(s, badges.GetValueOrDefault(s.Id), Locked(cards, g.Key)))]))];
     }
 
-    /// <summary><paramref name="session"/> as the tabs slice holds it: named for its repo, else its title, else its id.</summary>
+    /// <summary><paramref name="session"/> as the tabs slice holds it: named for its repo, else its title, else its id; a shell's
+    /// provider <see cref="ShellProvider"/>, so every frontend shows it as text with an input line (M.ORCH-T4889).</summary>
     public static TabEntry EntryOf(TermSessionRecord session, TermActivityEntry? badge, bool locked) =>
         new(session.Id, TabKind.Terminal, NameOf(session), TabStatusRules.StateOf(
                 badge?.Activity is TermActivity.Busy or TermActivity.Paced ? TabActivity.Busy : TabActivity.Idle,
                 locked, asking: badge?.Activity == TermActivity.Asking),
-            null, "", Repo: session.Repo);
+            null, "", Provider: IsShell(session.Id) ? ShellProvider : null, Repo: session.Repo);
+
+    /// <summary>The provider a shell's tab names: a raw command line run on no login (cmd.cli.new's commandLine, M.ORCH-T4304).</summary>
+    public const string ShellProvider = "Shell";
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Shells = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether session <paramref name="id"/> runs a raw command line, read once from its pane file.</summary>
+    private static bool IsShell(string id) => Shells.GetOrAdd(id, key => TermPaneFile.Read(key)?.CommandLine is not null);
 
     private static string NameOf(TermSessionRecord session) =>
         !string.IsNullOrWhiteSpace(session.Repo) ? session.Repo

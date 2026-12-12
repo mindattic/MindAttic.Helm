@@ -358,7 +358,8 @@ export function TerminalPage({ sessionId, title, login }: TerminalPageProps) {
   );
 }
 
-function describe(state: TermState): { kind: BadgeKind; text: string } | undefined {
+/** The status line a terminal or shell page shows for `state`; none while open. */
+export function describe(state: TermState): { kind: BadgeKind; text: string } | undefined {
   switch (state.kind) {
     case "open":
       return undefined;

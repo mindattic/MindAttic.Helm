@@ -118,7 +118,14 @@ has one, its models and slash commands are the session's own, interrupt sends `s
 Checked live on Antigravity 1.5.2: a turn ran `echo hi` through a permission request, streamed its answer and reported its tokens.
 
 New CLI, the dispatcher and `ChatHostDirect` open every provider in `NewCli.ChatProviders` (Claude, Codex, Gemini, Kimi) as a
-chat. A peer machine's starts (M.ORCH-T4885) and shells (M.ORCH-T4889) still open terminals, headless under TermHost.
+chat. A peer machine's starts (M.ORCH-T4885) still open terminals, headless under TermHost.
+
+A shell (a raw command line on no login, from New CLI's shell pick or the Shells menu) has no chat engine: it runs under TermHost
+as before, but its page is text, not a terminal (M.ORCH-T4889). Core's tabs slice gives its tab the provider `Shell` (read once
+from its pane file, `TabsFeed.ShellProvider`), and the renderer's `ShellPage` attaches to the session like the terminal page,
+feeds its output to an xterm that is never drawn (so cursor moves and redraws land where the shell put them), and shows that
+buffer as plain selectable text that follows the end, with one input line under it: Enter sends the line, Up and Down step back
+through what was sent, Ctrl+C with nothing selected and the Interrupt button send Ctrl+C.
 
 ## Elevated chats
 
