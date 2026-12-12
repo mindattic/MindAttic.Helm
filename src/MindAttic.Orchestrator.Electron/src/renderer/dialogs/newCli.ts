@@ -115,7 +115,9 @@ export function resolveForm(
     provider,
     model: picks.model ?? modelsFor(providers, provider)[0] ?? "",
     repo: picks.repo,
-    kind: supportsChat(provider) && !picks.shell ? picks.kind : "terminal",
+    // No page pick (M.ORCH-T4882): a Claude CLI on this machine is always a chat; a shell, another machine, an elevated start or
+    // another provider (until its chat engine) stays a terminal.
+    kind: supportsChat(provider) && !picks.shell && !picks.machine && !picks.elevated ? "chat" : "terminal",
     elevated: picks.elevated && !picks.shell,
     ...(picks.shell ? { shell: picks.shell } : picks.machine ? { machine: picks.machine } : {}),
   };
@@ -154,8 +156,9 @@ export function newCliParams(form: NewCliForm): NewCliParams {
 /** How long a chat New CLI waits for its chat to show in the chats slice before saying it didn't (M.ORCH-T4699). */
 export const newChatWaitMs = 15_000;
 
-/** The login a chat opened for `login` is listed under: ChatHost's "" for the API key, else the email (M.ORCH-T4059). */
-const chatLoginOf = (login: string): string => (isApiKey(login) ? "" : login.toLowerCase());
+/** The login a chat opened for `login` is listed under: its email, the API key's included, which opens on its own login since
+ * M.ORCH-T4880 (M.ORCH-T4059). */
+const chatLoginOf = (login: string): string => login.toLowerCase();
 
 /** The chats open on `login`, in the chats slice's order. */
 export const chatsOn = (chats: readonly ChatRow[], login: string): ChatRow[] =>

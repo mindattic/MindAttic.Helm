@@ -1,4 +1,4 @@
-import { Button, Checkbox, Combo, FormRow, Modal, Radio, RadioGroup, Select, toast } from "@mindattic/electron-react";
+import { Button, Checkbox, Combo, FormRow, Modal, Select, toast } from "@mindattic/electron-react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { openRoute } from "../app/routes";
 import "./dialogs.css";
@@ -19,8 +19,6 @@ import {
   peerLoginProblem,
   peerMachines,
   resolveForm,
-  supportsChat,
-  type CliPageKind,
   type NewCliPicks,
 } from "./newCli";
 
@@ -193,7 +191,6 @@ export function NewCliDialog({
                   machine: machine?.nodeId,
                   shell: machine ? undefined : p.shell,
                   login: machine ? defaultPeerLogin(machine, p.login) : undefined,
-                  kind: machine ? "terminal" : p.kind,
                   elevated: machine ? false : p.elevated,
                 }));
               }}
@@ -243,19 +240,7 @@ export function NewCliDialog({
             onSelectOption={(option) => { setPicks((p) => ({ ...p, repo: option.value })); }}
           />
         </FormRow>
-        <FormRow label="Page">
-          <RadioGroup
-            orientation="horizontal"
-            value={form.kind}
-            onValueChange={(kind) => { setPicks((p) => ({ ...p, kind: kind as CliPageKind })); }}
-          >
-            <Radio value="terminal">Terminal</Radio>
-            <Radio value="chat" disabled={!supportsChat(form.provider) || peer !== undefined || form.shell !== undefined}>
-              Chat
-            </Radio>
-          </RadioGroup>
-        </FormRow>
-        <FormRow label="Elevation">
+        <FormRow label="Elevation" hint={form.elevated ? "An elevated CLI opens as a terminal." : undefined}>
           <Checkbox checked={form.elevated} disabled={peer !== undefined || form.shell !== undefined} onCheckedChange={(elevated) => { setPicks((p) => ({ ...p, elevated })); }}>
             Run as administrator
           </Checkbox>
