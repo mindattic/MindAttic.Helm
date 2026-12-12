@@ -28,7 +28,7 @@ public static class TabActions
         });
         commands.Handle<RestartTabCommand, bool>(RestartTabCommand.Name, (p, _) => RestartAsync(model.Tabs, p.TabId, restart: target => Restart(model, target)));
         commands.Handle<MoveTabCommand, bool>(MoveTabCommand.Name, (p, ct) =>
-            NewCli.IsPeer(model, p.ToNode) ? MoveToNodeAsync(model, p, ct) : MoveHereAsync(model, p));
+            NewCli.IsPeer(model, p.ToNode) ? Task.FromResult(RefuseToNode(p)) : MoveHereAsync(model, p));
         commands.Declare<SetTabColourCommand, bool>(SetTabColourCommand.Name, "a CLI tab's Change Color (PaneColorMenu)", PreferencesModel.TabColourProblems);
         commands.Handle<SetTabColourCommand, bool>(SetTabColourCommand.Name, p => Recolor(model, p.TabId, p.Colour));
     }
@@ -67,6 +67,15 @@ public static class TabActions
     internal static string? MoveEmail(IReadOnlyList<MoveTarget> targets, string? globalEmail, string toLogin) =>
         targets.FirstOrDefault(t => string.Equals(t.IsGlobal ? globalEmail : t.Email, toLogin, StringComparison.OrdinalIgnoreCase)) is { IsGlobal: true }
             ? null : toLogin;
+
+    /// <summary>A CLI stays on the machine whose UI started it (owner, 2026-12-12, M.ORCH-T4891): a tab moves among this machine's
+    /// logins only, never to another machine. Always false, logged.</summary>
+    private static bool RefuseToNode(MoveTabCommand p)
+    {
+        OrchestratorLog.For("Dashboard").Warning("Move tab {Tab:l} to {Login:l} on {Machine:l}: not moved: a CLI runs on the machine whose UI started it",
+            p.TabId, p.ToLogin, p.ToNode);
+        return false;
+    }
 
     /// <summary>Moves tab <paramref name="p"/>'s CLI to its login on mesh machine <see cref="MoveTabCommand.ToNode"/> (M.ORCH-T4080):
     /// that machine starts a CLI in the tab's repo on the login first (<see cref="PeerCommands.StartAsync"/>, its answer under the

@@ -118,12 +118,14 @@ has one, its models and slash commands are the session's own, interrupt sends `s
 Checked live on Antigravity 1.5.2: a turn ran `echo hi` through a permission request, streamed its answer and reported its tokens.
 
 New CLI, the dispatcher and `ChatHostDirect` open every provider in `NewCli.ChatProviders` (Claude, Codex, Gemini, Kimi) as a
-chat. A peer machine's starts (M.ORCH-T4885) still open terminals, headless under TermHost.
+chat. A CLI always runs on the machine whose UI starts it (owner, 2026-12-12, M.ORCH-T4891): each mesh node running the
+Orchestrator bears its own UI's CLIs, so New CLI has no machine pick, `cmd.cli.new` refuses another machine, and a tab dropped on
+another machine's login stays where it is (`cmd.tab.move` refuses a peer `toNode`). Another node's chats are still seen here.
 
 ## The two-lane bridge
 
-No frontend draws a terminal any more (M.ORCH-T4890). Whatever still runs under TermHost (a shell, M.ORCH-T4889; a peer
-machine's CLI; one opened while ChatHost was down; a Codex, Antigravity or Kimi terminal from before their chat engines) shows
+No frontend draws a terminal any more (M.ORCH-T4890). Whatever still runs under TermHost (a shell, M.ORCH-T4889; another
+machine's CLI seen here; one opened while ChatHost was down; a Codex, Antigravity or Kimi terminal from before their chat engines) shows
 on the renderer's `BridgePage`, which attaches to the session over UiHost's /term as the terminal page did and has two lanes:
 
 - **Out**: the session's output goes to an xterm that is never drawn, so cursor moves and redraws land where the CLI put them,

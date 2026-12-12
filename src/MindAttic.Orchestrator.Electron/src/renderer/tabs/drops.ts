@@ -69,13 +69,13 @@ export function loginOfRow(row: SidebarRow | undefined): DropLogin | undefined {
 const sameEmail = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 
 /**
- * Tab `tabId` (on this machine's login `fromLogin`) dropped on login `to`: another login here moves the CLI, another machine's
- * login moves it there; its own login, or a locked login (which opens no CLI), takes nothing.
+ * Tab `tabId` (on this machine's login `fromLogin`) dropped on login `to`: another login here moves the CLI; another machine's
+ * login takes nothing, since a CLI runs on the machine whose UI started it (owner, 2026-12-12, M.ORCH-T4891); nor does its own
+ * login or a locked login (which opens no CLI).
  */
 export function tabDropPlan(tabId: string, fromLogin: string, to: DropLogin | undefined): DropPlan {
   if (!to || to.login.locked) return REJECTED;
-  if (!to.machine.isThis)
-    return { kind: "moveTabToNode", params: { tabId, toLogin: to.login.email, toNode: to.machine.nodeId } };
+  if (!to.machine.isThis) return REJECTED;
   if (sameEmail(to.login.email, fromLogin)) return REJECTED;
   return { kind: "moveTab", params: { tabId, toLogin: to.login.email } };
 }

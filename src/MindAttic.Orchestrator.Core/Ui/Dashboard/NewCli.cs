@@ -85,7 +85,7 @@ public static class NewCli
     internal static void Add(DashboardCommands commands, DashboardModel model)
     {
         commands.Handle<NewCliCommand, bool>(NewCliCommand.Name, (p, ct) =>
-            IsPeer(model, p.Machine) ? StartOnPeerAsync(model, p, ct)
+            IsPeer(model, p.Machine) ? Task.FromResult(RefusePeer(p))
             : KindOf(model, p) == Chat ? OpenChatAsync(model, p with { Machine = null, Kind = Chat }, ct)
             : Task.Run(() => Start(model, p with { Machine = null }), ct));
         commands.Handle<CliProvidersCommand, IReadOnlyList<CliProviderChoice>>(CliProvidersCommand.Name, _ => Providers());
@@ -232,6 +232,15 @@ public static class NewCli
         }
         OrchestratorLog.For("Dashboard").Warning("New CLI: started a raw command line (cmd.cli.new's commandLine) as tab {Title:l} in {Folder:l} on no login", title, folder);
         return true;
+    }
+
+    /// <summary>A CLI runs on the machine whose UI starts it (owner, 2026-12-12, M.ORCH-T4891): each mesh node bears its own UI's
+    /// CLIs, so no UI starts one on another machine; that machine's own UI starts it there. Always false, logged.</summary>
+    private static bool RefusePeer(NewCliCommand p)
+    {
+        OrchestratorLog.For("Dashboard").Warning("New CLI: {Repo:l} on {Machine:l} not started: a CLI runs on the machine whose UI starts it; start it from {Machine:l}'s own UI",
+            p.Repo, p.Machine, p.Machine);
+        return false;
     }
 
     /// <summary>Whether <paramref name="machine"/> names another mesh machine than this one (the sidebar's node ids).</summary>

@@ -6,7 +6,6 @@ import { host } from "../host";
 import { listedShells } from "../hostInfo";
 import {
   chatIdsOn,
-  defaultPeerLogin,
   formProblem,
   isApiKey,
   loginChoices,
@@ -15,9 +14,6 @@ import {
   newChatOn,
   newChatWaitMs,
   newCliParams,
-  peerFormProblem,
-  peerLoginProblem,
-  peerMachines,
   resolveForm,
   type NewCliPicks,
 } from "./newCli";
@@ -91,9 +87,9 @@ const noPicks: NewCliPicks = { repo: "", kind: "chat", elevated: false };
 /**
  * WPF's NewCliWindow on the kit: a login (never the API key unless picked), a provider and its model from the Launcher's
  * list, a repo or a folder's full path, chat or terminal for Claude, and elevation; Start runs cmd.cli.new, which starts
- * the CLI headless, and its tab docks once its host registers. Another online mesh machine can be picked: its gateway starts
- * the CLI there, on a login signed in there, and it shows in that machine's sidebar section (M.ORCH-T4038). Off Windows a
- * TermHost shell can be picked in place of a provider, on this machine only (M.ORCH-T4663).
+ * the CLI headless, and its tab docks once its host registers. It always starts on this machine: a CLI runs on the machine whose
+ * UI starts it (owner, 2026-12-12, M.ORCH-T4891), so there is no machine pick. Off Windows a TermHost shell can be picked in
+ * place of a provider (M.ORCH-T4663).
  */
 export function NewCliDialog({
   onClose,
@@ -105,7 +101,6 @@ export function NewCliDialog({
   const logins = loginChoices(host.useHostState("logins")?.logins ?? []);
   const repos = host.useHostState("repos")?.repos ?? [];
   const chats = host.useHostState("chats")?.chats ?? [];
-  const peers = peerMachines(host.useHostState("sidebar")?.machines ?? []);
   const shells = listedShells(host.useHostState("host.info"));
   const providersCall = host.useHostCall("cmd.cli.providers");
   const start = host.useHostCall("cmd.cli.new");
@@ -119,20 +114,8 @@ export function NewCliDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const peer = form.machine ? peers.find((m) => m.nodeId === form.machine) : undefined;
-  const problem = form.machine
-    ? peer
-      ? peerFormProblem(form, peer)
-      : "That machine isn't online."
-    : formProblem(form, logins);
-  const loginOptions = peer
-    ? peer.logins.map((l) => ({
-        value: l.email,
-        label: l.name === l.email ? l.email : `${l.name} (${l.email})`,
-        disabled: peerLoginProblem(l, peer) !== undefined,
-        description: peerLoginProblem(l, peer),
-      }))
-    : logins.map((l) => ({
+  const problem = formProblem(form, logins);
+  const loginOptions = logins.map((l) => ({
         value: l.email,
         label: l.displayName === l.email ? l.email : `${l.displayName} (${l.email})`,
         disabled: loginProblem(l) !== undefined,
@@ -140,7 +123,7 @@ export function NewCliDialog({
       }));
   const submit = async () => {
     if (problem || start.loading) return;
-    const chat = form.kind === "chat" && !peer;
+    const chat = form.kind === "chat";
     const before = chatIdsOn(chats, form.login);
     const started = await start.call(newCliParams(form));
     if (started && chat) {
@@ -149,9 +132,7 @@ export function NewCliDialog({
     } else if (started) {
       toast({
         kind: "success",
-        message: peer
-          ? `Starting ${form.repo.trim()} on ${peer.name}; it shows under ${peer.name} once it's up.`
-          : `Starting ${form.shell?.name ?? form.provider} in ${form.repo.trim()}; its tab opens once it's up.`,
+        message: `Starting ${form.shell?.name ?? form.provider} in ${form.repo.trim()}; its tab opens once it's up.`,
       });
       onClose();
     } else if (started === false) {
@@ -179,24 +160,6 @@ export function NewCliDialog({
       }
     >
       <form className="orch-newcli" data-testid="new-cli-dialog" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        {peers.length > 0 && (
-          <FormRow label="Machine" hint={peer ? "Its gateway starts the CLI there." : undefined}>
-            <Select
-              options={[{ value: "", label: "This machine" }, ...peers.map((m) => ({ value: m.nodeId, label: m.name }))]}
-              value={form.machine ?? ""}
-              onValueChange={(nodeId) => {
-                const machine = peers.find((m) => m.nodeId === nodeId);
-                setPicks((p) => ({
-                  ...p,
-                  machine: machine?.nodeId,
-                  shell: machine ? undefined : p.shell,
-                  login: machine ? defaultPeerLogin(machine, p.login) : undefined,
-                  elevated: machine ? false : p.elevated,
-                }));
-              }}
-            />
-          </FormRow>
-        )}
         <FormRow label="Login" hint={isApiKey(form.login) ? "Bills the API key's credits." : undefined}>
           <Select
             options={loginOptions}
@@ -205,7 +168,7 @@ export function NewCliDialog({
             onValueChange={(login) => { setPicks((p) => ({ ...p, login })); }}
           />
         </FormRow>
-        {shells.length > 0 && !peer && (
+        {shells.length > 0 && (
           <FormRow label="Shell" hint={form.shell ? "Runs in the folder in place of a provider's CLI." : undefined}>
             <Select
               options={[{ value: "", label: "None: a provider's CLI" }, ...shells.map((s) => ({ value: s.name, label: s.name, description: s.command }))]}
@@ -241,7 +204,7 @@ export function NewCliDialog({
           />
         </FormRow>
         <FormRow label="Elevation" hint={form.elevated ? (form.kind === "chat" ? "Windows asks for consent when its first message starts it." : "An elevated CLI opens as a terminal.") : undefined}>
-          <Checkbox checked={form.elevated} disabled={peer !== undefined || form.shell !== undefined} onCheckedChange={(elevated) => { setPicks((p) => ({ ...p, elevated })); }}>
+          <Checkbox checked={form.elevated} disabled={form.shell !== undefined} onCheckedChange={(elevated) => { setPicks((p) => ({ ...p, elevated })); }}>
             Run as administrator
           </Checkbox>
         </FormRow>

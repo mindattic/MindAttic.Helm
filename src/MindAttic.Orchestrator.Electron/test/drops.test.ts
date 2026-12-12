@@ -87,10 +87,9 @@ void test("a tab dropped on its own login or a locked one is rejected", () => {
   assert.equal(tabDropPlan("t1", "ann@x", undefined).kind, "rejected");
 });
 
-void test("a tab dropped on another machine's login moves it there, its own login's email included", () => {
-  const plan = tabDropPlan("t1", "ann@x", { machine: peer, login: peerDee });
-  assert.deepEqual(plan, { kind: "moveTabToNode", params: { tabId: "t1", toLogin: "dee@x", toNode: "peer" } });
-  assert.deepEqual(tabDropPlan("t1", "dee@x", { machine: peer, login: peerDee }), plan);
+void test("a tab dropped on another machine's login stays: a CLI runs on the machine whose UI started it", () => {
+  assert.deepEqual(tabDropPlan("t1", "ann@x", { machine: peer, login: peerDee }), { kind: "rejected" });
+  assert.deepEqual(tabDropPlan("t1", "dee@x", { machine: peer, login: peerDee }), { kind: "rejected" });
 });
 
 void test("a CLI row dropped in the tree moves onto the login under the target row", () => {
@@ -103,7 +102,7 @@ void test("a CLI row dropped in the tree moves onto the login under the target r
     kind: "moveTab",
     params: { tabId: "t1", toLogin: "bob@x" },
   });
-  assert.equal(treeDropPlan(nodes, drop(key, sidebarKeys.login(peer, peerDee))).kind, "moveTabToNode");
+  assert.equal(treeDropPlan(nodes, drop(key, sidebarKeys.login(peer, peerDee))).kind, "rejected");
 });
 
 void test("a CLI row dropped beside a CLI of its own login reorders it", () => {
