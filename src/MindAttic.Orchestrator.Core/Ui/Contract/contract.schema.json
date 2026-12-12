@@ -1459,6 +1459,27 @@
         ]
       }
     },
+    "cmd.cli.visible": {
+      "description": "A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tabId"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "boolean"
+      }
+    },
     "cmd.tab.undock": {
       "description": "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.",
       "params": {

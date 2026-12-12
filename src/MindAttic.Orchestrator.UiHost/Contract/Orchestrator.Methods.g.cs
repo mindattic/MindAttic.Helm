@@ -215,6 +215,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliToChat)]
     Task<string?> CmdCliToChatAsync(CmdCliToChatParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliVisible)]
+    Task<bool> CmdCliVisibleAsync(CmdCliVisibleParams parameters, CancellationToken cancellationToken);
+
     /// <summary>A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.</summary>
     [HostMethod(OrchestratorMethodNames.CmdTabUndock)]
     Task<bool> CmdTabUndockAsync(CmdTabUndockParams parameters, CancellationToken cancellationToken);

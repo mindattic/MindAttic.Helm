@@ -144,6 +144,8 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
     public Task<string> CmdCliAllToChatAsync(CmdCliAllToChatParams parameters, CancellationToken cancellationToken) => RunAsync<string>(OrchestratorMethodNames.CmdCliAllToChat, parameters, cancellationToken);
     public Task<string?> CmdCliToChatAsync(CmdCliToChatParams parameters, CancellationToken cancellationToken) => RunAsync<string?>(OrchestratorMethodNames.CmdCliToChat, parameters, cancellationToken, nullable: true);
 
+    public Task<bool> CmdCliVisibleAsync(CmdCliVisibleParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliVisible, parameters, cancellationToken);
+
     public Task<CliPidsResult> CmdCliPidsAsync(CmdCliPidsParams parameters, CancellationToken cancellationToken) => RunAsync<CliPidsResult>(OrchestratorMethodNames.CmdCliPids, parameters, cancellationToken);
 
     public Task<bool> CmdTabUndockAsync(CmdTabUndockParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdTabUndock, parameters, cancellationToken);

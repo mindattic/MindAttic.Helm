@@ -18,7 +18,7 @@ export function CliPage({ params }: PageProps) {
   if (!tabs) return <EmptyState title="MindAttic Orchestrator" description="Connecting to the backend..." />;
   // A TermHost CLI, a shell's too, shows through the two-lane bridge, never as a drawn terminal (M.ORCH-T4889, M.ORCH-T4890).
   if (tab?.kind === "terminal")
-    return <BridgePage key={tab.id} sessionId={tab.id} title={tab.title} login={login?.login ?? ""} shell={tab.provider === SHELL_PROVIDER} />;
+    return <BridgePage key={tab.id} sessionId={tab.id} title={tab.title} login={login?.login ?? ""} shell={tab.provider === SHELL_PROVIDER} remote={!!tab.node} />;
   if (tab?.kind === "chat") return <ChatPage key={tab.id} chatId={tab.id} title={tab.title} />;
   if (!tab && chat) return <ChatPage key={chat.chatId} chatId={chat.chatId} title={chat.title} />;
   return tab && login ? (

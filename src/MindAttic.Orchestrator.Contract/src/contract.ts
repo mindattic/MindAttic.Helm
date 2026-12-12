@@ -308,6 +308,11 @@ export default defineContract({
       t.nullable(t.string()),
       "A terminal page's Open as chat: an idle Claude CLI's terminal closes and its session reopens as a chat; the chat's id, else null.",
     ),
+    'cmd.cli.visible': command(
+      t.object({ tabId: t.string(), visible: t.optional(t.boolean()) }),
+      t.boolean(),
+      "A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.",
+    ),
     'cmd.tab.undock': command(t.object({ tabId: t.string() }), done, "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked."),
     'cmd.tab.dock': command(t.object({ tabId: t.string() }), done, "Dock sessions: an undocked CLI's tab comes back; true when marked."),
     'cmd.tab.undocked': command(

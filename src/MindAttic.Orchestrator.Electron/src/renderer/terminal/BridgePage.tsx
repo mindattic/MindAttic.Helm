@@ -37,7 +37,12 @@ export interface BridgePageProps {
   readonly login: string;
   /** A raw command line (M.ORCH-T4889): no session to open as a chat or restart, no login's usage. */
   readonly shell?: boolean;
+  /** Another machine's CLI seen here: its own UI shows its window, so there is no Show CLI. */
+  readonly remote?: boolean;
 }
+
+/** What Show CLI does (cmd.cli.visible, M.ORCH-T4895). */
+const SHOW_TIP = "Open the CLI itself in its own window; it keeps running headless, and Hide CLI closes the window again";
 
 /**
  * `screen`'s scrollback and screen as plain text, a wrapped row joined to the row it continues and the blank rows after the
@@ -106,8 +111,10 @@ export function passthroughKey(key: string, shift: boolean, applicationCursor: b
  * it (bracketed, or confirmed when each line would press Enter), and dropped files type their paths. Serves every frontend
  * (Electron, Tauri, MAUI, the WPF shell) and every node's sessions, a shell's (M.ORCH-T4889) included.
  */
-export function BridgePage({ sessionId, title, login, shell = false }: BridgePageProps) {
+export function BridgePage({ sessionId, title, login, shell = false, remote = false }: BridgePageProps) {
   const platform = usePlatform();
+  const visibility = host.useHostCall("cmd.cli.visible");
+  const [shown, setShown] = useState(false);
   const restart = host.useHostCall("cmd.tab.restart");
   const toChat = host.useHostCall("cmd.cli.toChat");
   const [text, setText] = useState("");
@@ -158,6 +165,22 @@ export function BridgePage({ sessionId, title, login, shell = false }: BridgePag
       screen.current = undefined;
     };
   }, [sessionId]);
+
+  // Whether the CLI's own window is open (M.ORCH-T4895), asked once per session.
+  useEffect(() => {
+    if (remote) return;
+    void visibility.call({ tabId: sessionId }).then((now) => {
+      setShown(now === true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, remote]);
+
+  const toggleShown = async () => {
+    const now = await visibility.call({ tabId: sessionId, visible: !shown });
+    setShown(now === true);
+    if (!shown && now !== true)
+      toast({ kind: "warning", title: "CLI not shown", message: `${title}'s own window couldn't open; the log says why.` });
+  };
 
   useLayoutEffect(() => {
     const element = output.current;
@@ -308,6 +331,11 @@ export function BridgePage({ sessionId, title, login, shell = false }: BridgePag
         <Button size="sm" title="Interrupt what the CLI is running (Ctrl+C)" disabled={state.kind !== "open"} onClick={() => send("\u0003")}>
           Interrupt
         </Button>
+        {!remote && (
+          <Button size="sm" disabled={visibility.loading} title={SHOW_TIP} onClick={() => void toggleShown()}>
+            {shown ? "Hide CLI" : "Show CLI"}
+          </Button>
+        )}
         {!shell && (
           <Button size="sm" disabled={toChat.loading} title={TO_CHAT_TIP} onClick={() => void openAsChat()}>
             Open as chat
