@@ -71,7 +71,7 @@ public sealed class ClaudeLaunchEnv
     public ClaudeLaunch For(string? login, string? cwd, string? billingChoice)
     {
         var email = AccountDirs.Normalize(login);
-        var configDir = email is null ? null : Dirs.For(email).Directory;
+        var configDir = email is null ? null : ConfigDirFor(email);
         var env = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         if (configDir is not null) env[AccountDirs.EnvVar] = configDir;
         string billing;
@@ -91,6 +91,20 @@ public sealed class ClaudeLaunchEnv
         }
         env[PaneRequest.BillingVariable] = billing;
         return new ClaudeLaunch(ClaudeExePath(), cwd, env, billing, SettingSources);
+    }
+
+    /// <summary>
+    /// The config folder a claude.exe on <paramref name="email"/> runs on: its own per-CLI folder, except when that folder was never
+    /// signed in and the global login is signed in as the same account (M.ORCH-T4915), as <see cref="Scheduling.Dispatcher"/>'s
+    /// LoginOf has it: then null, the global login. Otherwise its chat started "Not logged in" on a machine (Omni) whose only
+    /// sign-in for that person was the global one.
+    /// </summary>
+    private string? ConfigDirFor(string email)
+    {
+        var own = Dirs.For(email);
+        if (own.SignedIn) return own.Directory;
+        return Budget.AccountProfile.Read(Dirs.HomeConfigPath)?.Email is { } global
+            && string.Equals(global, email, StringComparison.OrdinalIgnoreCase) ? null : own.Directory;
     }
 
     /// <summary>The long-lived token of <paramref name="configDir"/>'s login, unsealed, as <see cref="LoginTokens.TabEnv"/> picks it:

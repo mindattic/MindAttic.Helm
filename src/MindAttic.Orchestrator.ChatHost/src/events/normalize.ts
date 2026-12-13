@@ -244,6 +244,10 @@ export class Normalizer {
       });
     } else if (message.is_error) {
       out.push({ kind: "error", message: message.result, retryable: true });
+    } else if (message.num_turns === 0 && message.result.trim() !== "") {
+      // The prompt never reached the model (M.ORCH-T4915): a hook blocked it, and the SDK says so only in the result's text,
+      // which the page would otherwise never show.
+      out.push({ kind: "error", message: message.result, retryable: false });
     }
     // The SDK's cost is the query's running total; a query that resumes a session may start again below the last one.
     const total = message.total_cost_usd;
