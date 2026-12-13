@@ -129,6 +129,19 @@ More than one frontend can run at the same time on one machine, and the WPF dash
 (section 10). All read the same DashboardModel state from Core services and the mesh replica, so a change in one shows
 in the others. The stress test (M.ORCH-T3944) decides which frontend stays.
 
+**The words for a CLI** (owner, 2026-12-13, M.ORCH-T4925). Three pieces, each with one job; none of them is inside
+another's process.
+
+| Word | What it is | Its job | Code |
+|---|---|---|---|
+| **CLI** | the program itself (claude.exe, codex, a raw shell) on a pseudo-terminal, under its own TermHost, started detached | the work; it runs headless whether or not anything shows it, and outlives every UI | `TermLauncher.Start` (Core), `MindAttic.Orchestrator.TermHost` |
+| **bridge** | UiHost's `/term` socket, one per page, joined to the TermHost's pipe as one of its viewers | carries the CLI's console output out and typed input in, and nothing else; a peer machine's CLI comes through `PeerTabStream` | `UiHost/Term/TermSocket.cs`; Electron main relays it (`shared/termWire.ts`) |
+| **CLIProxy** | the page a frontend shows for a CLI: the output as selectable text and one input line, with the login's usage strip under it | renders what the bridge carries and sends what is typed; it never starts, hosts or owns the CLI | `renderer/terminal/BridgePage.tsx`, `termConnection.ts` |
+
+When the owner says "the CLI" about what Orchestrator shows, that is the CLIProxy; the responsibilities stay as the table
+puts them. Messages typed into a CLI from outside a page (`orchestrator send`, the prompt queue) also go in through TermHost's
+pipe as a viewer (`TermSendKeys`), never through a frontend. A chat (ChatHost, section 6) is not a CLI and has no CLIProxy.
+
 **Platforms** (M.ORCH-T3824). The backend and the desktop app run on Windows, macOS and Linux. What this document
 states in Windows terms is the Windows case of a per-platform seam, fixed by
 [cross-platform.md](cross-platform.md) (section 12):
