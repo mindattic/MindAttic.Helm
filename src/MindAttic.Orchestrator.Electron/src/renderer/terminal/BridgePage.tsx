@@ -310,7 +310,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
       for (const image of images) {
         const saved = await pasteImage.call({ sessionId, mediaType: image.type, dataBase64: await base64Of(image) });
         if (typeof saved === "string" && saved !== "") paths.push(saved);
-        else toast({ kind: "warning", title: "Image not sent", message: `${image.name || "The image"} couldn't be saved for ${title}; png, jpeg, gif or webp, up to 20 MB.` });
+        else toast({ kind: "warning", title: "Image not sent", message: `${image.name || "The image"} couldn't be saved for ${title}; png, jpeg, gif or webp.` });
       }
       typeIn(droppedPathsText(paths));
     },

@@ -12,14 +12,11 @@ public sealed record TermPasteImageCommand(string SessionId, string MediaType, s
 /// <summary>
 /// Images for a terminal CLI (owner, 2026-12-12; M.ORCH-T4900). A chat takes a pasted image as an image block; a CLI on a
 /// TermHost reads one from a file path typed in its prompt, as Claude Code does. So the bridge page hands the image here, it is
-/// saved under <see cref="Folder"/>, and the page puts the path on its input line. Images only (PNG, JPEG, GIF, WebP), at most
-/// <see cref="MaxBytes"/>; files older than a day are swept as new ones land.
+/// saved under <see cref="Folder"/>, and the page puts the path on its input line. Images only (PNG, JPEG, GIF, WebP), any size:
+/// the CLI that reads one applies its own limits; files older than a day are swept as new ones land.
 /// </summary>
 public static class TermPaste
 {
-    /// <summary>The largest image taken.</summary>
-    public const int MaxBytes = 20 * 1024 * 1024;
-
     /// <summary>Where pasted images are kept: the temp folder's MindAttic\Pasted.</summary>
     public static string Folder => Path.Combine(Path.GetTempPath(), "MindAttic", "Pasted");
 
@@ -37,7 +34,6 @@ public static class TermPaste
         if (string.IsNullOrWhiteSpace(p.SessionId)) yield return "The session is blank.";
         if (!Extensions.ContainsKey(p.MediaType ?? "")) yield return $"Not an image type the CLI takes: \"{p.MediaType}\" (png, jpeg, gif or webp).";
         if (string.IsNullOrEmpty(p.DataBase64)) yield return "The image is empty.";
-        else if (p.DataBase64.Length / 4L * 3 > MaxBytes) yield return $"The image is over {MaxBytes / (1024 * 1024)} MB.";
     }
 
     /// <summary>Saves the image and answers its full path; null, logged, when it isn't one or can't be written.</summary>
@@ -48,7 +44,7 @@ public static class TermPaste
         byte[] bytes;
         try { bytes = Convert.FromBase64String(dataBase64); }
         catch (FormatException) { log.Warning("Paste image for {Session:l}: not base64", sessionId); return null; }
-        if (bytes.Length == 0 || bytes.Length > MaxBytes) return null;
+        if (bytes.Length == 0) return null;
         var dir = folder ?? Folder;
         try
         {
