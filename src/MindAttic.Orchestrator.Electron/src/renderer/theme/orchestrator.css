@@ -140,8 +140,8 @@ body {
 }
 
 .orch-resources__machine {
-  --ma-progress-before: 2.5em;
-  --ma-progress-after: 12em;
+  --ma-progress-before: 2.4em;
+  --ma-progress-after: 8.5em;
   display: flex;
   flex-direction: column;
   gap: 3px;

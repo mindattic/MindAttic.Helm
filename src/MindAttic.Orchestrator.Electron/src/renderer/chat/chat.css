@@ -667,6 +667,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ma-space-2);
+  min-width: 0;
+}
+
+/* A long Allow-always rule (a whole command) stays inside the card, its full text in the tooltip (M.ORCH-T4914). */
+.orch-ask__always {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.orch-ask__always .ma-btn__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Question cards (M.ORCH-T3672): a card per question, its options as buttons with their descriptions beneath. */

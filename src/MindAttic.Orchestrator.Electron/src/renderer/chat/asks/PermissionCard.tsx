@@ -97,7 +97,9 @@ export function PermissionCard({ chatId, block }: { readonly chatId: string; rea
             </Button>
             {block.allowAlways && (
               <Button
+                className="orch-ask__always"
                 disabled={busy}
+                title={`2 ${allowAlwaysLabel(block.suggestions)}`}
                 onClick={() => {
                   answer("allowAlways");
                 }}
