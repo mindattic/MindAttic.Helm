@@ -157,6 +157,8 @@ param(
     [switch]$Republish,
     [switch]$Launch,
     [switch]$Uninstall,
+    # The paused frontends (owner 2026-12-12, M.ORCH-T4905): the WPF shell, MAUI and Tauri are built and installed only with this.
+    [switch]$AllFrontends,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppArgs = @()
 )
 
@@ -363,7 +365,8 @@ function Test-StagedBuild {
         $relative = $found.FullName.Substring($root.Length + 1)
         if (-not $named.ContainsKey($relative)) { throw "The staged build holds $relative, which its manifest doesn't name; nothing was installed." }
     }
-    if (-not $named.ContainsKey('MindAttic.Orchestrator.Wpf.exe')) { throw "The staged build has no MindAttic.Orchestrator.Wpf.exe; nothing was installed." }
+    # The daemon installs itself (M.ORCH-T4904); the WPF dashboard is paused and no longer shipped.
+    if (-not $named.ContainsKey('MindAttic.Orchestrator.Daemon.exe')) { throw "The staged build has no MindAttic.Orchestrator.Daemon.exe; nothing was installed." }
     Write-Host "Installing the staged build of $built (v$($manifest.version), $($named.Count) files checked against $manifestFile)" -ForegroundColor Cyan
 }
 
@@ -502,7 +505,10 @@ function Get-NewestInstalled([string]$Name, [string]$ExeName, [string]$InstallDi
 function Find-Installed {
     # The older names after: MindAttic.Orchestrator.Desktop (before M.ORCH-T3635), then the pre-M.ORCH-T844 one; an install still
     # holding only one of those is upgraded by the --install below.
-    @((Join-Path $appDir 'MindAttic.Orchestrator.Wpf.exe'),
+    # The daemon first (M.ORCH-T4905): it installs itself; an install still holding only the dashboard is upgraded by its --install.
+    @((Join-Path $appDir 'MindAttic.Orchestrator.Daemon.exe'),
+      (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Orchestrator\MindAttic.Orchestrator.Daemon.exe'),
+      (Join-Path $appDir 'MindAttic.Orchestrator.Wpf.exe'),
       (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Orchestrator\MindAttic.Orchestrator.Wpf.exe'),
       (Join-Path $appDir 'MindAttic.Orchestrator.Desktop.exe'),
       (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Orchestrator\MindAttic.Orchestrator.Desktop.exe'),
@@ -1244,12 +1250,12 @@ function Remove-UnixInstall {
 #
 # To bring one back by hand: close the dashboard and wait until no CLI is working, then
 #   robocopy "<install>\Previous\<kept>\Cli" "<install>\Cli" /MIR
-#   & "<install>\Previous\<kept>\MindAttic.Orchestrator.Wpf.exe" --install --force   (MindAttic.Orchestrator.Desktop.exe in a build kept before M.ORCH-T3635)
-# which installs that dashboard and the daemon beside it as a double-click would, and restarts the daemon from it. Shared
+#   & "<install>\Previous\<kept>\MindAttic.Orchestrator.Daemon.exe" --install --force   (MindAttic.Orchestrator.Wpf.exe --install in a build kept before M.ORCH-T4905)
+# which installs that daemon as the deploy does, and restarts it from there. Shared
 # databases are never rolled back; their schema changes are expand-then-contract, so an older build still runs against them.
 function Save-PreviousBuild([string]$Root = $previousRoot, [string]$From = $appDir) {
-    $desktop = Join-Path $From 'MindAttic.Orchestrator.Wpf.exe'
-    if (-not (Test-Path -LiteralPath $desktop)) { $desktop = Join-Path $From 'MindAttic.Orchestrator.Desktop.exe' }
+    $desktop = Join-Path $From 'MindAttic.Orchestrator.Daemon.exe'
+    if (-not (Test-Path -LiteralPath $desktop)) { $desktop = Join-Path $From 'MindAttic.Orchestrator.Wpf.exe' }
     $cli = Join-Path $From 'Cli\orchestrator.exe'
     $stamps = @(@($desktop, $cli) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { (Get-Item -LiteralPath $_).LastWriteTimeUtc.Ticks })
     if (-not $stamps.Count) { return }
@@ -1357,8 +1363,9 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     # A staged build's own sidecar names the commit and version it was built from, on the node that built it.
     if ($Staged -and (Test-Path -LiteralPath (Join-Path $Staged '.publish.json'))) { Copy-Item -LiteralPath (Join-Path $Staged '.publish.json') -Destination $Out -Force }
     if ($Config -ne 'Release') { return }
-    $artifact = Join-Path $Out 'MindAttic.Orchestrator.Wpf.exe'
-    $daemonArtifact = Join-Path $Out 'MindAttic.Orchestrator.Daemon.exe'
+    # The daemon is the artifact that installs (M.ORCH-T4905): --install on it does what the paused WPF dashboard's did.
+    $artifact = Join-Path $Out 'MindAttic.Orchestrator.Daemon.exe'
+    $daemonArtifact = $artifact
 
     # ── The CLI ─────────────────────────────────────────────────────────────
     # Published to a staging folder here and swapped in only after the busy gate below (M.ORCH-T1007): a refused deploy installs
@@ -1439,15 +1446,20 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         $stagedShell = if ($Staged) { Join-Path $Staged 'WpfShell' } else { $null }
         if (-not $onWindows) { Write-Host 'Not Windows: the WPF shell is not installed.' -ForegroundColor DarkGray }
         elseif ($stagedShell -and (Test-Path -LiteralPath (Join-Path $stagedShell $wpfShellExe))) { Install-WpfShell $stagedShell }
-        else { Install-WpfShell $Out -RequireRenderer:(-not $Staged) }
+        elseif ($AllFrontends) { Install-WpfShell $Out -RequireRenderer:(-not $Staged) }
+        else { Write-Host 'The WPF shell is paused: not built or installed (-AllFrontends does).' -ForegroundColor DarkGray }
         # check-electron.ps1 -Package's output in the build tree (M.ORCH-T3712), or a staged build's Electron\ and ChatHost\
         $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Orchestrator.Electron' }
         $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Orchestrator.ChatHost\dist' }
         Install-Packaged 'The Electron app' $electronBuilt $electronOut $electronExe
         Install-Packaged 'ChatHost' $chatHostBuilt $chatHostOut $chatHostExe -ExeOnly
         if ($script:packagedDeployed) { Restart-ChatHost }
-        if ($onWindows) { Install-Maui } else { Write-Host 'Not Windows: the MAUI app is not installed.' -ForegroundColor DarkGray }
-        Install-Tauri
+        # MAUI and Tauri are paused (owner 2026-12-12, M.ORCH-T4905): Electron is the frontend.
+        if (-not $AllFrontends) { Write-Host 'MAUI and Tauri are paused: not built or installed (-AllFrontends does).' -ForegroundColor DarkGray }
+        else {
+            if ($onWindows) { Install-Maui } else { Write-Host 'Not Windows: the MAUI app is not installed.' -ForegroundColor DarkGray }
+            Install-Tauri
+        }
         if (-not $onWindows) { Install-UnixDesktop }
     }
 
@@ -1488,8 +1500,6 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         # Without Run Release the installer starts a dashboard it stopped again (M.ORCH-T1030); with it, the menu's Run Release
         # opens it (the Release exe hands over to the installed copy, which is this build).
         # From session 0 the installer would start it there, unseen; Repair-InteractiveApps starts it in the user's session.
-        if ($RunRelease -or (Test-SessionZero)) { $installArgs += '--no-dashboard-restart' }
-        $dashboardWasUp = Test-DashboardUp
         $oldDashboardStopped = Stop-OldInstall
         # The installer checks again, just before it stops anything, and exits 3 when a CLI started working since (M.ORCH-T873).
         while ($true) {
@@ -1505,11 +1515,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         if ($exitCode -eq 0 -and $installed) {
             Write-Host "Installed $installed" -ForegroundColor Green
             Move-OldInstallPointers
-            # Whatever stopped it (the old folder's move, the installer, M.ORCH-T2817), a dashboard that was up is up again.
-            if (($dashboardWasUp -or $oldDashboardStopped) -and -not $RunRelease -and -not (Test-SessionZero) -and -not (Wait-DashboardUp 10)) {
-                Write-Host 'Starting the dashboard again from the new install.' -ForegroundColor Cyan
-                Start-Outliving $installed
-            }
+            # The WPF dashboard is paused (M.ORCH-T4905): nothing restarts it; Electron is installed and restarted above.
         }
         else { Write-Host 'Install FAILED; see its log, %APPDATA%\MindAttic\Logging\MindAttic.Orchestrator\MindAttic.Log.db (MindAttic.Log.Reader opens it).' -ForegroundColor Red; $script:failed = $true }
         }
@@ -1532,13 +1538,15 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     if (-not $script:failed -and (Test-SessionZero) -and (Find-Installed)) { Repair-InteractiveApps (Split-Path -Parent (Find-Installed)) }
 
     if (-not $script:failed) {
-        Write-VersionShortcut (Find-Installed)
-        if (-not $UiOnly) {
+        # 'MindAttic.Orchestrator v{N}' opens Electron, the frontend (M.ORCH-T4906); the paused ones get theirs only with -AllFrontends,
+        # and without it their old shortcuts go.
+        Write-VersionShortcut (Join-Path $electronOut $electronExe)
+        if ($AllFrontends) {
             Write-VersionShortcut (Join-Path $electronOut $electronExe) ' (Electron)'
             Write-VersionShortcut (Join-Path $wpfShellOut $wpfShellExe) ' (WPF)'
             if (Test-Path -LiteralPath (Join-Path $mauiOut $mauiExe)) { Write-VersionShortcut (Join-Path $mauiOut $mauiExe) ' (MAUI)' }
             if (Test-Path -LiteralPath (Join-Path $tauriOut $tauriExe)) { Write-VersionShortcut (Join-Path $tauriOut $tauriExe) ' (Tauri)' }
-        }
+        } else { Remove-PausedShortcuts }
         # The install folder names the build it now holds, so the next deploy's kept copy is labelled with its commit and the daemon
         # reports it to mesh_builds. Also when nothing was replaced but the installed exe is this build (M.ORCH-T2909): the same
         # binaries from another commit would otherwise leave the folder naming the commit it was first installed from.
@@ -1555,17 +1563,32 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     }
 }
 
+# The desktop and Start menu shortcuts of the frontends that are paused or now the main one (M.ORCH-T4906): '(Electron)', '(WPF)',
+# '(MAUI)' and '(Tauri)'; 'MindAttic.Orchestrator v{N}' itself opens Electron.
+function Remove-PausedShortcuts {
+    if (-not $onWindows) { return }
+    $dirs = @([Environment]::GetFolderPath('DesktopDirectory'), [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $start = Join-Path ([Environment]::GetFolderPath('Programs')) 'MindAttic'
+    foreach ($label in ' (Electron)', ' (WPF)', ' (MAUI)', ' (Tauri)') {
+        $old = @(foreach ($dir in $dirs) { Get-ChildItem -LiteralPath $dir -Filter "MindAttic.Orchestrator$label v*.lnk" -File -ErrorAction SilentlyContinue })
+        $old += @(Get-Item -LiteralPath (Join-Path $start "MindAttic Orchestrator$label.lnk") -ErrorAction SilentlyContinue)
+        foreach ($f in $old) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop } catch { } }
+    }
+}
+
 # Debug: the dashboard and daemon framework-dependent. Release: each a self-contained single file, the daemon beside the dashboard
 # where --install looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944). -UiOnly builds the dashboard alone. The WPF shell
 # (M.ORCH-T4534) is built beside them and installed into WpfShell\ (M.ORCH-T4535).
-$projects = @(if ($onWindows) { Join-Path $wpfDir 'MindAttic.Orchestrator.Wpf.csproj' })
-if (-not $UiOnly -and $onWindows) { $projects += Join-Path $wpfShellDir 'MindAttic.Orchestrator.WpfShell.csproj' }
-if (-not $UiOnly) { $projects += Join-Path $daemonDir 'MindAttic.Orchestrator.Daemon.csproj' }
+# The WPF dashboard is paused (M.ORCH-T4905): the daemon, which installs itself, is the build; the WPF shell only with -AllFrontends.
+$projects = @(Join-Path $daemonDir 'MindAttic.Orchestrator.Daemon.csproj')
+if ($AllFrontends -and $onWindows) { $projects += Join-Path $wpfShellDir 'MindAttic.Orchestrator.WpfShell.csproj' }
 # -Staged: nothing is built; the delivered dashboard and daemon exes are the Release build (its parts install from their folders).
 $plan = if ($Staged) { @{ Kind = 'outscript'; Param = 'Out'; Script = { param($Out) Get-ChildItem -LiteralPath $script:Staged -File | Copy-Item -Destination $Out -Force } } }
         else { @{ Kind = 'dotnet'; Projects = $projects } }
 $Override = @{
-    Exe       = if ($onWindows) { 'MindAttic.Orchestrator.Wpf.exe' } else { "MindAttic.Orchestrator.UiHost$exeSuffix" }
+    # The daemon is the app's exe (M.ORCH-T4905); Run starts it with --open-ui, which opens the installed Electron app and exits.
+    Exe       = if ($onWindows) { 'MindAttic.Orchestrator.Daemon.exe' } else { "MindAttic.Orchestrator.UiHost$exeSuffix" }
+    ReleaseArgs = if ($onWindows) { @('--open-ui') } else { @() }
     InstallFolder = $appDir   # the menu names the real install, not the Temp stage it installs from (M.ORCH-T2706)
     Plan      = $plan
     PreBuild  = { param($Config, $Out) Invoke-PreBuild $Config $Out }

@@ -15,6 +15,38 @@ public static class InstallRun
 {
     public const string Arg = "--install";
 
+    /// <summary>Opens the installed Electron app and exits (M.ORCH-T4905): what the deploy's Run starts, since its launcher only
+    /// starts the app's own exe, which is now this daemon.</summary>
+    public const string OpenUiArg = "--open-ui";
+
+    /// <summary>Whether <paramref name="args"/> ask to open the UI.</summary>
+    public static bool WantsUi(IEnumerable<string> args) => args.Contains(OpenUiArg, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The installed Electron app: Electron\ in the install folder.</summary>
+    public static string ElectronExe(Installer? installer = null) =>
+        Path.Combine((installer ?? new Installer()).InstallDir, "Electron", Term.AppExes.FileName("MindAttic.Orchestrator.Electron"));
+
+    /// <summary>Starts the installed Electron app outside this process's job; 0, or 1 when it isn't installed or won't start.</summary>
+    public static int OpenUi()
+    {
+        var exe = ElectronExe();
+        if (!File.Exists(exe))
+        {
+            Console.Error.WriteLine($"No Electron app at {exe}: redeploy (run.ps1 -Redeploy) installs it.");
+            return 1;
+        }
+        try
+        {
+            Term.Breakaway.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            return 0;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Console.Error.WriteLine($"The Electron app didn't start: {ex.Message}");
+            return 1;
+        }
+    }
+
     /// <summary>The exit code for a refusal because a Claude CLI is still working (M.ORCH-T873); run.ps1 reads it.</summary>
     public const int BusyRefusedExit = 3;
 

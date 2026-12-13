@@ -20,6 +20,7 @@ TempRootStartup.Enforce("Daemon");
 try
 {
     if (InstallRun.Wanted(args)) return InstallRun.Run(Environment.ProcessPath!, args);
+    if (InstallRun.WantsUi(args)) return InstallRun.OpenUi();
     using var host = DaemonHost.Start();
     if (host is null) return 0;
     // Installer.StopInstalledCopies signals this before it would kill us, so a planned stop logs its marker and a start with no

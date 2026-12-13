@@ -187,7 +187,9 @@ public sealed class Installer
     /// installed daemon and any old dashboard are stopped (an upgrade; the daemon restarts after), the daemon exe is copied over
     /// <see cref="InstalledDaemonExe"/> (moved aside first when it is still locked), and the old TermHost, Gateway and TermViewer
     /// builds are swept as <see cref="Install"/> sweeps them. Refuses an older build than the installed daemon unless
-    /// <paramref name="force"/>. Running from the install folder already, only the stops and sweeps happen.
+    /// <paramref name="force"/>. Running from the install folder already, only the stops and sweeps happen. The daemon exe is also
+    /// written as <see cref="LegacyExeName"/> (M.ORCH-T4905), the name MindAttic.Scheduler's logon job still starts with
+    /// <c>--daemon</c>: the daemon ignores that argument, so the job runs the daemon itself, no dashboard forwarder in between.
     /// </summary>
     public void InstallDaemon(string runningDaemonExe, bool force = false)
     {
@@ -206,6 +208,7 @@ public sealed class Installer
                 StopInstalledCopies();
             }
         }
+        InstallLegacyCopy(InstalledDaemonExe);
         foreach (var aside in SafeFiles(InstallDir, DaemonExeName + ".*.old"))
             try { File.Delete(aside); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         CleanupTermHosts();
