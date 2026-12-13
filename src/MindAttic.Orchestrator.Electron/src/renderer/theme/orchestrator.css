@@ -128,6 +128,39 @@ body {
   background: var(--ma-chrome);
 }
 
+/* The machines' Resources under the tree (M.ORCH-T4907): each machine's kit ProgressBars (text before and after) in its tint,
+   their label and words columns fixed so every bar starts and ends at the same x. */
+.orch-resources {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--ma-space-1);
+  padding: var(--ma-space-1) var(--ma-space-2) var(--ma-space-2);
+  background: var(--ma-chrome);
+}
+
+.orch-resources__machine {
+  --ma-progress-before: 2.5em;
+  --ma-progress-after: 12em;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--ma-space-1) var(--ma-space-2) var(--ma-space-2);
+  border-radius: var(--ma-radius-sm);
+  background: var(--orch-machine-tint);
+}
+
+.orch-resources__heading {
+  margin-bottom: 2px;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.orch-resources__where {
+  font-weight: normal;
+}
+
 .orch-sidebar-row {
   display: flex;
   flex: 1;

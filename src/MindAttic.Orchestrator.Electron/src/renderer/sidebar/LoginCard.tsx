@@ -1,5 +1,4 @@
 import { Badge, ContextMenu } from "@mindattic/electron-react";
-import type { CSSProperties } from "react";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
@@ -21,7 +20,6 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
   const setColour = useSetLoginColour();
   const refreshProjects = useRefreshProjects();
   const tip = [login.statusWord, login.said].filter(Boolean).join(" · ");
-  const colour = { ["--orch-login-colour" as string]: card?.color ?? "var(--ma-muted)" } as CSSProperties;
   return (
     <ContextMenu
       className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"}
@@ -29,7 +27,6 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
       label={`${login.name}'s login`}
       title={tip || undefined}
     >
-      <span className="orch-login-card__colour" style={colour} aria-hidden />
       {login.locked && <Badge kind={tabStatusKind("locked")} label={login.statusWord || "Locked"} />}
       {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
       <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>

@@ -2,14 +2,6 @@
   padding-right: var(--ma-space-1);
 }
 
-.orch-login-card__colour {
-  flex: none;
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: var(--orch-login-colour);
-}
-
 .orch-login-card__bars {
   display: inline-flex;
   flex: none;

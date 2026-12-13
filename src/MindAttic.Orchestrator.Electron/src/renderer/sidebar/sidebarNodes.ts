@@ -11,6 +11,56 @@ export type SidebarCli = SidebarLogin["clis"][number];
 export type AgentsSlice = StateOf<typeof contract, "agents">;
 export type AgentEntry = AgentsSlice["logins"][number]["agents"][number];
 export type ChatsSlice = StateOf<typeof contract, "chats">;
+export type HostStatsSlice = StateOf<typeof contract, "hostStats">;
+
+/** One Resources bar (M.ORCH-T4907, the old dashboard's HostStatsBars): a drive or RAM, its used share and its free-space words. */
+export interface ResourceBar {
+  readonly label: string;
+  /** Used, 0 to 100; null when it can't be read (the bar sits empty). */
+  readonly usedPercent: number | null;
+  readonly text: string;
+}
+
+/** A machine panel's tint (M.ORCH-T4907), as the old dashboard's MeshSidebar.Tint: the machines' lower-cased names in order, the
+ * hue 200 + index x 137.508 degrees, at 65% saturation and 60% lightness, alpha 0x18; so every node tints a machine alike. */
+export function machineTint(name: string, names: readonly string[]): string {
+  const keys = [...new Set([...names, name].map((n) => n.trim().toLowerCase()).filter(Boolean))].sort();
+  const hue = (200 + keys.indexOf(name.trim().toLowerCase()) * 137.508) % 360;
+  return `hsl(${hue.toFixed(1)} 65% 60% / ${(0x18 / 255).toFixed(3)})`;
+}
+
+const percentText = (value: number): string => String(Math.round(Math.min(100, Math.max(0, value))));
+
+/** A drive's words, as the old dashboard's DriveStatusViewModel.FreeText: "122.57 GB (13%) free". */
+export function driveText(freeGb: number, usedPercent: number | null): string {
+  return `${freeGb.toFixed(2)} GB${usedPercent === null ? "" : ` (${percentText(100 - usedPercent)}%)`} free`;
+}
+
+/** RAM's words, as Core's RamFreeLine: "10.5 GB (33%) Free". */
+export function ramText(freeGb: number, usedPercent: number | null): string {
+  return `${freeGb.toFixed(1)} GB${usedPercent === null ? "" : ` (${percentText(100 - usedPercent)}%)`} Free`;
+}
+
+/** `machine`'s Resources bars: this machine's drives then RAM, another machine's RAM from the mesh's node readings. */
+export function resourceBars(machine: SidebarMachine, stats: HostStatsSlice | undefined): ResourceBar[] {
+  if (!stats) return [];
+  if (machine.isThis) {
+    const drives = stats.drives.map((drive) => ({
+      label: drive.root.replace(/[\\/]+$/, ""),
+      usedPercent: drive.usedPercent,
+      text: driveText(drive.freeGb, drive.usedPercent),
+    }));
+    const ram = stats.ramFreeGb === null ? [] : [{ label: "RAM", usedPercent: stats.ramUsedPercent, text: ramText(stats.ramFreeGb, stats.ramUsedPercent) }];
+    return [...drives, ...ram];
+  }
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const node = stats.nodes.find((n) => same(n.machine, machine.name) || same(n.machine, machine.nodeId));
+  return node ? [{ label: "RAM", usedPercent: node.ramUsedPercent, text: ramText(node.ramFreeGb, node.ramUsedPercent) }] : [];
+}
+
+/** A bar's band, as Core's LoginCardsModel.BandOf: high from 67% used, mid from 34%. */
+export const usedBand = (usedPercent: number | null): "high" | "mid" | "low" =>
+  usedPercent !== null && usedPercent >= 67 ? "high" : usedPercent !== null && usedPercent >= 34 ? "mid" : "low";
 
 /**
  * A row's connector on its login's spine, as WPF's LoginTreeChildRow draws it: "tee" for every child but the last, "last"
@@ -81,6 +131,7 @@ function loginNode(
   login: SidebarLogin,
   agents: readonly AgentEntry[],
   chats: readonly ChatRow[],
+  band: string | undefined,
 ): SidebarNode {
   const spine: { key: string; label: string; disabled?: boolean; row: (elbow: Elbow) => SidebarRow }[] = [
     ...login.clis.map((cli) => ({
@@ -132,6 +183,8 @@ function loginNode(
   return {
     key: sidebarKeys.login(machine, login),
     label: login.name,
+    // The login's colour runs the whole height of the login and its CLIs (M.ORCH-T4907): the kit TreeView's band.
+    band,
     data: { kind: "login", machine, login },
     children,
   };
@@ -141,19 +194,27 @@ function loginNode(
  * The tree's nodes: each machine, its logins and under each its CLIs, its chats, the General Prompt's place, "+ Add" and its
  * Agents. The chats slice is this machine's ChatHost's, so chats list under this machine's logins only.
  */
-export function sidebarNodes(slice: SidebarSlice | undefined, agents?: AgentsSlice, chats?: ChatsSlice): SidebarNode[] {
+export function sidebarNodes(
+  slice: SidebarSlice | undefined,
+  agents?: AgentsSlice,
+  chats?: ChatsSlice,
+  colourOf: (email: string) => string | undefined = () => undefined,
+): SidebarNode[] {
   if (!slice) return [];
+  const names = slice.machines.map((machine) => machine.name);
   const agentsOf = (email: string) =>
     agents?.logins.find((entry) => entry.login.toLowerCase() === email.toLowerCase())?.agents ?? [];
   return slice.machines.map((machine) => ({
     key: sidebarKeys.machine(machine),
     label: machine.name,
+    // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
+    tint: machineTint(machine.name, names),
     data: { kind: "machine", machine },
     // Agents are this node's; another machine's logins list only what its node published.
     children: machine.logins.map((login) =>
       machine.isThis
-        ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [])
-        : loginNode(machine, login, [], []),
+        ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email))
+        : loginNode(machine, login, [], [], colourOf(login.email)),
     ),
   }));
 }

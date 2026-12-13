@@ -8,6 +8,7 @@ import { host } from "../host";
 import { tabDropPlan, treeDropPlan } from "../tabs/drops";
 import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
+import { cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
 import { openPeerAddDialog } from "./PeerAddDialog";
 import { LeafRow } from "./rows/LeafRow";
@@ -96,6 +97,7 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
  */
 export function SidebarTree() {
   const slice = host.useHostState("sidebar");
+  const logins = host.useHostState("logins");
   const agents = host.useHostState("agents");
   const chats = host.useHostState("chats");
   const setExpanded = host.useHostCall("cmd.sidebar.setExpanded");
@@ -104,7 +106,10 @@ export function SidebarTree() {
   const route = useRoute();
   const runDrop = useRunDrop();
 
-  const nodes = useMemo(() => sidebarNodes(slice, agents, chats), [slice, agents, chats]);
+  const nodes = useMemo(
+    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined),
+    [slice, agents, chats, logins],
+  );
   const expandedKeys = useMemo(() => expandedKeysOf(slice, localOpen), [slice, localOpen]);
   const selectedKeys = useMemo(() => {
     const tabId = route.params.tabId;
