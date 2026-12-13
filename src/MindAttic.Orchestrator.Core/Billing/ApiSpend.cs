@@ -74,6 +74,13 @@ public sealed record ApiSpend(double? CreditUsd, DateTime? SinceUtc, double Spen
     public static string Usd(double usd) =>
         Math.Abs(usd) >= 100 ? usd.ToString("$#,0", CultureInfo.InvariantCulture) : usd.ToString("$#,0.00", CultureInfo.InvariantCulture);
 
+    /// <summary>The API key's row's figure where a login has its bars (WPF's ApiSpendFace, M.ORCH-T4924): today's spend, with
+    /// its share of the starting credit when one is set: "$1.20 (2%)", else "$1.20".</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Face => CreditUsd is > 0 and var credit
+        ? string.Create(CultureInfo.InvariantCulture, $"{Usd(TodayUsd)} ({TodayUsd / credit * 100:0}%)")
+        : Usd(TodayUsd);
+
     /// <summary>One line for <c>orchestrator billing</c> and the dashboard: "$37.66 left of $50.00 · $12.34 spent ($1.20 today)".</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string Line =>

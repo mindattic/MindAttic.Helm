@@ -4677,6 +4677,17 @@
                 ],
                 "additionalProperties": false,
                 "description": "The week's pace as the pacer worked it out, shown only (M.ORCH-T4796)."
+              },
+              "apiSpend": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The API key's today's spend, \"$1.20 (2%)\" with a starting credit set; null on every other login."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -4690,7 +4701,8 @@
               "weekly",
               "billing",
               "org",
-              "weeklyPace"
+              "weeklyPace",
+              "apiSpend"
             ],
             "additionalProperties": false
           }

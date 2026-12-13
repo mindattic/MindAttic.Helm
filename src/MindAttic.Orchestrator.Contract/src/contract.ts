@@ -1023,6 +1023,9 @@ export default defineContract({
             billing: t.nullable(t.string()),
             org: t.nullable(t.string()),
             weeklyPace: weeklyPaceLine,
+            apiSpend: t.nullable(
+              t.string().describe("The API key's today's spend, \"$1.20 (2%)\" with a starting credit set; null on every other login."),
+            ),
           }).named('LoginCard'),
         ),
       })

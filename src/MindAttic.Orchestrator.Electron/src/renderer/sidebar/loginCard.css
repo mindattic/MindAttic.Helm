@@ -71,6 +71,17 @@
   margin-left: 0;
 }
 
+/* The API key's today's spend, where a login has its bars (WPF's ApiSpendFace). */
+.orch-login-card__spend {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.orch-login-card__spend + .orch-login-card__more {
+  margin-left: 0;
+}
+
 .orch-org-strip {
   display: flex;
   flex-wrap: wrap;

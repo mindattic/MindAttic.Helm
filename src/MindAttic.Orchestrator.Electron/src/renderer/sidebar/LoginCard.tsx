@@ -44,6 +44,11 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
           )}
         </span>
       )}
+      {card?.apiSpend && (
+        <span className="orch-sidebar-row__muted orch-login-card__spend" title="Today's spend on the API key">
+          {card.apiSpend}
+        </span>
+      )}
       <LoginMenu email={login.email} name={login.name} card={card} />
     </ContextMenu>
   );

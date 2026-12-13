@@ -123,6 +123,10 @@ public sealed record LoginCard(string Email, string DisplayName, string? Color, 
     UsageWindow FiveHour, UsageWindow Weekly, string? Billing, string? Org)
 {
     public WeeklyPaceLine WeeklyPace { get; init; } = WeeklyPaceLine.None;
+
+    /// <summary>The API key's today's spend (<see cref="Billing.ApiSpend.Face"/>, M.ORCH-T4924); null on every other login and
+    /// on the key while it's signed out or its spend can't be read.</summary>
+    public string? ApiSpend { get; init; }
 }
 
 /// <summary>One login's charts in the charts slice, with the cutoffs the login stops at (98% of 5 hours and 90% of the week by
