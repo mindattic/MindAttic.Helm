@@ -207,7 +207,10 @@ export class SessionManager {
       const title = titleFromMessage(params.text);
       if (title !== null) this.rename({ chatId: params.chatId, title });
     }
-    return { messageId: await chat.send({ content, text: params.text, attachmentCount: attachments.length }) };
+    // Every image sent rides on its turn, so every window shows what was sent (M.ORCH-T4901); userContent above already refused
+    // one over imageMaxBytes.
+    const images = attachments.flatMap((a) => (a.kind === "image" ? [{ mediaType: a.mediaType, dataBase64: a.dataBase64 }] : []));
+    return { messageId: await chat.send({ content, text: params.text, attachmentCount: attachments.length, images }) };
   }
 
   dequeue(params: ChatDequeueParams): void {

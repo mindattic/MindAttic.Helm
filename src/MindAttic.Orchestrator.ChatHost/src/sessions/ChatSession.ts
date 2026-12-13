@@ -67,6 +67,8 @@ export interface ChatMessage {
   readonly content: UserContent;
   readonly text: string;
   readonly attachmentCount: number;
+  /** The images sent with it, shown on its turn (M.ORCH-T4901). */
+  readonly images?: readonly { readonly mediaType: string; readonly dataBase64: string }[];
 }
 
 const settingSources: readonly SettingSource[] = ["user", "project", "local"];
@@ -112,6 +114,7 @@ export class ChatSession {
   #sdkSessionId: string | null = null;
   /** Each message's text by id until its turn starts, so turn.start carries it (M.ORCH-T4856). */
   readonly #texts = new Map<string, string>();
+  readonly #images = new Map<string, NonNullable<ChatMessage["images"]>>();
   #turns = 0;
   #closed = false;
   /** When a message last went to Claude or a turn last ended: how long the chat has sat idle (M.ORCH-T4871). */
@@ -166,6 +169,7 @@ export class ChatSession {
     if (this.#closed) throw new Error("The chat is closed.");
     const messageId = randomUUID();
     this.#texts.set(messageId, message.text);
+    if (message.images !== undefined && message.images.length > 0) this.#images.set(messageId, message.images);
     const user: SDKUserMessage = {
       type: "user",
       message: { role: "user", content: message.content },
@@ -420,6 +424,12 @@ export class ChatSession {
     if (body.kind !== "turn.start" || body.userMessageId === null) return body;
     const userText = this.#texts.get(body.userMessageId);
     if (userText === undefined) return body;
+    const userImages = this.#images.get(body.userMessageId);
+    this.#images.delete(body.userMessageId);
+    if (userImages !== undefined) {
+      this.#texts.delete(body.userMessageId);
+      return { ...body, userText, userImages };
+    }
     this.#texts.delete(body.userMessageId);
     return { ...body, userText };
   }

@@ -156,7 +156,7 @@ void test("tokens: exact under a thousand, then k and M", () => {
 
 void test("the last turn and the session add up the footers", () => {
   const items: TranscriptItem[] = [
-    { kind: "user", key: "u:1", messageId: "m1", text: "hi" },
+    { kind: "user", key: "u:1", messageId: "m1", text: "hi", images: [] },
     footer("t1", 0.01, 1000, 200, 500),
     { kind: "notice", key: "n:1", tone: "info", text: "x" },
     footer("t2", 0.02, 2000, 300),

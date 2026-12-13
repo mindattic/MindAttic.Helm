@@ -53,7 +53,7 @@ void test("a turn becomes a user card, an assistant turn with its blocks in orde
   assert.equal(t.model, "opus");
   assert.equal(t.streaming, false);
   assert.deepEqual(t.items.map((i) => i.kind), ["user", "assistant", "footer"]);
-  assert.deepEqual(t.items[0], { kind: "user", key: "u:m1", messageId: "m1", text: "hi" });
+  assert.deepEqual(t.items[0], { kind: "user", key: "u:m1", messageId: "m1", text: "hi", images: [] });
   assert.deepEqual(item(t, 1, "assistant").blocks.map((b) => b.type), ["thinking", "text", "tool"]);
   assert.deepEqual(block(t, 1, 1, "text"), { type: "text", id: "b1", text: "Hello", done: true });
   const tool = block(t, 1, 2, "tool");
@@ -69,7 +69,7 @@ void test("streaming is on between turn.start and turn.end", () => {
 
 void test("a message's text sent after its turn started fills its card; an unknown one stays null", () => {
   const started = buildTranscript(oneTurn.slice(0, 2));
-  assert.deepEqual(started.items[0], { kind: "user", key: "u:m1", messageId: "m1", text: null });
+  assert.deepEqual(started.items[0], { kind: "user", key: "u:m1", messageId: "m1", text: null, images: [] });
   assert.equal(item(noteSent(started, "m1", "late"), 0, "user").text, "late");
 });
 

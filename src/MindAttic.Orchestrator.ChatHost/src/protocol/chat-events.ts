@@ -40,6 +40,8 @@ export type ChatEventBody =
       readonly userMessageId: string | null;
       /** The message's text (M.ORCH-T4856), so every window shows it, not only the one that sent it; absent from older transcripts. */
       readonly userText?: string | null;
+      /** The images sent with it (M.ORCH-T4901), so every window shows what was sent; absent when none. */
+      readonly userImages?: readonly { readonly mediaType: string; readonly dataBase64: string }[];
     }
   | { readonly kind: "text.delta"; readonly blockId: string; readonly text: string; readonly parentToolUseId: string | null }
   | { readonly kind: "thinking.delta"; readonly blockId: string; readonly text: string; readonly parentToolUseId: string | null }

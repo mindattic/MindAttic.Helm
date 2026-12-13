@@ -64,7 +64,14 @@ export type TurnBlock =
 /** One row of the chat page; `key` is stable for the row's life. */
 export type TranscriptItem =
   /** `text` is null for a message sent from elsewhere, whose text the events do not carry. */
-  | { readonly kind: "user"; readonly key: string; readonly messageId: string; readonly text: string | null }
+  | {
+      readonly kind: "user";
+      readonly key: string;
+      readonly messageId: string;
+      readonly text: string | null;
+      /** The images it carried, as data URLs (M.ORCH-T4901). */
+      readonly images: readonly string[];
+    }
   | { readonly kind: "assistant"; readonly key: string; readonly turnId: string; readonly blocks: readonly TurnBlock[] }
   | {
       readonly kind: "footer";
@@ -150,6 +157,7 @@ export function reduceTranscript(transcript: Transcript, event: ChatTranscriptEv
           key: `u:${event.userMessageId}`,
           messageId: event.userMessageId,
           text: next.sent.get(event.userMessageId) ?? event.userText ?? null,
+          images: (event.userImages ?? []).map((image) => `data:${image.mediaType};base64,${image.dataBase64}`),
         });
       next = push(next, { kind: "assistant", key: `t:${event.turnId}`, turnId: event.turnId, blocks: [] });
       return { ...next, streaming: true };

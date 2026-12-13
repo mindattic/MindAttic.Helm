@@ -73,9 +73,9 @@ void test("the composer is disabled with a reason unless the connection is open"
 
 void test("the last message is the newest queued one, else the newest sent card with text", () => {
   const items: TranscriptItem[] = [
-    { kind: "user", key: "u1", messageId: "m1", text: "first" },
-    { kind: "user", key: "u2", messageId: "m2", text: "second" },
-    { kind: "user", key: "u3", messageId: "m3", text: null },
+    { kind: "user", key: "u1", messageId: "m1", text: "first", images: [] },
+    { kind: "user", key: "u2", messageId: "m2", text: "second", images: [] },
+    { kind: "user", key: "u3", messageId: "m3", text: null, images: [] },
     { kind: "notice", key: "n1", tone: "info", text: "note" },
   ];
   assert.equal(lastMessage(items, []), "second");

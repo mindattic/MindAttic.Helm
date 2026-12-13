@@ -53,6 +53,21 @@
   padding: var(--ma-space-2) var(--ma-space-4);
 }
 
+/* The images a message carried (M.ORCH-T4901), under its text. */
+.orch-chat__user-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-2);
+  margin-top: var(--ma-space-2);
+}
+
+.orch-chat__user-image {
+  max-width: 16rem;
+  max-height: 12rem;
+  border-radius: var(--ma-radius-sm);
+  object-fit: contain;
+}
+
 .orch-chat__user {
   padding: var(--ma-space-3);
   border: 1px solid var(--ma-border);

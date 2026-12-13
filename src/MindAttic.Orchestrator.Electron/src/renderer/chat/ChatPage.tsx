@@ -56,6 +56,13 @@ const ChatRow = memo(function ChatRow({ chatId, item }: { readonly chatId: strin
       return (
         <div className="orch-chat__user">
           {item.text ?? <span className="orch-chat__meta">A message sent from elsewhere</span>}
+          {item.images.length > 0 && (
+            <div className="orch-chat__user-images">
+              {item.images.map((src, i) => (
+                <img key={i} className="orch-chat__user-image" src={src} alt={`Image ${String(i + 1)} sent with this message`} />
+              ))}
+            </div>
+          )}
         </div>
       );
     case "assistant":
