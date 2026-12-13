@@ -78,7 +78,6 @@ export function Composer({ chatId, transcript, onSent }: ComposerProps) {
   const [files, setFiles] = useState<readonly ChatFileMatch[]>([]);
   const [commands, setCommands] = useState<readonly ChatCommand[]>([]);
   const [attachments, setAttachmentsState] = useState(() => getAttachments(chatId));
-  const filePicker = useRef<HTMLInputElement>(null);
   const shell = usePlatform();
 
   const trigger = disabledReason === null ? completionTrigger(draft, caret) : null;
@@ -308,26 +307,7 @@ export function Composer({ chatId, transcript, onSent }: ComposerProps) {
         }}
       />
       <div className="orch-composer__box">
-        <input
-          ref={filePicker}
-          type="file"
-          multiple
-          hidden
-          onChange={(event) => {
-            const files = Array.from(event.currentTarget.files ?? []);
-            event.currentTarget.value = "";
-            void attach(files);
-          }}
-        />
-        {/* The kit's label names only an icon-only button; a text button draws its children (M.ORCH-T4897). */}
-        <Button
-          size="sm"
-          title="Attach images or files; you can also paste or drop them"
-          disabled={disabledReason !== null}
-          onClick={() => filePicker.current?.click()}
-        >
-          Attach
-        </Button>
+        {/* No Attach button (owner, 2026-12-12, M.ORCH-T4902): images and files go in by pasting into the box or dropping on it. */}
         {popup && (
           <CompletionPopup
             label={popup.kind === "mention" ? "Files" : "Commands"}

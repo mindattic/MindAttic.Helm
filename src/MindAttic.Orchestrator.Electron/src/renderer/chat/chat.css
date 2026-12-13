@@ -468,8 +468,8 @@
 }
 
 .orch-composer__thumb {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 4rem;
+  height: 4rem;
   border-radius: var(--ma-radius-sm);
   object-fit: cover;
 }
