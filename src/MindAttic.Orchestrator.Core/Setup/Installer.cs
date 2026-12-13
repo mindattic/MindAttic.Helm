@@ -183,6 +183,37 @@ public sealed class Installer
     }
 
     /// <summary>
+    /// Installs from the headless daemon exe <paramref name="runningDaemonExe"/> alone (M.ORCH-T4904), with no dashboard exe: the
+    /// installed daemon and any old dashboard are stopped (an upgrade; the daemon restarts after), the daemon exe is copied over
+    /// <see cref="InstalledDaemonExe"/> (moved aside first when it is still locked), and the old TermHost, Gateway and TermViewer
+    /// builds are swept as <see cref="Install"/> sweeps them. Refuses an older build than the installed daemon unless
+    /// <paramref name="force"/>. Running from the install folder already, only the stops and sweeps happen.
+    /// </summary>
+    public void InstallDaemon(string runningDaemonExe, bool force = false)
+    {
+        if (!force && !SamePath(runningDaemonExe, InstalledDaemonExe) && File.Exists(InstalledDaemonExe)
+            && File.GetLastWriteTimeUtc(InstalledDaemonExe) > File.GetLastWriteTimeUtc(runningDaemonExe))
+            throw new IOException($"Not installing: the installed {InstalledDaemonExe} is newer than this build. Pass --force to install it anyway.");
+        Directory.CreateDirectory(InstallDir);
+        StopInstalledCopies();
+        if (!SamePath(runningDaemonExe, InstalledDaemonExe))
+        {
+            try { File.Copy(runningDaemonExe, InstalledDaemonExe, overwrite: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(InstalledDaemonExe))
+            {
+                File.Move(InstalledDaemonExe, $"{InstalledDaemonExe}.{Environment.ProcessId}.{DateTime.UtcNow:yyyyMMddHHmmss}.old", overwrite: true);
+                File.Copy(runningDaemonExe, InstalledDaemonExe, overwrite: true);
+                StopInstalledCopies();
+            }
+        }
+        foreach (var aside in SafeFiles(InstallDir, DaemonExeName + ".*.old"))
+            try { File.Delete(aside); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        CleanupTermHosts();
+        CleanupGateways();
+        CleanupTermViewers();
+    }
+
+    /// <summary>
     /// Copies <paramref name="runningExe"/> over <see cref="InstalledExe"/> (M.ORCH-T1416). With CLIs busy, a copy of the old build
     /// was found holding it again between <see cref="StopInstalledCopies"/> and the copy, failing the install twice running, so a
     /// locked file is stopped and retried, then moved aside (a running exe can be renamed) for the new build to take its place,

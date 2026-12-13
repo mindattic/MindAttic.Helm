@@ -4,7 +4,8 @@ using MindAttic.Orchestrator.Setup;
 
 // MindAttic.Orchestrator.Daemon.exe (M.ORCH-T1942): the always-on loop, headless. Takes the daemon mutex and runs Core's Daemon
 // until the process is stopped; exits at once (0) when this machine is a client of its host or another daemon holds the mutex.
-// Arguments are ignored, so a forwarded "--daemon" works unchanged.
+// Arguments are ignored, so a forwarded "--daemon" works unchanged, except --install (M.ORCH-T4904): the install run that the WPF
+// dashboard's --install was, with no dashboard (InstallRun), and then the process exits.
 
 // Whoever started us (a scheduled job, a forwarder), run with the PATH a fresh logon gives: the daemon needs tickets, and every
 // TermHost and CLI started from here inherits it (M.ORCH-T1314).
@@ -18,6 +19,7 @@ TempRootStartup.Enforce("Daemon");
 
 try
 {
+    if (InstallRun.Wanted(args)) return InstallRun.Run(Environment.ProcessPath!, args);
     using var host = DaemonHost.Start();
     if (host is null) return 0;
     // Installer.StopInstalledCopies signals this before it would kill us, so a planned stop logs its marker and a start with no
