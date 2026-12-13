@@ -1,8 +1,9 @@
 import { EmptyState } from "@mindattic/electron-react";
 import type { PageProps } from "@mindattic/electron-shell";
 import { ChatPage } from "../chat/ChatPage";
-import { peerChatOf } from "../chat/peerChat";
+import { openPeerChat, peerChatOf } from "../chat/peerChat";
 import { host } from "../host";
+import { peerCliParams, peerTabId } from "../sidebar/sidebarNodes";
 import { BridgePage } from "../terminal/BridgePage";
 import { SHELL_PROVIDER } from "../terminal/shellTab";
 
@@ -12,7 +13,8 @@ export function CliPage({ params }: PageProps) {
   const tabs = host.useHostState("tabs");
   const login = tabs?.logins.find((entry) => entry.tabs.some((tab) => tab.id === tabId));
   const tab = login?.tabs.find((entry) => entry.id === tabId);
-  const peer = peerChatOf(tabId);
+  const sidebar = host.useHostState("sidebar");
+  const peer = peerChatOf(tabId) ?? linkedPeerChat(sidebar, tabId);
   const chat = host.useHostState("chats")?.chats.find((entry) => entry.chatId === tabId);
   if (peer) return <ChatPage key={tabId} chatId={peer.chatId} title={peer.title} />;
   if (!tabs) return <EmptyState title="MindAttic Orchestrator" description="Connecting to the backend..." />;
@@ -26,4 +28,23 @@ export function CliPage({ params }: PageProps) {
   ) : (
     <EmptyState title="No such CLI" description={`No open CLI has the id ${tabId}.`} />
   );
+}
+
+/** A link straight to another machine's chat (its "gateway/session" tab id, or its bare chat id), never opened from
+ * its sidebar row here: found in that machine's section of the sidebar slice and registered as its peer chat, so the
+ * page reads and answers it through the peer relay instead of showing "No such CLI" (M.ORCH-T4917). */
+function linkedPeerChat(sidebar: ReturnType<typeof host.useHostState<"sidebar">> | undefined, tabId: string) {
+  for (const machine of sidebar?.machines ?? []) {
+    if (machine.isThis) continue;
+    for (const login of machine.logins)
+      for (const cli of login.clis) {
+        if (cli.kind !== "chat") continue;
+        const { sessionId } = peerCliParams(machine, cli);
+        if (tabId !== peerTabId(machine, cli) && tabId !== sessionId) continue;
+        const peer = { machine: machine.nodeId, chatId: sessionId, title: cli.title };
+        openPeerChat(tabId, peer);
+        return peer;
+      }
+  }
+  return undefined;
 }
