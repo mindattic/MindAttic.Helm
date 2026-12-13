@@ -120,6 +120,10 @@ public static class CliVisibility
                 return !window.HasExited;
             case false:
                 Hide(tabId, log);
+                // The closed window's viewer slot is let go by TermHost a moment after the window exits; answer once it has,
+                // so the page's toggle reads Show CLI again (live proof, M.ORCH-T4927).
+                var freed = DateTime.UtcNow + SlotWait;
+                while (TermViewerSlot.IsHeld(tabId) && DateTime.UtcNow < freed) Thread.Sleep(50);
                 return IsShown(tabId);
             default:
                 return IsShown(tabId);
