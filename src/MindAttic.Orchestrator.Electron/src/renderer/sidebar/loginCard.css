@@ -2,6 +2,10 @@
   padding-right: var(--ma-space-1);
 }
 
+.orch-sidebar-login__icon {
+  flex: none;
+}
+
 .orch-login-card__bars {
   display: inline-flex;
   flex: none;

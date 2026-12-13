@@ -172,6 +172,9 @@ body {
 
 .orch-sidebar-row__label {
   overflow: hidden;
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 

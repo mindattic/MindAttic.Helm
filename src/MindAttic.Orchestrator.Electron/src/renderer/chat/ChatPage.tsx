@@ -1,5 +1,5 @@
 import { Button, EmptyState } from "@mindattic/electron-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { PermissionCard } from "./asks/PermissionCard";
 import { QuestionCard } from "./asks/QuestionCard";
 import { ThinkingBlock } from "./blocks/ThinkingBlock";
@@ -11,6 +11,8 @@ import type { TranscriptItem, TurnBlock } from "./model/transcript";
 import { TodoPanel } from "./TodoPanel";
 import { PlanApproval } from "./tools/PlanTool";
 import { ToolCard } from "./tools/ToolCard";
+import { chartHeightFor } from "../terminal/usageChart";
+import { UsageStrip } from "../terminal/UsageStrip";
 import { useTranscript, type SentMessage } from "./useTranscript";
 import "./chat.css";
 
@@ -21,13 +23,31 @@ export interface ChatPageProps {
   readonly title: string;
   /** The first message, when this page sent it. */
   readonly sent?: SentMessage;
+  /** This chat's login, for the usage chart under the composer (WPF's TerminalUsageChart); omitted for a peer chat
+   * opened from another machine, which has no local chart data (M.ORCH-T4698). */
+  readonly login?: string;
 }
 
 /** A ChatHost chat (M.ORCH-T4691): its transcript from seq 1, live, in a centred column. */
-export function ChatPage({ chatId, title, sent }: ChatPageProps) {
+export function ChatPage({ chatId, title, sent, login }: ChatPageProps) {
   const { transcript, error, noteSent, hasOlder, loadOlder } = useTranscript(chatId, sent);
+  const page = useRef<HTMLDivElement>(null);
+  const [chartHeight, setChartHeight] = useState(0);
+
+  useEffect(() => {
+    const element = page.current;
+    if (!element) return;
+    const resized = new ResizeObserver(() => {
+      setChartHeight(chartHeightFor(element.clientHeight));
+    });
+    resized.observe(element);
+    return () => {
+      resized.disconnect();
+    };
+  }, []);
+
   return (
-    <div className="orch-chat" data-testid="chat-page">
+    <div className="orch-chat" data-testid="chat-page" ref={page}>
       <div className="orch-chat__header">
         <span className="orch-chat__title">{transcript.title ?? title}</span>
         {transcript.model && <span className="orch-chat__meta">{transcript.model}</span>}
@@ -45,6 +65,7 @@ export function ChatPage({ chatId, title, sent }: ChatPageProps) {
       )}
       <TodoPanel todos={transcript.todos} />
       <Composer key={chatId} chatId={chatId} transcript={transcript} onSent={noteSent} />
+      {login && <UsageStrip login={login} height={chartHeight} />}
     </div>
   );
 }

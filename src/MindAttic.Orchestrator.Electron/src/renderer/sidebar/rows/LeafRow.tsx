@@ -1,5 +1,6 @@
-import { Badge, confirm } from "@mindattic/electron-react";
+import { Badge, ContextMenu, confirm, type ContextMenuProps } from "@mindattic/electron-react";
 import type { MouseEvent, ReactNode } from "react";
+import { renameCli } from "../../app/keymap";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
 import { peerCliParams, type Elbow, type SidebarCli, type SidebarMachine, type SidebarRow } from "../sidebarNodes";
@@ -18,6 +19,8 @@ function Leaf({
   className,
   title,
   trailing,
+  menu,
+  menuLabel,
 }: {
   readonly elbow: Elbow;
   readonly icon: ReactNode;
@@ -25,13 +28,28 @@ function Leaf({
   readonly className?: string;
   readonly title?: string;
   readonly trailing?: ReactNode;
+  /** A right-click menu over this row (e.g. Rename), its own twin of LoginCard's ContextMenu. */
+  readonly menu?: ContextMenuProps["items"];
+  readonly menuLabel?: string;
 }) {
-  return (
-    <span className={["orch-sidebar-row", "orch-sidebar-leaf", className].filter(Boolean).join(" ")} title={title}>
+  const rowClassName = ["orch-sidebar-row", "orch-sidebar-leaf", className].filter(Boolean).join(" ");
+  const content = (
+    <>
       <Connector elbow={elbow} />
       <span className="orch-sidebar-leaf__icon">{icon}</span>
       <span className="orch-sidebar-row__label">{label}</span>
       {trailing}
+    </>
+  );
+  if (menu)
+    return (
+      <ContextMenu className={rowClassName} items={menu} label={menuLabel} title={title}>
+        {content}
+      </ContextMenu>
+    );
+  return (
+    <span className={rowClassName} title={title}>
+      {content}
     </span>
   );
 }
@@ -99,6 +117,8 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           }
           className={peerChat ? "orch-sidebar-row--dim" : undefined}
           trailing={trailing}
+          menu={row.machine.isThis ? [{ id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) }] : undefined}
+          menuLabel={`${row.cli.title}'s menu`}
         />
       );
     }

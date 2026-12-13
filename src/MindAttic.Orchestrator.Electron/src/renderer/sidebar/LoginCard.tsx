@@ -1,4 +1,4 @@
-import { Badge, ContextMenu } from "@mindattic/electron-react";
+import { Avatar, Badge, ContextMenu } from "@mindattic/electron-react";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
@@ -27,6 +27,7 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
       label={`${login.name}'s login`}
       title={tip || undefined}
     >
+      <Avatar name={login.name} size="xs" square status={login.locked ? "busy" : login.off ? "offline" : undefined} className="orch-sidebar-login__icon" />
       {login.locked && <Badge kind={tabStatusKind("locked")} label={login.statusWord || "Locked"} />}
       {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
       <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
