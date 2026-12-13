@@ -1,0 +1,63 @@
+.orch-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.orch-panel--drop-target {
+  outline: 1px dashed var(--ma-accent);
+  outline-offset: -1px;
+}
+
+.orch-panel__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ma-space-1);
+  padding: var(--ma-space-1) 0;
+}
+
+.orch-panel__grip {
+  flex: none;
+  color: var(--ma-muted);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: -2px;
+  cursor: grab;
+  user-select: none;
+}
+
+.orch-panel__grip:active {
+  cursor: grabbing;
+}
+
+.orch-panel__chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.orch-panel__title {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.orch-panel__body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

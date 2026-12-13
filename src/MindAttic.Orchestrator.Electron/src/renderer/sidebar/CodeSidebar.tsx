@@ -1,17 +1,55 @@
+import { host } from "../host";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
+import { usePanelGroup } from "./panelLayout";
 import { ResourcesPanel } from "./ResourcesPanel";
+import { SidebarPanel } from "./SidebarPanel";
 import { SidebarTree } from "./SidebarTree";
 
-/** The Code area's sidebar: the org strip and the machines > logins > CLIs tree. No page links (owner, 2026-12-12, M.ORCH-T4908):
- * Home, Variants and Chat are reached by route, and Settings from the menu bar. */
+/** The group's panel keys and titles, in their default order; WPF's "orgs" and "machine" PanelKeys (M.ORCH-T4921). */
+const PANELS = [
+  { key: "orgs", title: "Organizations" },
+  { key: "machines", title: "Machines" },
+] as const;
+
+/** The Code area's sidebar: the org strip and the machines > logins > CLIs tree, each in its own collapsible, draggable
+ * panel (M.ORCH-T4921, WPF's MaPanelGroup), reorderable against each other by their grip. Resources lives inside the
+ * Machines panel, under the tree, so collapsing the whole panel folds both away together (M.ORCH-T4920). No page links
+ * (owner, 2026-12-12, M.ORCH-T4908): Home, Variants and Chat are reached by route, and Settings from the menu bar. */
 export function CodeSidebar() {
+  const orgs = host.useHostState("orgs");
+  const { order, isCollapsed, toggleCollapsed, dragPropsFor } = usePanelGroup(PANELS.map((panel) => panel.key));
+
+  const panel = (key: string) => {
+    const title = PANELS.find((entry) => entry.key === key)?.title ?? key;
+    if (key === "orgs" && !orgs?.hasOrgs) return null;
+    return (
+      <SidebarPanel
+        key={key}
+        title={title}
+        collapsed={isCollapsed(key)}
+        onToggleCollapsed={() => {
+          toggleCollapsed(key);
+        }}
+        className={key === "machines" ? "orch-panel--grow" : undefined}
+        {...dragPropsFor(key)}
+      >
+        {key === "orgs" ? (
+          <OrgStrip />
+        ) : (
+          <>
+            <SidebarTree />
+            <ResourcesPanel />
+          </>
+        )}
+      </SidebarPanel>
+    );
+  };
+
   return (
-    <>
-      <OrgStrip />
-      <SidebarTree />
-      <ResourcesPanel />
+    <div className="orch-code-sidebar">
+      {order.map((key) => panel(key))}
       <UserSettingsHost />
-    </>
+    </div>
   );
 }

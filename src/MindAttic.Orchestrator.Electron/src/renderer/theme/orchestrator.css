@@ -116,10 +116,31 @@ body {
   background: var(--orch-swatch);
 }
 
-/* The sidebar tree (M.ORCH-T3722): it fills the Sidebar's content below the page links and the org strip, and scrolls itself. */
-.ma-sidebar__content:has(> .orch-sidebar-tree) {
+/* The Code sidebar's panel group (M.ORCH-T4921): it fills the Sidebar's content below the page links, and its Machines
+   panel is the one that grows to fill what's left and scrolls itself (the tree's own internal scroller); Organizations
+   above it keeps its natural height. */
+.ma-sidebar__content:has(> .orch-code-sidebar) {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.orch-code-sidebar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.orch-panel--grow {
+  flex: 1;
+  min-height: 0;
+}
+
+.orch-panel--grow > .orch-panel__body {
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
