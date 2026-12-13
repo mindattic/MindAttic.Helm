@@ -1,12 +1,13 @@
 import { Badge, Button, confirm, toast, usePlatform, type BadgeKind } from "@mindattic/electron-react";
 import { Terminal as Screen } from "@xterm/xterm";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
 import { routePath } from "../../shared/deeplink";
 import { TermCloseCode } from "../../shared/termWire";
 import { openRoute } from "../app/routes";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
 import { registerShownTerminal } from "../shell/shownTerminal";
+import { linkPieces, runStyle, screenRows, type KeyedRow, type ScreenRow } from "./screenHtml";
 import { TermConnection, type TermState } from "./termConnection";
 import { droppedPathsText, pastedLineCount, pasteNeedsConfirm, pastePayload } from "./termRules";
 import { chartHeightFor } from "./usageChart";
@@ -14,9 +15,14 @@ import { UsageStrip } from "./UsageStrip";
 import "./terminal.css";
 import "./shell.css";
 
-/** The size the session's screen is kept at: wide enough that little wraps, tall enough for a full-screen program. */
+/** The size the session's screen starts at, until the page has measured how many cells its output area holds. */
 const SCREEN_COLS = 160;
 const SCREEN_ROWS = 40;
+/** The smallest size the page asks the CLI for, however narrow the window. */
+const MIN_COLS = 40;
+const MIN_ROWS = 10;
+/** How long the page's size must hold before the CLI is told it changed, so dragging a window edge doesn't flood it. */
+const RESIZE_SETTLE_MS = 150;
 const SCREEN_SCROLLBACK = 5000;
 /** How many sent lines Up and Down step back through while the input line has text. */
 const HISTORY = 200;
@@ -44,34 +50,6 @@ export interface BridgePageProps {
 /** What Show CLI does (cmd.cli.visible, M.ORCH-T4895). */
 const SHOW_TIP = "Open the CLI itself in its own window; it keeps running headless, and Hide CLI closes the window again";
 
-/**
- * `screen`'s scrollback and screen as plain text, a wrapped row joined to the row it continues and the blank rows after the
- * last written one left out. With `contentOnly`, only the CLI's content (owner, 2026-12-12, M.ORCH-T4899): its own input box at
- * the foot of its screen and everything under it (hints, status lines) are cut, see {@link chromeStart}.
- */
-export function screenText(screen: Pick<Screen, "buffer">, contentOnly = false): string {
-  const buffer = screen.buffer.active;
-  const lines: string[] = [];
-  for (let y = 0; y < buffer.length; y++) {
-    const line = buffer.getLine(y);
-    if (!line) continue;
-    const text = line.translateToString(true);
-    const last = lines.at(-1);
-    if (line.isWrapped && last !== undefined) lines[lines.length - 1] = last + text;
-    else lines.push(text);
-  }
-  trimBlankEnd(lines);
-  if (contentOnly) {
-    lines.length = chromeStart(lines);
-    trimBlankEnd(lines);
-  }
-  return lines.join("\n");
-}
-
-function trimBlankEnd(lines: string[]): void {
-  while (lines.length > 0 && (lines.at(-1) ?? "").trim() === "") lines.pop();
-}
-
 /** How far up from the last written line a CLI's input box and status lines can reach. */
 const CHROME_LINES = 15;
 
@@ -97,6 +75,37 @@ export function chromeStart(lines: readonly string[]): number {
   for (let i = Math.max(0, lines.length - CHROME_LINES); i < lines.length; i++) if (isRule(lines[i] ?? "")) rules.push(i);
   return rules.at(-2) ?? rules.at(-1) ?? lines.length;
 }
+
+/** What the page measures a cell by: its width over this many characters, its height as one row. */
+const MEASURE_TEXT = "MMMMMMMMMM";
+
+/** `rows` without the CLI's own input box and what's under it (M.ORCH-T4899, {@link chromeStart}), trailing blanks gone. */
+export function contentRows(rows: readonly KeyedRow[]): KeyedRow[] {
+  const kept = rows.slice(0, chromeStart(rows.map((r) => r.row.text)));
+  while (kept.length > 0 && (kept.at(-1)?.row.text ?? "") === "") kept.pop();
+  return kept;
+}
+
+/** One terminal row as HTML: its runs styled as the CLI drew them, each URL in them a link that opens in the browser. */
+const Row = memo(function Row({ row }: { readonly row: ScreenRow }) {
+  return (
+    <div className="orch-cli-screen__row">
+      {row.runs.map((run, i) => (
+        <span key={i} style={runStyle(run)}>
+          {linkPieces(run.text).map((piece, j) =>
+            piece.href ? (
+              <a key={j} href={piece.href} target="_blank" rel="noreferrer" title={piece.href}>
+                {piece.text}
+              </a>
+            ) : (
+              piece.text
+            ),
+          )}
+        </span>
+      ))}
+    </div>
+  );
+});
 
 /**
  * The bytes a key sends straight to the CLI while the input line is empty (M.ORCH-T4890), so its menus, prompts and history
@@ -153,7 +162,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
   const [shown, setShown] = useState(false);
   const restart = host.useHostCall("cmd.tab.restart");
   const toChat = host.useHostCall("cmd.cli.toChat");
-  const [text, setText] = useState("");
+  const [rows, setRows] = useState<readonly KeyedRow[]>([]);
   const [state, setState] = useState<TermState>({ kind: "connecting", attempt: 0 });
   const [line, setLine] = useState("");
   const [chartHeight, setChartHeight] = useState(0);
@@ -161,7 +170,10 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
   const input = useRef<HTMLInputElement>(null);
   const connection = useRef<TermConnection | undefined>(undefined);
   const screen = useRef<Screen | undefined>(undefined);
-  const output = useRef<HTMLPreElement>(null);
+  const output = useRef<HTMLDivElement>(null);
+  const measure = useRef<HTMLSpanElement>(null);
+  /** The scrollback rows already worked out, cleared whenever they could have moved (see screenRows). */
+  const rowCache = useRef(new Map<number, ScreenRow>());
   const following = useRef(true);
   const sent = useRef<string[]>([]);
   /** Where Up and Down are in `sent`: its length when on the line being typed. */
@@ -169,11 +181,26 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
 
   useEffect(() => {
     const kept = new Screen({ cols: SCREEN_COLS, rows: SCREEN_ROWS, scrollback: SCREEN_SCROLLBACK });
+    const cache = rowCache.current;
+    cache.clear();
+    let trimmed = 0;
+    let lastLength = 0;
+    // Each line feed with the scrollback full drops its top row, which moves every cached row's index by one.
+    const fed = kept.onLineFeed(() => {
+      if (kept.buffer.active.length >= kept.rows + SCREEN_SCROLLBACK) trimmed++;
+    });
+    const switched = kept.buffer.onBufferChange(() => {
+      cache.clear();
+    });
     let frame = 0;
     const redraw = () => {
       frame ||= requestAnimationFrame(() => {
         frame = 0;
-        setText(screenText(kept, !shell));
+        const buffer = kept.buffer.active;
+        if (buffer.length < lastLength) cache.clear();
+        lastLength = buffer.length;
+        const all = screenRows(buffer, buffer.getNullCell(), cache, trimmed);
+        setRows(shell ? all : contentRows(all));
       });
     };
     const live = new TermConnection(sessionId, { cols: SCREEN_COLS, rows: SCREEN_ROWS }, {
@@ -182,12 +209,16 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
       },
       attached: () => {
         kept.reset();
+        cache.clear();
         redraw();
       },
       // Another viewer's size: the CLI draws for it, so the kept screen takes it too.
       hostText: (message) => {
-        if (message.type === "resize" && message.cols > 0 && message.rows > 0 && (message.cols !== kept.cols || message.rows !== kept.rows))
+        if (message.type === "resize" && message.cols > 0 && message.rows > 0 && (message.cols !== kept.cols || message.rows !== kept.rows)) {
           kept.resize(message.cols, message.rows);
+          cache.clear();
+          redraw();
+        }
       },
       state: setState,
     });
@@ -195,6 +226,8 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
     screen.current = kept;
     return () => {
       live.close();
+      fed.dispose();
+      switched.dispose();
       cancelAnimationFrame(frame);
       kept.dispose();
       connection.current = undefined;
@@ -221,7 +254,40 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
   useLayoutEffect(() => {
     const element = output.current;
     if (element && following.current) element.scrollTop = element.scrollHeight;
-  }, [text]);
+  }, [rows]);
+
+  // The CLI draws for as many cells as the output area holds in the terminal font (M.ORCH-T4928), so its boxes, columns and
+  // wrapping land as they would in a terminal window of this size.
+  useEffect(() => {
+    const element = output.current;
+    const probe = measure.current;
+    if (!element || !probe) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fit = () => {
+      const kept = screen.current;
+      const box = probe.getBoundingClientRect();
+      if (!kept || box.width <= 0 || box.height <= 0) return;
+      const style = getComputedStyle(element);
+      const width = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const height = element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const cols = Math.max(MIN_COLS, Math.floor(width / (box.width / MEASURE_TEXT.length)));
+      const rowsFit = Math.max(MIN_ROWS, Math.floor(height / box.height));
+      if (cols === kept.cols && rowsFit === kept.rows) return;
+      kept.resize(cols, rowsFit);
+      rowCache.current.clear();
+      connection.current?.sendResize(cols, rowsFit);
+    };
+    const resized = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(fit, RESIZE_SETTLE_MS);
+    });
+    resized.observe(element);
+    void document.fonts.ready.then(fit);
+    return () => {
+      clearTimeout(timer);
+      resized.disconnect();
+    };
+  }, [sessionId]);
 
   useEffect(() => {
     const element = page.current;
@@ -423,17 +489,23 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
           </Button>
         )}
       </div>
-      <pre
+      <div
         ref={output}
-        className="orch-shell-page__output"
+        className="orch-shell-page__output orch-cli-screen"
+        role="log"
         aria-label={`${title} output`}
         onScroll={(event) => {
           const element = event.currentTarget;
           following.current = element.scrollHeight - element.scrollTop - element.clientHeight < FOLLOW_PX;
         }}
       >
-        {text}
-      </pre>
+        <span ref={measure} className="orch-cli-screen__measure" aria-hidden>
+          {MEASURE_TEXT}
+        </span>
+        {rows.map(({ key, row }) => (
+          <Row key={key} row={row} />
+        ))}
+      </div>
       <input
         ref={input}
         className="orch-shell-page__input"

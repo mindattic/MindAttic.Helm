@@ -76,6 +76,8 @@ void createApp({
     // not retry a failed first start), so Electron started alone never connected.
     discoveryTimeoutMs: 90_000,
   },
+  // M.ORCH-T4928: a link in a CLI's output (or a chat) opens in the default browser; nothing else leaves the app.
+  externalLinks: ["https:", "http:"],
   // M.ORCH-T4680: ChatHost, found from its chathost.json beside uihost.json or started detached; the renderer reaches it
   // with bridgeFor("chat").
   // M.ORCH-T4001: chathost.json is in ChatHost's data folder, which on Linux is lower case unlike UiHost's.
