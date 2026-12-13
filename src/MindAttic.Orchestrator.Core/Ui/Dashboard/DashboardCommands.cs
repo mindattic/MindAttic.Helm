@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using MindAttic.Orchestrator.Billing;
 using MindAttic.Orchestrator.Tickets;
 using MindAttic.Orchestrator.Ui.Dashboard.Notices;
@@ -280,6 +280,7 @@ public sealed class DashboardCommands
         commands.Declare<RestartTabCommand, bool>(RestartTabCommand.Name, "a terminal page's Restart session (orchestrator restart)", p => Blank(p.TabId, "tab"));
         commands.Declare<TermPasteImageCommand, string?>(TermPasteImageCommand.Name, "an image pasted on a CLI's bridge page (M.ORCH-T4900)", TermPaste.Problems);
         commands.Declare<CliVisibleCommand, bool>(CliVisibleCommand.Name, "a CLI page's Show CLI toggle (M.ORCH-T4895)", p => Blank(p.TabId, "tab"));
+        commands.Declare<SetLoginCliWindowsCommand, bool>(SetLoginCliWindowsCommand.Name, "a login's User Settings > Show CLI windows (M.ORCH-T4926)", p => Blank(p.Login, "login"));
         commands.Declare<CliAllToChatCommand, string>(CliAllToChatCommand.Name, "Dashboard > Open every CLI as a chat (M.ORCH-T4865)", _ => []);
         commands.Declare<CliToChatCommand, string?>(CliToChatCommand.Name, "a terminal page's Open as chat (M.ORCH-T4857)", p => Blank(p.TabId, "tab"));
         commands.Declare<UndockTabCommand, bool>(UndockTabCommand.Name, "a CLI tab's Undock (M.ORCH-T4870)", p => Blank(p.TabId, "tab"));

@@ -494,6 +494,11 @@ public sealed record CmdLayoutCompactParams(
 public sealed record CmdWallWatchParams(
     [property: JsonPropertyName("tabIds")] IReadOnlyList<string> TabIds);
 
+/// <param name="Show">true shown, false headless, null follows the global setting.</param>
+public sealed record CmdLoginSetCliWindowsParams(
+    [property: JsonPropertyName("login")] string Login,
+    [property: JsonPropertyName("show")] bool? Show);
+
 public sealed record CmdSettingsSetParams(
     [property: JsonPropertyName("setting")] string Setting,
     [property: JsonPropertyName("value"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Value = null);
@@ -1475,13 +1480,21 @@ public sealed record LayoutSlice(
     [property: JsonPropertyName("sidebarWidth")] long? SidebarWidth,
     [property: JsonPropertyName("compact")] bool Compact);
 
-/// <summary>The dashboard's theme, font and bar labels as the settings hold them on this machine (Core's PreferencesModel).</summary>
+public sealed record LoginCliWindows(
+    [property: JsonPropertyName("login")] string Login,
+    [property: JsonPropertyName("show")] bool Show);
+
+/// <summary>The dashboard's theme, font, bar labels and Show CLI windows as the settings hold them on this machine (Core's PreferencesModel).</summary>
 /// <param name="Theme">Light or Dark.</param>
 /// <param name="SymbolTabLabels">The login bars' labels: Σ and λ when true (the default), wk and 5h when false (SymbolTabLabels).</param>
+/// <param name="ShowCliWindows">Whether a CLI started on this machine also opens its own window (ShowCliWindows); off runs it headless.</param>
+/// <param name="CliWindowsByLogin">Each login's own Show CLI windows choice, which wins over showCliWindows; a login not listed follows it.</param>
 public sealed record PreferencesSlice(
     [property: JsonPropertyName("theme")] string Theme,
     [property: JsonPropertyName("font")] string Font,
-    [property: JsonPropertyName("symbolTabLabels")] bool SymbolTabLabels);
+    [property: JsonPropertyName("symbolTabLabels")] bool SymbolTabLabels,
+    [property: JsonPropertyName("showCliWindows")] bool ShowCliWindows,
+    [property: JsonPropertyName("cliWindowsByLogin")] IReadOnlyList<LoginCliWindows> CliWindowsByLogin);
 
 /// <param name="MissingTools">The missing tools' names.</param>
 public sealed record WelcomeStatus(
@@ -1745,6 +1758,7 @@ public static class OrchestratorMethodNames
     public const string CmdLayoutSidebarWidth = "cmd.layout.sidebarWidth";
     public const string CmdLayoutCompact = "cmd.layout.compact";
     public const string CmdWallWatch = "cmd.wall.watch";
+    public const string CmdLoginSetCliWindows = "cmd.login.setCliWindows";
     public const string CmdSettingsSet = "cmd.settings.set";
     public const string CmdWelcomeRecheck = "cmd.welcome.recheck";
     public const string CmdWelcomeToolsInstall = "cmd.welcome.tools.install";

@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using MindAttic.Vault.Launch;
 using MindAttic.Vault.Settings;
@@ -2361,6 +2361,11 @@ public sealed class OrchestratorVaultSettings
         Help = "On: \"Σ: 15% | λ: 29%\". Off: \"wk: 15% | 5h: 29%\". Same figures either way.")]
     public bool SymbolTabLabels { get; set; } = true;
 
+    /// <summary>On: every CLI started here also opens its own window; off (the default): it runs headless.</summary>
+    [Setting("Show CLI windows", Group = "Dashboard", Order = 3,
+        Help = "On: every CLI started on this machine also opens in its own window. Off (the default): CLIs run headless and show only in the Orchestrator. A login's own User Settings choice wins over this one.")]
+    public bool ShowCliWindows { get; set; }
+
     /// <summary>On (the default): the login sidebar is a collapsible tree, each login expanding to its Usage entry and open
     /// CLI/Launcher panes. Off: the old flat person-tab strip plus a fixed CLI tab bar under the selected person.</summary>
     [Setting("Tree menu layout", Group = "Dashboard", Order = 29,
@@ -3227,6 +3232,7 @@ public sealed class OrchestratorVaultSettings
         Theme = s.Theme,
         Font = s.Font,
         SymbolTabLabels = s.SymbolTabLabels,
+        ShowCliWindows = s.ShowCliWindows,
         TreeMenuLayout = s.TreeMenuLayout,
         SidebarPanelOrder = [.. s.SidebarPanelOrder ?? []],
         SidebarCollapsedPanels = [.. s.SidebarCollapsedPanels ?? []],
@@ -3716,6 +3722,7 @@ public sealed class OrchestratorVaultSettings
         Theme = string.IsNullOrWhiteSpace(Theme) ? null : Theme,
         Font = string.IsNullOrWhiteSpace(Font) ? OrchestratorSettings.DefaultFont : Font,
         SymbolTabLabels = SymbolTabLabels,
+        ShowCliWindows = ShowCliWindows,
         TreeMenuLayout = TreeMenuLayout,
         SidebarPanelOrder = [.. SidebarPanelOrder ?? []],
         SidebarCollapsedPanels = [.. SidebarCollapsedPanels ?? []],

@@ -1,4 +1,4 @@
-using MindAttic.Components.Electron.Host;
+﻿using MindAttic.Components.Electron.Host;
 using MindAttic.Orchestrator.Ui.Dashboard;
 using MindAttic.Orchestrator.Ui.Dashboard.Sessions;
 using MindAttic.Orchestrator.Ui.Dashboard.Sidebar;
@@ -31,6 +31,8 @@ internal sealed class DashboardModelService(DashboardModel model, IElectronEvent
         model.PeopleFeed.Start();
         model.PlansActivityFeed.Start();
         model.TabsFeed.Start();
+        // M.ORCH-T4926: Show CLI windows, applied to each CLI that starts from now on; only UiHost watches, so one window opens.
+        CliVisibility.Watch(model);
         model.HostStatusFeed.Start();
         model.NoticesFeed.Start();
         model.InboxFeed.Start();

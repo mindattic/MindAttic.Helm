@@ -1,7 +1,7 @@
-import { Button, FormRow, Modal, Textbox } from "@mindattic/electron-react";
+import { Button, FormRow, Modal, Select, Textbox } from "@mindattic/electron-react";
 import { useState } from "react";
 import { host } from "../host";
-import { DEFAULT_FIVE_HOUR_PERCENT, DEFAULT_WEEKLY_PERCENT, limitParams } from "./people";
+import { cliWindowsChoice, cliWindowsShow, type CliWindowsChoice, DEFAULT_FIVE_HOUR_PERCENT, DEFAULT_WEEKLY_PERCENT, limitParams } from "./people";
 import "./people.css";
 
 export interface UserSettingsModalProps {
@@ -13,7 +13,9 @@ export interface UserSettingsModalProps {
 /**
  * WPF's User Settings modal: the account's email (its ID, never edited), its name, and its own 5-hour and weekly cutoffs as
  * /org limit sets them. Defaults fills in the default cutoffs; Save renames the login when its name changed (cmd.users.rename,
- * run by Core, M.ORCH-T4036) and sends cmd.orgs.limit.
+ * run by Core, M.ORCH-T4036) and sends cmd.orgs.limit. Show CLI windows (M.ORCH-T4926) is the login's own choice, which wins over
+ * the global one in Settings > Dashboard: follow it, always show the CLI's own window, or always run headless
+ * (cmd.login.setCliWindows, sent only when it changed).
  */
 export function UserSettingsModal({ email, onClose }: UserSettingsModalProps) {
   return email ? <UserSettingsForm key={email} email={email} onClose={onClose} /> : null;
@@ -26,6 +28,10 @@ function UserSettingsForm({ email, onClose }: { readonly email: string; readonly
   const [weekly, setWeekly] = useState(chart ? String(chart.weeklyCutoffPercent) : "");
   const [name, setName] = useState(user?.title ?? "");
   const [problem, setProblem] = useState<string | undefined>(undefined);
+  const preferences = host.useHostState("preferences");
+  const heldWindows = cliWindowsChoice(preferences?.cliWindowsByLogin, email);
+  const [windows, setWindows] = useState<CliWindowsChoice>(heldWindows);
+  const setCliWindows = host.useHostCall("cmd.login.setCliWindows");
   const limit = host.useHostCall("cmd.orgs.limit");
   const rename = host.useHostCall("cmd.users.rename");
 
@@ -35,9 +41,11 @@ function UserSettingsForm({ email, onClose }: { readonly email: string; readonly
     if (!params) return;
     const newName = name.trim();
     if (newName !== "" && newName !== user?.title && !(await rename.call({ email, newName }))) return;
+    if (windows !== heldWindows && !(await setCliWindows.call({ login: email, show: cliWindowsShow(windows) }))) return;
     if ((await limit.call(params)) !== undefined) onClose();
   };
-  const error = problem ?? rename.error?.message ?? limit.error?.message;
+  const error = problem ?? rename.error?.message ?? setCliWindows.error?.message ?? limit.error?.message;
+  const globalWord = preferences?.showCliWindows ? "shown" : "headless";
   const footer = (
     <>
       <Button
@@ -50,7 +58,7 @@ function UserSettingsForm({ email, onClose }: { readonly email: string; readonly
         Defaults
       </Button>
       <Button onClick={onClose}>Cancel</Button>
-      <Button variant="primary" busy={limit.loading || rename.loading} onClick={() => void save()}>
+      <Button variant="primary" busy={limit.loading || rename.loading || setCliWindows.loading} onClick={() => void save()}>
         Save
       </Button>
     </>
@@ -69,6 +77,24 @@ function UserSettingsForm({ email, onClose }: { readonly email: string; readonly
         </FormRow>
         <FormRow label="Weekly cutoff (% of the week)" layout="vertical">
           <Textbox value={weekly} onValueChange={setWeekly} aria-label="Weekly cutoff percent" />
+        </FormRow>
+        <FormRow
+          label="Show CLI windows"
+          layout="vertical"
+          hint="Whether this login's CLIs also open in their own window. Its choice wins over Settings > Dashboard's."
+        >
+          <Select
+            aria-label="Show CLI windows"
+            options={[
+              { value: "global", label: `Follow Settings (now ${globalWord})` },
+              { value: "show", label: "Show: open each CLI's own window" },
+              { value: "hide", label: "Hide: run headless, shown only here" },
+            ]}
+            value={windows}
+            onValueChange={(value) => {
+              setWindows(value as CliWindowsChoice);
+            }}
+          />
         </FormRow>
         {error ? (
           <p className="orch-people__error" role="alert">

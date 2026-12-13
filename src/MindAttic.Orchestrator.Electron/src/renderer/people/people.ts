@@ -79,3 +79,15 @@ export function deleteLoginTip(user: Pick<UserRow, "runningClis">): string {
     ? `Close its ${running === 1 ? "running CLI" : `${String(running)} running CLIs`} first`
     : "Removes this login for good; its folder moves to a backup";
 }
+
+/** A login's Show CLI windows choice in User Settings (M.ORCH-T4926): follow the global setting, or its own. */
+export type CliWindowsChoice = "global" | "show" | "hide";
+
+/** `email`'s choice from the preferences slice's per-login list (matched ignoring case); "global" when it has none. */
+export function cliWindowsChoice(list: readonly { readonly login: string; readonly show: boolean }[] | undefined, email: string): CliWindowsChoice {
+  const own = list?.find((entry) => entry.login.toLowerCase() === email.toLowerCase());
+  return own === undefined ? "global" : own.show ? "show" : "hide";
+}
+
+/** cmd.login.setCliWindows' show for `choice`: null follows the global setting. */
+export const cliWindowsShow = (choice: CliWindowsChoice): boolean | null => (choice === "global" ? null : choice === "show");

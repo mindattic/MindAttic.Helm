@@ -367,6 +367,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdWallWatch)]
     Task<bool> CmdWallWatchAsync(CmdWallWatchParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A login's own Show CLI windows choice (User Settings), which wins over the global one.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdLoginSetCliWindows)]
+    Task<bool> CmdLoginSetCliWindowsAsync(CmdLoginSetCliWindowsParams parameters, CancellationToken cancellationToken);
+
     /// <summary>A scalar Vault setting by name, value as text, inside its own range and choices.</summary>
     [HostMethod(OrchestratorMethodNames.CmdSettingsSet)]
     Task<bool> CmdSettingsSetAsync(CmdSettingsSetParams parameters, CancellationToken cancellationToken);

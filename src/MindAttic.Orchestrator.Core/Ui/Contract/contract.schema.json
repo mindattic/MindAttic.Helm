@@ -2446,6 +2446,36 @@
         "type": "boolean"
       }
     },
+    "cmd.login.setCliWindows": {
+      "description": "A login's own Show CLI windows choice (User Settings), which wins over the global one.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "true shown, false headless, null follows the global setting."
+          }
+        },
+        "required": [
+          "login",
+          "show"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "boolean"
+      }
+    },
     "cmd.settings.set": {
       "description": "A scalar Vault setting by name, value as text, inside its own range and choices.",
       "params": {
@@ -7152,15 +7182,41 @@
         "symbolTabLabels": {
           "type": "boolean",
           "description": "The login bars' labels: Σ and λ when true (the default), wk and 5h when false (SymbolTabLabels)."
+        },
+        "showCliWindows": {
+          "type": "boolean",
+          "description": "Whether a CLI started on this machine also opens its own window (ShowCliWindows); off runs it headless."
+        },
+        "cliWindowsByLogin": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "login": {
+                "type": "string"
+              },
+              "show": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "login",
+              "show"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Each login's own Show CLI windows choice, which wins over showCliWindows; a login not listed follows it."
         }
       },
       "required": [
         "theme",
         "font",
-        "symbolTabLabels"
+        "symbolTabLabels",
+        "showCliWindows",
+        "cliWindowsByLogin"
       ],
       "additionalProperties": false,
-      "description": "The dashboard's theme, font and bar labels as the settings hold them on this machine (Core's PreferencesModel)."
+      "description": "The dashboard's theme, font, bar labels and Show CLI windows as the settings hold them on this machine (Core's PreferencesModel)."
     },
     "welcome": {
       "type": "object",

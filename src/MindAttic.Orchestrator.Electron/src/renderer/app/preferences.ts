@@ -6,6 +6,9 @@ export const FONT_KEY = "orchestrator.font";
 
 export const FONTS = ["Segoe UI", "Outfit"] as const;
 
+/** Show CLI windows' key (OrchestratorVaultSettings.ShowCliWindows, M.ORCH-T4926): this machine's CLIs open their own windows too. */
+export const SHOW_CLI_WINDOWS_KEY = "orchestrator.showCliWindows";
+
 export type FontChoice = (typeof FONTS)[number];
 
 /** The font stack for a saved choice, as WPF's FontChoice.For: Outfit when it names Outfit (any case), else Segoe UI. */
@@ -58,6 +61,14 @@ export const dashboardSettings: SettingsContribution = {
       description: "Segoe UI (the default) or Outfit, in every window, menu and tooltip.",
       default: "Segoe UI",
       options: FONTS.map((font) => ({ value: font, label: font })),
+    },
+    {
+      key: SHOW_CLI_WINDOWS_KEY,
+      type: "boolean",
+      label: "Show CLI windows",
+      description:
+        "On: every CLI started on this machine also opens in its own window. Off (the default): CLIs run headless and show only here. A user's own choice in User Settings wins over this one.",
+      default: false,
     },
   ],
 };

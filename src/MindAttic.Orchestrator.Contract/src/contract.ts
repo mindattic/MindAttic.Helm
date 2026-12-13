@@ -547,6 +547,11 @@ export default defineContract({
       done,
       'The team wall: only these tabs are read for the wall slice from now on; true when the set changed.',
     ),
+    'cmd.login.setCliWindows': command(
+      t.object({ login: t.string(), show: t.nullable(t.boolean()).describe('true shown, false headless, null follows the global setting.') }),
+      done,
+      "A login's own Show CLI windows choice (User Settings), which wins over the global one.",
+    ),
     'cmd.settings.set': command(
       t.object({ setting: t.string(), value: t.optional(t.string()) }),
       done,
@@ -1382,8 +1387,12 @@ export default defineContract({
         theme: t.string().describe('Light or Dark.'),
         font: t.string(),
         symbolTabLabels: t.boolean().describe("The login bars' labels: Σ and λ when true (the default), wk and 5h when false (SymbolTabLabels)."),
+        showCliWindows: t.boolean().describe('Whether a CLI started on this machine also opens its own window (ShowCliWindows); off runs it headless.'),
+        cliWindowsByLogin: t
+          .array(t.object({ login: t.string(), show: t.boolean() }).named('LoginCliWindows'))
+          .describe("Each login's own Show CLI windows choice, which wins over showCliWindows; a login not listed follows it."),
       })
-      .describe("The dashboard's theme, font and bar labels as the settings hold them on this machine (Core's PreferencesModel).")
+      .describe("The dashboard's theme, font, bar labels and Show CLI windows as the settings hold them on this machine (Core's PreferencesModel).")
       .named('PreferencesSlice'),
     welcome: t
       .object({

@@ -147,6 +147,7 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
     public Task<string?> CmdTermPasteImageAsync(CmdTermPasteImageParams parameters, CancellationToken cancellationToken) => RunAsync<string?>(OrchestratorMethodNames.CmdTermPasteImage, parameters, cancellationToken, nullable: true);
 
     public Task<bool> CmdCliVisibleAsync(CmdCliVisibleParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliVisible, parameters, cancellationToken);
+    public Task<bool> CmdLoginSetCliWindowsAsync(CmdLoginSetCliWindowsParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdLoginSetCliWindows, parameters, cancellationToken);
 
     public Task<CliPidsResult> CmdCliPidsAsync(CmdCliPidsParams parameters, CancellationToken cancellationToken) => RunAsync<CliPidsResult>(OrchestratorMethodNames.CmdCliPids, parameters, cancellationToken);
 

@@ -1,4 +1,4 @@
-using MindAttic.Orchestrator.Mesh;
+﻿using MindAttic.Orchestrator.Mesh;
 using MindAttic.Orchestrator.Sessions;
 using MindAttic.Orchestrator.Settings;
 using MindAttic.Orchestrator.Ui.Contract;
@@ -59,17 +59,23 @@ public sealed class PreferencesModel
     public UiSliceValue<PreferencesSlice> Source { get; } = new(OrchestratorStatePaths.Preferences, Of(new()));
 
     /// <summary>The slice <paramref name="settings"/> come to: "Light" or "Dark" (anything but Light), the font, and whether the
-    /// login bars are labelled Σ/λ or wk/5h (SymbolTabLabels, M.ORCH-T4923).</summary>
+    /// login bars are labelled Σ/λ or wk/5h (SymbolTabLabels, M.ORCH-T4923), and Show CLI windows with each login's own choice
+    /// (M.ORCH-T4926), sorted by email so the same settings make an equal slice.</summary>
     public static PreferencesSlice Of(OrchestratorSettings settings) =>
         new(settings.Theme == "Light" ? "Light" : "Dark", string.IsNullOrWhiteSpace(settings.Font) ? OrchestratorSettings.DefaultFont : settings.Font,
-            settings.SymbolTabLabels);
+            settings.SymbolTabLabels, settings.ShowCliWindows,
+            [.. settings.ShowCliWindowsByLogin.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Select(kv => new LoginCliWindows(kv.Key, kv.Value))]);
+
+    /// <summary>Whether <paramref name="a"/> and <paramref name="b"/> say the same, the per-login list compared item by item.</summary>
+    public static bool Same(PreferencesSlice a, PreferencesSlice b) =>
+        a with { CliWindowsByLogin = [] } == b with { CliWindowsByLogin = [] } && a.CliWindowsByLogin.SequenceEqual(b.CliWindowsByLogin);
 
     /// <summary>One pass: reads the settings and publishes the slice when it differs. Never throws.</summary>
     public PreferencesSlice Tick()
     {
         try
         {
-            if (store.TryLoadSettings(out var settings)) Source.Set(Of(settings));
+            if (store.TryLoadSettings(out var settings) && Of(settings) is var next && !Same(next, Source.Value)) Source.Set(next);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

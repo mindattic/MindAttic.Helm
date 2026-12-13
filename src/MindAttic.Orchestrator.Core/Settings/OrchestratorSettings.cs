@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MindAttic.Orchestrator.Settings;
@@ -933,6 +933,26 @@ public sealed record OrchestratorSettings
     /// words, "wk: 15% | 5h: 29%" -- same figures and the same omit-the-5-hour-part-while-it's-unknown rule either way.</summary>
     [MeshShared]
     public bool SymbolTabLabels { get; init; } = true;
+
+    /// <summary>Whether a CLI started on this machine opens its own window as well as running headless (owner, 2026-12-13,
+    /// M.ORCH-T4926): off by default, so a CLI runs headless and shows only in its CLIProxy page. A login's own entry in
+    /// <see cref="ShowCliWindowsByLogin"/> wins over it (<see cref="ShowsCliWindow"/>). Not mesh-shared: it opens windows on
+    /// this machine's screen.</summary>
+    public bool ShowCliWindows { get; init; }
+
+    /// <summary>Per-login overrides of <see cref="ShowCliWindows"/>, by email (matched ignoring case), set in the login's
+    /// User Settings (M.ORCH-T4926). A login with no entry follows the global setting.</summary>
+    public Dictionary<string, bool> ShowCliWindowsByLogin { get; init; } = [];
+
+    /// <summary>Whether a CLI started on <paramref name="login"/> opens its own window: the login's override when it has one,
+    /// else <see cref="ShowCliWindows"/>.</summary>
+    public bool ShowsCliWindow(string? login) => CliWindowOverride(login) ?? ShowCliWindows;
+
+    /// <summary><paramref name="login"/>'s own <see cref="ShowCliWindowsByLogin"/> entry, matched ignoring case; null with none.</summary>
+    public bool? CliWindowOverride(string? login) =>
+        string.IsNullOrWhiteSpace(login) ? null
+            : ShowCliWindowsByLogin.FirstOrDefault(kv => kv.Key.Equals(login.Trim(), StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv ? kv.Value
+            : null;
 
     /// <summary>The dashboard's login sidebar (M.ORCH-T1759): on (the default), a collapsible tree -- each login a node with
     /// a chevron that expands to its own Usage entry and open CLI/Launcher panes, right there in the sidebar, and the body
