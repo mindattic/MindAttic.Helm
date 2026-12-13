@@ -33,7 +33,10 @@
 param(
     [string]$Repo = (Split-Path -Parent $PSScriptRoot),
     [string]$Workspace = (Split-Path -Parent $Repo),
-    [switch]$Package
+    [switch]$Package,
+    # The WebView2 renderer bundle is only for the paused WPF shell and MAUI (owner 2026-12-12, M.ORCH-T4905): checked and built
+    # only with this.
+    [switch]$WebView
 )
 
 $src = Join-Path $Repo 'src'
@@ -118,18 +121,18 @@ Install-Contract
 
 $parts = @(
     @{ Name = 'Electron app'; Dir = Join-Path $src 'MindAttic.Orchestrator.Electron'; Package = 'release'; Lint = $true },
-    @{ Name = 'ChatHost'; Dir = Join-Path $src 'MindAttic.Orchestrator.ChatHost'; Package = 'package'; Lint = $true },
-    @{ Name = 'WebView2 renderer bundle'; Dir = Join-Path $src 'MindAttic.Orchestrator.WebView'; Package = 'build'; Lint = $false }
+    @{ Name = 'ChatHost'; Dir = Join-Path $src 'MindAttic.Orchestrator.ChatHost'; Package = 'package'; Lint = $true }
 )
+if ($WebView) { $parts += @{ Name = 'WebView2 renderer bundle'; Dir = Join-Path $src 'MindAttic.Orchestrator.WebView'; Package = 'build'; Lint = $false } }
 foreach ($part in $parts) {
     Invoke-Npm $part.Dir $part.Name @('ci', '--offline', '--no-audit', '--no-fund')
     Invoke-Npm $part.Dir $part.Name @('run', 'typecheck')
     if ($part.Lint) { Invoke-Npm $part.Dir $part.Name @('run', 'lint') }
     if ($Package) { Invoke-Npm $part.Dir $part.Name @('run', $part.Package) }
 }
-if ($Package -and -not (Test-Path -LiteralPath (Join-Path $src 'MindAttic.Orchestrator.WebView\dist\index.html'))) {
+if ($WebView -and $Package -and -not (Test-Path -LiteralPath (Join-Path $src 'MindAttic.Orchestrator.WebView\dist\index.html'))) {
     Write-Host 'The Electron stack check failed: the WebView2 renderer bundle built no dist\index.html.' -ForegroundColor Red
     exit 1
 }
-Write-Host "The Electron stack check passed$(if ($Package) { ', packaged the Electron app and ChatHost and built the WebView2 renderer bundle' })." -ForegroundColor Green
+Write-Host "The Electron stack check passed$(if ($Package) { ', packaged the Electron app and ChatHost' })$(if ($Package -and $WebView) { ' and built the WebView2 renderer bundle' })." -ForegroundColor Green
 exit 0

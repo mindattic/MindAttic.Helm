@@ -1331,7 +1331,7 @@ function Invoke-PreBuild([string]$Config, [string]$Out) {
       }
         # The Electron app and ChatHost: npm ci --offline, typecheck, lint and package with the kit's scripts (M.ORCH-T3712)
         if ($Config -eq 'Release' -and -not $UiOnly) {
-            & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package
+            & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package -WebView:$AllFrontends
             if ($LASTEXITCODE -ne 0) { throw 'The Electron stack check failed.' }
         }
     }
