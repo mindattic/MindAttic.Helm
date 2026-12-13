@@ -161,7 +161,9 @@ public sealed class SidebarModel : IUiSliceSource
                 var status = locked ? MeshLogins.StatusLocked : !off ? null : signedIn ? MeshLogins.StatusPastCutoff : MeshLogins.StatusSignedOut;
                 return new SidebarLogin(email, display, signedIn, SidebarRules.ShowsBars(email, signedIn), canAdd, SidebarRules.AddOpacity(canAdd) < 1,
                     locked, off, expansion?.IsExpanded(machine, email) ?? true,
-                    [.. own.Select(t => new SidebarCli(t.Id, t.Title, t.Status, t.Kind))], SidebarRules.StatusWord(email, status, display));
+                    // Only this machine's own CLIs (M.ORCH-T4916): a tab opened here for another machine's CLI (its Node set) lists
+                    // under that machine's section, never under this machine's login, as a CLI runs where its UI started it.
+                    [.. own.Where(t => t.Node is null).Select(t => new SidebarCli(t.Id, t.Title, t.Status, t.Kind))], SidebarRules.StatusWord(email, status, display));
             });
         return new(name, machine, true, true, [.. logins], Colour: colour, Expanded: expansion?.IsNodeExpanded(machine) ?? true);
     }
