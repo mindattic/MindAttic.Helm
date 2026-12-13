@@ -114,7 +114,7 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
             ? defaultProbe ??= new ClaudeMeterProbe { AccountKey = () => ClaudeAccount.Current(new ClaudeAccount().ConfigPath), MayRefresh = NoCliOnGlobalLogin } : null);
 
     /// <summary>What the global login's meter probe last did, while it keeps failing (M.ORCH-T4913): null when it reads fine, never asked or isn't this process's.</summary>
-    internal string? MeterFailure => Probe is { FailuresInRow: > 0, LastResult: { } r } ? r : null;
+    internal string? MeterFailure => (statusLease is null || statusLease.IsHeld) && Probe is { FailuresInRow: > 0, LastResult: { } r, LastAskUtc: { } asked } && DateTime.UtcNow - asked <= ClaudeMeterProbe.IdleEvery * 2 ? r : null;
 
     /// <summary>Whether no Claude CLI runs on the global login (M.ORCH-T684): then its saved token is refreshed by the probe, since
     /// nothing else would, and no CLI holds a refresh token that refreshing here would spend.</summary>

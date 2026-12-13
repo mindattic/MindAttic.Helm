@@ -59,7 +59,7 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
 
     /// <summary>How long the meter may stay unread, while the probe is failing, before it's logged.</summary>
     internal static readonly TimeSpan UnreadWarnAfter = TimeSpan.FromMinutes(15);
-    private DateTime unreadLoggedUtc;
+    private DateTime unreadLoggedUtc, watchStartUtc;
 
     private DateTime checkedUtc;
     /// <summary>The walls (5-hour limits, by when each resets) already raised. Keyed by the wall, not the hit's time: the
@@ -82,6 +82,7 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException) { return; }
         if (!Db.TryLoadUsageSamples(out var samples) || !store.TryLoadLimits(out var hits)) return;
         var first = checkedUtc == default;
+        if (first) watchStartUtc = nowUtc;
         checkedUtc = nowUtc;
         FileTicket ??= File;
         tuning = store.LoadSettings();
@@ -94,7 +95,7 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
                 $"pace ledger: the last report from Claude's meter was {Formatting.Ago(last, nowUtc)}");
         }
 
-        if (samples.Count > 0 && nowUtc - samples.Max(s => s.AtUtc) > UnreadWarnAfter && nowUtc - unreadLoggedUtc >= UnreadWarnAfter
+        if (nowUtc - (samples.Count > 0 ? samples.Max(s => s.AtUtc) : watchStartUtc) > UnreadWarnAfter && nowUtc - unreadLoggedUtc >= UnreadWarnAfter
             && MeterFailure?.Invoke() is { } why)
         {
             unreadLoggedUtc = nowUtc;
