@@ -54,6 +54,13 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
     /// <summary>Files tickets; tests swap it. Returns the new id, or null when none was filed.</summary>
     internal Func<string, string?> FileTicket { get; set; } = null!;
 
+    /// <summary>Why the meter probe is failing right now (M.ORCH-T4913), or null; unset (tests) names none.</summary>
+    public Func<string?>? MeterFailure { get; init; }
+
+    /// <summary>How long the meter may stay unread, while the probe is failing, before it's logged.</summary>
+    internal static readonly TimeSpan UnreadWarnAfter = TimeSpan.FromMinutes(15);
+    private DateTime unreadLoggedUtc;
+
     private DateTime checkedUtc;
     /// <summary>The walls (5-hour limits, by when each resets) already raised. Keyed by the wall, not the hit's time: the
     /// stored hit time moves to an earlier or better-covered sighting of the same wall, and that's not a second hit.</summary>
@@ -85,6 +92,13 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
             // A daemon that was down left the pace blind; say for how long, so the gap is on the record, not a hole.
             say(nowUtc - last > PaceLedger.MinGap ? LogEventLevel.Warning : LogEventLevel.Information,
                 $"pace ledger: the last report from Claude's meter was {Formatting.Ago(last, nowUtc)}");
+        }
+
+        if (samples.Count > 0 && nowUtc - samples.Max(s => s.AtUtc) > UnreadWarnAfter && nowUtc - unreadLoggedUtc >= UnreadWarnAfter
+            && MeterFailure?.Invoke() is { } why)
+        {
+            unreadLoggedUtc = nowUtc;
+            say(LogEventLevel.Warning, $"pace ledger: Claude's meter has gone unread for over {UnreadWarnAfter.TotalMinutes:0} minutes while its probe keeps failing: {why}");
         }
 
         RaiseNewHits(hits, nowUtc);
@@ -224,7 +238,8 @@ public sealed class PaceLedgerWatch(JsonStore store, string workspaceRoot, Actio
             return;
         }
         // Blind windows recur until the cause is fixed, so one open ticket (and one alert) stands for all of them.
-        var id = FileTicket($"[pace-ledger blind] {line}. The pace ran on its own estimate this long without Claude's meter: make sure it gets a fresh reading whenever tokens are being spent.");
+        var cause = MeterFailure?.Invoke() is { } why ? $" The meter probe's last result: {why}." : "";
+        var id = FileTicket($"[pace-ledger blind] {line}.{cause} The pace ran on its own estimate this long without Claude's meter: make sure it gets a fresh reading whenever tokens are being spent.");
         Filed(id);
         if (id is not null) alert("Pace was blind", line, false);
     }

@@ -177,7 +177,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         (PaceMode, int)? lastPace = null;
         bool? lastHeldElsewhere = null;
         var ledger = new PaceLedgerWatch(store, options.WorkspaceRoot, (level, line) => Say(level, line), (title, message, urgent) => Alert(title, message, urgent))
-            { Account = new ClaudeAccount(), AccountDirs = new AccountDirs() };
+            { Account = new ClaudeAccount(), AccountDirs = new AccountDirs(), MeterFailure = () => aggregator.MeterFailure };
         var knownStale = new HashSet<string>(StringComparer.Ordinal);
         var knownStuck = new HashSet<string>(StringComparer.Ordinal);
         var lastStates = new Dictionary<string, RepoState>(StringComparer.OrdinalIgnoreCase);
