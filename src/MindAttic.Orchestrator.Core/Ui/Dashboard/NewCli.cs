@@ -1,4 +1,4 @@
-using MindAttic.Orchestrator.Activity;
+﻿using MindAttic.Orchestrator.Activity;
 using MindAttic.Orchestrator.Billing;
 using MindAttic.Orchestrator.Budget;
 using MindAttic.Orchestrator.Scheduling;
@@ -94,13 +94,15 @@ public static class NewCli
     /// <summary>
     /// The page <paramref name="p"/> opens as on this machine. A CLI of a <see cref="ChatProviders"/> provider always opens as a
     /// chat where ChatHost is linked (M.ORCH-T4853, M.ORCH-T4880): headless in ChatHost, its output formatted on the page and
-    /// answered from the composer, never a raw terminal, whatever kind was asked for; an elevated Claude one too, its claude.exe
-    /// started through a UAC prompt (M.ORCH-T4886). A raw command line, an elevated start of another provider or a process with
-    /// no link to ChatHost stays a terminal.
+    /// answered from the composer; an elevated Claude one too, its claude.exe started through a UAC prompt (M.ORCH-T4886). A raw
+    /// command line, an elevated start of another provider or a process with no link to ChatHost stays a terminal. An explicit
+    /// <see cref="Terminal"/> is kept for every provider (owner, 2026-12-13, M.ORCH-T4929): the CLI itself runs under its own
+    /// TermHost and shows in its CLIProxy, drawn as the terminal draws it.
     /// </summary>
     internal static string KindOf(DashboardModel model, NewCliCommand p) =>
-        p.CommandLine is null && (!p.Elevated || ChatProviderOf(p.Provider) is null) && IsChatProvider(p.Provider)
-            && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
+        p.Kind == Terminal ? Terminal
+            : p.CommandLine is null && (!p.Elevated || ChatProviderOf(p.Provider) is null) && IsChatProvider(p.Provider)
+              && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
     public static bool Start(DashboardModel model, NewCliCommand p)
