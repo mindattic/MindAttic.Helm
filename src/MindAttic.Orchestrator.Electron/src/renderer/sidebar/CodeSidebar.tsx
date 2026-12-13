@@ -20,9 +20,12 @@ export function CodeSidebar() {
   const orgs = host.useHostState("orgs");
   const { order, isCollapsed, toggleCollapsed, dragPropsFor } = usePanelGroup(PANELS.map((panel) => panel.key));
 
+  const shown = (key: string) => key !== "orgs" || orgs?.hasOrgs === true;
+  const reorderable = order.filter(shown).length > 1;
+
   const panel = (key: string) => {
     const title = PANELS.find((entry) => entry.key === key)?.title ?? key;
-    if (key === "orgs" && !orgs?.hasOrgs) return null;
+    if (!shown(key)) return null;
     return (
       <SidebarPanel
         key={key}
@@ -32,6 +35,7 @@ export function CodeSidebar() {
           toggleCollapsed(key);
         }}
         className={key === "machines" ? "orch-panel--grow" : undefined}
+        reorderable={reorderable}
         {...dragPropsFor(key)}
       >
         {key === "orgs" ? (

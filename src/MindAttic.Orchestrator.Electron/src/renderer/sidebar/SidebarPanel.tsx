@@ -9,6 +9,8 @@ export interface SidebarPanelProps extends PanelDragProps {
   readonly children: ReactNode;
   /** "orch-panel--grow" for the one panel that should take the sidebar's remaining height (the machine tree's). */
   readonly className?: string;
+  /** False while it's the only panel showing: no grip, since there's nothing to reorder it against. */
+  readonly reorderable: boolean;
 }
 
 /**
@@ -16,25 +18,27 @@ export interface SidebarPanelProps extends PanelDragProps {
  * expand/collapse chevron, its title, and its body, as WPF's MaPanel/MaPanelGroup header. Collapsing hides the whole
  * body at once, so whatever lives inside it (the machine tree and its Resources alike) folds away together.
  */
-export function SidebarPanel({ title, collapsed, onToggleCollapsed, dragOver, onDragStart, onDragEnd, onDragOver, onDrop, className, children }: SidebarPanelProps) {
+export function SidebarPanel({ title, collapsed, onToggleCollapsed, dragOver, onDragStart, onDragEnd, onDragOver, onDrop, className, reorderable, children }: SidebarPanelProps) {
   return (
     <section
       className={["orch-panel", className, dragOver && "orch-panel--drop-target"].filter(Boolean).join(" ")}
       aria-label={title}
     >
       <div className="orch-panel__header" onDragOver={onDragOver} onDrop={onDrop}>
-        <span
-          className="orch-panel__grip"
-          role="button"
-          tabIndex={-1}
-          draggable
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          title={`Drag to reorder ${title}`}
-          aria-label={`Drag to reorder ${title}`}
-        >
-          {"⋮⋮"}
-        </span>
+        {reorderable && (
+          <span
+            className="orch-panel__grip"
+            role="button"
+            tabIndex={-1}
+            draggable
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            title={`Drag to reorder ${title}`}
+            aria-label={`Drag to reorder ${title}`}
+          >
+            {"⋮⋮"}
+          </span>
+        )}
         <button
           type="button"
           className="orch-panel__chevron"

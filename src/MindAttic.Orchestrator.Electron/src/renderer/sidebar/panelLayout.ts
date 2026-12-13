@@ -51,11 +51,13 @@ export function writePanelCollapsed(panel: string, collapsed: boolean): void {
   }
 }
 
-/** `dragged` moved to just before `target` in `order`; unchanged when either isn't in it or they're the same. */
+/** `dragged` moved onto `target`'s place in `order`: after it when dragged down, before it when dragged up; unchanged
+ * when either isn't in it or they're the same. */
 export function reordered(order: readonly string[], dragged: string, target: string): string[] {
   if (dragged === target || !order.includes(dragged) || !order.includes(target)) return [...order];
+  const down = order.indexOf(dragged) < order.indexOf(target);
   const without = order.filter((key) => key !== dragged);
-  const at = without.indexOf(target);
+  const at = without.indexOf(target) + (down ? 1 : 0);
   return [...without.slice(0, at), dragged, ...without.slice(at)];
 }
 
