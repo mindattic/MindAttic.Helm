@@ -17,6 +17,8 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
   const card = cardOf(host.useHostState("logins"), login.email);
   const chart = chartOf(host.useHostState("charts")?.charts, login.email);
   const nowMs = useNow();
+  // WPF's UsageSigmaLabel/UsageLambdaLabel (M.ORCH-T4923): Σ and λ unless the setting turns them off.
+  const symbols = host.useHostState("preferences")?.symbolTabLabels !== false;
   const setColour = useSetLoginColour();
   const refreshProjects = useRefreshProjects();
   const tip = [login.statusWord, login.said].filter(Boolean).join(" · ");
@@ -34,11 +36,11 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
       {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
       {login.showBars && card && (
         <span className="orch-login-card__bars">
-          <UsageBar label="wk" what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} />
+          <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} />
           {card.weeklyPace.noFiveHourWindow ? (
             <NoFiveHourWindow />
           ) : (
-            chart?.fiveHour !== null && <UsageBar label="5h" what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} />
+            chart?.fiveHour !== null && <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} />
           )}
         </span>
       )}

@@ -58,9 +58,11 @@ public sealed class PreferencesModel
     /// <summary>The preferences slice.</summary>
     public UiSliceValue<PreferencesSlice> Source { get; } = new(OrchestratorStatePaths.Preferences, Of(new()));
 
-    /// <summary>The slice <paramref name="settings"/> come to: "Light" or "Dark" (anything but Light), and the font.</summary>
+    /// <summary>The slice <paramref name="settings"/> come to: "Light" or "Dark" (anything but Light), the font, and whether the
+    /// login bars are labelled Σ/λ or wk/5h (SymbolTabLabels, M.ORCH-T4923).</summary>
     public static PreferencesSlice Of(OrchestratorSettings settings) =>
-        new(settings.Theme == "Light" ? "Light" : "Dark", string.IsNullOrWhiteSpace(settings.Font) ? OrchestratorSettings.DefaultFont : settings.Font);
+        new(settings.Theme == "Light" ? "Light" : "Dark", string.IsNullOrWhiteSpace(settings.Font) ? OrchestratorSettings.DefaultFont : settings.Font,
+            settings.SymbolTabLabels);
 
     /// <summary>One pass: reads the settings and publishes the slice when it differs. Never throws.</summary>
     public PreferencesSlice Tick()

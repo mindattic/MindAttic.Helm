@@ -1474,11 +1474,13 @@ public sealed record LayoutSlice(
     [property: JsonPropertyName("sidebarWidth")] long? SidebarWidth,
     [property: JsonPropertyName("compact")] bool Compact);
 
-/// <summary>The dashboard's theme and font as the settings hold them on this machine (Core's PreferencesModel).</summary>
+/// <summary>The dashboard's theme, font and bar labels as the settings hold them on this machine (Core's PreferencesModel).</summary>
 /// <param name="Theme">Light or Dark.</param>
+/// <param name="SymbolTabLabels">The login bars' labels: Σ and λ when true (the default), wk and 5h when false (SymbolTabLabels).</param>
 public sealed record PreferencesSlice(
     [property: JsonPropertyName("theme")] string Theme,
-    [property: JsonPropertyName("font")] string Font);
+    [property: JsonPropertyName("font")] string Font,
+    [property: JsonPropertyName("symbolTabLabels")] bool SymbolTabLabels);
 
 /// <param name="MissingTools">The missing tools' names.</param>
 public sealed record WelcomeStatus(

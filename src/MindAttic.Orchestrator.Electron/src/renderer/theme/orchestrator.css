@@ -219,11 +219,12 @@ body {
   font-weight: var(--ma-font-weight-semibold);
 }
 
+/* This machine's colour swatch: a square as WPF's 10px HereSwatch, its corners rounded (owner: rounded squares, not circles). */
 .orch-sidebar-machine__dot {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
   background: var(--orch-machine-colour);
 }
 

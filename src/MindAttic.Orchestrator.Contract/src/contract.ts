@@ -1378,8 +1378,9 @@ export default defineContract({
       .object({
         theme: t.string().describe('Light or Dark.'),
         font: t.string(),
+        symbolTabLabels: t.boolean().describe("The login bars' labels: Σ and λ when true (the default), wk and 5h when false (SymbolTabLabels)."),
       })
-      .describe("The dashboard's theme and font as the settings hold them on this machine (Core's PreferencesModel).")
+      .describe("The dashboard's theme, font and bar labels as the settings hold them on this machine (Core's PreferencesModel).")
       .named('PreferencesSlice'),
     welcome: t
       .object({

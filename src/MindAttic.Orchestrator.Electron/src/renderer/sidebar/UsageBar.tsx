@@ -3,7 +3,7 @@ import { weeklyPaceText, type WeeklyPace } from "../pacing/pacing";
 import { barValue, bandTone, usageTip, type UsageWindow } from "./loginCards";
 
 export interface UsageBarProps {
-  /** The bar's short label, "wk" or "5h", as WPF's tab labels with symbols off. */
+  /** The bar's short label: "Σ" or "λ", or "wk" or "5h" with the SymbolTabLabels setting off, as WPF's tab labels. */
   readonly label: string;
   /** What the tip calls the window: "Weekly" or "5-hour". */
   readonly what: string;
