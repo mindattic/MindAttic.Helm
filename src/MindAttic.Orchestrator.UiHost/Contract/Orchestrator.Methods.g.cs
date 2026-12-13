@@ -215,6 +215,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliToChat)]
     Task<string?> CmdCliToChatAsync(CmdCliToChatParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>An image pasted or dropped on a CLI's bridge page (M.ORCH-T4900): saved for the CLI to read, its full path answered for the page to type; null when it isn't a png, jpeg, gif or webp image or couldn't be saved.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdTermPasteImage)]
+    Task<string?> CmdTermPasteImageAsync(CmdTermPasteImageParams parameters, CancellationToken cancellationToken);
+
     /// <summary>A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.</summary>
     [HostMethod(OrchestratorMethodNames.CmdCliVisible)]
     Task<bool> CmdCliVisibleAsync(CmdCliVisibleParams parameters, CancellationToken cancellationToken);

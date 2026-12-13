@@ -308,6 +308,11 @@ export default defineContract({
       t.nullable(t.string()),
       "A terminal page's Open as chat: an idle Claude CLI's terminal closes and its session reopens as a chat; the chat's id, else null.",
     ),
+    'cmd.term.pasteImage': command(
+      t.object({ sessionId: t.string(), mediaType: t.string(), dataBase64: t.string() }),
+      t.nullable(t.string()),
+      "An image pasted or dropped on a CLI's bridge page (M.ORCH-T4900): saved for the CLI to read, its full path answered for the page to type; null when it isn't a png, jpeg, gif or webp image or couldn't be saved.",
+    ),
     'cmd.cli.visible': command(
       t.object({ tabId: t.string(), visible: t.optional(t.boolean()) }),
       t.boolean(),

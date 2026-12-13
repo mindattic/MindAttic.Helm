@@ -290,6 +290,11 @@ public sealed record CmdCliAllToChatParams();
 public sealed record CmdCliToChatParams(
     [property: JsonPropertyName("tabId")] string TabId);
 
+public sealed record CmdTermPasteImageParams(
+    [property: JsonPropertyName("sessionId")] string SessionId,
+    [property: JsonPropertyName("mediaType")] string MediaType,
+    [property: JsonPropertyName("dataBase64")] string DataBase64);
+
 public sealed record CmdCliVisibleParams(
     [property: JsonPropertyName("tabId")] string TabId,
     [property: JsonPropertyName("visible"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Visible = null);
@@ -1699,6 +1704,7 @@ public static class OrchestratorMethodNames
     public const string CmdTabRestart = "cmd.tab.restart";
     public const string CmdCliAllToChat = "cmd.cli.allToChat";
     public const string CmdCliToChat = "cmd.cli.toChat";
+    public const string CmdTermPasteImage = "cmd.term.pasteImage";
     public const string CmdCliVisible = "cmd.cli.visible";
     public const string CmdTabUndock = "cmd.tab.undock";
     public const string CmdTabDock = "cmd.tab.dock";

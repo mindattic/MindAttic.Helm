@@ -138,6 +138,9 @@ on the renderer's `BridgePage`, which attaches to the session over UiHost's /ter
   (`passthroughKey`), so its menus and history answer; Up and Down recall sent lines while the line has text; Ctrl+C with
   nothing selected and the Interrupt button send Ctrl+C. A paste of several lines goes as one paste (`pastePayload`, bracketed
   or confirmed), dropped files type their paths, and the phone layout's touch keys and say row reach it (`registerShownTerminal`).
+  A pasted image, or a dropped one with no file behind it, goes to UiHost (`cmd.term.pasteImage`, M.ORCH-T4900), which saves
+  it under the temp folder's `MindAttic\Pasted` (png, jpeg, gif or webp, up to 20 MB; a day's worth kept) and answers its path,
+  and the page types that path on the line, which a terminal CLI such as Claude Code reads as an image.
 
 Core's tabs slice gives a shell's tab the provider `Shell` (read once from its pane file, `TabsFeed.ShellProvider`), and its
 page leaves out Open as chat, Restart session and the usage strip.

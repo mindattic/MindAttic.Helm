@@ -149,6 +149,7 @@ export function passthroughKey(key: string, shift: boolean, applicationCursor: b
 export function BridgePage({ sessionId, title, login, shell = false, remote = false }: BridgePageProps) {
   const platform = usePlatform();
   const visibility = host.useHostCall("cmd.cli.visible");
+  const pasteImage = host.useHostCall("cmd.term.pasteImage");
   const [shown, setShown] = useState(false);
   const restart = host.useHostCall("cmd.tab.restart");
   const toChat = host.useHostCall("cmd.cli.toChat");
@@ -296,7 +297,34 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
     }
   };
 
+  /** Puts `typed` at the end of the input line, a space before it when the line has text. */
+  const typeIn = useCallback((typed: string) => {
+    if (typed) setLine((current) => (current === "" || current.endsWith(" ") ? current : current + " ") + typed);
+    input.current?.focus();
+  }, []);
+
+  /** Each image to UiHost, saved where the CLI can read it, its path typed on the line (M.ORCH-T4900). */
+  const sendImages = useCallback(
+    async (images: readonly File[]) => {
+      const paths: (string | undefined)[] = [];
+      for (const image of images) {
+        const saved = await pasteImage.call({ sessionId, mediaType: image.type, dataBase64: await base64Of(image) });
+        if (typeof saved === "string" && saved !== "") paths.push(saved);
+        else toast({ kind: "warning", title: "Image not sent", message: `${image.name || "The image"} couldn't be saved for ${title}; png, jpeg, gif or webp, up to 20 MB.` });
+      }
+      typeIn(droppedPathsText(paths));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sessionId, title, typeIn],
+  );
+
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const images = imagesOf(event.clipboardData.files);
+    if (images.length > 0) {
+      event.preventDefault();
+      void sendImages(images);
+      return;
+    }
     const pasted = event.clipboardData.getData("text/plain");
     if (!/[\r\n]/.test(pasted)) return;
     // Several lines go to the CLI as one paste, after what is typed; one line just types into the box.
@@ -317,12 +345,14 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
     if (files.length === 0) return;
     event.preventDefault();
     const typePaths = (paths: readonly (string | undefined)[]) => {
-      const typed = droppedPathsText(paths);
-      if (typed) setLine((current) => (current === "" || current.endsWith(" ") ? current : current + " ") + typed);
-      input.current?.focus();
+      typeIn(droppedPathsText(paths));
     };
     if (platform.pathForFile) {
-      typePaths(Array.from(files, (file) => platform.pathForFile?.(file)));
+      const paths = Array.from(files, (file) => platform.pathForFile?.(file));
+      // An image with no file behind it (dragged from a browser) is saved first, as a pasted one is (M.ORCH-T4900).
+      const unsaved = Array.from(files).filter((file, i) => !paths[i] && isImage(file));
+      typePaths(paths);
+      if (unsaved.length > 0) void sendImages(unsaved);
       return;
     }
     // M.ORCH-T4607: a WebView2 host gives a dropped file's path only through a round trip to it.
@@ -424,6 +454,30 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
       {!shell && login !== "" && <UsageStrip login={login} height={chartHeight} />}
     </div>
   );
+}
+
+const imageTypes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+
+const isImage = (file: File): boolean => imageTypes.has(file.type);
+
+/** The images among `files` (a paste's or a drop's). */
+function imagesOf(files: FileList): File[] {
+  return Array.from(files).filter(isImage);
+}
+
+/** `file`'s bytes as base64. */
+function base64Of(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = typeof reader.result === "string" ? reader.result : "";
+      resolve(url.slice(url.indexOf(",") + 1));
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("The image couldn't be read."));
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 /** The status line the page shows for `state`; none while open. */

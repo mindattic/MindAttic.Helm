@@ -278,6 +278,7 @@ public sealed class DashboardCommands
         commands.Declare<RenameTabCommand, bool>(RenameTabCommand.Name, "a CLI tab's Rename… (the Rename tab modal)",
             p => [.. Blank(p.TabId, "tab"), .. Blank(p.Title, "name")]);
         commands.Declare<RestartTabCommand, bool>(RestartTabCommand.Name, "a terminal page's Restart session (orchestrator restart)", p => Blank(p.TabId, "tab"));
+        commands.Declare<TermPasteImageCommand, string?>(TermPasteImageCommand.Name, "an image pasted on a CLI's bridge page (M.ORCH-T4900)", TermPaste.Problems);
         commands.Declare<CliVisibleCommand, bool>(CliVisibleCommand.Name, "a CLI page's Show CLI toggle (M.ORCH-T4895)", p => Blank(p.TabId, "tab"));
         commands.Declare<CliAllToChatCommand, string>(CliAllToChatCommand.Name, "Dashboard > Open every CLI as a chat (M.ORCH-T4865)", _ => []);
         commands.Declare<CliToChatCommand, string?>(CliToChatCommand.Name, "a terminal page's Open as chat (M.ORCH-T4857)", p => Blank(p.TabId, "tab"));
@@ -292,6 +293,7 @@ public sealed class DashboardCommands
         TabActions.Add(commands, model);
         CliToChat.Add(commands, model);
         CliVisibility.Add(commands, model);
+        TermPaste.Add(commands);
         CliPids.Add(commands, model);
         TabDock.Add(commands);
         Presence.BroadcastPause.Add(commands, Presence.BroadcastPause.For(model));

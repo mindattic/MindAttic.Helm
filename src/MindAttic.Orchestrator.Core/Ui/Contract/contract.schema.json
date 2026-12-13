@@ -1459,6 +1459,39 @@
         ]
       }
     },
+    "cmd.term.pasteImage": {
+      "description": "An image pasted or dropped on a CLI's bridge page (M.ORCH-T4900): saved for the CLI to read, its full path answered for the page to type; null when it isn't a png, jpeg, gif or webp image or couldn't be saved.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "mediaType": {
+            "type": "string"
+          },
+          "dataBase64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "mediaType",
+          "dataBase64"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "cmd.cli.visible": {
       "description": "A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.",
       "params": {
