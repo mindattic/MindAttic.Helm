@@ -36,8 +36,9 @@ public sealed class ClaudeMeterProbe
     public static readonly TimeSpan NoMeterBackoff = TimeSpan.FromMinutes(15);
 
     /// <summary>How long a token must have been expired before the probe refreshes it itself (M.ORCH-T684): a CLI on the login
-    /// refreshes its token as it expires, so one this stale has none running.</summary>
-    public static readonly TimeSpan RefreshAfterExpired = TimeSpan.FromMinutes(10);
+    /// refreshes its token as it expires, so one this stale has none running. StaleAfter, not longer (M.ORCH-T4912): a login whose token lapsed with a CLI that
+    /// didn't refresh it went unseen for the whole wait while tokens were spent.</summary>
+    public static readonly TimeSpan RefreshAfterExpired = StaleAfter;
 
     /// <summary>The OAuth endpoint the probe refreshes a stale token at.</summary>
     public const string TokenEndpoint = "https://console.anthropic.com/v1/oauth/token";
@@ -212,6 +213,14 @@ public sealed class ClaudeMeterProbe
         IsDue = true;
         lock (gate)
         {
+            // An ask that hasn't answered in AskStuckAfter is abandoned, not waited on forever (M.ORCH-T4912): one hung ask
+            // (a locked credentials file, a stalled read) held off every later one and blinded the login for hours.
+            if (!Pending.IsCompleted && nowUtc - askStartedUtc > AskStuckAfter)
+            {
+                generation++;
+                Say?.Invoke(LogEventLevel.Warning, $"meter probe{(Label is null ? "" : $" [{Label}]")}: ask #{Asks} has not answered in {Formatting.Span(nowUtc - askStartedUtc)}, asking again");
+                Pending = Task.CompletedTask;
+            }
             if (!Pending.IsCompleted || nowUtc < nextUtc)
             {
                 Skipped = !Pending.IsCompleted ? "an ask is still in flight" : $"waiting until {nextUtc:HH:mm:ss}Z after the last ask";
@@ -221,11 +230,17 @@ public sealed class ClaudeMeterProbe
             nextUtc = nowUtc + StaleAfter;
             var asked = generation;
             LastAskUtc = nowUtc;
+            askStartedUtc = nowUtc;
             Asks++;
             Pending = Task.Run(() => AskAsync(nowUtc, asked));
         }
         return true;
     }
+
+    private DateTime askStartedUtc;
+
+    /// <summary>How long an ask may stay in flight before <see cref="Tick"/> starts another (M.ORCH-T4912).</summary>
+    public static readonly TimeSpan AskStuckAfter = TimeSpan.FromMinutes(2);
 
     /// <summary>Whether the last <see cref="Tick"/> found a reading needed.</summary>
     public bool IsDue { get; private set; }
@@ -334,7 +349,9 @@ public sealed class ClaudeMeterProbe
         try
         {
             token = Token(CredentialsPath, DateTime.UtcNow);
-            if (token is null && MayRefresh?.Invoke() == true) token = await RefreshStaleAsync().ConfigureAwait(false);
+            // A CLI that should refresh its login's token and hasn't after a failed ask is not going to: refresh it here by another
+            // route (M.ORCH-T4912); the refresh re-reads the file and yields to a rotation a CLI made meanwhile.
+            if (token is null && (MayRefresh?.Invoke() == true || FailuresInRow >= 1)) token = await RefreshStaleAsync().ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or HttpRequestException or TaskCanceledException)
         {
@@ -357,7 +374,7 @@ public sealed class ClaudeMeterProbe
         if (token is null)
         {
             // Why, and whether only the person can fix it (M.ORCH-T1119): "no usable sign-in" alone hid that nothing would ever refresh it.
-            var (unusable, signIn) = WhyUnusable(CredentialsPath, DateTime.UtcNow, MayRefresh?.Invoke() == true, Label);
+            var (unusable, signIn) = WhyUnusable(CredentialsPath, DateTime.UtcNow, MayRefresh?.Invoke() == true || FailuresInRow >= 1, Label);
             Fail($"no usable Claude sign-in to read the meter with: {unusable}", signIn: signIn);
             return;
         }
