@@ -8,12 +8,10 @@
     A fresh PC can't build MindAttic from source (the MindAttic.* packages live only in this PC's C:\LocalNuGet), so the zip
     carries built apps:
 
-      MindAttic.Orchestrator\   the dashboard (self-contained Desktop exe) with the headless
-                                MindAttic.Orchestrator.Daemon.exe beside it, Cli\, and TermHost\, Gateway\, TermViewer\ each in
-                                its <version>-<yyyyMMddHHmmss>\ folder, published from this checkout as run.ps1 publishes them,
-                                and the WPF shell (its exe and renderer\, M.ORCH-T4602) in WpfShell\ beside the
-                                self-contained UiHost\ it attaches to, and the
-                                packaged Electron app in Electron\ with ChatHost's exe in ChatHost\ (M.ORCH-T3713)
+      MindAttic.Orchestrator\   the headless MindAttic.Orchestrator.Daemon.exe (it installs itself), Cli\, TermHost\ and
+                                Gateway\ each in its <version>-<yyyyMMddHHmmss>\ folder, published from this checkout as run.ps1
+                                publishes them, the self-contained UiHost\, and the packaged Electron app in Electron\ with
+                                ChatHost's exe in ChatHost\ (M.ORCH-T3713)
       Tickets\                  the installed tickets tool (dotnet tool store), run through a tickets.cmd shim
       install.ps1, Install.cmd  put each where the apps look for it and open the dashboard, whose Welcome window does the rest
 
@@ -72,11 +70,6 @@ function Invoke-Publish([string]$Project, [string]$Output, [string[]]$Extra = @(
 # The whole-number version (M.ORCH-T1888), counted on the commit it ships: the archive has no .git of its own to ask.
 $orchestratorVersion = (& (Join-Path $PSScriptRoot 'version.ps1') -Ref $commit).TrimStart('v')
 Write-Host "Version v$orchestratorVersion" -ForegroundColor Cyan
-if ($onWindows) {
-    Invoke-Publish 'MindAttic.Orchestrator.Wpf' $app @('--runtime', 'win-x64', '--self-contained', 'true', '/p:PublishSingleFile=true', "-p:OrchestratorVersion=$orchestratorVersion.0.0",
-        '/p:IncludeNativeLibrariesForSelfExtract=true', '/p:EnableCompressionInSingleFile=true', '/p:DebugType=None')
-    Get-ChildItem $app -File | Where-Object Name -ne 'MindAttic.Orchestrator.Wpf.exe' | Remove-Item -Force
-} else { Write-Host "Skipping the WPF dashboard: Windows only." -ForegroundColor DarkYellow }
 # The headless daemon exe beside the dashboard exe, where the installer looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944, M.ORCH-T2005).
 $daemonStage = Join-Path $out 'daemon'
 if (Test-Path $daemonStage) { Remove-Item -Recurse -Force $daemonStage }
@@ -87,32 +80,22 @@ if (-not (Test-Path $daemonExe)) { throw "Publishing the daemon produced no Mind
 Copy-Item $daemonExe $app -Force
 Remove-Item -Recurse -Force $daemonStage
 Invoke-Publish 'MindAttic.Orchestrator.Cli' (Join-Path $app 'Cli') @('--framework', $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }), "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
-# The WPF shell in WpfShell\ beside UiHost\, the backend it finds in ..\UiHost, as run.ps1 installs them (M.ORCH-T3712, M.ORCH-T4535).
+# UiHost in UiHost\, the backend the Electron app finds in ..\UiHost, as run.ps1 installs it (M.ORCH-T3712).
 Invoke-Publish 'MindAttic.Orchestrator.UiHost' (Join-Path $app 'UiHost') @('--runtime', $rid, '--self-contained', 'true', "-p:OrchestratorVersion=$orchestratorVersion.0.0",
     "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
 # The Electron app in Electron\, where it finds UiHost in ..\UiHost, and ChatHost's exe in ChatHost\ (M.ORCH-T3713), packaged from the
 # export by check-electron.ps1 as run.ps1 packages them. The export has no .git, so the kit writes the app into this checkout's
-# artifacts\Release and versions it with this checkout's version.ps1, counted to the shipped commit. It also builds the WebView2
-# renderer bundle the WPF shell's publish copies to renderer\ (M.ORCH-T4602), so it runs before that publish.
+# artifacts\Release and versions it with this checkout's version.ps1, counted to the shipped commit.
 $env:ORCHESTRATOR_VERSION_REF = $commit
 try { & (Join-Path $PSScriptRoot (ConvertTo-OsPath 'tools\check-electron.ps1')) -Repo $source -Workspace $workspace -Package }
 finally { Remove-Item Env:ORCHESTRATOR_VERSION_REF -ErrorAction SilentlyContinue }
 if ($LASTEXITCODE -ne 0) { throw 'Packaging the Electron app and ChatHost failed.' }
-if ($onWindows) {
-    # The WPF shell keeps its exe, the renderer\ its window loads and WebView2's loader if it is beside the exe; nothing else.
-    $shell = Join-Path $app 'WpfShell'
-    Invoke-Publish 'MindAttic.Orchestrator.WpfShell' $shell @('--runtime', 'win-x64', '--self-contained', 'true', '/p:PublishSingleFile=true', "-p:OrchestratorVersion=$orchestratorVersion.0.0",
-        '/p:IncludeNativeLibrariesForSelfExtract=true', '/p:EnableCompressionInSingleFile=true', '/p:DebugType=None')
-    Get-ChildItem $shell -File | Where-Object Name -notin 'MindAttic.Orchestrator.WpfShell.exe', 'WebView2Loader.dll' | Remove-Item -Force
-    Get-ChildItem $shell -Directory | Where-Object Name -ne 'renderer' | Remove-Item -Recurse -Force
-    if (-not (Test-Path (Join-Path $shell (ConvertTo-OsPath 'renderer\index.html')))) { throw "Publishing the WPF shell left no $shell\renderer\index.html." }
-} else { Write-Host "Skipping the WPF shell: Windows only." -ForegroundColor DarkYellow }
 $electron = Join-Path $PSScriptRoot (ConvertTo-OsPath 'artifacts\Release\MindAttic.Orchestrator.Electron')
 if (-not (Test-Path (Join-Path $electron "MindAttic.Orchestrator.Electron$exeSuffix"))) { throw "Packaging produced no $electron\MindAttic.Orchestrator.Electron$exeSuffix." }
 Copy-Item -LiteralPath $electron -Destination (Join-Path $app 'Electron') -Recurse
 New-Item -ItemType Directory -Force (Join-Path $app 'ChatHost') | Out-Null
 Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.Orchestrator.ChatHost\dist\MindAttic.Orchestrator.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
-foreach ($part in 'TermHost', 'Gateway', 'TermViewer') {
+foreach ($part in 'TermHost', 'Gateway') {
     $project = "MindAttic.Orchestrator.$part"
     $version = ([xml](Get-Content (Join-Path $src (ConvertTo-OsPath "$project\$project.csproj")))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
     if (-not $version) { $version = '1.0.0' }
@@ -184,7 +167,7 @@ if ($DryRun) { Write-Host "Dry run: installed into $Release; PATH and the dashbo
 $env:MINDATTIC_RELEASE = "$Release\"
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $bin) { [Environment]::SetEnvironmentVariable('Path', ($bin + ';' + $userPath).TrimEnd(';'), 'User') }
-Start-Process (Join-Path $orchestrator 'MindAttic.Orchestrator.Wpf.exe')
+Start-Process (Join-Path $orchestrator 'Electron\MindAttic.Orchestrator.Electron.exe')
 Write-Host 'Done: the dashboard is opening on its Welcome window.' -ForegroundColor Green
 '@ | Set-Content -Encoding UTF8 (Join-Path $stage 'install.ps1')
 "@powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0install.ps1`"`r`n@pause" |

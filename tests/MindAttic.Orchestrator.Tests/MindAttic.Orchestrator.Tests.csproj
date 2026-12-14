@@ -1,20 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- For the dashboard's view models (MindAttic.Orchestrator.Wpf). -->
-    <UseWPF>true</UseWPF>
     <!-- SnapshotWriterProgram.Main: SnapshotFileTests start this assembly as separate writer processes. -->
     <GenerateProgramFile>false</GenerateProgramFile>
     <StartupObject>MindAttic.Orchestrator.Tests.SnapshotWriterProgram</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- UseWPF drops System.IO from the implicit usings. -->
-    <Using Include="System.IO" />
-    <Using Include="MindAttic.Orchestrator.Ui.Dashboard.Tabs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -26,7 +21,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MindAttic.Orchestrator.Core\MindAttic.Orchestrator.Core.csproj" />
     <ProjectReference Include="..\..\src\MindAttic.Orchestrator.Cli\MindAttic.Orchestrator.Cli.csproj" />
-    <ProjectReference Include="..\..\src\MindAttic.Orchestrator.Wpf\MindAttic.Orchestrator.Wpf.csproj" />
     <!-- TermHost's protocol, options and replay pieces (M.ORCH-T924, M.ORCH-T927). -->
     <ProjectReference Include="..\..\src\MindAttic.Orchestrator.Term\MindAttic.Orchestrator.Term.csproj" />
     <ProjectReference Include="..\..\src\MindAttic.Orchestrator.TermHost\MindAttic.Orchestrator.TermHost.csproj" />

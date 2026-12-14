@@ -1,4 +1,0 @@
-<UserControl x:Class="MindAttic.Orchestrator.WpfShell.Shell.PanelPage"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             AutomationProperties.AutomationId="PanelPage" />

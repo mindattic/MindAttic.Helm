@@ -157,8 +157,6 @@ param(
     [switch]$Republish,
     [switch]$Launch,
     [switch]$Uninstall,
-    # The paused frontends (owner 2026-12-12, M.ORCH-T4905): the WPF shell, MAUI and Tauri are built and installed only with this.
-    [switch]$AllFrontends,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppArgs = @()
 )
 
@@ -227,17 +225,10 @@ $cliStage     = Join-Path $appDir 'Cli.staging'
 $uiHostOut    = Join-Path $appDir 'UiHost'
 $uiHostExe    = Join-Path $uiHostOut "MindAttic.Orchestrator.UiHost$exeSuffix"
 $uiHostStage  = Join-Path $appDir 'UiHost.staging'
-$wpfShellOut  = Join-Path $appDir 'WpfShell'
-$wpfShellExe  = 'MindAttic.Orchestrator.WpfShell.exe'
 $electronOut  = Join-Path $appDir 'Electron'
 $electronExe  = "MindAttic.Orchestrator.Electron$exeSuffix"
 $chatHostOut  = Join-Path $appDir 'ChatHost'
 $chatHostExe  = "MindAttic.Orchestrator.ChatHost$exeSuffix"
-$mauiOut      = Join-Path $appDir 'Maui'
-$mauiExe      = 'MindAttic.Orchestrator.Maui.exe'
-$mauiStage    = Join-Path $stageRoot 'Maui.publish'
-$tauriOut     = Join-Path $appDir 'Tauri'
-$tauriExe     = "MindAttic.Orchestrator.Tauri$exeSuffix"
 $previousRoot = Join-Path $appDir 'Previous'
 if (-not $PSBoundParameters.ContainsKey('KeepPreviousBuilds')) {
     $saved = try { Get-Content (Join-Path $localData 'MindAttic\Orchestrator\settings.json') -Raw -EA Stop | ConvertFrom-Json } catch { $null }
@@ -248,18 +239,13 @@ $deployTree   = Join-Path (Split-Path -Parent (Split-Path -Parent $mainCheckout)
 $repo         = if ($FromHere -or $Staged) { $PSScriptRoot } else { $deployTree }
 $props        = Join-Path $repo 'Directory.Build.props'
 $coreDir      = Join-Path $repo 'src\MindAttic.Orchestrator.Core'
-$wpfDir       = Join-Path $repo 'src\MindAttic.Orchestrator.Wpf'
 $cliDir       = Join-Path $repo 'src\MindAttic.Orchestrator.Cli'
 $termDir      = Join-Path $repo 'src\MindAttic.Orchestrator.Term'
 $termHostDir  = Join-Path $repo 'src\MindAttic.Orchestrator.TermHost'
-$termWpfDir   = Join-Path $repo 'src\MindAttic.Orchestrator.Term.Wpf'
 $daemonDir    = Join-Path $repo 'src\MindAttic.Orchestrator.Daemon'
 $gatewayDir   = Join-Path $repo 'src\MindAttic.Orchestrator.Gateway'
-$termViewerDir = Join-Path $repo 'src\MindAttic.Orchestrator.TermViewer'
 $platformDir  = Join-Path $repo 'src\MindAttic.Orchestrator.Platform'
-$wpfShellDir  = Join-Path $repo 'src\MindAttic.Orchestrator.WpfShell'
 $uiHostDir    = Join-Path $repo 'src\MindAttic.Orchestrator.UiHost'
-$mauiDir      = Join-Path $repo 'src\MindAttic.Orchestrator.Maui'
 $sourceExts   = @('.cs', '.csproj', '.xaml', '.json', '.props', '.targets', '.resx', '.manifest', '.ico', '.png')
 $failed       = $false
 $treeReady    = $false
@@ -323,7 +309,7 @@ function Initialize-BuildTree {
         Write-Host "Deploying $(if ($Commit) { $Commit } else { 'origin/main' }): $(& git -C $deployTree log -1 --format='%h %s')"
     }
     if ($Force) {
-        foreach ($d in @($coreDir, $wpfDir, $cliDir, $daemonDir)) {
+        foreach ($d in @($coreDir, $cliDir, $daemonDir)) {
             foreach ($sub in 'bin', 'obj') {
                 $path = Join-Path $d $sub
                 if (Test-Path $path) {
@@ -777,133 +763,6 @@ function Restart-UiHost {
     Write-Host "UiHost $($p.Id) did not come up within 20 s$(if ($p.HasExited) { ' (it exited)' }); a frontend starts one when it opens." -ForegroundColor Yellow
 }
 
-# The WPF shell (M.ORCH-T4535) into <install>\WpfShell\, so it finds the installed UiHost in ..\UiHost (HostDiscovery): its
-# self-contained exe, the renderer\ bundle its window loads (M.ORCH-T4588, M.ORCH-T4602) and WebView2's loader when it sits beside
-# the exe. Only those go: the build's folder also holds the dashboard's and daemon's files. They are gathered in the Temp stage and
-# installed as the Electron app is (Install-Packaged). A shell built here without renderer\index.html isn't installed: it would open
-# an empty window. -RequireRenderer is off for a mesh-delivered WpfShell\, which is installed as it came.
-function Install-WpfShell([string]$Out, [switch]$RequireRenderer) {
-    $built = Join-Path $Out $wpfShellExe
-    if (-not (Test-Path -LiteralPath $built)) { return }
-    $renderer = Join-Path $Out 'renderer'
-    if ($RequireRenderer -and -not (Test-Path -LiteralPath (Join-Path $renderer 'index.html'))) {
-        Write-Host "Installing the WPF shell FAILED: $Out has no renderer\index.html (the bundle from src\MindAttic.Orchestrator.WebView); the installed one is left as it is." -ForegroundColor Red
-        $script:failed = $true
-        return
-    }
-    $gather = Join-Path $script:stageRoot 'WpfShell'
-    try {
-        if (Test-Path -LiteralPath $gather) { Remove-Item -LiteralPath $gather -Recurse -Force }
-        New-Item -ItemType Directory -Force $gather | Out-Null
-        Copy-Item -LiteralPath $built -Destination $gather -ErrorAction Stop
-        $loader = Join-Path $Out 'WebView2Loader.dll'
-        if (Test-Path -LiteralPath $loader) { Copy-Item -LiteralPath $loader -Destination $gather -ErrorAction Stop }
-        if (Test-Path -LiteralPath $renderer) {
-            Copy-Item -LiteralPath $renderer -Destination $gather -Recurse -ErrorAction Stop
-            Get-ChildItem -LiteralPath (Join-Path $gather 'renderer') -Recurse -File -Filter '*.map' | Remove-Item -Force
-        }
-    } catch {
-        Write-Host "Installing the WPF shell FAILED: $($_.Exception.Message)" -ForegroundColor Red; $script:failed = $true
-        Remove-Item -LiteralPath $gather -Recurse -Force -ErrorAction SilentlyContinue
-        return
-    }
-    Install-Packaged 'The WPF shell' $gather $wpfShellOut $wpfShellExe
-    Remove-Item -LiteralPath $gather -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# The MAUI app (M.ORCH-T4191) into <install>\Maui\, so it finds the installed UiHost in ..\UiHost (HostDiscovery) and stands alone:
-# published self-contained and unpackaged (the .NET runtime and the Windows App SDK in its folder), with the renderer\ bundle its
-# window loads (the csproj copies src\MindAttic.Orchestrator.WebView\dist). Republished when its sources, the client libraries or the
-# bundle are newer than the installed exe; a mesh-delivered Maui\ is installed as it came. One without renderer\index.html isn't installed.
-function Install-Maui {
-    $from = $null
-    if ($Staged) {
-        $delivered = Join-Path $Staged 'Maui'
-        if (Test-Path -LiteralPath (Join-Path $delivered $mauiExe)) { $from = $delivered }
-    } else {
-        $installed = Join-Path $mauiOut $mauiExe
-        $bundle = Join-Path $script:repo 'src\MindAttic.Orchestrator.WebView\dist\index.html'
-        $stale = (Test-Stale $installed @($mauiDir, (Join-Path $script:repo 'src\MindAttic.Orchestrator.Client'), (Join-Path $script:repo 'src\MindAttic.Orchestrator.WebShell'), (Join-Path $script:repo 'src\MindAttic.Orchestrator.WebShell.WinUI'))) -or
-            ((Test-Path -LiteralPath $bundle) -and (Get-Item -LiteralPath $bundle).LastWriteTimeUtc -gt (Get-Item -LiteralPath $installed).LastWriteTimeUtc)
-        if (-not $stale) { Write-Host 'The MAUI app is unchanged.' -ForegroundColor DarkGray; return }
-        # A thin frontend with its renderer bundle that builds, before it is published (M.ORCH-T4186).
-        & (Join-Path $PSScriptRoot 'tools\check-maui.ps1') -Repo $script:repo
-        if ($LASTEXITCODE -ne 0) { Write-Host 'The MAUI check FAILED; the installed MAUI app is left as it is.' -ForegroundColor Red; $script:failed = $true; return }
-        if (Test-Path -LiteralPath $mauiStage) { Remove-Item -LiteralPath $mauiStage -Recurse -Force }
-        Write-Host "Publishing the MAUI app (self-contained, unpackaged) -> $mauiStage" -ForegroundColor Cyan
-        dotnet publish (Join-Path $mauiDir 'MindAttic.Orchestrator.Maui.csproj') --configuration Release --framework net10.0-windows10.0.19041.0 `
-            --runtime win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None `
-            --output $mauiStage "-p:MindAtticRoot=$(Split-Path -Parent $mainCheckout)" | Out-Host
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $mauiStage $mauiExe))) {
-            Write-Host 'Publishing the MAUI app FAILED; the installed one is left as it is.' -ForegroundColor Red; $script:failed = $true
-            Remove-Item -LiteralPath $mauiStage -Recurse -Force -ErrorAction SilentlyContinue
-            return
-        }
-        if (-not (Test-Path -LiteralPath (Join-Path $mauiStage 'renderer\index.html'))) {
-            Write-Host "Installing the MAUI app FAILED: the publish has no renderer\index.html (the bundle from src\MindAttic.Orchestrator.WebView); the installed one is left as it is." -ForegroundColor Red
-            $script:failed = $true
-            Remove-Item -LiteralPath $mauiStage -Recurse -Force -ErrorAction SilentlyContinue
-            return
-        }
-        Get-ChildItem -LiteralPath $mauiStage -Recurse -File -Filter '*.pdb' | Remove-Item -Force
-        $from = $mauiStage
-    }
-    if ($from) { Install-Packaged 'The MAUI app' $from $mauiOut $mauiExe }
-    Remove-Item -LiteralPath $mauiStage -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-# The Tauri app (M.ORCH-T4192) into <install>\Tauri\, so it finds the installed UiHost in ..\UiHost (the Tauri kit's install_folder)
-# and stands alone: one exe with the renderer inside, on the system's WebView2. Built with `npm run app:release` (vN in its version
-# and title, copied to src-tauri\target\flat) when its sources or the shared renderer are newer than the installed exe; a machine
-# without Rust's cargo skips it and says so. A mesh-delivered Tauri\ is installed as it came.
-function Install-Tauri {
-    if ($Staged) {
-        $delivered = Join-Path $Staged 'Tauri'
-        if (Test-Path -LiteralPath (Join-Path $delivered $tauriExe)) { Install-Packaged 'The Tauri app' $delivered $tauriOut $tauriExe }
-        return
-    }
-    $project = Join-Path $script:repo 'src\MindAttic.Orchestrator.Tauri'
-    $flat = Join-Path $project 'src-tauri\target\flat'
-    $installed = Join-Path $tauriOut $tauriExe
-    $sources = @((Join-Path $project 'src'), (Join-Path $project 'src-tauri\src'), (Join-Path $project 'src-tauri\tauri.conf.json'),
-        (Join-Path $project 'src-tauri\Cargo.toml'), (Join-Path $project 'package.json'), (Join-Path $script:repo 'src\MindAttic.Orchestrator.Electron\src\renderer'))
-    $stale = $Force -or -not (Test-Path -LiteralPath $installed)
-    if (-not $stale) {
-        $since = (Get-Item -LiteralPath $installed).LastWriteTimeUtc
-        $stale = [bool](Get-ChildItem -Path $sources -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTimeUtc -gt $since } | Select-Object -First 1)
-    }
-    if (-not $stale) { Write-Host 'The Tauri app is unchanged.' -ForegroundColor DarkGray; return }
-    $cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
-    if (-not (Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path -LiteralPath (Join-Path $cargoBin 'cargo.exe'))) { $env:PATH = "$cargoBin;$env:PATH" }
-    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { Write-Host "The Tauri app isn't built: this machine has no Rust toolchain (cargo); the installed one is left as it is." -ForegroundColor DarkYellow; return }
-    # Cargo.toml takes the Rust kit as a path four folders up, the workspace's MindAttic.Components beside the checkout. The
-    # deploy tree sits under MindAttic.worktrees, where that path is empty, so a junction there points at the workspace's
-    # (cargo has no MindAtticRoot as dotnet does; M.ORCH-T4192).
-    $kitHere = [IO.Path]::GetFullPath((Join-Path $project '..\..\..\MindAttic.Components'))
-    $kitReal = Join-Path (Split-Path -Parent $mainCheckout) 'MindAttic.Components'
-    if (-not (Test-Path -LiteralPath $kitHere) -and (Test-Path -LiteralPath $kitReal)) {
-        New-Item -ItemType Junction -Path $kitHere -Target $kitReal | Out-Null
-        Write-Host "Linked $kitHere to $kitReal for the Tauri app's Rust kit." -ForegroundColor DarkGray
-    }
-    # Its typecheck, CSP and bundle, and cargo check, before it is built (M.ORCH-T4187).
-    & (Join-Path $PSScriptRoot 'tools\check-tauri.ps1') -Repo $script:repo
-    if ($LASTEXITCODE -ne 0) { Write-Host 'The Tauri check FAILED; the installed Tauri app is left as it is.' -ForegroundColor Red; $script:failed = $true; return }
-    Write-Host "Building the Tauri app (npm run app:release) in $project" -ForegroundColor Cyan
-    # Through cmd with stderr merged: the Tauri CLI writes its progress to stderr, which this script's Stop preference would
-    # otherwise take for a failure.
-    Push-Location $project
-    $ok = $false
-    try {
-        $code = 0
-        if (-not (Test-Path -LiteralPath (Join-Path $project 'node_modules\@tauri-apps\cli'))) { cmd /c 'npm ci --offline --no-audit --no-fund 2>&1' | ForEach-Object { Write-Host $_ }; $code = $LASTEXITCODE }
-        if ($code -eq 0) { cmd /c 'npm run app:release 2>&1' | ForEach-Object { Write-Host $_ }; $code = $LASTEXITCODE }
-        $ok = $code -eq 0 -and (Test-Path -LiteralPath (Join-Path $flat $tauriExe))
-    } catch { Write-Host "Building the Tauri app threw: $($_.Exception.Message)" -ForegroundColor Red }
-    finally { Pop-Location }
-    if (-not $ok) { Write-Host 'Building the Tauri app FAILED; the installed one is left as it is.' -ForegroundColor Red; $script:failed = $true; return }
-    Install-Packaged 'The Tauri app' $flat $tauriOut $tauriExe
-}
-
 # The Electron app and ChatHost (M.ORCH-T3713): the kit's flat Release folder into <install>\Electron\, so it finds the installed
 # UiHost in ..\UiHost (the kit's installFolder), and ChatHost's one exe (its dist folder also holds the bundle) into <install>\ChatHost\.
 # One identical to the installed copy is left as it is. A running app (not ChatHost, which Electron starts) is stopped before its files
@@ -1320,18 +1179,10 @@ function Remove-OldPreviousBuilds([int]$Keep = $KeepPreviousBuilds, [string]$Roo
 # -UiOnly's Release deploy carries the installed daemon exe, so --install's daemon copy changes nothing.
 function Invoke-PreBuild([string]$Config, [string]$Out) {
     if ($Staged) { Test-StagedBuild } else { Initialize-BuildTree }
-    if (-not $Staged -and -not $onWindows) { Write-Host 'Not Windows: the WPF freeze and WPF shell checks are skipped.' -ForegroundColor DarkGray }
-    if (-not $Staged) {  # the WPF freeze (AGENTS.md, M.ORCH-T3862): no new .cs or .xaml in the three WPF projects
-      if ($onWindows) {
-        & (Join-Path $PSScriptRoot 'tools\check-wpf-freeze.ps1') -Repo $script:repo
-        if ($LASTEXITCODE -ne 0) { throw 'The WPF freeze check failed.' }
-        # The WPF shell is a thin frontend (AGENTS.md, M.ORCH-T4534): no reference to Wpf, Term.Wpf, Core, Daemon, Gateway or Term
-        & (Join-Path $PSScriptRoot 'tools\check-wpfshell.ps1') -Repo $script:repo
-        if ($LASTEXITCODE -ne 0) { throw 'The WPF shell check failed.' }
-      }
+    if (-not $Staged) {
         # The Electron app and ChatHost: npm ci --offline, typecheck, lint and package with the kit's scripts (M.ORCH-T3712)
         if ($Config -eq 'Release' -and -not $UiOnly) {
-            & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package -WebView:$AllFrontends
+            & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package
             if ($LASTEXITCODE -ne 0) { throw 'The Electron stack check failed.' }
         }
     }
@@ -1442,34 +1293,21 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     Install-StagedCli
     Install-StagedUiHost
     if (-not $UiOnly) {
-        # A mesh deploy ships the sender's install folder, where the shell is in WpfShell\ (M.ORCH-T4568).
-        $stagedShell = if ($Staged) { Join-Path $Staged 'WpfShell' } else { $null }
-        if (-not $onWindows) { Write-Host 'Not Windows: the WPF shell is not installed.' -ForegroundColor DarkGray }
-        elseif ($stagedShell -and (Test-Path -LiteralPath (Join-Path $stagedShell $wpfShellExe))) { Install-WpfShell $stagedShell }
-        elseif ($AllFrontends) { Install-WpfShell $Out -RequireRenderer:(-not $Staged) }
-        else { Write-Host 'The WPF shell is paused: not built or installed (-AllFrontends does).' -ForegroundColor DarkGray }
         # check-electron.ps1 -Package's output in the build tree (M.ORCH-T3712), or a staged build's Electron\ and ChatHost\
         $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Orchestrator.Electron' }
         $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Orchestrator.ChatHost\dist' }
         Install-Packaged 'The Electron app' $electronBuilt $electronOut $electronExe
         Install-Packaged 'ChatHost' $chatHostBuilt $chatHostOut $chatHostExe -ExeOnly
         if ($script:packagedDeployed) { Restart-ChatHost }
-        # MAUI and Tauri are paused (owner 2026-12-12, M.ORCH-T4905): Electron is the frontend.
-        if (-not $AllFrontends) { Write-Host 'MAUI and Tauri are paused: not built or installed (-AllFrontends does).' -ForegroundColor DarkGray }
-        else {
-            if ($onWindows) { Install-Maui } else { Write-Host 'Not Windows: the MAUI app is not installed.' -ForegroundColor DarkGray }
-            Install-Tauri
-        }
         if (-not $onWindows) { Install-UnixDesktop }
     }
 
-    if ($UiOnly) { Write-Host '-UiOnly: TermHost, Gateway and TermViewer are left as installed.' -ForegroundColor DarkGray }
+    if ($UiOnly) { Write-Host '-UiOnly: TermHost and Gateway are left as installed.' -ForegroundColor DarkGray }
     else {
         # Each part's list holds every project it references, directly or through another (M.ORCH-T4834): the Gateway takes Core,
         # and Core and Term take Platform, so a change there that only those dirs held never republished it.
         Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Orchestrator.TermHost.exe' @($termHostDir, $termDir, $platformDir)
         Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe' @($gatewayDir, $termDir, $coreDir, $platformDir)
-        Publish-SideBySide 'TermViewer' $termViewerDir 'MindAttic.Orchestrator.TermViewer.exe' @($termViewerDir, $termWpfDir, $termDir, $coreDir, $platformDir)
     }
 
     # ── Install, as a double-click would ────────────────────────────────────
@@ -1538,15 +1376,9 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     if (-not $script:failed -and (Test-SessionZero) -and (Find-Installed)) { Repair-InteractiveApps (Split-Path -Parent (Find-Installed)) }
 
     if (-not $script:failed) {
-        # 'MindAttic.Orchestrator v{N}' opens Electron, the frontend (M.ORCH-T4906); the paused ones get theirs only with -AllFrontends,
-        # and without it their old shortcuts go.
+        # 'MindAttic.Orchestrator v{N}' opens Electron, the one frontend (M.ORCH-T4906); the old per-frontend shortcuts go.
         Write-VersionShortcut (Join-Path $electronOut $electronExe)
-        if ($AllFrontends) {
-            Write-VersionShortcut (Join-Path $electronOut $electronExe) ' (Electron)'
-            Write-VersionShortcut (Join-Path $wpfShellOut $wpfShellExe) ' (WPF)'
-            if (Test-Path -LiteralPath (Join-Path $mauiOut $mauiExe)) { Write-VersionShortcut (Join-Path $mauiOut $mauiExe) ' (MAUI)' }
-            if (Test-Path -LiteralPath (Join-Path $tauriOut $tauriExe)) { Write-VersionShortcut (Join-Path $tauriOut $tauriExe) ' (Tauri)' }
-        } else { Remove-PausedShortcuts }
+        Remove-PausedShortcuts
         # The install folder names the build it now holds, so the next deploy's kept copy is labelled with its commit and the daemon
         # reports it to mesh_builds. Also when nothing was replaced but the installed exe is this build (M.ORCH-T2909): the same
         # binaries from another commit would otherwise leave the folder naming the commit it was first installed from.
@@ -1577,11 +1409,9 @@ function Remove-PausedShortcuts {
 }
 
 # Debug: the dashboard and daemon framework-dependent. Release: each a self-contained single file, the daemon beside the dashboard
-# where --install looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944). -UiOnly builds the dashboard alone. The WPF shell
-# (M.ORCH-T4534) is built beside them and installed into WpfShell\ (M.ORCH-T4535).
-# The WPF dashboard is paused (M.ORCH-T4905): the daemon, which installs itself, is the build; the WPF shell only with -AllFrontends.
+# where --install looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944). -UiOnly builds the dashboard alone.
+# The daemon, which installs itself, is the build (M.ORCH-T4905); Electron is the one frontend (M.ORCH-T4931).
 $projects = @(Join-Path $daemonDir 'MindAttic.Orchestrator.Daemon.csproj')
-if ($AllFrontends -and $onWindows) { $projects += Join-Path $wpfShellDir 'MindAttic.Orchestrator.WpfShell.csproj' }
 # -Staged: nothing is built; the delivered dashboard and daemon exes are the Release build (its parts install from their folders).
 $plan = if ($Staged) { @{ Kind = 'outscript'; Param = 'Out'; Script = { param($Out) Get-ChildItem -LiteralPath $script:Staged -File | Copy-Item -Destination $Out -Force } } }
         else { @{ Kind = 'dotnet'; Projects = $projects } }
@@ -1600,18 +1430,9 @@ if ($Uninstall) { Remove-UnixInstall; return }
 if ($DryRun -and $Redeploy -and -not $UiOnly) {
     if (-not $Staged) { Write-Host "  would check and package the Electron app and ChatHost (tools\check-electron.ps1 -Package) in $repo" -ForegroundColor Yellow }
     Write-Host "  would publish UiHost self-contained -> $uiHostOut" -ForegroundColor Yellow
-    if (-not $Staged) { Write-Host "  would build the WPF shell's renderer bundle (npm ci --offline, typecheck and build in src\MindAttic.Orchestrator.WebView, with the Electron check) in $repo" -ForegroundColor Yellow }
-    Write-Host "  would install the WPF shell -> $(Join-Path $wpfShellOut $wpfShellExe) with its renderer\ (and WebView2Loader.dll when it is beside the exe)" -ForegroundColor Yellow
     Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds UiHost in ..\UiHost)" -ForegroundColor Yellow
     Write-Host "  would install ChatHost -> $(Join-Path $chatHostOut $chatHostExe)" -ForegroundColor Yellow
-    if ($Staged) {
-        Write-Host "  would install the delivered Maui\ (when the build carries it) -> $(Join-Path $mauiOut $mauiExe)" -ForegroundColor Yellow
-        Write-Host "  would install the delivered Tauri\ (when the build carries it) -> $(Join-Path $tauriOut $tauriExe)" -ForegroundColor Yellow
-    } else {
-        Write-Host "  would publish the MAUI app self-contained and install it -> $(Join-Path $mauiOut $mauiExe) with its renderer\ (it finds UiHost in ..\UiHost)" -ForegroundColor Yellow
-        Write-Host "  would build the Tauri app (npm run app:release, when cargo is installed) and install it -> $(Join-Path $tauriOut $tauriExe)" -ForegroundColor Yellow
-    }
-    Write-Host "  would write the shortcuts 'MindAttic.Orchestrator (Electron) v{N}' and '(WPF) v{N}' on the desktop and 'MindAttic Orchestrator (Electron)' and '(WPF)' in the Start menu's MindAttic folder" -ForegroundColor Yellow
+    Write-Host "  would write the shortcut 'MindAttic.Orchestrator v{N}' on the desktop and in the Start menu's MindAttic folder, opening Electron" -ForegroundColor Yellow
     if ($osName -eq 'osx') { Write-Host "  would install into $appDir and write the login start $launchAgentPlist (RunAtLoad, opens the Electron app)" -ForegroundColor Yellow }
     elseif (-not $onWindows) { Write-Host "  would install into $appDir and write the menu entry $desktopEntry (orchestrator:// MimeType) and the login start $autostartEntry" -ForegroundColor Yellow }
 }
