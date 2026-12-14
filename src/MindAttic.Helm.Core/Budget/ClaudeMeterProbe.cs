@@ -32,6 +32,9 @@ public sealed class ClaudeMeterProbe
     /// happens while tokens are being spent.</summary>
     public static readonly TimeSpan Backoff = TimeSpan.FromMinutes(2);
 
+    /// <summary>The wait after a read that showed no 5-hour window, asked again only while tokens are being spent (M.ORCH-T4919).</summary>
+    public static readonly TimeSpan NoWindowRetry = TimeSpan.FromMinutes(1);
+
     /// <summary>The wait after an API-key login, which has no meter to read at all (so no point asking again soon).</summary>
     public static readonly TimeSpan NoMeterBackoff = TimeSpan.FromMinutes(15);
 
@@ -416,6 +419,9 @@ public sealed class ClaudeMeterProbe
             NeedsSignIn = false;
             signInFailed = false;
             noWindow = reading.FiveHour is null;
+            // A read with no 5-hour window while tokens are being spent is a window that has just begun and the endpoint hasn't shown yet
+            // (M.ORCH-T4919: a window's first 15m52s went unseen, 79.1k spent): ask again in NoWindowRetry, not StaleAfter. Only a due tick asks, so an idle login is untouched.
+            if (reading.FiveHour is null) lock (gate) if (generation == asked) nextUtc = nowUtc + NoWindowRetry;
             // An idle login has no running 5-hour window: the endpoint gives only the week (M.ORCH-T687).
             LastResult = reading.FiveHour is { } shown ? $"read Claude's meter: {shown.Percent:0}% of the 5-hour window"
                 : $"read Claude's meter: no 5-hour window running, week {reading.Week?.Percent:0}%";
