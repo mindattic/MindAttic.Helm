@@ -1,0 +1,137 @@
+.orch-addmachine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-4);
+}
+
+.orch-addmachine__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+}
+
+.orch-addmachine__heading {
+  margin: 0;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.orch-addmachine__muted {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-addmachine__problem {
+  flex: 1;
+  margin: 0;
+  color: var(--ma-warn);
+}
+
+.orch-addmachine__line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-1);
+}
+
+.orch-addmachine__line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-2);
+}
+
+.orch-addmachine__label {
+  font-size: var(--ma-text-sm);
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.orch-addmachine__code {
+  display: block;
+  padding: var(--ma-space-2);
+  border: 1px solid var(--ma-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-surface);
+  font-family: var(--ma-font-mono);
+  font-size: var(--ma-text-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+}
+
+.orch-addmachine__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-addmachine__join,
+.orch-addmachine__arrival {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-3);
+  padding: var(--ma-space-2);
+  border: 1px solid var(--ma-border);
+  border-radius: var(--ma-radius-sm);
+}
+
+.orch-addmachine__arrival {
+  flex-wrap: wrap;
+}
+
+.orch-addmachine__join-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.orch-addmachine__join-name {
+  font-weight: var(--ma-font-weight-semibold);
+}
+
+.orch-addmachine__join-actions {
+  display: flex;
+  flex: none;
+  gap: var(--ma-space-2);
+}
+
+.orch-addmachine__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ma-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-addmachine__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ma-space-1);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-addmachine__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ma-muted);
+}
+
+.orch-addmachine__step--done .orch-addmachine__dot {
+  background: var(--ma-good);
+}
+
+.orch-addmachine__step--problem .orch-addmachine__dot {
+  background: var(--ma-bad);
+}
+
+.orch-addmachine__open {
+  display: flex;
+  flex: none;
+  padding: var(--ma-space-1) 0;
+}

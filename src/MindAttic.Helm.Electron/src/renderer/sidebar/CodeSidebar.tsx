@@ -1,3 +1,4 @@
+import { AddMachineButton } from "../dialogs/AddMachineDialog";
 import { host } from "../host";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
@@ -14,7 +15,7 @@ const PANELS = [
 
 /** The Code area's sidebar: the org strip and the machines > logins > CLIs tree, each in its own collapsible, draggable
  * panel (M.ORCH-T4921, WPF's MaPanelGroup), reorderable against each other by their grip. Resources lives inside the
- * Machines panel, under the tree, so collapsing the whole panel folds both away together (M.ORCH-T4920). No page links
+ * Machines panel, under the tree and its Add machine… button (M.ORCH-T4990), so collapsing the whole panel folds them away together (M.ORCH-T4920). No page links
  * (owner, 2026-12-12, M.ORCH-T4908): Home, Variants and Chat are reached by route, and Settings from the menu bar. */
 export function CodeSidebar() {
   const orgs = host.useHostState("orgs");
@@ -43,6 +44,7 @@ export function CodeSidebar() {
         ) : (
           <>
             <SidebarTree />
+            <AddMachineButton />
             <ResourcesPanel />
           </>
         )}
