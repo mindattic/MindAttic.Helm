@@ -143,7 +143,7 @@ public static partial class MeshDoctor
         try
         {
             others = p.Members(config).Where(m => !string.Equals(m.Machine, config.Machine, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (others.Count == 0) checks.Add(new("members", Verdict.Warn, "No other machine is in mesh_members.", "Run orchestrator node invite <its name> here, double-click Add-This-PC-As-Mesh-Node.cmd that it sends on that PC, then orchestrator node install <its name>."));
+            if (others.Count == 0) checks.Add(new("members", Verdict.Warn, "No other machine is in mesh_members.", "Run helm node invite <its name> here, double-click Add-This-PC-As-Mesh-Node.cmd that it sends on that PC, then helm node install <its name>."));
         }
         catch (Exception ex) when (ex is SqlException or MeshSchemaException or InvalidOperationException)
         {
@@ -161,7 +161,7 @@ public static partial class MeshDoctor
         if (others.Count > 0 && MeshPaths.UsesTransport(transport))
         {
             try { links = p.Links(settings); }
-            catch (Exception ex) when (ex is not OutOfMemoryException) { checks.Add(new("links", Verdict.Fail, "Couldn't read the gateway's links: " + OneLine(ex), "Check the gateway runs here (orchestrator gateway).")); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { checks.Add(new("links", Verdict.Fail, "Couldn't read the gateway's links: " + OneLine(ex), "Check the gateway runs here (helm gateway).")); }
         }
         foreach (var m in others) checks.Add(Guard($"path {m.Machine}", () => PathCheck(MeshPaths.For(transport, m.Machine, links, () => PongOf(m)), transport)));
         foreach (var m in others) checks.Add(Guard($"health {m.Machine}", () => GatewayHealth(m, HealthOver(transport, m, p.LinkHealth, p.Health))));
@@ -247,7 +247,7 @@ public static partial class MeshDoctor
                 "Move each to a non-Tailscale address (the mesh transport, a LAN address or the rendezvous).", figures);
         return unread.Count > 0
             ? new("no-tailscale", Verdict.Warn, $"No Tailscale address found, but the {string.Join(", ", unread)} couldn't be read.",
-                "Check the gateway runs here (orchestrator gateway) and the mesh database answers.", figures)
+                "Check the gateway runs here (helm gateway) and the mesh database answers.", figures)
             : new("no-tailscale", Verdict.Ok, "No link, Flow edge, remote, gateway URL, database address or bind uses Tailscale.", Figures: figures);
     }
 
@@ -317,7 +317,7 @@ public static partial class MeshDoctor
         var name = $"path {path.Machine}";
         var figures = new { path = path.Path, latencyMs = path.LatencyMs, transport = Term.MeshTransportChoice.Normalize(transport) ?? Term.MeshTransportChoice.Default };
         return path.Path is null
-            ? new(name, Verdict.Fail, $"No {figures.transport} path reaches it.", "Check its gateway runs and has a link here (orchestrator gateway), or that it's on Tailscale.", figures)
+            ? new(name, Verdict.Fail, $"No {figures.transport} path reaches it.", "Check its gateway runs and has a link here (helm gateway), or that it's on Tailscale.", figures)
             : path.Path is Transport.PeerPaths.Relay
                 ? new(name, Verdict.Warn, $"Over {path.Label}: works but slower.", "A firewall or NAT blocks a direct path; see the hole-punching notes in docs/electron/mesh-transport.md.", figures)
                 : new(name, Verdict.Ok, $"Over {path.Label}.", null, figures);
@@ -326,14 +326,14 @@ public static partial class MeshDoctor
     public static Check GatewayHealth(MeshMembers.Member m, Health? health)
     {
         var name = $"health {m.Machine}";
-        if (health is null) return new(name, Verdict.Warn, "No gateway recorded in mesh_members.", $"Run orchestrator mesh serve on {m.Machine}.");
+        if (health is null) return new(name, Verdict.Warn, "No gateway recorded in mesh_members.", $"Run helm mesh serve on {m.Machine}.");
         if (health.PinRefused)
             return new(name, Verdict.Fail, "The gateway's certificate isn't the one pinned in mesh_members: " + health.Detail,
-                $"Run orchestrator mesh serve on {m.Machine} to record its current pin; if it didn't change on purpose, something else answers there.");
-        if (!health.Ok) return new(name, Verdict.Fail, "The gateway didn't answer: " + health.Detail, $"Start the dashboard (or orchestrator daemon) on {m.Machine}.");
+                $"Run helm mesh serve on {m.Machine} to record its current pin; if it didn't change on purpose, something else answers there.");
+        if (!health.Ok) return new(name, Verdict.Fail, "The gateway didn't answer: " + health.Detail, $"Start the dashboard (or helm daemon) on {m.Machine}.");
         if (health.Via == ViaLink) return new(name, Verdict.Ok, health.Detail);
         return string.IsNullOrEmpty(m.GatewayPin)
-            ? new(name, Verdict.Warn, health.Detail + "; no pin recorded, so only Windows' certificate checks applied.", $"Run orchestrator mesh serve on {m.Machine}.")
+            ? new(name, Verdict.Warn, health.Detail + "; no pin recorded, so only Windows' certificate checks applied.", $"Run helm mesh serve on {m.Machine}.")
             : new(name, Verdict.Ok, health.Detail + " (pinned)");
     }
 

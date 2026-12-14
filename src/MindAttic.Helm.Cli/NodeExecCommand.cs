@@ -30,13 +30,13 @@ internal sealed class NodeExecCommand : Command<NodeExecCommand.Settings>
         if (command is null) { AnsiConsole.MarkupLine("[red]Give the PowerShell command to run after --.[/]"); return 1; }
 
         var keyFile = MeshInstallKey.UnsealToTempFile();
-        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with orchestrator node install-key.[/]"); return 1; }
+        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with helm node install-key.[/]"); return 1; }
         try
         {
             var target = NodeInstall.Target(settings.User ?? Environment.UserName, settings.Name);
             MindAttic.Helm.OrchestratorLog.For("Node").Information("node exec on {Target:l}: {Command:l}", target, NodeExec.Redacted(command));
             var exit = NodeInstall.Run("ssh", NodeExec.Args(keyFile, target, command));
-            if (exit == 255) AnsiConsole.MarkupLine($"[red]ssh couldn't get in to {Markup.Escape(target)}; orchestrator node install {Markup.Escape(settings.Name)} --check says why.[/]");
+            if (exit == 255) AnsiConsole.MarkupLine($"[red]ssh couldn't get in to {Markup.Escape(target)}; helm node install {Markup.Escape(settings.Name)} --check says why.[/]");
             MindAttic.Helm.OrchestratorLog.For("Node").Information("node exec on {Target:l} exited {Exit}", target, exit);
             return exit;
         }

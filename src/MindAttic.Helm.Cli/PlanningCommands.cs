@@ -34,7 +34,7 @@ internal sealed class DryRunCommand : Command
                 (h.Model is { } m ? $" on {m.Model}" : "") + $": {Markup.Escape(h.Item.Ticket.Summary)}");
             if (why is not null) AnsiConsole.MarkupLine($"  [grey]{Markup.Escape(why)}[/]");
         }
-        AnsiConsole.MarkupLine("[grey]Each CLI hands these to its own subagents (orchestrator next --claim). Nothing was claimed.[/]");
+        AnsiConsole.MarkupLine("[grey]Each CLI hands these to its own subagents (helm next --claim). Nothing was claimed.[/]");
         return 0;
     }
 }
@@ -122,7 +122,7 @@ internal sealed class NextCommand : Command<NextCommand.Settings>
         catch (IOException ex) when (ex.Message.Contains("stayed busy", StringComparison.Ordinal))
         {
             // M.ORCH-T1617: the database stayed busy past every retry; report it (nothing was claimed) so /allocate asks again.
-            Console.WriteLine($"Nothing handed out: the orchestrator's database is busy right now ({ex.Message}) - nothing was claimed; ask again shortly.");
+            Console.WriteLine($"Nothing handed out: Helm's database is busy right now ({ex.Message}) - nothing was claimed; ask again shortly.");
             return 0;
         }
         foreach (var d in all.Where(h => h.DelegatedTo is not null))

@@ -108,7 +108,7 @@ public static class MemberRoster
         {
             var rows = Rows(connection, tx);
             if (rows.Any(m => m.Email == member.Email))
-                throw new InvalidOperationException($"{member.Email} is already a member (orchestrator members set changes it).");
+                throw new InvalidOperationException($"{member.Email} is already a member (helm members set changes it).");
             if (Clash(rows, member) is { } clash) throw new InvalidOperationException(clash);
             Upsert(connection, tx, member);
         });
@@ -148,7 +148,7 @@ public static class MemberRoster
         {
             var rows = Rows(connection, tx);
             var was = rows.FirstOrDefault(m => m.Email == key)
-                ?? throw new InvalidOperationException($"{key} isn't a member (orchestrator members add adds one).");
+                ?? throw new InvalidOperationException($"{key} isn't a member (helm members add adds one).");
             var next = Check(key, name is null ? was.Name : name, role ?? was.Role, tier ?? was.Tier, status ?? was.Status, alias is null ? was.Alias : alias)
                 with { JoinedUtc = was.JoinedUtc, UpdatedUtc = was.UpdatedUtc };
             if (next == was) { result = was; return false; }

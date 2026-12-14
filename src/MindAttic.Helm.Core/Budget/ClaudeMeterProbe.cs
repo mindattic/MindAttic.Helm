@@ -261,7 +261,7 @@ public sealed class ClaudeMeterProbe
 
     /// <summary>What to tell the person whose login's meter can't be read until they sign in again (M.ORCH-T1119).</summary>
     public static string SignInAgain(string? email) =>
-        email is { Length: > 0 } ? $"sign in again (orchestrator login --account {email})" : "sign in again (orchestrator login)";
+        email is { Length: > 0 } ? $"sign in again (helm login --account {email})" : "sign in again (helm login)";
 
     /// <summary>
     /// Why the saved sign-in at <paramref name="path"/> gave no token (M.ORCH-T1119), and whether only signing in again mends it:

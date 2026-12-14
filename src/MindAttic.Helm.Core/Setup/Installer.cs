@@ -469,7 +469,7 @@ public sealed class Installer
         if (ServiceInstaller.Available && ServiceInstaller.Current.LogonStart(LegacyLogonValueName) is not null)
         {
             ServiceInstaller.Current.RemoveLogonStart(LegacyLogonValueName);
-            did.Add("removed the Orchestrator's logon start");
+            did.Add("removed Helm's logon start");
         }
         foreach (var path in ShortcutPaths().Select(s => Path.Combine(Path.GetDirectoryName(s)!, LegacyShortcutName)))
         {

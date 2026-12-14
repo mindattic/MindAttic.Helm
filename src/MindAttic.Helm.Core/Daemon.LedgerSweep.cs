@@ -54,7 +54,7 @@ public sealed partial class Daemon
             var plan = string.Join("|", going.Select(i => i.Path).Order(StringComparer.OrdinalIgnoreCase));
             if (plan == ledgerSweepSaid) return;
             ledgerSweepSaid = plan;
-            text += " Nothing was deleted: orchestrator disk-cleanup --ledger lists it, --ledger-run deletes it, settings --ledger-sweep-dry-run false lets the daemon.";
+            text += " Nothing was deleted: helm disk-cleanup --ledger lists it, --ledger-run deletes it, settings --ledger-sweep-dry-run false lets the daemon.";
         }
         Say(LogEventLevel.Information, text);
     }

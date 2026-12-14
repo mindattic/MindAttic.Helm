@@ -163,7 +163,7 @@ public static class OwnerInbox
             var waited = r.State == OrphanRecord.Orphaned && r.Why is not null && i.NowUtc - r.FirstSeenUtc >= PickupGrace(i.Settings);
             if (r.State != OrphanRecord.NeedsYou && !waited) continue;
             yield return new OwnerInboxItem(Orphaned, r.TicketId, $"{Title(i.Snapshot, open, r.TicketId)}: {OneLine(r.Why ?? "it went dark mid-task")}", r.Repo, r.FirstSeenUtc,
-                $"orchestrator release {r.TicketId}") { TicketId = r.TicketId };
+                $"helm release {r.TicketId}") { TicketId = r.TicketId };
         }
     }
 
@@ -188,7 +188,7 @@ public static class OwnerInbox
         {
             if (q.StaleSinceUtc is not { } quietSince || i.NowUtc - quietSince < after + after) continue;
             yield return new OwnerInboxItem(Stale, q.Id, $"{TitleOf(q)}: its session went quiet and nobody has picked it up again", q.Repo, quietSince,
-                $"orchestrator release {q.Id}") { TicketId = q.Id };
+                $"helm release {q.Id}") { TicketId = q.Id };
         }
     }
 
@@ -227,7 +227,7 @@ public static class OwnerInbox
             var more = m.WaitingTickets > 0 ? $", {m.WaitingTickets} more waiting for approval" : "";
             yield return new OwnerInboxItem(MilestoneGrowth, m.Id,
                 $"Milestone {m.Id} ({m.Name}) has grown by {m.Grown} ticket{(m.Grown == 1 ? "" : "s")} since it was activated{more}", null, null,
-                "orchestrator milestone list") { MilestoneId = m.Id, Revision = $"+{m.Grown}/{m.WaitingTickets}" };
+                "helm milestone list") { MilestoneId = m.Id, Revision = $"+{m.Grown}/{m.WaitingTickets}" };
         }
     }
 
@@ -238,7 +238,7 @@ public static class OwnerInbox
         {
             var email = login.Contains('@') ? login : null;
             yield return new OwnerInboxItem(SignIn, login, $"{login} must sign in again: Claude's meter can't be read until then", null, null,
-                email is null ? "orchestrator login" : $"orchestrator login --account {email}");
+                email is null ? "helm login" : $"helm login --account {email}");
         }
     }
 
@@ -249,7 +249,7 @@ public static class OwnerInbox
         {
             if (c.DeadlineUtc <= i.NowUtc) continue;
             yield return new OwnerInboxItem(Consent, c.Id, $"{c.Viewer} asks to type into your CLI {c.Session} on the host (answer by {c.DeadlineUtc.ToLocalTime():HH:mm:ss})",
-                null, c.AskedUtc, $"orchestrator machine consent {c.Id} allow|deny");
+                null, c.AskedUtc, $"helm machine consent {c.Id} allow|deny");
         }
     }
 
@@ -258,7 +258,7 @@ public static class OwnerInbox
     {
         foreach (var k in i.StaleKeys.OrderByDescending(k => k.LastUtc))
             yield return new OwnerInboxItem(StaleKey, k.Key + "|" + k.Agent, $"{k.Agent} from {k.From} keeps presenting a stale mesh key ({k.Key}, {k.Count}x): update or restart it, or re-run the mesh handshake",
-                null, k.LastUtc, "orchestrator mesh handshake");
+                null, k.LastUtc, "helm mesh handshake");
     }
 
     /// <summary>What the kind reads as in a list.</summary>
@@ -375,7 +375,7 @@ public sealed class OwnerInboxAlerts(JsonStore store)
         if (fresh.Count == 1) return $"Orchestrator inbox: {Line(fresh[0])}. {fresh[0].Action}";
         var named = string.Join("; ", fresh.Take(Named).Select(Line));
         var more = fresh.Count > Named ? $" (+{fresh.Count - Named} more)" : "";
-        return $"Orchestrator inbox: {fresh.Count} new items wait on you: {named}{more}. orchestrator inbox lists them.";
+        return $"Orchestrator inbox: {fresh.Count} new items wait on you: {named}{more}. helm inbox lists them.";
     }
 
     private static string Line(OwnerInboxItem item)

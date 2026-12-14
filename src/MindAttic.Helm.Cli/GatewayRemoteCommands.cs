@@ -26,7 +26,7 @@ internal sealed class GatewayRemoteAddCommand : Command<GatewayRemoteAddCommand.
         public string Url { get; init; } = "";
 
         [CommandOption("--pin <SHA256>")]
-        [Description("Its certificate's SHA-256, as orchestrator gateway prints it on their machine; \"none\" trusts Windows' usual checks instead.")]
+        [Description("Its certificate's SHA-256, as helm gateway prints it on their machine; \"none\" trusts Windows' usual checks instead.")]
         public string? Pin { get; init; }
 
         [CommandOption("--person <WHO>")]
@@ -47,7 +47,7 @@ internal sealed class GatewayRemoteAddCommand : Command<GatewayRemoteAddCommand.
         if (!GatewayRemotes.IsValidName(settings.Name)) { AnsiConsole.MarkupLine("[red]A name is 1 to 40 letters, digits, dots, dashes or underscores.[/]"); return 1; }
         if (GatewayRemotes.NormalizeUrl(settings.Url) is not { } url) { AnsiConsole.MarkupLine("[red]The URL must be https://host:port (or host:port).[/]"); return 1; }
         string? pin = null;
-        if (settings.Pin is null) { AnsiConsole.MarkupLine("[red]Say --pin <sha256> (orchestrator gateway prints it on their machine), or --pin none for a certificate Windows trusts.[/]"); return 1; }
+        if (settings.Pin is null) { AnsiConsole.MarkupLine("[red]Say --pin <sha256> (helm gateway prints it on their machine), or --pin none for a certificate Windows trusts.[/]"); return 1; }
         if (!settings.Pin.Equals("none", StringComparison.OrdinalIgnoreCase))
         {
             pin = GatewayRemotes.NormalizePin(settings.Pin);
@@ -143,7 +143,7 @@ internal sealed class GatewayRemoteListCommand : Command<GatewayRemoteListComman
         var remotes = Ctx.Settings.Gateway.Remotes;
         if (remotes.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]No teammates' gateways yet: orchestrator gateway remote add <name> <url> --pin <sha256>.[/]");
+            AnsiConsole.MarkupLine("[grey]No teammates' gateways yet: helm gateway remote add <name> <url> --pin <sha256>.[/]");
             return 0;
         }
         var table = new Table().AddColumns("Name", "Person", "URL", "Pin", "Token");

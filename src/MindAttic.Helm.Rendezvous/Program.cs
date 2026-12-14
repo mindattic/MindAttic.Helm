@@ -24,7 +24,7 @@ if (args is ["keygen", .. var keygenArgs])
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(keygen.Csr!))!);
     File.WriteAllText(keygen.Csr!, PemEncoding.WriteString("CERTIFICATE REQUEST", Enrolment.CreateRequest(made, Environment.MachineName)));
     Console.WriteLine($"Key {NodeKeys.NodeId(made)[..8]} sealed in {keygen.Key} ({(keygen.KeyScope == SecretScope.Machine ? "machine" : "user")} scope); "
-        + $"its certificate request is {keygen.Csr}. On an issuer: orchestrator mesh rendezvous issue <csr> --name <host> --out <cer>.");
+        + $"its certificate request is {keygen.Csr}. On an issuer: helm mesh rendezvous issue <csr> --name <host> --out <cer>.");
     return 0;
 }
 

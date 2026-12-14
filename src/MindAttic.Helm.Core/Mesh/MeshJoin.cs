@@ -24,7 +24,7 @@ public static class MeshJoin
         if (!peerKeyForYou.Trim().StartsWith(TermPeerKeys.Prefix, StringComparison.Ordinal)) return $"a peer key starts with {TermPeerKeys.Prefix}";
         if (!members.NonceMatches(who, nonce, windowMinutes)) return $"the nonce isn't the one on {who}'s mesh_members row, or is older than {windowMinutes} minutes";
         if (members.Find(who) is not { } row || GatewayRemotes.NormalizeUrl(row.GatewayUrl) is null)
-            return $"{who} has no gateway URL on its mesh_members row (orchestrator mesh serve there writes it)";
+            return $"{who} has no gateway URL on its mesh_members row (helm mesh serve there writes it)";
         if (!MeshCompat.Compatible(row.Protocol))
             return $"{MeshCompat.NeedsUpdate(who)}: it speaks mesh protocol {row.Protocol} and this machine {MeshClaims.Protocol}; machines pair only on one protocol";
         // Only mesh_<who> can write who's row (MeshOwners), so a nonce found there proves the caller is who: it may replace the key

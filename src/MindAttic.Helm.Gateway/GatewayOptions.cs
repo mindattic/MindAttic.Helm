@@ -52,7 +52,7 @@ internal sealed record GatewayOptions
           --mesh-db-tunnel-port <n>       the 127.0.0.1 port this node's SQL clients connect to, 0 for off (default 0)
           --mesh-db-tunnel-host <machine> the machine that serves the db tunnel (default none)
           --mesh-db-tunnel-target <n>     on that machine, its 127.0.0.1 SQL port, 0 for off (default 0)
-          Mesh links run only on a node enrolled in the mesh (orchestrator mesh join).
+          Mesh links run only on a node enrolled in the mesh (helm mesh join).
         With neither --cert-path nor --cert-thumbprint it serves a self-signed dev certificate: clients pin its SHA-256.
         """;
 

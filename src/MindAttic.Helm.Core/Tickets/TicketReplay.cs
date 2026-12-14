@@ -206,7 +206,7 @@ public static partial class TicketReplay
         sb.AppendLine($"The ticket itself (its row, links, history and commits): open {ticketId} in Tickets Desktop, or tickets ticket show {ticketId}.");
         sb.AppendLine();
         var sessions = Sessions(ticketId, projectsDir, worktreeRoot);
-        sb.AppendLine(sessions.Count == 0 ? "No dispatched sessions found (only sessions the orchestrator started are tied to a ticket)."
+        sb.AppendLine(sessions.Count == 0 ? "No dispatched sessions found (only sessions Helm started are tied to a ticket)."
             : $"{sessions.Count} session(s), {Formatting.Tokens(sessions.Sum(s => s.Fresh))} uncached");
         foreach (var s in sessions)
         {

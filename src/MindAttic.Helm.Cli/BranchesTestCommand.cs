@@ -55,7 +55,7 @@ internal sealed class BranchesTestCommand : AsyncCommand<BranchesTestCommand.Set
             {
                 if (GatewayRemotes.Find(s.Gateway, MachineRole.HostRemoteName) is not { } remote)
                 {
-                    AnsiConsole.MarkupLine("[red]This machine is a client but isn't connected to a host (orchestrator machine connect).[/]");
+                    AnsiConsole.MarkupLine("[red]This machine is a client but isn't connected to a host (helm machine connect).[/]");
                     return 1;
                 }
                 host = new GatewayClient(remote);

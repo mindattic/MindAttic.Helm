@@ -156,7 +156,7 @@ public static class OrgSelection
         if (!string.IsNullOrWhiteSpace(requested))
         {
             if (orgs.Named(requested) is { } named) return named;
-            error = $"No org is \"{requested.Trim()}\": name one by its id or name ({string.Join(", ", orgs.Orgs.Select(o => o.Id == o.Name ? o.Id : $"{o.Name} ({o.Id})"))}); orchestrator orgs lists them.";
+            error = $"No org is \"{requested.Trim()}\": name one by its id or name ({string.Join(", ", orgs.Orgs.Select(o => o.Id == o.Name ? o.Id : $"{o.Name} ({o.Id})"))}); helm orgs lists them.";
             return null;
         }
         return orgs.Find(remembered) ?? orgs.Orgs[0];

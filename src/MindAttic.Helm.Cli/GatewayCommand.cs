@@ -21,7 +21,7 @@ internal sealed class GatewayCommand : Command<GatewayCommand.Settings>
         public string? Bind { get; init; }
 
         [CommandOption("--overlay <OVERLAY>")]
-        [Description("Which mesh overlay this machine runs on: tailscale (default), mindattic-mesh, or both; orchestrator mesh serve binds on each one's address.")]
+        [Description("Which mesh overlay this machine runs on: tailscale (default), mindattic-mesh, or both; helm mesh serve binds on each one's address.")]
         public string? Overlay { get; init; }
 
         [CommandOption("--transport <TRANSPORT>")]
@@ -62,7 +62,7 @@ internal sealed class GatewayCommand : Command<GatewayCommand.Settings>
         if (context.Remaining.Parsed.Count > 0)
         {
             var given = string.Join(" ", context.Remaining.Parsed.Select(p => p.Key + (p.FirstOrDefault() is { } v ? $" {v}" : "")));
-            AnsiConsole.MarkupLine($"[red]Not saved: {Markup.Escape(given)} needs \"gateway on\" (or \"off\") before it: orchestrator gateway on {Markup.Escape(given)}.[/]");
+            AnsiConsole.MarkupLine($"[red]Not saved: {Markup.Escape(given)} needs \"gateway on\" (or \"off\") before it: helm gateway on {Markup.Escape(given)}.[/]");
             return 1;
         }
         var store = Ctx.Store();
@@ -140,7 +140,7 @@ internal sealed class GatewayCommand : Command<GatewayCommand.Settings>
 
         AnsiConsole.MarkupLine($"Team gateway: {(g.Enabled ? "[green]on[/]" : "[grey]off[/]")} · {Markup.Escape(string.Join(", ", GatewaySettings.BindList(g.Bind).Select(b => $"https://{b}:{g.Port}")))} · owner {Markup.Escape(g.Owner ?? Environment.UserName)} · tokens {g.TokenMinutes} min");
         AnsiConsole.MarkupLine($"Mesh overlay: {Markup.Escape(MeshOverlayChoice.Normalize(g.MeshOverlay) ?? g.MeshOverlay)}" +
-                               (settings.Overlay is not null && g.Enabled ? " [grey](orchestrator mesh serve rebinds the gateway on its addresses)[/]" : ""));
+                               (settings.Overlay is not null && g.Enabled ? " [grey](helm mesh serve rebinds the gateway on its addresses)[/]" : ""));
         AnsiConsole.MarkupLine($"Mesh transport: {Markup.Escape(MeshTransportChoice.Normalize(g.MeshTransport) ?? g.MeshTransport)}");
         AnsiConsole.MarkupLine($"Forbid Tailscale: {(g.MeshForbidTailscale ? "[yellow]on[/]" : "off")}");
         AnsiConsole.MarkupLine("Certificate: " + Markup.Escape(
@@ -152,7 +152,7 @@ internal sealed class GatewayCommand : Command<GatewayCommand.Settings>
                                    $"{(running.Managed ? "" : " (started by hand)")}, certificate SHA-256 [aqua]{running.CertSha256}[/]");
         else AnsiConsole.MarkupLine("[grey]Not running.[/]");
         AnsiConsole.MarkupLine($"[grey]Your token: {TermGateway.ExeName} token [[--scope watch]]; the owner key for POST /auth/token: {TermGateway.ExeName} owner-key.[/]");
-        AnsiConsole.MarkupLine("[grey]A member's token: orchestrator gateway token <who>; who may do what: grants, grant <who> watch|interact, revoke <who>; who did: audit.[/]");
+        AnsiConsole.MarkupLine("[grey]A member's token: helm gateway token <who>; who may do what: grants, grant <who> watch|interact, revoke <who>; who did: audit.[/]");
         return 0;
     }
 }

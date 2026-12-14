@@ -65,8 +65,8 @@ public static class StatusNotices
 
     /// <summary>What the allocate-paused banner's tooltip says: why nothing is handed out, and how to resume it.</summary>
     public const string AllocatePausedDetail =
-        "The master switch for /allocate is off: the CLIs that typed /allocate keep it, but orchestrator next hands none of them a ticket. " +
-        "orchestrator settings --allocate true resumes it, or the Allocate setting in MindAttic Vault's Orchestrator page.";
+        "The master switch for /allocate is off: the CLIs that typed /allocate keep it, but helm next hands none of them a ticket. " +
+        "helm settings --allocate true resumes it, or the Allocate setting in MindAttic Vault's Orchestrator page.";
 
     /// <summary>The first <paramref name="max"/> of <paramref name="notices"/> (already red first); the rest are left out (M.ORCH-T3194).</summary>
     public static List<StatusNotice> Cap(List<StatusNotice> notices, int max) =>
@@ -92,7 +92,7 @@ public static class StatusNotices
     public static StatusNotice? PendingJoins(IReadOnlyList<PendingJoin> waiting) => waiting.Count == 0 ? null : new(false,
         waiting.Count == 1 ? "1 machine is waiting to join the mesh" : $"{waiting.Count.ToString(CultureInfo.InvariantCulture)} machines are waiting to join the mesh",
         string.Join(Environment.NewLine, waiting.Select(j => $"{j.Describe()}, until {j.Expires.ToLocalTime():HH:mm}")) + Environment.NewLine +
-        "Check each is yours, then run orchestrator mesh approve <key> (or --refuse). Nothing joins until you do.",
+        "Check each is yours, then run helm mesh approve <key> (or --refuse). Nothing joins until you do.",
         "mesh-joins");
 
     /// <summary>How many messages the icon counts, or empty when none.</summary>

@@ -11,7 +11,7 @@ internal sealed record RendezvousOptions
         MindAttic.Helm.Rendezvous [options]   run the mesh rendezvous
         MindAttic.Helm.Rendezvous keygen --key <file> --csr <file> [--key-scope user|machine]
                                                       make its sealed key and a certificate request for an issuer's
-                                                      orchestrator mesh rendezvous issue
+                                                      helm mesh rendezvous issue
 
         Options:
           --root <file.cer>           a mesh root certificate it serves (repeatable; required)

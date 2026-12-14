@@ -73,7 +73,7 @@ public static class MeshHandshake
     private static Step Daemon(string node, Facts f, int staleSeconds)
     {
         if (f.DatabaseProblem is { } problem) return new(DaemonStep, false, "Couldn't read mesh_members: " + problem);
-        if (f.LocalDaemon == false) return new(DaemonStep, false, "No Orchestrator daemon runs on this machine (start the dashboard or orchestrator daemon).");
+        if (f.LocalDaemon == false) return new(DaemonStep, false, "No Orchestrator daemon runs on this machine (start the dashboard or helm daemon).");
         if (f.HeartbeatUtc is not { } seen) return new(DaemonStep, false, $"{node} isn't in mesh_members.");
         var ago = (f.DbNowUtc - seen).TotalSeconds;
         return MeshCompat.IsStale(seen, f.DbNowUtc, staleSeconds)
@@ -89,12 +89,12 @@ public static class MeshHandshake
             return new(ProtocolStep, false, $"{node} speaks mesh protocol {speaks}, not {MeshClaims.Protocol} (the shared UI stream, M.ORCH-T3031): "
                 + (speaks < MeshClaims.Protocol ? "update it." : "this machine's build is older; update it."));
         if (!f.UiSchema)
-            return new(ProtocolStep, false, $"Schema v{MeshUiState.SchemaVersion} needed: the shared database has no mesh_ui_state yet (orchestrator mesh schema --check says whether the owner step is due).");
+            return new(ProtocolStep, false, $"Schema v{MeshUiState.SchemaVersion} needed: the shared database has no mesh_ui_state yet (helm mesh schema --check says whether the owner step is due).");
         return new(ProtocolStep, true, $"Mesh protocol {speaks}, shared database at schema v{MeshUiState.SchemaVersion} or later.");
     }
 
     private static Step Gateway(string node, MeshDoctor.Health? health) =>
-        health is null ? new(GatewayStep, false, $"No gateway is recorded for {node} in mesh_members (orchestrator mesh serve there).")
+        health is null ? new(GatewayStep, false, $"No gateway is recorded for {node} in mesh_members (helm mesh serve there).")
         : health.PinRefused ? new(GatewayStep, false, "The gateway's certificate isn't the one pinned in mesh_members: " + health.Detail)
         : !health.Ok ? new(GatewayStep, false, "The gateway didn't answer: " + health.Detail)
         : new(GatewayStep, true, health.Detail);
@@ -118,7 +118,7 @@ public static class MeshHandshake
     {
         if (f.DatabaseProblem is { } problem) return new(BuildsStep, false, "Couldn't read mesh_builds: " + problem);
         if (!f.BuildsSchema)
-            return new(BuildsStep, false, $"Schema v{MeshBuilds.SchemaVersion} needed: the shared database has no mesh_builds yet (orchestrator mesh schema --check says whether the owner step is due).");
+            return new(BuildsStep, false, $"Schema v{MeshBuilds.SchemaVersion} needed: the shared database has no mesh_builds yet (helm mesh schema --check says whether the owner step is due).");
         var seen = new List<string>();
         foreach (var (app, commit) in expected)
         {

@@ -282,7 +282,7 @@ public static class LoginLocks
     /// its own). Null while it isn't locked.
     /// </summary>
     public static string? Refusal(IEnumerable<LoginLock>? locks, string? email, string who) =>
-        For(locks, email) is { } locked ? $"{who} is locked ({locked.Reason} since {WeeklyAllowances.When(locked.SinceUtc)}): orchestrator org unlock {who}" : null;
+        For(locks, email) is { } locked ? $"{who} is locked ({locked.Reason} since {WeeklyAllowances.When(locked.SinceUtc)}): helm org unlock {who}" : null;
 
     /// <summary>Every locked login's email.</summary>
     public static IReadOnlyList<string> LockedEmails(IEnumerable<LoginLock>? locks) => [.. (locks ?? []).Select(l => l.Email)];

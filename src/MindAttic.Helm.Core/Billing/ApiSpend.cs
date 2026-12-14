@@ -84,7 +84,7 @@ public sealed record ApiSpend(double? CreditUsd, DateTime? SinceUtc, double Spen
     /// <summary>One line for <c>orchestrator billing</c> and the dashboard: "$37.66 left of $50.00 · $12.34 spent ($1.20 today)".</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string Line =>
-        (LeftUsd is { } left ? $"{Usd(left)} left of {Usd(CreditUsd!.Value)} · " : "no starting credit set (orchestrator billing credit <usd>) · ") +
+        (LeftUsd is { } left ? $"{Usd(left)} left of {Usd(CreditUsd!.Value)} · " : "no starting credit set (helm billing credit <usd>) · ") +
         $"{Usd(SpentUsd)} spent{(SinceUtc is { } s ? $" since {s.ToLocalTime():MMM d}" : "")} ({Usd(TodayUsd)} today, {Usd(PerHourUsd)}/h lately)" +
         (BilledAtUtc is { } billed ? $" · Anthropic's own figures to {billed.ToLocalTime():h:mm tt}" : "");
 

@@ -252,7 +252,7 @@ public sealed class BillingSwitch
             lock (gate)
                 if (noted != login.Identity) { noted = login.Identity; sayIt = true; }
             if (sayIt)
-                seen.Add($"a /login to {login.Describe()} was seen on the global login; API-key billing stays on until you switch it back (orchestrator login <account>, or the dashboard's toggle)");
+                seen.Add($"a /login to {login.Describe()} was seen on the global login; API-key billing stays on until you switch it back (helm login <account>, or the dashboard's toggle)");
         }
         // Claude Code's choice of the Vault key follows the mode: a "yes" or "no" answered in a CLI's prompt since, or a mode
         // the context gate switched on its own (a /login it saw first), is put back in line.

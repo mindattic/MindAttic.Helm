@@ -33,7 +33,7 @@ public sealed partial class LinuxSystemd(string? unitFolder = null, Func<string,
     public static string UnitText(string name, string exe, IReadOnlyList<string> args)
     {
         var text = new StringBuilder();
-        text.Append("# Written by MindAttic.Orchestrator (M.ORCH-T3972). orchestrator setup rewrites it; edits are lost.\n");
+        text.Append("# Written by MindAttic.Orchestrator (M.ORCH-T3972). helm setup rewrites it; edits are lost.\n");
         text.Append("[Unit]\n");
         text.Append("Description=").Append(name).Append('\n');
         text.Append("After=network-online.target\n");

@@ -19,7 +19,7 @@ public static class SpawnVerb
     public const string Verb = "spawn";
 
     /// <summary>The usage line printed when the command line is wrong.</summary>
-    public const string Usage = "Usage: orchestrator spawn [--cwd <dir>] [--no-window] [--] <program> [arguments...]";
+    public const string Usage = "Usage: helm spawn [--cwd <dir>] [--no-window] [--] <program> [arguments...]";
 
     /// <summary>What to start: the program, its arguments, where, and whether a console program gets no window.</summary>
     public sealed record Request(string Program, IReadOnlyList<string> Arguments, string? WorkingDirectory, bool NoWindow);

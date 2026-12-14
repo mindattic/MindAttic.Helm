@@ -22,7 +22,7 @@ public static class HelmDataMigration
         using var mutex = new Mutex(false, MutexName);
         try
         {
-            if (!mutex.WaitOne(TimeSpan.FromSeconds(30))) return ["another Helm process is still moving the Orchestrator's data folders"];
+            if (!mutex.WaitOne(TimeSpan.FromSeconds(30))) return ["another Helm process is still moving Helm's data folders"];
         }
         catch (AbandonedMutexException) { }
         try

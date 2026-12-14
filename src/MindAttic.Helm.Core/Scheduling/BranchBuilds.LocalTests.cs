@@ -169,7 +169,7 @@ public sealed partial class BranchBuilds
     /// </summary>
     public static string? SendBack(string? workspaceRoot, Returned r, JsonStore? store = null)
     {
-        if (r.Ticket is null) return $"{r.Branch} names no ticket (work/<ticket>), so no ticket was told; its work unit picks it up from orchestrator branches";
+        if (r.Ticket is null) return $"{r.Branch} names no ticket (work/<ticket>), so no ticket was told; its work unit picks it up from helm branches";
         if (store is not null) ClearAwaiting(store, r.Ticket);
         try
         {

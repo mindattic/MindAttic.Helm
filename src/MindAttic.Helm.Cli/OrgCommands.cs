@@ -34,11 +34,11 @@ internal sealed class OrgHelpCommand : Command
 
     public override int Execute(CommandContext context)
     {
-        AnsiConsole.MarkupLine("[bold]orchestrator org[/] [grey](/org or /organization in a Claude CLI)[/]");
+        AnsiConsole.MarkupLine("[bold]helm org[/] [grey](/org or /organization in a Claude CLI)[/]");
         foreach (var (use, what) in Subcommands)
             AnsiConsole.MarkupLine($"  [bold]{Markup.Escape(use)}[/]  {Markup.Escape(what)}");
-        AnsiConsole.MarkupLine("[grey]<who> is a member's email, the part before the @, its own alias (orchestrator members set --alias), name, first name, login alias or initials (RD, E), any case.[/]");
-        AnsiConsole.MarkupLine("[grey]Each works on the org chosen in the dashboard's switcher; --org <id|name> picks another (orchestrator orgs lists them).[/]");
+        AnsiConsole.MarkupLine("[grey]<who> is a member's email, the part before the @, its own alias (helm members set --alias), name, first name, login alias or initials (RD, E), any case.[/]");
+        AnsiConsole.MarkupLine("[grey]Each works on the org chosen in the dashboard's switcher; --org <id|name> picks another (helm orgs lists them).[/]");
         return 0;
     }
 
@@ -75,7 +75,7 @@ internal sealed class OrgHelpCommand : Command
 public class OrgSettings : CommandSettings
 {
     [CommandOption("--org <ORG>")]
-    [Description("The org to work on, by its id or name (any case); left out, the one chosen in the dashboard's switcher (orchestrator orgs lists them).")]
+    [Description("The org to work on, by its id or name (any case); left out, the one chosen in the dashboard's switcher (helm orgs lists them).")]
     public string? Org { get; init; }
 }
 

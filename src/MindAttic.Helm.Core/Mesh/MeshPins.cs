@@ -91,7 +91,7 @@ public sealed partial class MeshPins(MeshConfig config, int connectTimeoutSecond
     {
         if (pin is null || !pin.Hard || !Elsewhere(pin, machine, login)) return null;
         var what = pin.Kind == TicketKind ? ticket : $"{ticket}'s repo {pin.Target}";
-        return $"{what} is pinned to {Describe(pin)} (orchestrator pin); it's never worked anywhere else";
+        return $"{what} is pinned to {Describe(pin)} (helm pin); it's never worked anywhere else";
     }
 
     /// <summary>Whether <paramref name="pin"/> names another machine or login than <paramref name="machine"/>'s
@@ -130,7 +130,7 @@ public sealed partial class MeshPins(MeshConfig config, int connectTimeoutSecond
     {
         var pin = pins.FirstOrDefault(p => p.Kind == RepoKind && string.Equals(p.Target, repo, StringComparison.OrdinalIgnoreCase));
         if (pin is null || !pin.Hard) return null;
-        return Elsewhere(pin, machine, login) ? $"{pin.Target} is pinned to {Describe(pin)} (orchestrator pin); no CLI starts in it anywhere else" : null;
+        return Elsewhere(pin, machine, login) ? $"{pin.Target} is pinned to {Describe(pin)} (helm pin); no CLI starts in it anywhere else" : null;
     }
 
     /// <summary>"machine X, login Y", or whichever of them the pin names.</summary>

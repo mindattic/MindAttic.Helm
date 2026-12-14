@@ -72,7 +72,7 @@ internal sealed class MeshUiFeed(MeshUiMirror mirror, Func<MeshUiFeed, Cancellat
             finally { Attach(null); }
             if (ct.IsCancellationRequested) return;
             if (took) wait = first;
-            log($"orchestrator ui follow exited with {exit}; starting it again in {wait.TotalSeconds:0.###} s");
+            log($"helm ui follow exited with {exit}; starting it again in {wait.TotalSeconds:0.###} s");
             try { await Task.Delay(wait, ct).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
             wait = wait * 2 < max ? wait * 2 : max;
@@ -111,7 +111,7 @@ internal sealed class MeshUiFeed(MeshUiMirror mirror, Func<MeshUiFeed, Cancellat
         };
         foreach (var a in FollowArguments(pollMs)) psi.ArgumentList.Add(a);
         psi.Environment["NO_COLOR"] = "1";
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("orchestrator ui follow didn't start");
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("helm ui follow didn't start");
         feed.Attach(p.StandardInput);
         var errors = Task.Run(async () =>
         {
@@ -131,7 +131,7 @@ internal sealed class MeshUiFeed(MeshUiMirror mirror, Func<MeshUiFeed, Cancellat
                 {
                     await Task.Delay(pollMs, watching.Token).ConfigureAwait(false);
                     if (BuildStamp(exe) == built) continue;
-                    log("the orchestrator CLI was redeployed; ending ui follow so it starts again on the new build");
+                    log("Helm CLI was redeployed; ending ui follow so it starts again on the new build");
                     p.Kill(entireProcessTree: true);
                     return;
                 }

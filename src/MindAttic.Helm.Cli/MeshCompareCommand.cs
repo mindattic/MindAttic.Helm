@@ -103,7 +103,7 @@ internal sealed class MeshCompareCommand : AsyncCommand<MeshCompareCommand.Setti
         public string? Node { get; init; }
 
         [CommandOption("--out <DIR>")]
-        [System.ComponentModel.Description("The folder for the PNGs (default: compare\\<time> under the Orchestrator's data folder).")]
+        [System.ComponentModel.Description("The folder for the PNGs (default: compare\\<time> under Helm's data folder).")]
         public string? Out { get; init; }
 
         [CommandOption("--json")]
@@ -124,13 +124,13 @@ internal sealed class MeshCompareCommand : AsyncCommand<MeshCompareCommand.Setti
         if (node is { Length: > 0 } named)
         {
             var remote = GatewayRemotes.Find(s.Gateway, named.Trim());
-            if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(named)} is known here: orchestrator mesh join pairs this machine with the mesh's members.[/]"); return null; }
-            if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run orchestrator mesh join (--again to pair anew).[/]"); return null; }
+            if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(named)} is known here: helm mesh join pairs this machine with the mesh's members.[/]"); return null; }
+            if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run helm mesh join (--again to pair anew).[/]"); return null; }
             return remote;
         }
         if (peers.Count == 1) return peers[0];
         AnsiConsole.MarkupLine(peers.Count == 0
-            ? $"[red]This machine has no paired mesh peer to {Markup.Escape(verb)} (orchestrator mesh join).[/]"
+            ? $"[red]This machine has no paired mesh peer to {Markup.Escape(verb)} (helm mesh join).[/]"
             : $"[red]Name the node to {Markup.Escape(verb)}: {Markup.Escape(string.Join(", ", peers.Select(p => p.Name)))}.[/]");
         return null;
     }

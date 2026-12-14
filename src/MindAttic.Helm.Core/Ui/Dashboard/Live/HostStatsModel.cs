@@ -137,7 +137,7 @@ public sealed class HostStatsModel : IUiSliceSource
 
     /// <summary>What the disk banner's tooltip says: why nothing new starts and how much space lifts it.</summary>
     public string DiskHoldToolTip => current.DiskHold is { } h
-        ? $"{h.Why}: no new subagents, CLIs, tickets or test runs start until then. orchestrator disk-cleanup frees agent temp; the floor is the Disk floor setting in MindAttic Vault's Orchestrator page."
+        ? $"{h.Why}: no new subagents, CLIs, tickets or test runs start until then. helm disk-cleanup frees agent temp; the floor is the Disk floor setting in MindAttic Vault's Orchestrator page."
         : "";
 
     /// <summary>The banner while allocation is paused globally (M.ORCH-T1491); empty while it's on.</summary>
@@ -158,5 +158,5 @@ public sealed class HostStatsModel : IUiSliceSource
     /// <summary>Who they are, for the chip's tooltip.</summary>
     public string ConnectedMembersToolTip => current.ConnectedMembers.Count == 0 ? ""
         : $"Connected to this host from their own PCs: {string.Join(", ", current.ConnectedMembers)}. They watch their org's shared CLIs, read-only " +
-          "(orchestrator machine members lists every invited member; orchestrator machine revoke cuts one off).";
+          "(helm machine members lists every invited member; helm machine revoke cuts one off).";
 }

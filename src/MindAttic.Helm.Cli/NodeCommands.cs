@@ -17,7 +17,7 @@ internal sealed class NodeInstallKeyCommand : Command
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or IOException) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(ex.Message)}[/]"); return 1; }
         AnsiConsole.MarkupLine(existed ? "This machine's mesh install key:" : $"[green]Made the mesh install key[/] (private half DPAPI-sealed in {Markup.Escape(MeshInstallKey.SealedKeyPath)}).");
         Console.WriteLine(key);
-        AnsiConsole.MarkupLine("[grey]To add a PC: orchestrator node invite <its tailnet name> (docs/MESH_OPERATIONS.md).[/]");
+        AnsiConsole.MarkupLine("[grey]To add a PC: helm node invite <its tailnet name> (docs/MESH_OPERATIONS.md).[/]");
         return 0;
     }
 }
@@ -81,7 +81,7 @@ internal sealed class NodeInviteCommand : Command<NodeInviteCommand.Settings>
         AnsiConsole.MarkupLine($"Waiting up to {wait}s for {Markup.Escape(name)}'s sshd on port 22.");
         if (!NodeInstall.WaitForPort(name, 22, TimeSpan.FromSeconds(wait)))
         {
-            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(name)}:22 didn't open in {wait}s. Once it's been double-clicked there, run orchestrator node install {Markup.Escape(name)} --check.[/]");
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(name)}:22 didn't open in {wait}s. Once it's been double-clicked there, run helm node install {Markup.Escape(name)} --check.[/]");
             return 3;
         }
 
@@ -93,7 +93,7 @@ internal sealed class NodeInviteCommand : Command<NodeInviteCommand.Settings>
         }
         finally { File.Delete(keyFile); }
         var user = settings.User is { } u ? $" --user {NodeInstall.Quote(u)}" : "";
-        AnsiConsole.MarkupLine($"Next: [bold]orchestrator node install {Markup.Escape(name)}{Markup.Escape(user)}[/] (--github-owner and --topic default to this machine's setup.json).");
+        AnsiConsole.MarkupLine($"Next: [bold]helm node install {Markup.Escape(name)}{Markup.Escape(user)}[/] (--github-owner and --topic default to this machine's setup.json).");
         return 0;
     }
 }
@@ -144,7 +144,7 @@ internal sealed class NodeInstallCommand : Command<NodeInstallCommand.Settings>
     public override int Execute(CommandContext context, Settings settings)
     {
         var keyFile = MeshInstallKey.UnsealToTempFile();
-        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with orchestrator node install-key.[/]"); return 1; }
+        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with helm node install-key.[/]"); return 1; }
         try
         {
             var user = settings.User ?? Environment.UserName;
@@ -155,7 +155,7 @@ internal sealed class NodeInstallCommand : Command<NodeInstallCommand.Settings>
                 AnsiConsole.MarkupLine("Asking each online one whether it takes the install key over SSH.");
                 var ready = peers.Where(p => p.Online).AsParallel().Where(p => NodePick.Reaches(keyFile, NodeInstall.Target(user, p.Name))).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
                 var verb = "install" + (settings.Check ? " --check" : settings.Disable ? " --disable" : "");
-                if (NodePick.Choose(ready, verb, "No PC outside mesh_members takes the install key over SSH; invite one first (orchestrator node invite).") is not { } chosen) return 1;
+                if (NodePick.Choose(ready, verb, "No PC outside mesh_members takes the install key over SSH; invite one first (helm node invite).") is not { } chosen) return 1;
                 name = chosen;
             }
             var target = NodeInstall.Target(user, name);
@@ -181,7 +181,7 @@ internal sealed class NodeInstallCommand : Command<NodeInstallCommand.Settings>
             var setup = NodeInstall.Run("ssh", NodeInstall.SshArgs(keyFile, target, NodeInstall.PowerShell(NodeInstall.SetupScript(settings, MindAttic.Helm.Term.SetupConfig.Current))));
             if (setup != 0) { AnsiConsole.MarkupLine($"[red]setup-node.ps1 stopped (exit {setup}); its log is under the Temp and Cache folder there, MindAttic\\Setup\\setup-node.log.[/]"); return 4; }
             foreach (var login in NodeInstall.SplitLogins(settings.Logins))
-                AnsiConsole.MarkupLine($"[yellow]At {Markup.Escape(name)}: sign {Markup.Escape(login)} in with orchestrator login {Markup.Escape(login)} (or the dashboard's Sign in tab). Claude's sign-in returns to a browser on that machine, so it can't be finished from here.[/]");
+                AnsiConsole.MarkupLine($"[yellow]At {Markup.Escape(name)}: sign {Markup.Escape(login)} in with helm login {Markup.Escape(login)} (or the dashboard's Sign in tab). Claude's sign-in returns to a browser on that machine, so it can't be finished from here.[/]");
             AnsiConsole.MarkupLine($"[green]{Markup.Escape(name)} is set up as a mesh node.[/]");
             return 0;
         }
@@ -192,8 +192,8 @@ internal sealed class NodeInstallCommand : Command<NodeInstallCommand.Settings>
     {
         AnsiConsole.MarkupLine($"Checking {Markup.Escape(target)}: reachable over Tailscale, sshd answering, the install key accepted, an administrator session.");
         var exit = NodeInstall.Run("ssh", NodeInstall.SshArgs(keyFile, target, NodeInstall.PowerShell(NodeInstall.CheckScript)));
-        if (exit == 0) AnsiConsole.MarkupLine("[green]Ready for orchestrator node install.[/]");
-        else if (exit == 255) AnsiConsole.MarkupLine("[red]ssh couldn't get in: the machine is off the tailnet, sshd isn't on, or it doesn't hold the install key (run orchestrator node invite <its name> first).[/]");
+        if (exit == 0) AnsiConsole.MarkupLine("[green]Ready for helm node install.[/]");
+        else if (exit == 255) AnsiConsole.MarkupLine("[red]ssh couldn't get in: the machine is off the tailnet, sshd isn't on, or it doesn't hold the install key (run helm node invite <its name> first).[/]");
         else AnsiConsole.MarkupLine("[red]Signed in, but the session isn't an administrator's; the install key must be in administrators_authorized_keys and --user an administrator.[/]");
         return exit;
     }
@@ -229,7 +229,7 @@ internal static class NodePick
         }
         if (Console.IsInputRedirected)
         {
-            AnsiConsole.MarkupLine($"Run: [bold]orchestrator node {Markup.Escape(verb)} <name>[/] with one of these, e.g. orchestrator node {Markup.Escape(verb)} {Markup.Escape(peers[0].Name)}");
+            AnsiConsole.MarkupLine($"Run: [bold]helm node {Markup.Escape(verb)} <name>[/] with one of these, e.g. helm node {Markup.Escape(verb)} {Markup.Escape(peers[0].Name)}");
             return null;
         }
         Console.Write($"Which one (1-{peers.Count}, Enter to stop)? ");

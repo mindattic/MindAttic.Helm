@@ -237,7 +237,7 @@ public sealed class OrphanWatch(JsonStore store)
         var max = Math.Max(0, settings.OrphanRedispatches);
         if (max == 0) return Wait("redispatching orphaned tickets is off (settings --orphan-redispatches); start it again yourself");
         if (rec.Redispatches >= max)
-            return GiveUp($"it went dark {Times(rec.Deaths)} and was redispatched {Times(rec.Redispatches)}, so it isn't redispatched again; its work is in {rec.Directory} (orchestrator release {q.Id} hands it back to you)");
+            return GiveUp($"it went dark {Times(rec.Deaths)} and was redispatched {Times(rec.Redispatches)}, so it isn't redispatched again; its work is in {rec.Directory} (helm release {q.Id} hands it back to you)");
         // Its work is carried forward only where a new claim or tab opens: the repo's own checkout, on main (M.ORCH-T1122). Work
         // left in an old worktree of its own would stay behind there, so that one is yours.
         var tree = q.RepoPath;
@@ -257,7 +257,7 @@ public sealed class OrphanWatch(JsonStore store)
             store.UpdateAssignments(all => all.RemoveAll(x => Same(x.TicketId, q.Id) && x.StartedUtc == dead.StartedUtc && x.Cli == dead.Cli));
             // Nobody works it until that claim (M.ORCH-T766), which records its new owner; a tab opened below records its own.
             Tickets.TicketWorking.Clear(Path.GetDirectoryName(q.RepoPath), q.Id);
-            events.Add(new Event($"orphaned: handed {q.Id} back to the /allocate CLI {pilot} on {q.Repo}: its next orchestrator next --claim restarts it in {tree}, carrying its work forward", false));
+            events.Add(new Event($"orphaned: handed {q.Id} back to the /allocate CLI {pilot} on {q.Repo}: its next helm next --claim restarts it in {tree}, carrying its work forward", false));
             return rec with { State = OrphanRecord.HandedBack, Redispatches = rec.Redispatches + 1, RedispatchedUtc = nowUtc, Why = $"handed back to the /allocate CLI {pilot}" };
         }
         if (OpenTab is not { } open) return Wait("no /allocate CLI works its repo, and this process can't open a tab");

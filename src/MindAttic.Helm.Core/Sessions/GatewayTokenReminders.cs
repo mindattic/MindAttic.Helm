@@ -31,8 +31,8 @@ public static class GatewayTokenReminders
             if (at <= nowLocal.AddMinutes(1)) continue;
             var plural = days == 1 ? "day" : "days";
             list.Add(new Reminder($"gateway-token-{Slug(member)}-{days}d", at,
-                $"Renew the Orchestrator gateway token for {member}: it expires {expiresLocal:yyyy-MM-dd} (in {days} {plural}). " +
-                $"Run: orchestrator gateway token {member}"));
+                $"Renew Helm gateway token for {member}: it expires {expiresLocal:yyyy-MM-dd} (in {days} {plural}). " +
+                $"Run: helm gateway token {member}"));
         }
         return list;
     }

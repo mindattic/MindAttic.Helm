@@ -852,7 +852,7 @@ public static class AgentGate
             return "$" + format(usd, ",.0f" if abs(usd) >= 100 else ",.2f")
         def api_credit_note(stop):
             return ("The API key's starting credit is spent (" + api_money(stop[0]) + " spent of " + api_money(stop[1]) + "), so tool calls "
-                    "are refused until a new credit is set (orchestrator billing credit <usd>). End your turn now.")
+                    "are refused until a new credit is set (helm billing credit <usd>). End your turn now.")
         """;
 
     /// <summary>The percent of the 5-hour window at which every tool call is refused when no status names the login's own
@@ -1012,7 +1012,7 @@ public static class AgentGate
                 folder_email, actual_email = mismatch
                 line = ("[Billing] WARNING: this CLI's login folder is ~/.claude-accounts/" + folder_email + ", but it's signed in as " +
                         actual_email + " -- it bills " + actual_email + "'s seat, not " + folder_email + "'s (M.ORCH-T1881). Run "
-                        "'orchestrator login --account " + folder_email + "' to sign this folder back into its own login.\n" + line)
+                        "'helm login --account " + folder_email + "' to sign this folder back into its own login.\n" + line)
                 warn = True
             return auth, line, warn
         def _billing_check(cwd=None):
@@ -1091,7 +1091,7 @@ public static class AgentGate
             elif auth == "api-key" and source in ("env", "env-p", "env-set-aside"):
                 line = "[Billing] This CLI bills " + keyed + "."
                 if api_mode:
-                    line += (" Billing is set to the API key, for emergencies only: 'orchestrator billing team' (or the dashboard's toggle)"
+                    line += (" Billing is set to the API key, for emergencies only: 'helm billing team' (or the dashboard's toggle)"
                              " switches every CLI back to Claude Team.")
             elif auth == "api-key":
                 line = ("[Billing] This CLI bills the Anthropic Console API: " + who + "." if text(config, "primaryApiKey") and who
@@ -1901,7 +1901,7 @@ public static class AgentGate
         def cli_label(pid, cwd):
             r = repo_of(cwd) if cwd else None
             return "CLI " + str(pid) + (" (" + r + ")" if r else "")
-        ALLOCATE_RESUME = "orchestrator settings --allocate true resumes it"
+        ALLOCATE_RESUME = "helm settings --allocate true resumes it"
         def allocation_paused():
             # The master switch (orchestrator settings --allocate false, M.ORCH-T1491): while it's off, orchestrator next hands
             # no CLI anything, whatever its own /allocate says. Read as on when the settings can't be read.
@@ -1915,7 +1915,7 @@ public static class AgentGate
             why = set_allocate_targets(pid, args, cwd)
             if why is None and not re.match(r"\s*off\b", args or "", re.I) and allocation_paused():
                 ALLOCATE_NOTE[0] = ((ALLOCATE_NOTE[0] + " ") if ALLOCATE_NOTE[0] else "/allocate on was recorded for this CLI. ") + (
-                    "But allocation is paused globally (orchestrator settings --allocate false), so orchestrator next hands no CLI "
+                    "But allocation is paused globally (helm settings --allocate false), so helm next hands no CLI "
                     "any ticket, this one included, until " + ALLOCATE_RESUME + ". Say so plainly in your reply, and don't "
                     "start working tickets for it here until then.")
             return why
@@ -1965,7 +1965,7 @@ public static class AgentGate
                         picked.append(p)
             if not picked:
                 return ("/allocate -target=" + ",".join(wanted) + " matched no running CLI, so nothing changed. Name them by PID, session id or "
-                        "repo (orchestrator clis lists them), or use -target=others or -target=all.")
+                        "repo (helm clis lists them), or use -target=others or -target=all.")
             changed, refused = [], []
             for p in sorted(picked, key=lambda x: int(x) if x.isdigit() else 0):
                 c = clis.get(p, {}).get("cwd") or (cwd if p == me else "")
@@ -2001,7 +2001,7 @@ public static class AgentGate
             names = allocate_repos(pid)
             if "cli:allocate" in _unknown:
                 # Its row couldn't be read (M.ORCH-T542): a list made from nothing would drop the repos it already has.
-                return "The orchestrator's database is held by another write, so this CLI's /allocate couldn't be read. Nothing changed: type it again in a moment."
+                return "Helm's database is held by another write, so this CLI's /allocate couldn't be read. Nothing changed: type it again in a moment."
             mine = repo_of(cwd or "")
             m = re.search(r"-{1,2}repo\b\s*[=:]?\s*\[?([^\]\s,]+(?:\s*,\s*[^\]\s,]+)*)\]?", args, re.I)
             named = [r.strip() for r in m.group(1).replace(" ", ",").split(",") if r.strip() and r.strip().lower() not in ("on", "off", "this", "all")] if m else ([mine] if mine else [])
@@ -2033,7 +2033,7 @@ public static class AgentGate
                         pass
             if pid and names:
                 if set_cli_mark("allocate", pid, ",".join(names)) is False:
-                    return ("The orchestrator's database is held by another write and this CLI's /allocate file is held open, so it "
+                    return ("Helm's database is held by another write and this CLI's /allocate file is held open, so it "
                             "couldn't be recorded. Nothing changed: type it again in a moment.")
                 if may_have_cli_mark("noallocate", pid):
                     set_cli_mark("noallocate", pid, None)
@@ -2134,7 +2134,7 @@ public static class AgentGate
             """),
         ("throttle.md", """
             ---
-            description: Put this CLI back under the orchestrator's pace holds after /unthrottle.
+            description: Put this CLI back under Helm's pace holds after /unthrottle.
             ---
             MindAttic.Orchestrator's context gate has put this CLI process back under pace holds. Reply with one short line confirming this CLI is paced again.
             """),
@@ -2158,10 +2158,10 @@ public static class AgentGate
         If the arguments start with "off": reply with one short line confirming autopilot is off in this CLI (with -repo, just for those repos; "off all": in every CLI). Subagents already working finish their tickets. Then end your turn.
 
         Otherwise you work the tickets yourself, through subagents, now:
-        1. Run `orchestrator next --repos "<repos>" --claim`, where <repos> is the -repo list as typed (wildcards included), * for all, or this CLI's own repo when none are named; keep the quotes so no shell expands a wildcard. It claims the next workable tickets (fixes and tickets the user approved, in queue order, as many as the pace allows right now), makes each its own git worktree, and prints each ticket's id and a full prompt.
+        1. Run `helm next --repos "<repos>" --claim`, where <repos> is the -repo list as typed (wildcards included), * for all, or this CLI's own repo when none are named; keep the quotes so no shell expands a wildcard. It claims the next workable tickets (fixes and tickets the user approved, in queue order, as many as the pace allows right now), makes each its own git worktree, and prints each ticket's id and a full prompt.
         2. Start one subagent per ticket it printed, every one of them at once, all in one message, each with exactly the prompt printed for it (a general-purpose subagent, in the foreground). Don't hold a claimed ticket back because its files overlap another's: each works only in its own worktree, commits, rebases onto the repo's main line as it lands, and closes its ticket.
         3. When they've returned, say in one line per ticket what happened, and go back to step 1.
-        4. Stop when `orchestrator next` hands out nothing (it says why: none left, waiting for approval, or the pace), and say so in one short line. Don't start anything else on your own. Nothing works these tickets in the background: it's this CLI's own subagents or nobody. Autopilot stays on here, so when this turn ends while the repos still have workable tickets and the pace has room, the orchestrator sends this CLI back to step 1; /autopilot off stops that.
+        4. Stop when `helm next` hands out nothing (it says why: none left, waiting for approval, or the pace), and say so in one short line. Don't start anything else on your own. Nothing works these tickets in the background: it's this CLI's own subagents or nobody. Autopilot stays on here, so when this turn ends while the repos still have workable tickets and the pace has room, the orchestrator sends this CLI back to step 1; /autopilot off stops that.
         """;
 
     internal static IEnumerable<string> DeleteRetiredCommands(string commandsDir)
@@ -2189,15 +2189,15 @@ public static class AgentGate
         ---
         /allocate $ARGUMENTS is running in this CLI. MindAttic.Orchestrator's gates record it for this CLI only (no other CLI is affected) when the user typed it, or when you called it through the Skill tool because the user's own latest prompt asked for it; a Skill call the user didn't ask for is refused and records nothing, so never start it on your own. Once recorded, while it's on, the repos named (a wildcard such as GTFO.* names every repo it matches) are this CLI's cross-repo exception so your subagents can work and close tickets there.
 
-        -target= points it (on or off) at other CLIs instead of this one, each changed in its own record: a comma-separated list of CLIs, each a PID, a session id (or its first 4+ characters) or a name (the repo or folder the CLI runs in, wildcards too), or a selector: -target=others (every running CLI except this one) or -target=all (every running CLI, this one included). For example /allocate off -target=others, /allocate off -target=4120,8836, /allocate -target=GTFO.Api, /allocate all -target=all. Without -repo a targeted CLI works its own repo. If the arguments have -target: say in one short line each CLI the orchestrator's note says it changed (and any target that matched none). Only if it was switched on and this CLI is among those changed, go on to the steps below; otherwise end your turn without working any tickets here. A target that matches no running CLI changes nothing.
+        -target= points it (on or off) at other CLIs instead of this one, each changed in its own record: a comma-separated list of CLIs, each a PID, a session id (or its first 4+ characters) or a name (the repo or folder the CLI runs in, wildcards too), or a selector: -target=others (every running CLI except this one) or -target=all (every running CLI, this one included). For example /allocate off -target=others, /allocate off -target=4120,8836, /allocate -target=GTFO.Api, /allocate all -target=all. Without -repo a targeted CLI works its own repo. If the arguments have -target: say in one short line each CLI Helm's note says it changed (and any target that matched none). Only if it was switched on and this CLI is among those changed, go on to the steps below; otherwise end your turn without working any tickets here. A target that matches no running CLI changes nothing.
 
         If the arguments start with "off" (and have no -target): reply with one short line confirming /allocate is off in this CLI (with -repo, just for those repos; "off all": in every CLI). Claim no new ticket and start no new subagent; subagents already working finish, land and close their tickets. Once it's off for every repo here and this CLI's last subagent has, the orchestrator has it quicksave this repo's handoff, as /quicksave does, and say "<repo> quiet, handoff saved" (with nothing working, that's at the end of this turn). Then end your turn.
 
         Otherwise you work the tickets yourself, through subagents, now:
-        1. Run `orchestrator next --repos "<repos>" --claim`, where <repos> is the -repo list as typed (wildcards included), * for all, or this CLI's own repo when none are named; keep the quotes so no shell expands a wildcard. It claims the next workable tickets (fixes and tickets the user approved, in queue order, as many as the pace allows right now), records each as this CLI's, and prints each ticket's id, its `model:` line and a full prompt. Every ticket is worked in its repo's own checkout on main: no worktree or branch is made.
+        1. Run `helm next --repos "<repos>" --claim`, where <repos> is the -repo list as typed (wildcards included), * for all, or this CLI's own repo when none are named; keep the quotes so no shell expands a wildcard. It claims the next workable tickets (fixes and tickets the user approved, in queue order, as many as the pace allows right now), records each as this CLI's, and prints each ticket's id, its `model:` line and a full prompt. Every ticket is worked in its repo's own checkout on main: no worktree or branch is made.
         2. Start one subagent per ticket it printed, every one of them at once, all in one message, each with exactly the prompt printed for it and on the model its `model:` line names (the Agent tool's model: sonnet or opus; a general-purpose subagent, in the foreground). Don't hold a claimed ticket back because its files overlap another's: they share the checkout, and each touches only its own ticket's files, stages them by explicit path (never git add -A), commits one ticket per commit naming its paths (git commit -m ... -- <path> ..., so another agent's staged files never ride along, M.ORCH-T1149), lands with git fetch + git merge --no-edit origin/main (never a stash, M.ORCH-T1417), pushes to main, and closes its ticket with --ref.
         3. When they've returned, say in one line per ticket what happened, and go back to step 1.
-        4. Stop when `orchestrator next` hands out nothing (it says why: none left, waiting for approval, or the pace), and say so in one short line. Don't start anything else on your own. Nothing works these tickets in the background: it's this CLI's own subagents or nobody. /allocate stays on here, so when this turn ends while the repos still have workable tickets and the pace has room, the orchestrator sends this CLI back to step 1; /allocate off stops that.
+        4. Stop when `helm next` hands out nothing (it says why: none left, waiting for approval, or the pace), and say so in one short line. Don't start anything else on your own. Nothing works these tickets in the background: it's this CLI's own subagents or nobody. /allocate stays on here, so when this turn ends while the repos still have workable tickets and the pace has room, the orchestrator sends this CLI back to step 1; /allocate off stops that.
         5. When it says the repos ran dry (no open tickets left at all, none waiting or being worked), and no subagent of yours is still working, offer a bug hunt and only offer it: ask the user in one line whether to run /bughunt on those repos, then end your turn. Never start a hunt unasked. Hunt only if the user's reply is an explicit yes (anything else, silence included, is a no; after a no, don't ask again until a ticket has been worked there since). On a yes, hunt those repos for real bugs as /bughunt does, but fix nothing yourself: file each confirmed bug as its own fix ticket in its repo (`tickets ticket new --repo <repo> --type fix --summary '<the bug and where> (found by bughunt)'`), say in one line how many you filed, and go back to step 1 so /allocate's subagents work them.
         """;
 
@@ -2212,14 +2212,14 @@ public static class AgentGate
 
         If the arguments start with "off" or "cancel": reply with one short line confirming the handoff is cancelled and new work starts again. Then end your turn.
 
-        If the arguments are "status": run `orchestrator handoff status` and show what it prints. Then end your turn.
+        If the arguments are "status": run `helm handoff status` and show what it prints. Then end your turn.
 
-        Otherwise a handoff is under way in every CLI: `orchestrator next` hands out nothing, autopilot sends no CLI back for work, no new subagent starts, and tickets claimed for a subagent that never started go back to the queue. In this CLI:
+        Otherwise a handoff is under way in every CLI: `helm next` hands out nothing, autopilot sends no CLI back for work, no new subagent starts, and tickets claimed for a subagent that never started go back to the queue. In this CLI:
         1. Start no ticket or subagent. If subagents of yours are still working, let them finish, land and close their tickets.
         2. Then quicksave this repo's handoff exactly as /quicksave does: compose Task, Decisions, State and Next for what this CLI was doing, and run the shared runner's save from this CLI's folder: `& <workspace root>\mindattic-agent-standard\prose-agent.ps1 save -RepoRoot (Get-Location) -Task '...' -Decisions '...' -State '...' -Next '...'` (the workspace root is the folder this repo sits in; single-quote the strings, doubling any ' inside).
         3. Then say exactly "<repo> quiet, handoff saved", <repo> being this CLI's repo, and end your turn.
 
-        The orchestrator's daemon says "All quiet, safe to switch accounts" once nothing is working in any CLI. On the new account each CLI's start loads its handoff (as /quickload does) and gets its /allocate back; memories are local files, so they carry over.
+        Helm's daemon says "All quiet, safe to switch accounts" once nothing is working in any CLI. On the new account each CLI's start loads its handoff (as /quickload does) and gets its /allocate back; memories are local files, so they carry over.
         """;
 
     internal const string CrossRepoCommand = """
@@ -2246,11 +2246,11 @@ public static class AgentGate
         /NAME $ARGUMENTS was asked for. All it does is run MindAttic.Orchestrator's CLI: do nothing else, and don't work out any answer yourself.
 
         If the arguments start with "login": that opens a browser sign-in, which has to run in the user's own terminal, so don't run it. Reply with only this line, for the user to type at the prompt:
-        `! orchestrator org $ARGUMENTS`
+        `! helm org $ARGUMENTS`
 
         If the arguments start with "allow" or "disallow", or are "limit" with a member and a percent or --reset: letting a login past its weekly target or changing its cutoffs is the user's decision alone, so run it only when the user's own latest prompt asked for it, never on your own, for another agent, or to get a ticket worked.
 
-        Otherwise (allow, disallow and limit changes included, once the user asked) run `orchestrator org $ARGUMENTS` (from any folder) and show what it prints exactly as printed, in one code block so the table's columns line up: no summary, nothing reformatted, left out or added. Then end your turn.
+        Otherwise (allow, disallow and limit changes included, once the user asked) run `helm org $ARGUMENTS` (from any folder) and show what it prints exactly as printed, in one code block so the table's columns line up: no summary, nothing reformatted, left out or added. Then end your turn.
         """.Replace("/NAME", "/" + name);
 
     internal static string Script => $$"""
@@ -2378,7 +2378,7 @@ public static class AgentGate
             raise SystemExit(0)
 
         # M.ORCH-T3198: the git commands that sweep a shared checkout's uncommitted work (every agent's, not just the caller's).
-        SHARED_TREE_LAND = ("Land with git fetch origin main, then orchestrator land-sync, then git merge --no-edit origin/main "
+        SHARED_TREE_LAND = ("Land with git fetch origin main, then helm land-sync, then git merge --no-edit origin/main "
                             "(git refuses that merge safely when an incoming change touches a file someone has dirty: wait a moment "
                             "and retry); undo your own edits file by file (git checkout HEAD -- <your path>).")
         def shared_tree_refusal(command, cwd):
@@ -3008,7 +3008,7 @@ public static class AgentGate
                     gate_log("refused", time.monotonic() - start)
                     if full:
                         refuse(why[:1].upper() + why[1:] + ", so this subagent wasn't started: its transcript, scratch and builds would fill the drive. "
-                               "Don't start it now: finish this turn's work yourself, or end the turn, and try again once disk space is freed (orchestrator disk-cleanup).")
+                               "Don't start it now: finish this turn's work yourself, or end the turn, and try again once disk space is freed (helm disk-cleanup).")
                     refuse(why[:1].upper() + why[1:] + ", so this subagent wasn't started: the machine would page itself to a full disk. "
                            "Don't start it now: finish this turn's work yourself, or end the turn, and try again once memory recovers.")
                 activity_hold()
@@ -4189,7 +4189,7 @@ public static class AgentGate
                 return None
             return ("Don't stop: /allocate is on in this CLI for " + repo + ", and " + str(len(ids)) + " workable ticket" +
                     ("" if len(ids) == 1 else "s") + " remain (" + ", ".join(ids[:6]) + ("..." if len(ids) > 6 else "") + "). "
-                    "Run `orchestrator next --repos \"" + ",".join(repos) + "\" --claim` and hand each ticket it prints to a subagent with the "
+                    "Run `helm next --repos \"" + ",".join(repos) + "\" --claim` and hand each ticket it prints to a subagent with the "
                     "prompt it prints, on the model it names (several at once, in one message), then repeat. End your turn only when it hands out nothing, "
                     "or you're blocked on a decision only the user can make, and then say plainly what it is.")
 
@@ -4828,7 +4828,7 @@ public static class AgentGate
             activity_record("claude", data, "Stop")  # answered unsent: the turn never ran (M.ORCH-T961)
             print(json.dumps({"decision": "block", "reason": "Not sent, so nothing was billed: the API key's starting credit is spent (" +
                 api_money(credit_spent[0]) + " spent of " + api_money(credit_spent[1]) + "). Typing works again once a new credit is set "
-                "(orchestrator billing credit <usd>). /allocate, /pacing and /goal clear still go through."}))
+                "(helm billing credit <usd>). /allocate, /pacing and /goal clear still go through."}))
             sys.exit(0)
         DIR.mkdir(parents=True, exist_ok=True)
         state_file = DIR / (sid + ".state.json")
@@ -4926,7 +4926,7 @@ public static class AgentGate
                 save(state_file, state)
                 if credit_spent:
                     print(json.dumps({"continue": False, "stopReason": "The API key's starting credit is spent, so /goal can't go on before a new "
-                        "one is set (orchestrator billing credit <usd>); the goal stays set (/goal clear drops it)."}))
+                        "one is set (helm billing credit <usd>); the goal stays set (/goal clear drops it)."}))
                     sys.exit(0)
                 # The stop's own window: a weekly wall says so, as the refusal of a typed prompt does.
                 own = None if limits.get("stop_window") else claude_stop()

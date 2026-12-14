@@ -123,7 +123,7 @@ public sealed class MilestoneStewards(JsonStore store)
                 var listed = outcomes.Where(o => !o.Applied && !o.Failed && o.Action.MilestoneId.Equals(m.Id, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (listed.Count > 0)
                     lines.Add(new MilestoneAcceptance.Line(true,
-                        $"milestone steward: {m.Id} has {listed.Count} thing{(listed.Count == 1 ? "" : "s")} for its owner to look at ({Counts(listed)}); orchestrator milestone steward {m.Id} --dry-run lists them"));
+                        $"milestone steward: {m.Id} has {listed.Count} thing{(listed.Count == 1 ? "" : "s")} for its owner to look at ({Counts(listed)}); helm milestone steward {m.Id} --dry-run lists them"));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException

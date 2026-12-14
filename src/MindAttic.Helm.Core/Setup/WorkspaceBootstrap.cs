@@ -95,7 +95,7 @@ public static class WorkspaceBootstrap
         }
 
         var manifest = Load(folder)
-            ?? throw new InvalidOperationException($"The workspace root has no {WorkspaceManifest.RelativePath}; run `orchestrator workspace export` on a machine that has the workspace, and push it.");
+            ?? throw new InvalidOperationException($"The workspace root has no {WorkspaceManifest.RelativePath}; run `helm workspace export` on a machine that has the workspace, and push it.");
 
         static bool Usable(ManifestRepo r) => IsSafeName(r.Name) && !string.IsNullOrWhiteSpace(r.Remote);
         var todo = manifest.Repos.Where(r => Usable(r) && !Directory.Exists(Path.Combine(folder, r.Name))).ToList();

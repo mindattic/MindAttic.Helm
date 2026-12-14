@@ -45,7 +45,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
 
     /// <summary>What the dashboard's banner and <c>orchestrator clis</c> say while the master switch is off (M.ORCH-T1491):
     /// every CLI's own /allocate stays recorded, but none is handed anything.</summary>
-    public const string PausedGlobally = "Allocation paused globally - orchestrator settings --allocate true resumes";
+    public const string PausedGlobally = "Allocation paused globally - helm settings --allocate true resumes";
 
     private readonly Dictionary<string, string> told = [];
 
@@ -277,7 +277,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
         // and build-only (MAT-T59: agents never run tests; the tests run as the /commit gate, which a subagent skips with plain git commit).
         "Do these steps in order: " +
         "1. When the work is done, build it to check it; do not run any tests (not even the ones your change touches), " +
-        $"because once you land, the orchestrator runs {item.Repo}'s full suite on {mainline} itself and files a fix ticket for any test that fails, so don't wait for a full run. " +
+        $"because once you land, Helm runs {item.Repo}'s full suite on {mainline} itself and files a fix ticket for any test that fails, so don't wait for a full run. " +
         // M.ORCH-T1149: the checkout is shared, so its index may already hold another agent's staged files; a bare git commit
         // took all of them (13df3ae7). Naming the paths after -- commits those paths and nothing else, whatever is staged.
         // M.ORCH-T1178: the checkout is also shared file-by-file, so another agent's concurrent edit, pull or commit on the
@@ -294,7 +294,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
         $"(not /commit, whose gate runs the test suite), with {item.Id} at the end of the subject; Never reuse .git/COMMIT_EDITMSG (no git commit -F .git/COMMIT_EDITMSG, -c or --amend off it): this checkout is shared, so it holds whatever message another agent wrote last; pass your own -m, or a message file in ORCH_SCRATCH. no push yet, the steps below do that, so keep going. " +
         // M.ORCH-T563: a Sonnet ticket's big or risky diff gets one Opus review of the diff alone before it lands.
         (model is { IsSonnet: true } ? "3. " + ReviewStep(item.Id) : "") +
-        $"{(model is { IsSonnet: true } ? 4 : 3)}. Land it on {item.Repo}'s main line, {mainline}: git fetch origin {mainline}, then orchestrator land-sync (puts origin/{mainline}'s copy of data/orchestrator.sql and .db in place if the sync left them dirty, so they can't block the merge), then git merge --no-edit origin/{mainline} " +
+        $"{(model is { IsSonnet: true } ? 4 : 3)}. Land it on {item.Repo}'s main line, {mainline}: git fetch origin {mainline}, then helm land-sync (puts origin/{mainline}'s copy of data/orchestrator.sql and .db in place if the sync left them dirty, so they can't block the merge), then git merge --no-edit origin/{mainline} " +
         // M.ORCH-T1482: --autostash stashes EVERY agent's uncommitted work in the shared checkout and, when its reset --hard hit a locked file, left 34 files of others' work reverted.
         "(never git pull --rebase --autostash, git stash or git reset here: they sweep other agents' uncommitted work; a merge leaves it alone and git refuses it safely if incoming changes touch a file someone has dirty, so wait a moment and retry; resolve any conflicts in your own files, then rebuild), " +
         $"then git push origin HEAD:{mainline}. " +
@@ -331,7 +331,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
 
     /// <summary>What a Sonnet ticket's prompt says between its commit and its landing (M.ORCH-T563).</summary>
     internal static string ReviewStep(string id) =>
-        $"Before landing, run orchestrator review {id} from the checkout: it decides whether this Sonnet ticket's diff needs its one Opus " +
+        $"Before landing, run helm review {id} from the checkout: it decides whether this Sonnet ticket's diff needs its one Opus " +
         "review (a big diff, or one touching the gates, pacing or git landing) and, if so, runs it on the diff alone. Fix what the review " +
         "finds that's really wrong, rebuild, and, same as before, re-read each path right before this commit too (the review took time, so another " +
         "agent's concurrent edit to the same path is even more likely here; M.ORCH-T1178) and commit that with plain git commit -m \"<subject>\" " +
@@ -418,7 +418,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
             // M.ORCH-T1661: the ticket stays open until the host merges the branch (BranchMerges closes it then, with the merged
             // commit as its ref), so a failed local run can hand it back without the Tickets library needing a reopen.
             $"{(sonnet ? 5 : 4)}. Only once the push has succeeded, as its own step, " +
-            $"mark it awaiting its branch test: orchestrator branches pushed {item.Repo} {b.Branch} <the commit hash as it landed on origin/{b.Branch}>. " +
+            $"mark it awaiting its branch test: helm branches pushed {item.Repo} {b.Branch} <the commit hash as it landed on origin/{b.Branch}>. " +
             $"Don't close the ticket: it stays open, isn't handed out again while the branch waits, and the host closes it once it merges {b.Branch} into {mainline}. " +
             "Leave the worktree where it is: a failed local test run sends the branch back to this ticket, and its next round carries on there. " +
             "You are done only when the push has succeeded and the ticket is marked awaiting its branch test. " +
@@ -755,7 +755,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
         // ticket requeued: claim, spawn, abort, requeue looped at ~45k tokens each. Nothing is handed out until the trend bends back.
         if (!unthrottled && settings.AgentAbort && plan.Pace?.CoolOffPercent is { } hot)
             return ([], $"cooling off: this login is on course for {hot:0}% of the 5-hour window, past its pace line, so a new subagent would be aborted; run it again in a few minutes");
-        if (!settings.Allocate) return ([], "allocate is paused (orchestrator settings --allocate true, or the dashboard's Settings, resumes it)");
+        if (!settings.Allocate) return ([], "allocate is paused (helm settings --allocate true, or the dashboard's Settings, resumes it)");
         if (QuietHours.Active(settings.QuietHours, nowUtc.ToLocalTime()) is { } quiet) return ([], $"quiet hours ({quiet}): nothing starts until they end");
         plan = DropClosedClaims(plan, store, stillOpen);
         bool Named(string repo) => Allocate.Named(repos, repo);
@@ -784,7 +784,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
         {
             var pinnedAway = plan.Queue.Count(q => Named(q.Repo) && Free(q) && !GivenUp(q) && PinnedAway(q));
             if (pinnedAway > 0 && plan.Queue.Count(q => Named(q.Repo) && Free(q) && !GivenUp(q)) == pinnedAway)
-                return ([], $"nothing else is ready here: {pinnedAway} pinned to another machine or login wait for it (orchestrator pins)");
+                return ([], $"nothing else is ready here: {pinnedAway} pinned to another machine or login wait for it (helm pins)");
             bool Skipped(string repo) => settings.AllocateSkip.Contains(repo, StringComparer.OrdinalIgnoreCase);
             var skipped = plan.Queue.Where(q => Named(q.Repo) && Skipped(q.Repo)).Select(q => q.Repo).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var waiting = plan.AwaitingApproval.Count(q => Named(q.Repo) && !Skipped(q.Repo));
@@ -798,7 +798,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
             if (otherOrgs.Count > 0 && pinned.Count == 0 && busy == 0 && blocked == 0 && tooBig == 0)
                 return ([], $"nothing else is ready for this login's org ({orgs.NameOf(orgs.OrgOfLogin(login))}): {otherOrgs.Count} belong to " +
                     string.Join(", ", otherOrgs.Select(q => orgs.NameOf(orgs.OrgOf(q))).Distinct(StringComparer.OrdinalIgnoreCase)) +
-                    " and go only to their members' logins (orchestrator orgs repo sets a repo's org)");
+                    " and go only to their members' logins (helm orgs repo sets a repo's org)");
             if (pinned.Count > 0 && busy == 0 && blocked == 0 && tooBig == 0)
                 return ([], $"nothing else is ready: {pinned.Count} assigned to other users wait for them on their own logins (" +
                     string.Join(", ", pinned.Select(q => q.Assignee).Distinct(StringComparer.OrdinalIgnoreCase)) + ")");
@@ -989,7 +989,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
             : closedSince > 0 ? "they were closed since the queue was read; nothing else is ready"
             : blockedSince > 0 ? "they now require other open tickets (linked since the queue was read); nothing else is ready"
             : placement is not null ? "no node has RAM and CPU headroom for another ticket (settings: mesh placement free RAM floor and CPU ceiling); run it again in a few minutes"
-            : "nothing else fits what's left before the reset (see orchestrator queue)");
+            : "nothing else fits what's left before the reset (see helm queue)");
     }
 
     /// <summary>The plan without the claimed tickets no subagent is on that closed since it was read, and their claims dropped

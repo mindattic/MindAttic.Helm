@@ -14,7 +14,7 @@ internal sealed class RestartCommand : Command<RestartCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<SESSION|PID|REPO>")]
-        [Description("The CLI to restart: its session id, its claude.exe process id or its Launcher tab's (orchestrator clis lists them), or the repo (folder) it runs in.")]
+        [Description("The CLI to restart: its session id, its claude.exe process id or its Launcher tab's (helm clis lists them), or the repo (folder) it runs in.")]
         public string Target { get; init; } = "";
     }
 
@@ -28,7 +28,7 @@ internal sealed class RestartCommand : Command<RestartCommand.Settings>
         var found = AccountMove.Find(move.Live(hosts, now), settings.Target);
         if (found.Count == 0)
         {
-            AnsiConsole.MarkupLine($"[red]No live Claude CLI is {Markup.Escape(settings.Target)}: orchestrator clis lists them.[/]");
+            AnsiConsole.MarkupLine($"[red]No live Claude CLI is {Markup.Escape(settings.Target)}: helm clis lists them.[/]");
             return 1;
         }
         if (found.Count > 1)

@@ -232,5 +232,5 @@ public static class TicketScratch
     /// <summary>What a claim's prompt says about its scratch dir.</summary>
     public static string Sentence(string dir) =>
         $"Your own scratch dir for this ticket is {dir} ({EnvVar}): put any temp files, logs, test output or throwaway builds there, " +
-        "never in the repo or %TEMP%; the orchestrator owns it and reclaims it once the ticket is done. ";
+        "never in the repo or %TEMP%; Helm owns it and reclaims it once the ticket is done. ";
 }

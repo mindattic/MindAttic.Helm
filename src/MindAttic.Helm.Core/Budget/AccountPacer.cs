@@ -128,7 +128,7 @@ public sealed class AccountPacer
         SessionCap = 0,
         SubagentAllowance = 0,
         Stop = true,
-        Note = $"{email}'s login is signed in as {other}: its usage is {other}'s, so nothing runs on it until it's signed in as {email} (orchestrator login --account {email}).",
+        Note = $"{email}'s login is signed in as {other}: its usage is {other}'s, so nothing runs on it until it's signed in as {email} (helm login --account {email}).",
         AgentNote = $"This login is signed in as {other}, not {email}: every call spends {other}'s allowance. Finish the current step and stop.",
     };
 
@@ -141,7 +141,7 @@ public sealed class AccountPacer
         SubagentAllowance = 0,
         Stop = true,
         Note = $"{email}'s login is locked{(@lock.Reason == LoginLocks.ReasonWeeklyCutoff ? " (its weekly cutoff)" : "")}: " +
-            $"nothing runs on it until it's unlocked (orchestrator org unlock {email}).",
+            $"nothing runs on it until it's unlocked (helm org unlock {email}).",
         AgentNote = $"{email}'s login is locked: finish the current step and stop.",
     };
 

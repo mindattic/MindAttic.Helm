@@ -277,7 +277,7 @@ export const menus: readonly MenuContribution[] = [
     { id: "orchestrator.commit.all", label: "Commit + push all dirty projects…" },
   ]),
   menu("orchestrator.settings", "Settings", 40, [
-    { id: "orchestrator.settings.vault", label: "Vault", toolTip: "The Orchestrator's settings in MindAttic Vault" },
+    { id: "orchestrator.settings.vault", label: "Vault", toolTip: "Helm's settings in MindAttic Vault" },
     panelItem("users", "Users…"),
     panelItem("orgs", "Organizations and billing…"),
     panelItem("pacing", "Pacing and allocation…"),

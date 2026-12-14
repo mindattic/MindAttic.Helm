@@ -311,7 +311,7 @@ public sealed class AccountRebalancer(AccountMove mover, LoginPicker? picker = n
                 {
                     if (toldNotApi.Add($"{fromDir.Email}@{until?.ToString("O", CultureInfo.InvariantCulture)}"))
                         results.Add(new(false, $"rebalance: {cli.Where} can't move to the API key ({past}): the fallback isn't the API key, billing is " +
-                                               $"{BillingModes.Name(mode)}, so it stays on {name}'s login and waits for the reset ('orchestrator billing api' makes the key the fallback).")
+                                               $"{BillingModes.Name(mode)}, so it stays on {name}'s login and waits for the reset ('helm billing api' makes the key the fallback).")
                             { NeedsYou = true });
                     continue;
                 }

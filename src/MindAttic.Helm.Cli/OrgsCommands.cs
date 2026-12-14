@@ -32,7 +32,7 @@ internal sealed class OrgsListCommand : Command<OrgsListCommand.Settings>
         }
         AnsiConsole.Write(table);
         if (!orgs.HasOrgs)
-            AnsiConsole.MarkupLine("One org: the dashboard shows no org switcher until you add a second ([blue]orchestrator orgs add \"Sales\"[/]).");
+            AnsiConsole.MarkupLine("One org: the dashboard shows no org switcher until you add a second ([blue]helm orgs add \"Sales\"[/]).");
         return 0;
     }
 }
@@ -62,11 +62,11 @@ internal sealed class OrgsAddCommand : Command<OrgsAddCommand.Settings>
         var orgs = db.LoadOrgs();
         if (orgs.Named(id) is { } there)
         {
-            AnsiConsole.MarkupLine($"[red]There's already an org {Markup.Escape(id)} ({Markup.Escape(there.Name)}); rename it with orchestrator orgs rename.[/]");
+            AnsiConsole.MarkupLine($"[red]There's already an org {Markup.Escape(id)} ({Markup.Escape(there.Name)}); rename it with helm orgs rename.[/]");
             return 1;
         }
         db.SaveOrg(new Organization(id, settings.Name.Trim(), orgs.Orgs.Count));
-        AnsiConsole.MarkupLine($"Added {Markup.Escape(settings.Name.Trim())} ({Markup.Escape(id)}). Add people with [blue]orchestrator orgs member {Markup.Escape(id)} \"<person>\" <email>[/].");
+        AnsiConsole.MarkupLine($"Added {Markup.Escape(settings.Name.Trim())} ({Markup.Escape(id)}). Add people with [blue]helm orgs member {Markup.Escape(id)} \"<person>\" <email>[/].");
         return 0;
     }
 }
@@ -89,7 +89,7 @@ internal sealed class OrgsRenameCommand : Command<OrgsRenameCommand.Settings>
         var db = Ctx.Store().Db;
         if (db.LoadOrgs().Named(settings.Id) is not { } org || settings.Name.Trim().Length == 0)
         {
-            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(settings.Id)} (orchestrator orgs lists them), or no name given.[/]");
+            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(settings.Id)} (helm orgs lists them), or no name given.[/]");
             return 1;
         }
         db.SaveOrg(org with { Name = settings.Name.Trim() });
@@ -151,7 +151,7 @@ internal sealed class OrgsMemberCommand : Command<OrgsMemberCommand.Settings>
         var db = Ctx.Store().Db;
         if (db.LoadOrgs().Named(settings.Org) is not { } org)
         {
-            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(settings.Org)} (orchestrator orgs lists them).[/]");
+            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(settings.Org)} (helm orgs lists them).[/]");
             return 1;
         }
         var provider = OrgMember.NormalizeProvider(settings.Provider);
@@ -205,7 +205,7 @@ internal sealed class OrgsRepoCommand : Command<OrgsRepoCommand.Settings>
             var set = routing.RepoOrgs.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).ToList();
             if (set.Count == 0)
             {
-                AnsiConsole.MarkupLine($"Every repo is {Markup.Escape(orgs.Orgs[0].Name)}'s (the default org). Set one with [blue]orchestrator orgs repo <repo> <org>[/].");
+                AnsiConsole.MarkupLine($"Every repo is {Markup.Escape(orgs.Orgs[0].Name)}'s (the default org). Set one with [blue]helm orgs repo <repo> <org>[/].");
                 return 0;
             }
             var table = new Table().Border(TableBorder.Rounded).AddColumn("Repo").AddColumn("Org");
@@ -224,7 +224,7 @@ internal sealed class OrgsRepoCommand : Command<OrgsRepoCommand.Settings>
         }
         if (orgs.Named(orgId) is not { } org)
         {
-            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(orgId)} (orchestrator orgs lists them).[/]");
+            AnsiConsole.MarkupLine($"[red]No org {Markup.Escape(orgId)} (helm orgs lists them).[/]");
             return 1;
         }
         store.Update<MindAttic.Helm.Settings.OrchestratorSettings>(MindAttic.Helm.Settings.JsonStore.SettingsName, s =>

@@ -86,7 +86,7 @@ public sealed partial class Daemon
             if (exe is null)
             {
                 if (!probeExeMissingSaid)
-                    Say(LogEventLevel.Warning, "health probes: no orchestrator CLI to run them (not installed in the Orchestrator's Cli folder); the dashboard gets no fresh reports");
+                    Say(LogEventLevel.Warning, "health probes: no helm CLI to run them (not installed in Helm's Cli folder); the dashboard gets no fresh reports");
                 probeExeMissingSaid = true;
                 continue;
             }

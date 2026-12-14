@@ -83,7 +83,7 @@ internal sealed class MeshRotateKeyCommand : Command<MeshRotateKeyCommand.Settin
         using (root)
         {
             using var oldKey = NodeKeys.Load(NodeKeys.NodeKeyFile);
-            if (oldKey is null || !File.Exists(EnrolWire.NodeCertFile)) { AnsiConsole.MarkupLine("[red]This machine has no mesh node key and certificate yet; join with orchestrator mesh join.[/]"); return 1; }
+            if (oldKey is null || !File.Exists(EnrolWire.NodeCertFile)) { AnsiConsole.MarkupLine("[red]This machine has no mesh node key and certificate yet; join with helm mesh join.[/]"); return 1; }
             using var issuer = string.IsNullOrWhiteSpace(settings.Via) ? MeshCa.LoadIssuer(MeshCa.IssuerKeyFile, MeshCa.IssuerCertFile) : null;
             if (issuer is null) return Remote(settings.Via, oldKey, root, now);
             using var oldCert = X509CertificateLoader.LoadCertificateFromFile(EnrolWire.NodeCertFile);

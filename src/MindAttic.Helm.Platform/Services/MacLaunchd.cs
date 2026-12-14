@@ -54,7 +54,7 @@ public sealed partial class MacLaunchd(
         var text = new StringBuilder();
         text.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         text.Append("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n");
-        text.Append("<!-- Written by MindAttic.Orchestrator (M.ORCH-T3971). orchestrator setup rewrites it; edits are lost. -->\n");
+        text.Append("<!-- Written by MindAttic.Orchestrator (M.ORCH-T3971). helm setup rewrites it; edits are lost. -->\n");
         text.Append("<plist version=\"1.0\">\n");
         text.Append("<dict>\n");
         Key(text, "Label").Append('\t').Append(Str(label)).Append('\n');

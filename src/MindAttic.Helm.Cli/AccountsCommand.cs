@@ -85,7 +85,7 @@ internal sealed class AccountsAliasCommand : Command<AccountsAliasCommand.Settin
         var folder = Directory.Exists(own.Directory) ? own.Directory : isGlobal ? dirs.ClaudeDir : null;
         if (folder is null)
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} has no login here: neither a per-CLI one (orchestrator login --account {Markup.Escape(email)}) nor the global one.[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} has no login here: neither a per-CLI one (helm login --account {Markup.Escape(email)}) nor the global one.[/]");
             return 1;
         }
         if (settings.Name is null && !settings.Reset)
@@ -155,8 +155,8 @@ internal sealed class AccountsCommand : Command<AccountsCommand.Settings>
             table.AddRow(
                 (card.Alias is { } alias ? $"{Markup.Escape(alias)} [grey]{Markup.Escape(dir.Email)}[/]" : Markup.Escape(dir.Email)),
                 card.BorrowedFrom is { } other
-                    ? $"[red]{Markup.Escape(other)}[/] [grey](not its own: no work goes here; orchestrator login --account {Markup.Escape(dir.Email)})[/]"
-                    : card.SignedIn ? Markup.Escape(card.SignedInAs ?? "(signed in)") : "[red]not signed in[/] [grey](orchestrator login --account)[/]",
+                    ? $"[red]{Markup.Escape(other)}[/] [grey](not its own: no work goes here; helm login --account {Markup.Escape(dir.Email)})[/]"
+                    : card.SignedIn ? Markup.Escape(card.SignedInAs ?? "(signed in)") : "[red]not signed in[/] [grey](helm login --account)[/]",
                 // A folder signed in as another member reads that member's meter (M.ORCH-T1896): said, never shown as this one's.
                 card.BorrowedFrom is { } from ? $"[yellow]borrowed from {Markup.Escape(from)}[/]" : AccountRoster.Percent(card.FiveHourPercent),
                 card.FiveHourResetUtc is { } r ? Formatting.ResetTime(r, now) : "",
@@ -166,7 +166,7 @@ internal sealed class AccountsCommand : Command<AccountsCommand.Settings>
                 card.Pace?.AtUtc is { } a ? Formatting.Ago(a, now) : "[grey]not yet[/]");
         }
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[grey]orchestrator start <repo> --account <email> runs a CLI on one of these; orchestrator login --account <email> adds one; orchestrator accounts alias <email> <name> names one.[/]");
+        AnsiConsole.MarkupLine("[grey]helm start <repo> --account <email> runs a CLI on one of these; helm login --account <email> adds one; helm accounts alias <email> <name> names one.[/]");
     }
 
     /// <summary>The roster with the signed-in account's row brought up to date from Claude's last reading, and who's signed in.</summary>

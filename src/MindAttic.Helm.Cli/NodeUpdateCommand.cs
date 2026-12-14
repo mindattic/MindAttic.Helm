@@ -45,7 +45,7 @@ internal sealed class NodeUpdateCommand : Command<NodeUpdateCommand.Settings>
         }
 
         var keyFile = MeshInstallKey.UnsealToTempFile();
-        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with orchestrator node install-key.[/]"); return 1; }
+        if (keyFile is null) { AnsiConsole.MarkupLine("[red]This machine has no mesh install key it can open; make it with helm node install-key.[/]"); return 1; }
         try
         {
             var target = NodeInstall.Target(settings.User ?? Environment.UserName, settings.Name);

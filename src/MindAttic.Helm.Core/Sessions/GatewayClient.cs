@@ -294,7 +294,7 @@ public sealed class GatewayClient : IDisposable
                 var before = mintProblem;
                 mintProblem = memberKey is not null ? response.StatusCode switch
                 {
-                    HttpStatusCode.Unauthorized => "it refused your member key (revoked, replaced by a newer invite, or you're no longer an active member: ask the host's owner for a new orchestrator machine invite)",
+                    HttpStatusCode.Unauthorized => "it refused your member key (revoked, replaced by a newer invite, or you're no longer an active member: ask the host's owner for a new helm machine invite)",
                     HttpStatusCode.TooManyRequests => "it's refusing keys from here for a while (too many wrong ones)",
                     var code => $"it answered {(int)code} to your member key",
                 } : peerKey is not null ? response.StatusCode switch
@@ -441,7 +441,7 @@ public sealed class GatewayClient : IDisposable
     {
         if (BaseUrl is null) return (1, $"The host's gateway URL ({Remote.Url}) isn't an https address.");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (1, "Couldn't reach the host for a token: " + (mintProblem ?? "no owner key here (orchestrator machine connect)") + ".");
+        if (token is null) return (1, "Couldn't reach the host for a token: " + (mintProblem ?? "no owner key here (helm machine connect)") + ".");
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + route)
@@ -452,7 +452,7 @@ public sealed class GatewayClient : IDisposable
             using var bounded = CancellationTokenSource.CreateLinkedTokenSource(ct);
             bounded.CancelAfter(TicketsTimeout);
             using var response = await http.SendAsync(request, bounded.Token).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotFound) return (1, "The host's gateway is older than this PC's Orchestrator: deploy MindAttic.Orchestrator on the host (orchestrator machine pull, then run.ps1).");
+            if (response.StatusCode == HttpStatusCode.NotFound) return (1, "The host's gateway is older than this PC's Orchestrator: deploy MindAttic.Orchestrator on the host (helm machine pull, then run.ps1).");
             if (!response.IsSuccessStatusCode) return (1, $"The host refused the {what} command ({(int)response.StatusCode}).");
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
             var root = doc.RootElement;
@@ -713,9 +713,9 @@ public sealed class GatewayClient : IDisposable
     {
         if (code < 0) return (1, text);
         if (code == 404 && !stop)
-            return (1, $"{machine}'s Orchestrator is older than this one and can't start CLIs for other mesh machines: update that machine (orchestrator machine pull, then run.ps1 there).");
+            return (1, $"{machine}'s Orchestrator is older than this one and can't start CLIs for other mesh machines: update that machine (helm machine pull, then run.ps1 there).");
         if (code == 404) return (1, $"No CLI with that id on {machine} (it may have ended already).");
-        if (code == 401) return (1, $"{machine} didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again.");
+        if (code == 401) return (1, $"{machine} didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again.");
         return HubAnswer(code, text, what);
     }
 
@@ -746,7 +746,7 @@ public sealed class GatewayClient : IDisposable
     {
         if (BaseUrl is null) return (null, null, $"its gateway URL ({Remote.Url}) isn't an https address");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (null, null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (orchestrator mesh join)"));
+        if (token is null) return (null, null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (helm mesh join)"));
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + "/mesh/capture");
@@ -763,7 +763,7 @@ public sealed class GatewayClient : IDisposable
             return (null, null, (int)response.StatusCode switch
             {
                 404 => "its Orchestrator is older than this one (no /mesh/capture): update that machine",
-                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
                 403 => "it only gives its capture to its mesh peers' keys",
                 _ => text.Length > 0 ? text : $"it answered {(int)response.StatusCode}",
             });
@@ -780,7 +780,7 @@ public sealed class GatewayClient : IDisposable
         var route = live ? "/mesh/ui-live" : "/mesh/ui-dump";
         if (BaseUrl is null) return (null, $"its gateway URL ({Remote.Url}) isn't an https address");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (orchestrator mesh join)"));
+        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (helm mesh join)"));
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + route);
@@ -793,7 +793,7 @@ public sealed class GatewayClient : IDisposable
             return (null, (int)response.StatusCode switch
             {
                 404 => $"its Orchestrator is older than this one (no {route}): update that machine",
-                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
                 403 => "it only gives its UI state to its mesh peers' keys",
                 _ => text.Length > 0 ? text : $"it answered {(int)response.StatusCode}",
             });
@@ -810,7 +810,7 @@ public sealed class GatewayClient : IDisposable
         var route = Mesh.Transport.FlowExchange.Route + (watch ? "?watch=1" : "");
         if (BaseUrl is null) return (null, $"its gateway URL ({Remote.Url}) isn't an https address");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (orchestrator mesh join)"));
+        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (helm mesh join)"));
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + route);
@@ -832,7 +832,7 @@ public sealed class GatewayClient : IDisposable
             return (null, (int)response.StatusCode switch
             {
                 404 => $"its Orchestrator is older than this one (no {Mesh.Transport.FlowExchange.Route}): update that machine",
-                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
                 403 => "it only gives its Flow summary to its mesh peers' keys",
                 _ => text.Length > 0 ? text : $"it answered {(int)response.StatusCode}",
             });
@@ -881,7 +881,7 @@ public sealed class GatewayClient : IDisposable
     {
         if (BaseUrl is null) return (null, $"its gateway URL ({Remote.Url}) isn't an https address");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (orchestrator mesh join)"));
+        if (token is null) return (null, "couldn't get a token from it: " + (mintProblem ?? "no peer key here (helm mesh join)"));
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/mesh/mirror-check");
@@ -894,7 +894,7 @@ public sealed class GatewayClient : IDisposable
             return (null, (int)response.StatusCode switch
             {
                 404 => "its Orchestrator is older than this one (no /mesh/mirror-check): update that machine",
-                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
                 403 => "it only runs a mirror check back for its mesh peers' keys",
                 _ => text.Length > 0 ? text : $"it answered {(int)response.StatusCode}",
             });
@@ -912,7 +912,7 @@ public sealed class GatewayClient : IDisposable
         var route = cutover ? "/mesh/store-cutover" : "/mesh/store-status";
         if (BaseUrl is null) return (null, "", $"its gateway URL ({Remote.Url}) isn't an https address");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (null, "", "couldn't get a token from it: " + (mintProblem ?? "no peer key here (orchestrator mesh join)"));
+        if (token is null) return (null, "", "couldn't get a token from it: " + (mintProblem ?? "no peer key here (helm mesh join)"));
         try
         {
             using var request = new HttpRequestMessage(cutover ? HttpMethod.Post : HttpMethod.Get, BaseUrl + route + (cutover ? $"?timeout={cutoverSeconds}" : ""));
@@ -935,7 +935,7 @@ public sealed class GatewayClient : IDisposable
             return (null, "", (int)response.StatusCode switch
             {
                 404 => $"its Orchestrator is older than this one (no {route}): update that machine",
-                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+                401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
                 403 => "it only runs its store commands for its mesh peers' keys and the owner's",
                 _ => text.Length > 0 ? text : $"it answered {(int)response.StatusCode}",
             });
@@ -1205,7 +1205,7 @@ public sealed class GatewayClient : IDisposable
     {
         < 0 => body,
         404 => "its Orchestrator is older than this one (no /mesh/mirror-probe): update that machine",
-        401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again",
+        401 => "it didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with helm mesh join --again",
         403 => "it only runs mirror probes for its owner's own tokens and its mesh peers' keys",
         _ => body.Trim() is { Length: > 0 } text ? $"it answered {code}: {text}" : $"it answered {code}",
     };
@@ -1218,7 +1218,7 @@ public sealed class GatewayClient : IDisposable
     {
         if (BaseUrl is null) return (-1, $"The host's gateway URL ({Remote.Url}) isn't an https address.");
         await MintIfDueAsync(ct).ConfigureAwait(false);
-        if (token is null) return (-1, "Couldn't reach the host for a token: " + (mintProblem ?? "no key here (orchestrator machine connect)") + ".");
+        if (token is null) return (-1, "Couldn't reach the host for a token: " + (mintProblem ?? "no key here (helm machine connect)") + ".");
         try
         {
             using var request = new HttpRequestMessage(method, BaseUrl + route);

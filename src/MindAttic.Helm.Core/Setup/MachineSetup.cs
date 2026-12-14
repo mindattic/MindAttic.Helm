@@ -98,7 +98,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         var asMember = memberKey is not null;
         var memberEmail = asMember ? Sessions.AccountDirs.Normalize(member) ?? throw new ArgumentException($"\"{member}\" isn't the member's email.") : null;
         if (asMember && !memberKey!.Trim().StartsWith(TermMemberKeys.Prefix, StringComparison.Ordinal))
-            throw new ArgumentException($"That isn't a member key (it starts with {TermMemberKeys.Prefix}): run the line the host's orchestrator machine invite printed.");
+            throw new ArgumentException($"That isn't a member key (it starts with {TermMemberKeys.Prefix}): run the line the host's helm machine invite printed.");
         if (!MachineTopology.Current.IsClient)
         {
             say(asMember ? "Not a client yet: becoming one first (daemon stopped, hooks out; this PC's data stays its own)."
@@ -128,7 +128,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         var listing = await client.ListAsync(CancellationToken.None).ConfigureAwait(false);
         if (listing.Online && asMember) say($"Connected as {memberEmail}: you can watch {listing.Sessions.Count} shared CLI session(s) of your org on {hostName}.");
         else if (listing.Online) say($"Connected: {hostName} has {listing.Sessions.Count} CLI session(s) running.");
-        else say($"Saved, but {hostName} didn't answer: {listing.Problem}. Check the VM is on, that its daemon runs (orchestrator machine there) and that port {new Uri(url).Port} is open.");
+        else say($"Saved, but {hostName} didn't answer: {listing.Problem}. Check the VM is on, that its daemon runs (helm machine there) and that port {new Uri(url).Port} is open.");
         return listing.Online;
     }
 
@@ -144,7 +144,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         }
         RemoveTicketsShim();
         StartDaemon(installer);
-        say("This machine is standalone again. Run orchestrator db migrate to go back to SQL Server, if it used one.");
+        say("This machine is standalone again. Run helm db migrate to go back to SQL Server, if it used one.");
     }
 
     // ---- the VM: become the host ----
@@ -168,7 +168,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         say($"Gateway on: https://{bind}:{gateway.Port}, certificate for {string.Join(", ", gateway.DevCertNames)}.");
         OpenFirewall(gateway.Port);
         // The gateway lists only shared sessions; on the owner's own host every CLI is the owner's to watch from the PC.
-        if (TermBroadcast.Update(b => b with { ShareAll = true }) is null) say("Couldn't turn on sharing every session (orchestrator broadcast share all).");
+        if (TermBroadcast.Update(b => b with { ShareAll = true }) is null) say("Couldn't turn on sharing every session (helm broadcast share all).");
         else say("Every CLI on this host is shared with your PC's Team Wall.");
         StartDaemon(installer);
 
@@ -177,7 +177,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         for (var i = 0; i < 90 && (running = TermGateway.Running()) is null; i++) await Task.Delay(1000).ConfigureAwait(false);
         if (running is null)
         {
-            say("The gateway isn't up yet. Once it is, orchestrator machine prints the line for your PC.");
+            say("The gateway isn't up yet. Once it is, helm machine prints the line for your PC.");
             return null;
         }
         return ConnectLine(running);
@@ -191,7 +191,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         var key = TermGatewayTokens.Base64Url(TermGatewayTokens.LoadOrCreateKey(TermGateway.DefaultDirectory, TermGatewayTokens.OwnerKeyFile));
         var host = Environment.MachineName.ToLowerInvariant();
         var hostPort = running.Port == TermGateway.DefaultPort ? host : $"{host}:{running.Port}";
-        return $"orchestrator machine connect {hostPort} --pin {running.CertSha256} --owner-key {key}";
+        return $"helm machine connect {hostPort} --pin {running.CertSha256} --owner-key {key}";
     }
 
     /// <summary>The command an org member runs on their own PC to connect to this host with <paramref name="memberKey"/> (hub
@@ -202,7 +202,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         if (running is null) return null;
         var host = Environment.MachineName.ToLowerInvariant();
         var hostPort = running.Port == TermGateway.DefaultPort ? host : $"{host}:{running.Port}";
-        return $"orchestrator machine connect {hostPort} --pin {running.CertSha256} --member {member} --member-key {memberKey}";
+        return $"helm machine connect {hostPort} --pin {running.CertSha256} --member {member} --member-key {memberKey}";
     }
 
     /// <summary>This machine's names and addresses for the gateway's certificate: its name, its DNS name, and every IPv4 address
@@ -378,7 +378,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     {
         var store = new JsonStore();
         if (!MachineTopology.Current.UsesTicketsShim || GatewayRemotes.Find(store.LoadSettings().Gateway, MachineRole.HostRemoteName) is not { } remote)
-            return (1, "This machine isn't connected to a host (orchestrator machine connect).");
+            return (1, "This machine isn't connected to a host (helm machine connect).");
         var sent = new List<string>(args.Count);
         for (var i = 0; i < args.Count; i++)
         {
@@ -409,10 +409,10 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     /// <summary>Copies SQL Server's data back into the committed SQLite files and pushes them, for both databases.</summary>
     private bool PushData(string orchestratorExe)
     {
-        say("Copying the orchestrator's data into data/orchestrator.db (orchestrator db back)…");
+        say("Copying Helm's data into data/orchestrator.db (helm db back)…");
         var back = Run(orchestratorExe, ["db", "back"], Sessions.SessionTimings.MachineSetupDbBackTimeout);
         say("  " + FirstLine(back.Output));
-        if (back.Code != 0) { say("orchestrator db back failed; nothing was changed. Fix it and run this again."); return false; }
+        if (back.Code != 0) { say("helm db back failed; nothing was changed. Fix it and run this again."); return false; }
         if (!CommitAndPush(OrchestratorDb.RepoOf(OrchestratorDb.DefaultPath(WorkspaceRoot)) ?? OrchestratorRepo, [OrchestratorDb.RelativePath, OrchestratorDb.DumpRelativePath], OrchestratorDbSyncSubject)) return false;
 
         say("Copying the ticket data into data/Tickets.db (tickets db server back), then tickets db sync…");
@@ -474,7 +474,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         Directory.CreateDirectory(Path.GetDirectoryName(MachineRole.ClientTicketsDb)!);
         RefreshTicketsMirror();
         Environment.SetEnvironmentVariable(TicketsDbVar, MachineRole.ClientTicketsDb, EnvironmentVariableTarget.User);
-        say($"Ticket tools read {MachineRole.ClientTicketsDb}, refreshed from the host's commits on every orchestrator machine pull (new terminals pick it up).");
+        say($"Ticket tools read {MachineRole.ClientTicketsDb}, refreshed from the host's commits on every helm machine pull (new terminals pick it up).");
     }
 
     /// <summary>Copies the pulled <c>data/Tickets.db</c> over the mirror. A mirror changed here since the last copy (a ticket

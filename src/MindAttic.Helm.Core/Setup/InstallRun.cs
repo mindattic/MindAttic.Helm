@@ -87,7 +87,7 @@ public static class InstallRun
             return 1;
         }
         try { if (Installer.RetireOrchestrator() is { } retired) { log.Information("Install: {Did:l}", retired); Console.WriteLine($"Install: {retired}"); } }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warning(ex, "Retiring the Orchestrator's install failed; contained"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warning(ex, "Retiring Helm's install failed; contained"); }
         var root = OrchestratorOptions.Load(new JsonStore()).WorkspaceRoot;
         if (WorkspaceBootstrap.IsEmpty(root))
             log.Warning("No workspace at {Root:l} yet: a frontend's first run sets one; the daemon runs meanwhile", root);

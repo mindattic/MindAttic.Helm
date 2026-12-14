@@ -38,7 +38,7 @@ internal sealed class SendKeysCommand : AsyncCommand<SendKeysCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<TARGET>")]
-        [Description("A CLI's pid or repo name (orchestrator clis lists both), MACHINE\\WHO\\REPO for one on any mesh machine, or a session or agent id the mesh places elsewhere; must match exactly one open, hosted CLI.")]
+        [Description("A CLI's pid or repo name (helm clis lists both), MACHINE\\WHO\\REPO for one on any mesh machine, or a session or agent id the mesh places elsewhere; must match exactly one open, hosted CLI.")]
         public string Target { get; init; } = "";
 
         [CommandArgument(1, "<TEXT>")]
@@ -149,8 +149,8 @@ internal sealed class SendKeysCommand : AsyncCommand<SendKeysCommand.Settings>
     {
         var store = Ctx.Store();
         var remote = GatewayRemotes.Find(store.LoadSettings().Gateway, machine.Trim());
-        if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(machine.Trim())} is known here: orchestrator mesh join pairs this machine with the mesh's members.[/]"); return 2; }
-        if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run orchestrator mesh join (--again to pair anew).[/]"); return 2; }
+        if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(machine.Trim())} is known here: helm mesh join pairs this machine with the mesh's members.[/]"); return 2; }
+        if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run helm mesh join (--again to pair anew).[/]"); return 2; }
         using var client = new GatewayClient(remote, () => GatewayRemotes.Find(store.LoadSettings().Gateway, remote.Name), () => MeshJoin.NoteRefused(store, remote.Name));
         return Say(await SendKeysRemote.DeliverAsync(new SendKeysRemote.GatewayPeer(client, store.LoadSettings().Gateway.MeshTransport), what, pick, text, CancellationToken.None, queue).ConfigureAwait(false));
     }
@@ -256,7 +256,7 @@ internal static class SendKeysRemote
             .Select(c => c.Pid).Distinct().ToList();
         return matches.Count switch
         {
-            0 => (null, $"No open CLI here runs {repo.Trim()} on {who.Trim()}'s login (orchestrator clis lists them)."),
+            0 => (null, $"No open CLI here runs {repo.Trim()} on {who.Trim()}'s login (helm clis lists them)."),
             1 => (matches[0], null),
             _ => (null, $"{matches.Count} open CLIs here run {repo.Trim()} on {who.Trim()}'s login: name the pid instead."),
         };
@@ -339,13 +339,13 @@ internal static class SendKeysTarget
     internal static (CliRow? Row, string? Error) ResolveCli(IReadOnlyList<CliRow> clis, string target)
     {
         target = target.Trim();
-        if (target.Length == 0) return (null, "Name a target: a CLI's pid or repo (orchestrator clis lists them).");
+        if (target.Length == 0) return (null, "Name a target: a CLI's pid or repo (helm clis lists them).");
         var matches = int.TryParse(target, out var pid)
             ? clis.Where(c => c.Pid == pid).ToList()
             : clis.Where(c => c.Repo.Equals(target, StringComparison.OrdinalIgnoreCase)).ToList();
         return matches.Count switch
         {
-            0 => (null, $"No open CLI matches {target} (orchestrator clis lists them)."),
+            0 => (null, $"No open CLI matches {target} (helm clis lists them)."),
             1 => (matches[0], null),
             _ => (null, $"{target} matches {matches.Count} open CLIs: name the pid instead."),
         };

@@ -10,7 +10,7 @@ public sealed record ClaudeExeLookup(string? Path, IReadOnlyList<string> Tried)
     public string Message => Path ?? (Tried.Count == 0
         ? "claude.exe wasn't found: nowhere to look (no ClaudeExe setting, PATH, %USERPROFILE% or %APPDATA%)."
         : "claude.exe wasn't found; tried:" + string.Concat(Tried.Select(t => Environment.NewLine + "  " + t)) + Environment.NewLine +
-          "Install Claude Code, or set its path with orchestrator settings --claude-exe <PATH> (Settings > Folders > Claude exe).");
+          "Install Claude Code, or set its path with helm settings --claude-exe <PATH> (Settings > Folders > Claude exe).");
 }
 
 /// <summary>

@@ -16,14 +16,14 @@ internal static class DockTarget
     {
         var id = string.IsNullOrWhiteSpace(target) ? Environment.GetEnvironmentVariable("MINDATTIC_TERM_ID") : target.Trim();
         if (string.IsNullOrEmpty(id))
-            return (null, "No session id given, and this CLI has no MINDATTIC_TERM_ID of its own: it isn't running under a TermHost. Relaunch it through the Launcher (which starts CLIs hosted) to get a dockable session, or name the session id (orchestrator broadcast lists them).");
+            return (null, "No session id given, and this CLI has no MINDATTIC_TERM_ID of its own: it isn't running under a TermHost. Relaunch it through the Launcher (which starts CLIs hosted) to get a dockable session, or name the session id (helm broadcast lists them).");
         var live = TermSessions.Enumerate();
         // An exact id wins over a prefix it shares with a longer one (M.ORCH-T1975).
         if (live.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase)) is { } exact) return (exact, null);
         var matches = live.Where(s => s.Id.StartsWith(id, StringComparison.OrdinalIgnoreCase)).ToList();
         return matches.Count switch
         {
-            0 => (null, $"No hosted session {id} is running (orchestrator broadcast lists them)."),
+            0 => (null, $"No hosted session {id} is running (helm broadcast lists them)."),
             1 => (matches[0], null),
             _ => (null, $"{id} matches {matches.Count} sessions: name more of it."),
         };
@@ -40,7 +40,7 @@ internal sealed class DockCommand : Command<DockCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "[SESSION]")]
-        [Description("A hosted session's id (or the start of one), from orchestrator broadcast; without it, this CLI's own session (MINDATTIC_TERM_ID).")]
+        [Description("A hosted session's id (or the start of one), from helm broadcast; without it, this CLI's own session (MINDATTIC_TERM_ID).")]
         public string? Session { get; init; }
     }
 
@@ -51,7 +51,7 @@ internal sealed class DockCommand : Command<DockCommand.Settings>
         if (!TermPaneFile.SetUndocked(session, undocked: false))
         { AnsiConsole.MarkupLine($"[red]Couldn't clear {Markup.Escape(session.Id)}'s undocked mark in its tab file.[/]"); return 1; }
         TermBus.TrySend(new TermSessionEvent(session, TermSessionEvents.Started));
-        AnsiConsole.MarkupLine($"[green]Asked any running dashboard to dock {Markup.Escape(session.Title ?? session.Repo ?? session.Id)}.[/] [grey]Best effort: if nothing's running, the next automatic check (or another orchestrator dock) still finds it.[/]");
+        AnsiConsole.MarkupLine($"[green]Asked any running dashboard to dock {Markup.Escape(session.Title ?? session.Repo ?? session.Id)}.[/] [grey]Best effort: if nothing's running, the next automatic check (or another helm dock) still finds it.[/]");
         return 0;
     }
 }
@@ -64,7 +64,7 @@ internal sealed class UndockCommand : Command<UndockCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "[SESSION]")]
-        [Description("A hosted session's id (or the start of one), from orchestrator broadcast; without it, this CLI's own session (MINDATTIC_TERM_ID).")]
+        [Description("A hosted session's id (or the start of one), from helm broadcast; without it, this CLI's own session (MINDATTIC_TERM_ID).")]
         public string? Session { get; init; }
     }
 
@@ -76,7 +76,7 @@ internal sealed class UndockCommand : Command<UndockCommand.Settings>
         if (!TermPaneFile.SetUndocked(session, undocked: true))
         { AnsiConsole.MarkupLine($"[red]Couldn't mark {Markup.Escape(session.Id)} undocked in its tab file.[/]"); return 1; }
         TermBus.TrySend(new TermSessionEvent(session, TermSessionEvents.Undock));
-        AnsiConsole.MarkupLine($"[green]Asked any running dashboard to undock {Markup.Escape(session.Title ?? session.Repo ?? session.Id)}.[/] [grey]Its CLI keeps running; orchestrator dock (or the dashboard's own Dock now) brings the tab back.[/]");
+        AnsiConsole.MarkupLine($"[green]Asked any running dashboard to undock {Markup.Escape(session.Title ?? session.Repo ?? session.Id)}.[/] [grey]Its CLI keeps running; helm dock (or the dashboard's own Dock now) brings the tab back.[/]");
         return 0;
     }
 }

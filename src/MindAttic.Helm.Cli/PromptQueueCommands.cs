@@ -31,12 +31,12 @@ internal static class PromptQueueCli
     internal static (QueuedPrompt? Item, string? Error) Find(IReadOnlyList<QueuedPrompt> items, string sessionId, string item)
     {
         item = item.Trim();
-        if (item.Length == 0) return (null, "Name an item: its id (orchestrator clis queue list shows them).");
+        if (item.Length == 0) return (null, "Name an item: its id (helm clis queue list shows them).");
         if (items.FirstOrDefault(i => i.Id.Equals(item, StringComparison.OrdinalIgnoreCase)) is { } exact) return (exact, null);
         var matches = items.Where(i => i.Id.StartsWith(item, StringComparison.OrdinalIgnoreCase)).ToList();
         return matches.Count switch
         {
-            0 => (null, $"No item {item} is queued for {sessionId} (orchestrator clis queue list shows them)."),
+            0 => (null, $"No item {item} is queued for {sessionId} (helm clis queue list shows them)."),
             1 => (matches[0], null),
             _ => (null, $"{item} starts {matches.Count} items' ids in {sessionId}'s queue: give more of the id."),
         };
@@ -189,8 +189,8 @@ internal static class PromptQueueTarget
     {
         var store = Ctx.Store();
         var remote = GatewayRemotes.Find(store.LoadSettings().Gateway, machine.Trim());
-        if (remote is null) return (null, $"No mesh machine named {machine.Trim()} is known here: orchestrator mesh join pairs this machine with the mesh's members.");
-        if (!GatewayRemotes.IsMeshPeer(remote)) return (null, $"{remote.Name} is a gateway remote here but not a paired mesh peer: run orchestrator mesh join (--again to pair anew).");
+        if (remote is null) return (null, $"No mesh machine named {machine.Trim()} is known here: helm mesh join pairs this machine with the mesh's members.");
+        if (!GatewayRemotes.IsMeshPeer(remote)) return (null, $"{remote.Name} is a gateway remote here but not a paired mesh peer: run helm mesh join (--again to pair anew).");
         using var client = new GatewayClient(remote, () => GatewayRemotes.Find(store.LoadSettings().Gateway, remote.Name), () => MeshJoin.NoteRefused(store, remote.Name));
         var listing = await client.ListAsync(CancellationToken.None).ConfigureAwait(false);
         if (!listing.Online) return (null, $"Couldn't reach {remote.Name}: {listing.Problem ?? "no answer"}.");
@@ -203,7 +203,7 @@ internal static class PromptQueueTarget
 internal abstract class PromptQueueSettings : CommandSettings
 {
     [CommandArgument(0, "<TARGET>")]
-    [Description("The CLI whose queue it is: a pid or repo (orchestrator clis lists both), MACHINE\\WHO\\REPO on any mesh machine, or a session or agent id.")]
+    [Description("The CLI whose queue it is: a pid or repo (helm clis lists both), MACHINE\\WHO\\REPO on any mesh machine, or a session or agent id.")]
     public string Target { get; init; } = "";
 
     [CommandOption("--json")]
