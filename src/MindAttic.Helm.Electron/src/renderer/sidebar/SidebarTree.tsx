@@ -1,4 +1,4 @@
-import { TreeView, type TreeNode, type TreeRowState } from "@mindattic/electron-react";
+import { toast, TreeView, type TreeNode, type TreeRowState } from "@mindattic/electron-react";
 import { useRoute } from "@mindattic/electron-shell";
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { openRoute } from "../app/routes";
@@ -17,6 +17,7 @@ import {
   chatsOfLogin,
   expandedKeysOf,
   expansionChanges,
+  focusesWindow,
   localExpandedKeys,
   peerCliParams,
   peerTabId,
@@ -92,8 +93,9 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
  * cmd.sidebar.setExpanded, drawn from the slice); the selection follows the routed CLI and is this machine's own. "+ Add"
  * opens Open Project for this machine's login, or the remote Add (cmd.mesh.startOnPeer) for another machine's. Another
  * machine's CLI row opens that CLI as a tab here (cmd.mesh.openPeerTab) and routes to it. A chat row (this machine's chats
- * slice) routes to cli/{chatId}. A CLI row drags onto another login to move it, a login row within its machine to reorder,
- * and a tab from the strip drops on a login row.
+ * slice) routes to cli/{chatId}. This machine's terminal CLI row brings its own window forward (cmd.cli.focus, M.ORCH-T4984),
+ * opening it when none is, and never takes its keyboard; its menu's Watch opens its read-only page. A CLI row drags onto
+ * another login to move it, a login row within its machine to reorder, and a tab from the strip drops on a login row.
  */
 export function SidebarTree() {
   const slice = host.useHostState("sidebar");
@@ -102,6 +104,7 @@ export function SidebarTree() {
   const chats = host.useHostState("chats");
   const setExpanded = host.useHostCall("cmd.sidebar.setExpanded");
   const openPeerTab = host.useHostCall("cmd.mesh.openPeerTab");
+  const focusWindow = host.useHostCall("cmd.cli.focus");
   const [localOpen, setLocalOpen] = useState<ReadonlySet<string>>(new Set());
   const route = useRoute();
   const runDrop = useRunDrop();
@@ -142,10 +145,20 @@ export function SidebarTree() {
     if (await openPeerTab.call(peerCliParams(machine, cli))) openRoute({ kind: "cli", tabId: peerTabId(machine, cli) });
   };
 
+  const focus = async (cli: SidebarCli) => {
+    if ((await focusWindow.call({ tabId: cli.tabId })) !== true)
+      toast({
+        kind: "warning",
+        title: "Window not shown",
+        message: `${cli.title}'s own window couldn't open; the log says why.`,
+      });
+  };
+
   const onSelectionChange = (keys: ReadonlySet<string>) => {
     const [key] = keys;
     const row = key === undefined ? undefined : rowOfKey(nodes, key);
-    if (row?.kind === "cli") {
+    if (row?.kind === "cli" && focusesWindow(row)) void focus(row.cli);
+    else if (row?.kind === "cli") {
       if (row.machine.isThis) openRoute({ kind: "cli", tabId: row.cli.tabId });
       // Another machine's chat opens through UiHost's peer-chat relay (M.ORCH-T4785), a terminal as a peer tab.
       else if (row.cli.kind === "chat") openPeerChatRoute(row.machine, row.cli);

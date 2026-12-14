@@ -2,6 +2,7 @@ import type { StateOf } from "@mindattic/electron-bridge/contract";
 import type { TreeNode } from "@mindattic/electron-react";
 import type contract from "@mindattic/orchestrator-contract";
 import { chatsOn, type ChatRow } from "../dialogs/newCli";
+import type { TabsSlice } from "../tabs/tabStrip";
 
 /** UiHost's `sidebar` state: machines > logins > CLIs, this node first (Core's SidebarModel). */
 export type SidebarSlice = StateOf<typeof contract, "sidebar">;
@@ -301,3 +302,17 @@ export const startOnPeerParams = (
 /** Another machine's "+ Add" hint, as WPF's remote Add window says it. */
 export const peerAddHint = (machine: SidebarMachine, login: SidebarLogin): string =>
   `Tick the repos to start a CLI in on ${login.email} on ${machine.name}, then Add. ${machine.name} clones any it doesn't have.`;
+
+/** Whether this machine's terminal CLI `tabId` has its own window open (the tabs slice's windowShown, M.ORCH-T4983); false when
+ * the tab or its window state isn't known. */
+export function windowShownOf(tabs: TabsSlice | undefined, tabId: string): boolean {
+  for (const entry of tabs?.logins ?? []) {
+    const tab = entry.tabs.find((t) => t.id === tabId);
+    if (tab) return tab.windowShown === true;
+  }
+  return false;
+}
+
+/** A sidebar CLI row whose click brings its own window forward (M.ORCH-T4984): this machine's terminal CLI, not a chat. */
+export const focusesWindow = (row: Extract<SidebarRow, { kind: "cli" }>): boolean =>
+  row.machine.isThis && row.cli.kind === "terminal";

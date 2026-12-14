@@ -1,9 +1,18 @@
-import { Badge, ContextMenu, confirm, type ContextMenuProps } from "@mindattic/electron-react";
+import { Badge, ContextMenu, confirm, toast, type ContextMenuProps, type MenuItem } from "@mindattic/electron-react";
 import type { MouseEvent, ReactNode } from "react";
 import { renameCli } from "../../app/keymap";
+import { openRoute } from "../../app/routes";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
-import { peerCliParams, type Elbow, type SidebarCli, type SidebarMachine, type SidebarRow } from "../sidebarNodes";
+import {
+  focusesWindow,
+  peerCliParams,
+  windowShownOf,
+  type Elbow,
+  type SidebarCli,
+  type SidebarMachine,
+  type SidebarRow,
+} from "../sidebarNodes";
 import { PresenceMarks } from "./PresenceMarks";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
@@ -80,6 +89,76 @@ function PeerStop({ machine, cli }: { readonly machine: SidebarMachine; readonly
   );
 }
 
+/** A terminal CLI's window mark (M.ORCH-T4984): filled while its own window is open, hollow while it runs headless. */
+function WindowMark({ shown, title }: { readonly shown: boolean; readonly title: string }) {
+  return (
+    <span
+      className={shown ? "orch-sidebar-leaf__window orch-sidebar-leaf__window--shown" : "orch-sidebar-leaf__window"}
+      data-window={shown ? "shown" : "hidden"}
+      title={shown ? `${title}'s window is open; click the row to bring it forward` : `${title} runs without a window; click the row to open it`}
+      aria-label={shown ? "Window open" : "No window"}
+    >
+      {shown ? "\u25A3" : "\u25A1"}
+    </span>
+  );
+}
+
+/**
+ * This machine's terminal CLI's menu (M.ORCH-T4984): Show or Hide window (cmd.cli.visible), Watch (its read-only page here,
+ * the CLIProxy page), Rename and Stop (cmd.tab.close, after a confirm). The CLI's keyboard stays its own window's.
+ */
+function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
+  const visible = host.useHostCall("cmd.cli.visible");
+  const close = host.useHostCall("cmd.tab.close");
+  const setShown = async (show: boolean) => {
+    const now = await visible.call({ tabId: cli.tabId, visible: show });
+    if (show && now !== true)
+      toast({ kind: "warning", title: "Window not opened", message: `${cli.title}'s own window couldn't open; the log says why.` });
+  };
+  const stop = async () => {
+    const ok = await confirm({ title: "Stop CLI", message: `Stop ${cli.title}? Its CLI ends and its window closes.`, confirmLabel: "Stop" });
+    if (ok && (await close.call({ tabId: cli.tabId })) === false)
+      toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
+  };
+  return [
+    shown
+      ? { id: "cli.hideWindow", label: "Hide window", toolTip: "Close its window; the CLI runs on headless", onSelect: () => void setShown(false) }
+      : { id: "cli.showWindow", label: "Show window", toolTip: "Open the CLI in its own window", onSelect: () => void setShown(true) },
+    {
+      id: "cli.watch",
+      label: "Watch",
+      toolTip: "Its output here; read-only while its own window is open",
+      onSelect: () => { openRoute({ kind: "cli", tabId: cli.tabId }); },
+    },
+    { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
+    { type: "separator" },
+    { id: "cli.stop", label: "Stop", onSelect: () => void stop() },
+  ];
+}
+
+/** This machine's terminal CLI row: its status, window mark and presence marks, and its window menu (M.ORCH-T4984). */
+function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "cli" }>; readonly icon: ReactNode }) {
+  const tabs = host.useHostState("tabs");
+  const shown = windowShownOf(tabs, row.cli.tabId);
+  const menu = useTerminalMenu(row.cli, shown);
+  return (
+    <Leaf
+      elbow={row.elbow}
+      icon={icon}
+      label={row.cli.title}
+      title={shown ? `Bring ${row.cli.title}'s window forward` : `Open ${row.cli.title} in its own window`}
+      trailing={
+        <span className="orch-sidebar-leaf__trail">
+          <CliMarks tabId={row.cli.tabId} />
+          <WindowMark shown={shown} title={row.cli.title} />
+        </span>
+      }
+      menu={menu}
+      menuLabel={`${row.cli.title}'s menu`}
+    />
+  );
+}
+
 /** A CLI's or chat's other-node presence marks, from the presence slice. */
 function CliMarks({ tabId }: { readonly tabId: string }) {
   const presence = host.useHostState("presence");
@@ -97,6 +176,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
       ) : (
         <span className="orch-sidebar-leaf__glyph">{row.cli.kind === "chat" ? "\u{1F4AC}" : ">_"}</span>
       );
+      if (focusesWindow(row)) return <TerminalCliRow row={row} icon={icon} />;
       const trailing = (
         <>
           <CliMarks tabId={row.cli.tabId} />

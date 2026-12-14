@@ -159,7 +159,18 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
   const platform = usePlatform();
   const visibility = host.useHostCall("cmd.cli.visible");
   const pasteImage = host.useHostCall("cmd.term.pasteImage");
-  const [shown, setShown] = useState(false);
+  const [asked, setShown] = useState(false);
+  // The tabs slice's window state (M.ORCH-T4983) wins over the page's own last answer, so a window opened or closed from the
+  // sidebar, another node or the CLI itself shows here at once.
+  const tabs = host.useHostState("tabs");
+  const sliceShown = tabs?.logins.flatMap((entry) => entry.tabs).find((tab) => tab.id === sessionId)?.windowShown;
+  const shown = !remote && (sliceShown ?? asked);
+  /** While the CLI's own window is open the page only watches (M.ORCH-T4984): the window has the CLI's keyboard. */
+  const readOnly = shown;
+  const readOnlyNow = useRef(readOnly);
+  useEffect(() => {
+    readOnlyNow.current = readOnly;
+  }, [readOnly]);
   const restart = host.useHostCall("cmd.tab.restart");
   const toChat = host.useHostCall("cmd.cli.toChat");
   const [rows, setRows] = useState<readonly KeyedRow[]>([]);
@@ -302,6 +313,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
   }, [shell]);
 
   const send = useCallback((data: string): boolean => {
+    if (readOnlyNow.current) return false;
     following.current = true;
     return connection.current?.sendInput(data) ?? false;
   }, []);
@@ -365,6 +377,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
 
   /** Puts `typed` at the end of the input line, a space before it when the line has text. */
   const typeIn = useCallback((typed: string) => {
+    if (readOnlyNow.current) return;
     if (typed) setLine((current) => (current === "" || current.endsWith(" ") ? current : current + " ") + typed);
     input.current?.focus();
   }, []);
@@ -408,7 +421,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     const files = event.dataTransfer.files;
-    if (files.length === 0) return;
+    if (files.length === 0 || readOnly) return;
     event.preventDefault();
     const typePaths = (paths: readonly (string | undefined)[]) => {
       typeIn(droppedPathsText(paths));
@@ -459,7 +472,7 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
         </div>
       )}
       <div className="orch-terminal-page__bar">
-        <Button size="sm" title="Interrupt what the CLI is running (Ctrl+C)" disabled={state.kind !== "open"} onClick={() => send("\u0003")}>
+        <Button size="sm" title="Interrupt what the CLI is running (Ctrl+C)" disabled={state.kind !== "open" || readOnly} onClick={() => send("\u0003")}>
           Interrupt
         </Button>
         {!remote && (
@@ -510,11 +523,17 @@ export function BridgePage({ sessionId, title, login, shell = false, remote = fa
         ref={input}
         className="orch-shell-page__input"
         aria-label={`${title} input`}
-        placeholder={exited ? "The CLI has exited." : "Type and press Enter; with nothing typed, arrows, Esc, Tab and Enter go to the CLI"}
+        placeholder={
+          exited
+            ? "The CLI has exited."
+            : readOnly
+              ? "Watching: its own window has the keyboard. Type there, or Hide CLI to type here."
+              : "Type and press Enter; with nothing typed, arrows, Esc, Tab and Enter go to the CLI"
+        }
         spellCheck={false}
         autoComplete="off"
         autoFocus
-        disabled={exited}
+        disabled={exited || readOnly}
         value={line}
         onChange={(event) => {
           back.current = sent.current.length;
