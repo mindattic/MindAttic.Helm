@@ -52,6 +52,9 @@ changes. In-process callers use `EngineDirect` (Core); from a shell, `orchestrat
 | `engine.ping` | none | `apiVersion`, `version`, `pid`, `startedAt`, `machine` | M.ORCH-T5042 |
 | `engine.logins.list` | none | `logins`: each login's `email`, `alias`, `initials`, `tabColor`, `plan` as its sign-in names it, `planKind` (`ultra`, `team`, `other`, `none`), `signedIn` (as itself, not borrowed) and `locked`; read from `AccountDirs` and `LoginLook` (`EngineCatalog`) | M.ORCH-T5043 |
 | `engine.projects.list` | none | `projects`: each roster repo's `name`, `path`, `repoUrl` and whether it is `cloned` here (`ProjectRoster`) | M.ORCH-T5043 |
+| `engine.cli.start` | `login` (an email, empty for the global login), `project` (a roster name or a full path), `mode` (`terminal` or `chat`); optional `provider`, `model`, `prompt`, `elevated`, `commandLine` and `title` (a raw command line on no login), or `pane`, a whole tab request (`PaneBroker`'s JSON) started exactly as given | `ok`, `id` (the TermHost session id, pipe `mindattic-term-<user>-<id>`, or the chat's id) and `message`. The daemon checks it as the New CLI dialog did (roster, checkout, lock, sign-in, memory and disk guards; `NewCli.StartHere`) and starts the TermHost itself with that login's environment, so it is the TermHost's only parent (`EngineCliOwner`); `chat` opens through ChatHost | M.ORCH-T5044 |
+| `engine.cli.stop` | `id` | `ok`, `message`; the TermHost and its CLI end (`TermHostKill`) | M.ORCH-T5044 |
+| `engine.cli.list` | none | `clis`: every TermHost in the registry with its `id`, `pipe`, `hostPid`, `title`, `login`, `repo`, `cwd`, `state`, `startedUtc`, `isMenu` and its tab request `pane` | M.ORCH-T5044 |
 
 ## 2. One owner per fact
 

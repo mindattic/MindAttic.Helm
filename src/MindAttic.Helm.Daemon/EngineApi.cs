@@ -28,6 +28,12 @@ internal static class EngineApi
         });
         builder.Logging.ClearProviders();
         builder.Logging.AddSerilog(dispose: false);
+        builder.Services.AddSingleton(_ => new MindAttic.Helm.Settings.JsonStore());
+        builder.Services.AddSingleton(services =>
+        {
+            var store = services.GetRequiredService<MindAttic.Helm.Settings.JsonStore>();
+            return new EngineCliOwner(store, new MindAttic.Helm.Sessions.SessionControl(MindAttic.Helm.OrchestratorOptions.Load(store)));
+        });
         builder.AddContract<IEngineMethods, EngineMethods>();
         var app = builder.Build();
         app.MapElectronHost();

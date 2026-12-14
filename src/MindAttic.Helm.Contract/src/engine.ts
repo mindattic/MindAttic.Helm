@@ -66,6 +66,60 @@ export default defineContract({
         .named('EngineProjects'),
       "The workspace's repos (the project roster).",
     ),
+    'engine.cli.start': method(
+      t.object({
+        login: t.string().describe('The login (an email) it runs on; empty for the global login. Not read for a commandLine.'),
+        project: t.string().describe("A roster repo's name, or a folder's full path."),
+        mode: t.enum(['terminal', 'chat']).named('EngineCliMode').describe('terminal: its own TermHost; chat: a ChatHost chat.'),
+        provider: t.optional(t.string().describe('A Launcher provider key; none is Claude.')),
+        model: t.optional(t.string()),
+        prompt: t.optional(t.string().describe('Its first prompt.')),
+        elevated: t.optional(t.boolean()),
+        commandLine: t.optional(t.string().describe('A raw Windows command line run in the project in place of a provider CLI, on no login.')),
+        title: t.optional(t.string().describe("The commandLine's tab title.")),
+        pane: t.optional(
+          t.string().describe("A whole tab request (PaneBroker's JSON), started exactly as given: a restored tab's. login and project are then only for the log."),
+        ),
+      }),
+      t
+        .object({
+          ok: t.boolean(),
+          id: t.nullable(t.string().describe("The TermHost session id (pipe mindattic-term-<user>-<id>), or a chat's id.")),
+          message: t.string().describe('What happened, or why it was not started.'),
+        })
+        .named('EngineCliStarted'),
+      'Starts one CLI: the daemon is the only parent of its TermHost, with that login\'s environment.',
+    ),
+    'engine.cli.stop': method(
+      t.object({ id: t.string().describe('A TermHost session id.') }),
+      t.object({ ok: t.boolean(), message: t.string() }).named('EngineCliStopped'),
+      'Ends one CLI and its TermHost.',
+    ),
+    'engine.cli.list': method(
+      t.object({}),
+      t
+        .object({
+          clis: t.array(
+            t
+              .object({
+                id: t.string(),
+                pipe: t.string(),
+                hostPid: t.integer(),
+                title: t.nullable(t.string()),
+                login: t.nullable(t.string()),
+                repo: t.nullable(t.string()),
+                cwd: t.nullable(t.string()),
+                state: t.string().describe('running or exited.'),
+                startedUtc: t.string().describe('ISO 8601 UTC time.'),
+                isMenu: t.boolean(),
+                pane: t.nullable(t.string().describe("Its tab request (PaneBroker's JSON) when it has one.")),
+              })
+              .named('EngineCli'),
+          ),
+        })
+        .named('EngineClis'),
+      "Every CLI's TermHost on this machine, from the TermHosts' registry.",
+    ),
   },
   state: {},
   events: {},

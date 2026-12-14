@@ -172,6 +172,234 @@
         ],
         "additionalProperties": false
       }
+    },
+    "engine.cli.start": {
+      "description": "Starts one CLI: the daemon is the only parent of its TermHost, with that login's environment.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string",
+            "description": "The login (an email) it runs on; empty for the global login. Not read for a commandLine."
+          },
+          "project": {
+            "type": "string",
+            "description": "A roster repo's name, or a folder's full path."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "terminal",
+              "chat"
+            ],
+            "description": "terminal: its own TermHost; chat: a ChatHost chat."
+          },
+          "provider": {
+            "type": "string",
+            "description": "A Launcher provider key; none is Claude."
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "Its first prompt."
+          },
+          "elevated": {
+            "type": "boolean"
+          },
+          "commandLine": {
+            "type": "string",
+            "description": "A raw Windows command line run in the project in place of a provider CLI, on no login."
+          },
+          "title": {
+            "type": "string",
+            "description": "The commandLine's tab title."
+          },
+          "pane": {
+            "type": "string",
+            "description": "A whole tab request (PaneBroker's JSON), started exactly as given: a restored tab's. login and project are then only for the log."
+          }
+        },
+        "required": [
+          "login",
+          "project",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "The TermHost session id (pipe mindattic-term-<user>-<id>), or a chat's id."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "What happened, or why it was not started."
+          }
+        },
+        "required": [
+          "ok",
+          "id",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "engine.cli.stop": {
+      "description": "Ends one CLI and its TermHost.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A TermHost session id."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "engine.cli.list": {
+      "description": "Every CLI's TermHost on this machine, from the TermHosts' registry.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "clis": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "pipe": {
+                  "type": "string"
+                },
+                "hostPid": {
+                  "type": "integer"
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "login": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repo": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cwd": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "description": "running or exited."
+                },
+                "startedUtc": {
+                  "type": "string",
+                  "description": "ISO 8601 UTC time."
+                },
+                "isMenu": {
+                  "type": "boolean"
+                },
+                "pane": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "Its tab request (PaneBroker's JSON) when it has one."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "pipe",
+                "hostPid",
+                "title",
+                "login",
+                "repo",
+                "cwd",
+                "state",
+                "startedUtc",
+                "isMenu",
+                "pane"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "clis"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "state": {},

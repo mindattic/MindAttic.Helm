@@ -7,7 +7,7 @@ using MindAttic.Helm.Engine.Contract;
 namespace MindAttic.Helm.Engine;
 
 /// <summary>The Engine API's methods (docs/SERVICES.md, "Engine API"), run in the daemon.</summary>
-internal sealed class EngineMethods : IEngineMethods
+internal sealed class EngineMethods(EngineCliOwner owner) : IEngineMethods
 {
     private static readonly DateTime Started = Process.GetCurrentProcess().StartTime.ToUniversalTime();
 
@@ -21,4 +21,13 @@ internal sealed class EngineMethods : IEngineMethods
 
     public Task<EngineProjects> ProjectsListAsync(EngineProjectsListParams parameters, CancellationToken cancellationToken) =>
         Task.Run(EngineCatalog.Projects, cancellationToken);
+
+    public Task<EngineCliStarted> CliStartAsync(EngineCliStartParams parameters, CancellationToken cancellationToken) =>
+        owner.StartAsync(parameters, cancellationToken);
+
+    public Task<EngineCliStopped> CliStopAsync(EngineCliStopParams parameters, CancellationToken cancellationToken) =>
+        Task.Run(() => EngineCliOwner.Stop(parameters.Id), cancellationToken);
+
+    public Task<EngineClis> CliListAsync(EngineCliListParams parameters, CancellationToken cancellationToken) =>
+        Task.Run(EngineCliOwner.List, cancellationToken);
 }

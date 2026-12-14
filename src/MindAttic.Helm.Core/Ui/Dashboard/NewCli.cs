@@ -105,30 +105,59 @@ public static class NewCli
               && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
-    public static bool Start(DashboardModel model, NewCliCommand p)
+    public static bool Start(DashboardModel model, NewCliCommand p) => StartHere(model.Store, model.Control, p).Id is not null;
+
+    /// <summary>Starts <paramref name="p"/>'s CLI headless under its own TermHost in this process (the daemon's engine.cli.start,
+    /// M.ORCH-T5044): its session id, or null with why (also logged).</summary>
+    public static (string? Id, string Line) StartHere(JsonStore store, SessionControl control, NewCliCommand p)
     {
         var log = OrchestratorLog.For("Dashboard");
-        bool No(string why)
+        (string?, string) No(string why)
         {
             log.Warning("New CLI: {Repo:l} on {Login:l} not started: {Why:l}", p.Repo, p.Login, why);
-            return false;
+            return (null, why);
         }
         if (p.Machine is not null) return No($"{p.Machine} is another machine, whose gateway starts it");
         if (p.Kind == Chat) return No("a chat page opens through ChatHost (OpenChatAsync)");
         if (Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
         if (EnsureCheckoutAsync(p.Repo, target, CancellationToken.None).GetAwaiter().GetResult() is { } unusable) return No(unusable);
         var raw = p.CommandLine is not null;
-        if (!raw && !ApiKeyPerson.Is(p.Login) && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(model.Store), email))
+        if (!raw && !ApiKeyPerson.Is(p.Login) && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(store), email))
             return No($"{p.Login} is locked");
-        var settings = model.Store.LoadSettings();
+        var settings = store.LoadSettings();
         if ((NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) return No(held);
         if (raw && p.Elevated) return No("a command line doesn't run elevated");
-        if (raw) return StartRaw(target.Path, p.Title?.Trim() ?? target.Title, p.CommandLine!, No);
+        if (raw)
+        {
+            if (string.IsNullOrWhiteSpace(p.CommandLine)) return No("the command line is blank");
+            var title = p.Title?.Trim() ?? target.Title;
+            try
+            {
+                var rawId = StartPane(store, new PaneRequest(title, target.Path) { CommandLine = p.CommandLine, Repo = title });
+                log.Warning("New CLI: started a raw command line (cmd.cli.new's commandLine) as tab {Title:l} in {Folder:l} on no login", title, target.Path);
+                return (rawId, $"{title}: started");
+            }
+            catch (InvalidOperationException ex) { return No(ex.Message); }
+        }
         if (Dispatcher.LoginOf(p.Login) is not { } login) return No($"{p.Login} isn't signed in on this machine");
 
         var provider = p.Provider ?? Helm.Providers.Claude;
-        var request = model.Control.RepoPaneRequest(target.Title, target.Path, provider, string.IsNullOrWhiteSpace(p.Prompt) ? null : p.Prompt,
+        var request = control.RepoPaneRequest(target.Title, target.Path, provider, string.IsNullOrWhiteSpace(p.Prompt) ? null : p.Prompt,
             login.ConfigDir, login.Email, model: string.IsNullOrWhiteSpace(p.Model) ? null : p.Model.Trim()) with { Elevated = p.Elevated };
+        string id;
+        try { id = StartPane(store, request, checkGuards: false); }
+        catch (InvalidOperationException ex) { return No(ex.Message); }
+        log.Information("New CLI: started {Provider:l} in {Repo:l} on {Login:l}", provider, target.Title, p.Login);
+        return (id, $"{target.Title}: started {provider} on {p.Login}");
+    }
+
+    /// <summary>Starts <paramref name="request"/>'s CLI headless in a new TermHost (its <c>.pane</c> sidecar first, so any
+    /// dashboard docks it once the host registers): a new CLI's, or a restored tab's exactly as saved. Answers its session id;
+    /// throws <see cref="InvalidOperationException"/> with why when the memory or disk guard holds new work or it couldn't start.</summary>
+    public static string StartPane(JsonStore store, PaneRequest request, bool checkGuards = true)
+    {
+        var settings = store.LoadSettings();
+        if (checkGuards && (NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) throw new InvalidOperationException(held);
         var id = Term.TermProtocol.NewSessionId();
         var spec = TermLaunchSpec.From(request) with { Id = id };
         TermPaneFile.Write(id, request);
@@ -137,13 +166,12 @@ public static class NewCli
             if (spec.Elevated) TermLauncher.StartElevated(spec, TimeSpan.FromSeconds(settings.ElevatedTermWaitSeconds));
             else TermLauncher.Start(spec);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
             TermPaneFile.Delete(id);
-            return No(ex.Message);
+            throw;
         }
-        log.Information("New CLI: started {Provider:l} in {Repo:l} on {Login:l}", provider, target.Title, p.Login);
-        return true;
+        return id;
     }
 
     /// <summary>Opens chats in ChatHost for <paramref name="model"/>: login email ("" the global login), folder, model id (or null)
@@ -218,24 +246,6 @@ public static class NewCli
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { return No(ex.Message); }
-    }
-
-    /// <summary>Starts <paramref name="commandLine"/> as it is in <paramref name="folder"/> under a TermHost on no login
-    /// (M.ORCH-T4304): no provider, agent id, config folder or key. The log names the tab and the folder, never the command line.</summary>
-    private static bool StartRaw(string folder, string title, string commandLine, Func<string, bool> no)
-    {
-        if (string.IsNullOrWhiteSpace(commandLine)) return no("the command line is blank");
-        var request = new PaneRequest(title, folder) { CommandLine = commandLine, Repo = title };
-        var id = Term.TermProtocol.NewSessionId();
-        TermPaneFile.Write(id, request);
-        try { TermLauncher.Start(TermLaunchSpec.From(request) with { Id = id }); }
-        catch (InvalidOperationException ex)
-        {
-            TermPaneFile.Delete(id);
-            return no(ex.Message);
-        }
-        OrchestratorLog.For("Dashboard").Warning("New CLI: started a raw command line (cmd.cli.new's commandLine) as tab {Title:l} in {Folder:l} on no login", title, folder);
-        return true;
     }
 
     /// <summary>A CLI runs on the machine whose UI starts it (owner, 2026-12-12, M.ORCH-T4891): each mesh node bears its own UI's

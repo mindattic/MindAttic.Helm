@@ -60,12 +60,72 @@ public sealed record EngineProject(
 public sealed record EngineProjects(
     [property: JsonPropertyName("projects")] IReadOnlyList<EngineProject> Projects);
 
+/// <summary>terminal: its own TermHost; chat: a ChatHost chat.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<EngineCliMode>))]
+public enum EngineCliMode
+{
+    [JsonStringEnumMemberName("terminal")] Terminal,
+    [JsonStringEnumMemberName("chat")] Chat,
+}
+
+/// <param name="Login">The login (an email) it runs on; empty for the global login. Not read for a commandLine.</param>
+/// <param name="Project">A roster repo's name, or a folder's full path.</param>
+/// <param name="Mode">terminal: its own TermHost; chat: a ChatHost chat.</param>
+public sealed record EngineCliStartParams(
+    [property: JsonPropertyName("login")] string Login,
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("mode")] EngineCliMode Mode,
+    [property: JsonPropertyName("provider"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Provider = null,
+    [property: JsonPropertyName("model"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Model = null,
+    [property: JsonPropertyName("prompt"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Prompt = null,
+    [property: JsonPropertyName("elevated"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Elevated = null,
+    [property: JsonPropertyName("commandLine"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CommandLine = null,
+    [property: JsonPropertyName("title"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Title = null,
+    [property: JsonPropertyName("pane"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Pane = null);
+
+/// <param name="Message">What happened, or why it was not started.</param>
+public sealed record EngineCliStarted(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("id")] string? Id,
+    [property: JsonPropertyName("message")] string Message);
+
+/// <param name="Id">A TermHost session id.</param>
+public sealed record EngineCliStopParams(
+    [property: JsonPropertyName("id")] string Id);
+
+public sealed record EngineCliStopped(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("message")] string Message);
+
+public sealed record EngineCliListParams();
+
+/// <param name="State">running or exited.</param>
+/// <param name="StartedUtc">ISO 8601 UTC time.</param>
+public sealed record EngineCli(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("pipe")] string Pipe,
+    [property: JsonPropertyName("hostPid")] long HostPid,
+    [property: JsonPropertyName("title")] string? Title,
+    [property: JsonPropertyName("login")] string? Login,
+    [property: JsonPropertyName("repo")] string? Repo,
+    [property: JsonPropertyName("cwd")] string? Cwd,
+    [property: JsonPropertyName("state")] string State,
+    [property: JsonPropertyName("startedUtc")] string StartedUtc,
+    [property: JsonPropertyName("isMenu")] bool IsMenu,
+    [property: JsonPropertyName("pane")] string? Pane);
+
+public sealed record EngineClis(
+    [property: JsonPropertyName("clis")] IReadOnlyList<EngineCli> Clis);
+
 /// <summary>The wire name of each method.</summary>
 public static class EngineMethodNames
 {
     public const string Ping = "engine.ping";
     public const string LoginsList = "engine.logins.list";
     public const string ProjectsList = "engine.projects.list";
+    public const string CliStart = "engine.cli.start";
+    public const string CliStop = "engine.cli.stop";
+    public const string CliList = "engine.cli.list";
 }
 
 /// <summary>Each state path.</summary>
