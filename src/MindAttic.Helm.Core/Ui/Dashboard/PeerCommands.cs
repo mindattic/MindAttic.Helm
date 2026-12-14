@@ -155,7 +155,9 @@ public static class PeerCommands
     private static async Task<PeerStart> OnPeerAsync(DashboardModel model, string machine, string login, bool stop, string what,
         Func<IPeerGateway, CancellationToken, Task<PeerStart>> call, Func<GatewayRemote, IPeerGateway>? gateway, CancellationToken ct)
     {
-        model.MeshFeed.Said[SidebarRules.SaidKey(machine, login)] = (stop ? "Stopping " : "Starting ") + what + "...";
+        var saidKey = SidebarRules.SaidKey(machine, login);
+        var pending = (stop ? "Stopping " : "Starting ") + what + "...";
+        model.MeshFeed.Said[saidKey] = pending;
         PeerStart answer;
         try
         {
@@ -166,6 +168,12 @@ public static class PeerCommands
                 using var client = (gateway ?? (r => new PeerGateway(model, r)))(remote);
                 answer = await call(client, ct).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // The call went away (M.ORCH-T5014): nothing else clears the line, so take our own down (not a newer one) and let it through.
+            model.MeshFeed.Said.TryRemove(new KeyValuePair<string, string>(saidKey, pending));
+            throw;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { answer = new(1, ex.Message); }
         var log = OrchestratorLog.For("Dashboard");
