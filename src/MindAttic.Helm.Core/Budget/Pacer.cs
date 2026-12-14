@@ -36,6 +36,21 @@ public sealed record Pace(
     /// <summary>Whether there is a limit being paced against (any mode but <see cref="PaceMode.Unpaced"/>).</summary>
     public bool IsPaced => Mode != PaceMode.Unpaced;
 
+    /// <summary>What stops the login when no window does (M.ORCH-T4945): "locked" (<see cref="LoginLocks"/>) or "borrowed"
+    /// (signed in as another member); null when a stop, if any, is a window's. Such a stop has no reset: it lasts until it's lifted.</summary>
+    public string? StopKind { get; init; }
+
+    /// <summary>The agents' text for a <see cref="StopKind"/> stop: why, and what lifts it.</summary>
+    public string? StopText { get; init; }
+
+    /// <summary>Why this pace is stopped, for any message that says so: the lock or the borrowed sign-in, else the window.</summary>
+    public string StopWhy => StopKind switch
+    {
+        "locked" => "the login is locked",
+        "borrowed" => "the login is signed in as another member",
+        _ => $"the {Governing ?? "5-hour"} window is at its target",
+    };
+
     /// <summary>Uncached tokens left before the tightest window reaches its pace target; null when unpaced.</summary>
     public double? RoomTokens { get; init; }
 

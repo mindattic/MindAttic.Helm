@@ -245,7 +245,7 @@ public sealed class OrphanWatch(JsonStore store)
             return GiveUp($"its work is in {rec.Directory}, not {tree} where a redispatch would start, so it isn't redispatched (that would leave the work behind)");
         if (!settings.Allocate) return Wait("allocate is paused");
         if (QuietHours.Active(settings.QuietHours, nowUtc.ToLocalTime()) is { } quietHours) return Wait($"quiet hours ({quietHours})");
-        if (plan.Stopped) return Wait($"the {plan.Pace?.Governing ?? "5-hour"} window is at its target; it's redispatched after the reset");
+        if (plan.Stopped) return Wait(plan.Pace?.StopKind is not null ? $"{plan.Pace.StopWhy}; it's redispatched once that's lifted" : $"the {plan.Pace?.Governing ?? "5-hour"} window is at its target; it's redispatched after the reset");
         if (!StillOpen(q.RepoPath, q.Id)) return rec;
 
         var cli = pilots.Where(p => Allocate.Named(p.Value, q.Repo)).Select(p => (int?)p.Key).Order().FirstOrDefault();

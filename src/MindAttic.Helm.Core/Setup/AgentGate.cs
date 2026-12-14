@@ -201,7 +201,7 @@ public static class AgentGate
             if not isinstance(s, dict) or not no_five_hour_window():
                 return s
             s = dict(s)
-            if s.get("stop") and s.get("stop_window") != "weekly":
+            if s.get("stop") and s.get("stop_window") not in ("weekly", "locked", "borrowed"):  # a lock isn't a window's stop (M.ORCH-T4945)
                 for key in ("stop", "stop_note", "stop_until", "stop_window"):
                     s.pop(key, None)
             s.pop("stop_percent", None)
@@ -483,7 +483,7 @@ public static class AgentGate
             if not isinstance(s, dict) or has_five_hour_window(s):
                 return s
             s = dict(s)
-            if s.get("stop") and s.get("stop_window") != "weekly":
+            if s.get("stop") and s.get("stop_window") not in ("weekly", "locked", "borrowed"):  # a lock isn't a window's stop (M.ORCH-T4945)
                 for key in ("stop", "stop_note", "stop_until", "stop_window"):
                     s.pop(key, None)
             s.pop("stop_percent", None)
@@ -4816,6 +4816,11 @@ public static class AgentGate
             if limits.get("stop") and not CONTROL.match((data.get("prompt") or "").strip()) and not exempt_prompt(data.get("prompt")):
                 log_gate_event(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "prompt-answered", 0, None, limits.get("percent_used"), account_tag())
                 activity_record("claude", data, "Stop")  # answered unsent: the turn never ran (M.ORCH-T961)
+                if limits.get("stop_window") in ("locked", "borrowed"):
+                    # Not a window (M.ORCH-T4945): its usage may be 0%, so say the lock and what lifts it, not a reset.
+                    print(json.dumps({"decision": "block", "reason": "Not sent, so no tokens were spent: " + str(limits.get("stop_note") or "this login is stopped.").split(" End your turn now")[0] +
+                        " /allocate, /pacing and /goal clear still go through."}))
+                    sys.exit(0)
                 print(json.dumps({"decision": "block", "reason": "Not sent, so no tokens were spent: the " + str(limits.get("stop_window") or "5-hour") + " window is at its target "
                     "(MindAttic.Orchestrator never lets it pass the limit). Typing works again when it resets at " +
                     str(limits.get("reset_time") or "the end of the window") + ". /allocate, /pacing and /goal clear still go through."}))
@@ -4930,6 +4935,11 @@ public static class AgentGate
                 # The stop's own window: a weekly wall says so, as the refusal of a typed prompt does.
                 own = None if limits.get("stop_window") else claude_stop()
                 window = limits.get("stop_window") or (latched("orchestrator") or {}).get("window") or (own[2] if own else None) or "5-hour"
+                if window in ("locked", "borrowed"):
+                    # A lock or a borrowed sign-in (M.ORCH-T4945): no reset lifts it.
+                    print(json.dumps({"continue": False, "stopReason": ("This login is locked" if window == "locked" else "This login is signed in as another member") +
+                        ", so /goal can't go on until that's lifted; the goal stays set (/goal clear drops it)."}))
+                    sys.exit(0)
                 print(json.dumps({"continue": False, "stopReason": "The " + str(window) + " window is at its target, so /goal can't go on before it "
                     "resets; the goal stays set (/goal clear drops it)."}))
                 sys.exit(0)

@@ -512,7 +512,7 @@ public sealed class RateLimitStatusWriter(string? path = null)
         if (noFiveHourWindow)
         {
             status = Pacer.WithoutFiveHour(status);
-            if (pace is { Stop: true } && pace.Governing != "weekly") pace = pace with { Stop = false, Governing = null, ResetUtc = null };
+            if (pace is { Stop: true, StopKind: null } && pace.Governing != "weekly") pace = pace with { Stop = false, Governing = null, ResetUtc = null };
         }
         // The file means "this much of a limit is used". With no budget there's no limit to report,
         // so withdraw a file this writer produced rather than leave stale numbers behind. A stop still has to reach the
@@ -543,7 +543,12 @@ public sealed class RateLimitStatusWriter(string? path = null)
             },
             ["source"] = MindAttic.Helm.Platform.HelmNames.Engine,
         };
-        if (status.BlockLimitIsPeak)
+        if (status.BlockLimitIsPeak && pace?.StopKind is not null)
+        {
+            // Here only for a lock or a borrowed sign-in (M.ORCH-T4945): no limit is reached, so no figure says one is.
+            foreach (var field in new[] { "percent_used", "percent_text", "reset_time", "tokens_remaining", "basis" }) body.Remove(field);
+        }
+        else if (status.BlockLimitIsPeak)
         {
             // Only here for the stop: no 5-hour limit is known to count against, and nothing more may be spent.
             body["percent_used"] = 100.0;
@@ -570,7 +575,15 @@ public sealed class RateLimitStatusWriter(string? path = null)
             body["stop_percent"] = Math.Round(Pacer.StopPercentOf(status, pace?.Subagents ?? 0), 1);
         // pace-gate.py refuses tool calls while this is set (after holding them its longest), so nothing passes the limit;
         // written paced or not, since the stop doesn't depend on pacing.
-        if (pace is { Stop: true })
+        if (pace is { Stop: true, StopKind: { } kind })
+        {
+            // A lock or a borrowed sign-in (M.ORCH-T4945): said as what it is, with what lifts it; no stop_until, since no
+            // reset ends it (a fresh status without the stop, once it's lifted, ends the hooks' latch).
+            body["stop"] = true;
+            body["stop_note"] = pace.StopText ?? $"This login's stop is {kind}; tool calls are refused. End your turn now.";
+            body["stop_window"] = kind;
+        }
+        else if (pace is { Stop: true })
         {
             body["stop"] = true;
             body["stop_note"] = (pace.Governing == "weekly" && status.WeeklyStop is not null

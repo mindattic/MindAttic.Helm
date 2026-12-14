@@ -747,7 +747,7 @@ public sealed class Allocate(JsonStore store, ContextCycler sessions, DispatchLe
             return ([], $"this CLI is moving to {move.ToName}: it claims nothing until the move lands, " +
                 "then its tickets are handed back to it to start again");
         if (plan.Stopped)
-            return ([], $"the {plan.Pace?.Governing ?? "5-hour"} window is at its target: nothing starts before it resets" +
+            return ([], plan.Pace?.StopKind is not null ? $"{plan.Pace.StopWhy}: nothing starts until that's lifted" : $"the {plan.Pace?.Governing ?? "5-hour"} window is at its target: nothing starts before it resets" +
                 (plan.Pace?.ResetUtc is { } reset ? $" ({Formatting.ResetTime(reset, nowUtc)})" : ""));
         // The switches the settings and the Settings panel offer apply to the CLIs that run /allocate: Tick, which
         // read them, starts nothing since M.ORCH-T164.

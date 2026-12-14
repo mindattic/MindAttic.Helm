@@ -128,6 +128,11 @@ public sealed class AccountPacer
         SessionCap = 0,
         SubagentAllowance = 0,
         Stop = true,
+        // Not a window's stop (M.ORCH-T4945): no reset ends it, and it's said as what it is, never "the 5-hour window".
+        StopKind = "borrowed",
+        ResetUtc = null,
+        StopText = $"This login is signed in as {other}, not {email}, so tool calls are refused: every call would spend {other}'s allowance. " +
+            $"Sign it in as {email} (orchestrator login --account {email}). End your turn now with one short line saying where you stopped.",
         Note = $"{email}'s login is signed in as {other}: its usage is {other}'s, so nothing runs on it until it's signed in as {email} (orchestrator login --account {email}).",
         AgentNote = $"This login is signed in as {other}, not {email}: every call spends {other}'s allowance. Finish the current step and stop.",
     };
@@ -140,6 +145,12 @@ public sealed class AccountPacer
         SessionCap = 0,
         SubagentAllowance = 0,
         Stop = true,
+        // Not a window's stop (M.ORCH-T4945): its usage may be 0%, so it's said as a lock with its unlock command, and no
+        // reset ends it.
+        StopKind = "locked",
+        ResetUtc = null,
+        StopText = $"{email}'s login is locked{(@lock.Reason == LoginLocks.ReasonWeeklyCutoff ? " (its weekly cutoff)" : "")}, so tool calls are refused " +
+            $"whatever its usage. Unlock it with: orchestrator org unlock {email}. End your turn now with one short line saying where you stopped.",
         Note = $"{email}'s login is locked{(@lock.Reason == LoginLocks.ReasonWeeklyCutoff ? " (its weekly cutoff)" : "")}: " +
             $"nothing runs on it until it's unlocked (orchestrator org unlock {email}).",
         AgentNote = $"{email}'s login is locked: finish the current step and stop.",
@@ -163,7 +174,7 @@ public sealed class AccountPacer
     /// <summary>A pace stopped by a 5-hour window (or by no named window) with the stop lifted, for a login that has no 5-hour
     /// window (owner 2026-12-08, hard rule): a weekly stop stands.</summary>
     internal static Pace LiftFiveHourStop(Pace pace) =>
-        pace is { Stop: true } && pace.Governing != "weekly"
+        pace is { Stop: true, StopKind: null } && pace.Governing != "weekly"
             ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldUsedPercent = null, AgentDelaySeconds = 0,
                 Note = "No 5-hour window on this plan (Ultra): only the week is paced.", AgentNote = "" }
             : pace;
