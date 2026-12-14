@@ -22,10 +22,50 @@ public sealed record EnginePing(
     [property: JsonPropertyName("startedAt")] string StartedAt,
     [property: JsonPropertyName("machine")] string Machine);
 
+public sealed record EngineLoginsListParams();
+
+[JsonConverter(typeof(JsonStringEnumConverter<EnginePlanKind>))]
+public enum EnginePlanKind
+{
+    [JsonStringEnumMemberName("ultra")] Ultra,
+    [JsonStringEnumMemberName("team")] Team,
+    [JsonStringEnumMemberName("other")] Other,
+    [JsonStringEnumMemberName("none")] None,
+}
+
+/// <param name="Alias">The login's alias, as its window and tab name it.</param>
+/// <param name="SignedIn">A Claude login is signed in here as this member (not borrowed from another).</param>
+public sealed record EngineLogin(
+    [property: JsonPropertyName("email")] string Email,
+    [property: JsonPropertyName("alias")] string Alias,
+    [property: JsonPropertyName("initials")] string Initials,
+    [property: JsonPropertyName("tabColor")] string TabColor,
+    [property: JsonPropertyName("plan")] string? Plan,
+    [property: JsonPropertyName("planKind")] EnginePlanKind PlanKind,
+    [property: JsonPropertyName("signedIn")] bool SignedIn,
+    [property: JsonPropertyName("locked")] bool Locked);
+
+public sealed record EngineLogins(
+    [property: JsonPropertyName("logins")] IReadOnlyList<EngineLogin> Logins);
+
+public sealed record EngineProjectsListParams();
+
+/// <param name="Path">Its checkout on this machine.</param>
+public sealed record EngineProject(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("path")] string Path,
+    [property: JsonPropertyName("repoUrl")] string? RepoUrl,
+    [property: JsonPropertyName("cloned")] bool Cloned);
+
+public sealed record EngineProjects(
+    [property: JsonPropertyName("projects")] IReadOnlyList<EngineProject> Projects);
+
 /// <summary>The wire name of each method.</summary>
 public static class EngineMethodNames
 {
     public const string Ping = "engine.ping";
+    public const string LoginsList = "engine.logins.list";
+    public const string ProjectsList = "engine.projects.list";
 }
 
 /// <summary>Each state path.</summary>

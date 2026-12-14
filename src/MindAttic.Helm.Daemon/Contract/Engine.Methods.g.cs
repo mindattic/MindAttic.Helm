@@ -18,4 +18,12 @@ public interface IEngineMethods
     /// <summary>Whether the daemon answers, and which build it is.</summary>
     [HostMethod(EngineMethodNames.Ping)]
     Task<EnginePing> PingAsync(EnginePingParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>This machine's logins under .claude-accounts, by email.</summary>
+    [HostMethod(EngineMethodNames.LoginsList)]
+    Task<EngineLogins> LoginsListAsync(EngineLoginsListParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>The workspace's repos (the project roster).</summary>
+    [HostMethod(EngineMethodNames.ProjectsList)]
+    Task<EngineProjects> ProjectsListAsync(EngineProjectsListParams parameters, CancellationToken cancellationToken);
 }

@@ -15,4 +15,10 @@ internal sealed class EngineMethods : IEngineMethods
         Task.FromResult(new EnginePing(EngineEndpoint.ApiVersion,
             Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0",
             Environment.ProcessId, Started.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture), Environment.MachineName));
+
+    public Task<EngineLogins> LoginsListAsync(EngineLoginsListParams parameters, CancellationToken cancellationToken) =>
+        Task.Run(() => EngineCatalog.Logins(), cancellationToken);
+
+    public Task<EngineProjects> ProjectsListAsync(EngineProjectsListParams parameters, CancellationToken cancellationToken) =>
+        Task.Run(EngineCatalog.Projects, cancellationToken);
 }

@@ -42,6 +42,136 @@
         ],
         "additionalProperties": false
       }
+    },
+    "engine.logins.list": {
+      "description": "This machine's logins under .claude-accounts, by email.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "logins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "type": "string"
+                },
+                "alias": {
+                  "type": "string",
+                  "description": "The login's alias, as its window and tab name it."
+                },
+                "initials": {
+                  "type": "string"
+                },
+                "tabColor": {
+                  "type": "string"
+                },
+                "plan": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "description": "The plan as its sign-in names it (\"Ultra\", \"Team · Max\"); null when signed out or unnamed."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "planKind": {
+                  "type": "string",
+                  "enum": [
+                    "ultra",
+                    "team",
+                    "other",
+                    "none"
+                  ]
+                },
+                "signedIn": {
+                  "type": "boolean",
+                  "description": "A Claude login is signed in here as this member (not borrowed from another)."
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "email",
+                "alias",
+                "initials",
+                "tabColor",
+                "plan",
+                "planKind",
+                "signedIn",
+                "locked"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "logins"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "engine.projects.list": {
+      "description": "The workspace's repos (the project roster).",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "Its checkout on this machine."
+                },
+                "repoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cloned": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "path",
+                "repoUrl",
+                "cloned"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "projects"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "state": {},

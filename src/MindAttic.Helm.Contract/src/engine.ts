@@ -26,6 +26,46 @@ export default defineContract({
         .named('EnginePing'),
       'Whether the daemon answers, and which build it is.',
     ),
+    'engine.logins.list': method(
+      t.object({}),
+      t
+        .object({
+          logins: t.array(
+            t
+              .object({
+                email: t.string(),
+                alias: t.string().describe("The login's alias, as its window and tab name it."),
+                initials: t.string(),
+                tabColor: t.string(),
+                plan: t.nullable(t.string().describe('The plan as its sign-in names it ("Ultra", "Team · Max"); null when signed out or unnamed.')),
+                planKind: t.enum(['ultra', 'team', 'other', 'none']).named('EnginePlanKind'),
+                signedIn: t.boolean().describe('A Claude login is signed in here as this member (not borrowed from another).'),
+                locked: t.boolean(),
+              })
+              .named('EngineLogin'),
+          ),
+        })
+        .named('EngineLogins'),
+      "This machine's logins under .claude-accounts, by email.",
+    ),
+    'engine.projects.list': method(
+      t.object({}),
+      t
+        .object({
+          projects: t.array(
+            t
+              .object({
+                name: t.string(),
+                path: t.string().describe('Its checkout on this machine.'),
+                repoUrl: t.nullable(t.string()),
+                cloned: t.boolean(),
+              })
+              .named('EngineProject'),
+          ),
+        })
+        .named('EngineProjects'),
+      "The workspace's repos (the project roster).",
+    ),
   },
   state: {},
   events: {},

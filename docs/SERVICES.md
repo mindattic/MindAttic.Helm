@@ -50,6 +50,8 @@ changes. In-process callers use `EngineDirect` (Core); from a shell, `orchestrat
 | Method | Params | Result | Since |
 |---|---|---|---|
 | `engine.ping` | none | `apiVersion`, `version`, `pid`, `startedAt`, `machine` | M.ORCH-T5042 |
+| `engine.logins.list` | none | `logins`: each login's `email`, `alias`, `initials`, `tabColor`, `plan` as its sign-in names it, `planKind` (`ultra`, `team`, `other`, `none`), `signedIn` (as itself, not borrowed) and `locked`; read from `AccountDirs` and `LoginLook` (`EngineCatalog`) | M.ORCH-T5043 |
+| `engine.projects.list` | none | `projects`: each roster repo's `name`, `path`, `repoUrl` and whether it is `cloned` here (`ProjectRoster`) | M.ORCH-T5043 |
 
 ## 2. One owner per fact
 
