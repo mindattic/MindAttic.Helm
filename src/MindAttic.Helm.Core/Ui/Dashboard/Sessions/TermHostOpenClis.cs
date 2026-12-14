@@ -201,27 +201,9 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
         return (cli, $"{request.Title} in {request.Directory}: reopened as a chat{(resume is null ? "" : " on its session")}");
     }
 
-    /// <summary>Starts <paramref name="request"/>'s CLI headless in a new TermHost, as a new CLI starts (<see cref="NewCli.Start"/>);
-    /// throws with why when the memory or disk guard holds new work, or it couldn't start.</summary>
-    private string Start(PaneRequest request)
-    {
-        var settings = model.Store.LoadSettings();
-        if ((NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) throw new InvalidOperationException(held);
-        var id = TermProtocol.NewSessionId();
-        var spec = TermLaunchSpec.From(request) with { Id = id };
-        TermPaneFile.Write(id, request);
-        try
-        {
-            if (spec.Elevated) TermLauncher.StartElevated(spec, TimeSpan.FromSeconds(settings.ElevatedTermWaitSeconds));
-            else TermLauncher.Start(spec);
-        }
-        catch (InvalidOperationException)
-        {
-            TermPaneFile.Delete(id);
-            throw;
-        }
-        return id;
-    }
+    /// <summary>Has the daemon start <paramref name="request"/>'s CLI headless in a new TermHost, as a new CLI starts
+    /// (<see cref="NewCli.Start"/>, M.ORCH-T5045); throws with why when the memory or disk guard holds new work, or it couldn't start.</summary>
+    private string Start(PaneRequest request) => NewCli.StartPaneThroughEngine(model.Store, request);
 
     private Dictionary<string, TermSessionRecord> Running()
     {

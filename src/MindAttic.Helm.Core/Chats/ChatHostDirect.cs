@@ -57,10 +57,10 @@ public static class ChatHostDirect
     /// <summary>One connection to <paramref name="peer"/> through <paramref name="connector"/>: hello as <paramref name="role"/>,
     /// then <paramref name="work"/>'s calls, then closed; UiHost's too (<see cref="UiHostDirect"/>).</summary>
     internal static async Task<T> RunAsync<T>(Func<Func<string, JsonObject, Task<JsonNode?>>, Task<T>> work, IChatHostConnector connector,
-        string peer, string role, CancellationToken cancel)
+        string peer, string role, CancellationToken cancel, TimeSpan? timeout = null)
     {
         using var within = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        within.CancelAfter(Timeout);
+        within.CancelAfter(timeout ?? Timeout);
         var (channel, token) = await connector.ConnectAsync(within.Token).ConfigureAwait(false);
         await using (channel)
         {

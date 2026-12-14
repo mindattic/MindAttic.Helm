@@ -105,7 +105,25 @@ public static class NewCli
               && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
-    public static bool Start(DashboardModel model, NewCliCommand p) => StartHere(model.Store, model.Control, p).Id is not null;
+    public static bool Start(DashboardModel model, NewCliCommand p)
+    {
+        if (p.Machine is not null) return false;
+        // Only the daemon starts a CLI (M.ORCH-T5045): it checks the start and is the TermHost's only parent.
+        var started = Engine.EngineDirect.StartCli(new(p.Login, p.Repo, Engine.Contract.EngineCliMode.Terminal, p.Provider, p.Model, p.Prompt,
+            p.Elevated ? true : null, p.CommandLine, p.Title), TimeSpan.FromSeconds(model.Store.LoadSettings().EngineCliStartWaitSeconds));
+        if (started.Ok) OrchestratorLog.For("Dashboard").Information("New CLI: the daemon started {Repo:l} on {Login:l} as {Id:l}", p.Repo, p.Login, started.Id);
+        else OrchestratorLog.For("Dashboard").Warning("New CLI: {Repo:l} on {Login:l} not started: {Why:l}", p.Repo, p.Login, started.Message);
+        return started.Ok;
+    }
+
+    /// <summary>Asks the daemon to start <paramref name="request"/>'s CLI exactly as given (a restored tab's, engine.cli.start with
+    /// its <c>pane</c>); answers its session id, throwing <see cref="InvalidOperationException"/> with why when it didn't start.</summary>
+    public static string StartPaneThroughEngine(JsonStore store, PaneRequest request)
+    {
+        var started = Engine.EngineDirect.StartCli(new(request.Email ?? "", request.Directory, Engine.Contract.EngineCliMode.Terminal,
+            Pane: PaneBroker.Serialize(request)), TimeSpan.FromSeconds(store.LoadSettings().EngineCliStartWaitSeconds));
+        return started is { Ok: true, Id: { } id } ? id : throw new InvalidOperationException(started.Message);
+    }
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless under its own TermHost in this process (the daemon's engine.cli.start,
     /// M.ORCH-T5044): its session id, or null with why (also logged).</summary>

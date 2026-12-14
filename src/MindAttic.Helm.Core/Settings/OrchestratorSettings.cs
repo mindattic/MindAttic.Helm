@@ -1934,6 +1934,11 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public double ElevatedTermWaitSeconds { get; init; } = DefaultElevatedTermWaitSeconds;
 
+    /// <summary>Seconds UiHost waits for the daemon's engine.cli.start to answer (M.ORCH-T5045): a start may clone its repo first or
+    /// wait out a UAC prompt.</summary>
+    [MeshShared]
+    public double EngineCliStartWaitSeconds { get; init; } = 600;
+
     /// <summary>Seconds between the dashboard's rereads of each login's meter state (when it was last read, who must sign in again).</summary>
     [MeshShared]
     public double MeterStatesSeconds { get; init; } = 30;

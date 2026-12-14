@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MindAttic.Helm.Chats;
+using MindAttic.Helm.Engine.Contract;
 
 namespace MindAttic.Helm.Engine;
 
@@ -37,14 +38,28 @@ public static class EngineDirect
     public static IChatHostConnector Connector() => new ChatHostSocket(EngineEndpoint.Folder, "uihost", EngineEndpoint.SocketPath);
 
     /// <summary>Calls <paramref name="method"/> with <paramref name="parameters"/> and answers its raw result.</summary>
-    public static Task<JsonNode?> CallAsync(string method, JsonObject parameters, string role = "cli", CancellationToken cancel = default) =>
-        ChatHostDirect.RunAsync(call => call(method, parameters), Connector(), "the daemon's Engine API", role, cancel);
+    public static Task<JsonNode?> CallAsync(string method, JsonObject parameters, string role = "cli", CancellationToken cancel = default,
+        TimeSpan? timeout = null) =>
+        ChatHostDirect.RunAsync(call => call(method, parameters), Connector(), "the daemon's Engine API", role, cancel, timeout);
 
     /// <summary>Calls <paramref name="method"/> with <paramref name="parameters"/> (a contract record) and answers its result as <typeparamref name="T"/>.</summary>
-    public static async Task<T> CallAsync<T>(string method, object parameters, string role = "cli", CancellationToken cancel = default)
+    public static async Task<T> CallAsync<T>(string method, object parameters, string role = "cli", CancellationToken cancel = default,
+        TimeSpan? timeout = null)
     {
         var node = JsonSerializer.SerializeToNode(parameters, parameters.GetType(), Json) as JsonObject ?? [];
-        var result = await CallAsync(method, node, role, cancel).ConfigureAwait(false);
+        var result = await CallAsync(method, node, role, cancel, timeout).ConfigureAwait(false);
         return result.Deserialize<T>(Json) ?? throw new InvalidOperationException($"The daemon's Engine API answered {method} with nothing.");
+    }
+
+    /// <summary>Asks the daemon to start <paramref name="p"/>'s CLI (engine.cli.start, M.ORCH-T5045), waiting up to
+    /// <paramref name="wait"/>; a daemon that isn't running or doesn't answer is a failed start saying so, never a throw.</summary>
+    public static EngineCliStarted StartCli(EngineCliStartParams p, TimeSpan wait, string role = "uihost")
+    {
+        try { return Task.Run(() => CallAsync<EngineCliStarted>(EngineMethodNames.CliStart, p, role, timeout: wait)).GetAwaiter().GetResult(); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
+            or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or JsonException)
+        {
+            return new(false, null, $"the daemon didn't start it ({ex.Message})");
+        }
     }
 }
