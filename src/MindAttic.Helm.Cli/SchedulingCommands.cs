@@ -269,7 +269,7 @@ internal sealed class DaemonCommand : Command<DaemonCommand.Settings>
         public int Interval { get; init; } = 15;
 
         [CommandOption("--here")]
-        [Description("Run the daemon in this console, printing its log lines, instead of handing off to the installed MindAttic.Helm.Daemon.exe.")]
+        [Description("Run the daemon in this console, printing its log lines, instead of handing off to the installed MindAttic.Orchestrator.Daemon.exe.")]
         public bool Here { get; init; }
     }
 

@@ -54,7 +54,7 @@ internal sealed class MeshDeployCommand : Command<MeshDeployCommand.Settings>
             var commit = settings.Commit.Length > 0 ? settings.Commit : null;
             if (commit is null)
             {
-                var sidecar = Path.Combine(setup.AppDir(app), ".publish.json");
+                var sidecar = Path.Combine(setup.AppDir(MeshBuildReport.InstallFolder(app)), ".publish.json");
                 var (published, dirty, error) = MeshDeployPlan.ReadSidecar(sidecar);
                 if (error is not null) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]"); return 1; }
                 if (dirty) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(app)} here was built from a dirty tree ({Markup.Escape(published!)}); no other node can build that. Commit, push and redeploy it first.[/]"); return 1; }
@@ -63,8 +63,8 @@ internal sealed class MeshDeployCommand : Command<MeshDeployCommand.Settings>
             if (OnOrigin(Path.Combine(setup.Workspace, app), commit) is { } notOnOrigin)
             { AnsiConsole.MarkupLine($"[red]{Markup.Escape(notOnOrigin)}[/]"); return 1; }
             // Only the build deployed here can go over a link: its folder holds that commit and no other.
-            var folder = overLink && MeshDeployPlan.ReadSidecar(Path.Combine(setup.AppDir(app), ".publish.json")) is (string deployed, false, _)
-                && MeshDeployPlan.SameCommit(deployed, commit) ? setup.AppDir(app) : null;
+            var folder = overLink && MeshDeployPlan.ReadSidecar(Path.Combine(setup.AppDir(MeshBuildReport.InstallFolder(app)), ".publish.json")) is (string deployed, false, _)
+                && MeshDeployPlan.SameCommit(deployed, commit) ? setup.AppDir(MeshBuildReport.InstallFolder(app)) : null;
             if (folder is null && transport == MeshDeployPlan.Mesh)
             {
                 var instead = settings.Transport == MeshDeployPlan.Mesh ? "or use --transport auto or ssh" : "mesh.transport is mindattic, so --transport auto doesn't fall back to SSH";
@@ -300,7 +300,7 @@ internal static class MeshDeployPlan
     {
         if (string.IsNullOrWhiteSpace(rid) || string.Equals(rid, ownRid, StringComparison.OrdinalIgnoreCase)) return (deployed, null);
         if (!MindAttic.Helm.Mesh.Transport.DeployChannel.IsRid(rid)) return (null, "the runtime identifier it reports isn't one");
-        var folder = Path.Combine(releaseFolder, rid, app);
+        var folder = Path.Combine(releaseFolder, rid, MeshBuildReport.InstallFolder(app));
         return ReadSidecar(Path.Combine(folder, ".publish.json")) is (string built, false, _) && SameCommit(built, commit)
             ? (folder, null)
             : (null, $"it runs {rid} and no clean {rid} build of {Short(commit)} was made ({folder})");
