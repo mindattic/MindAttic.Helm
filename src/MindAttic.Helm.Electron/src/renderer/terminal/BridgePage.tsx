@@ -148,8 +148,6 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       cursorStyle: "bar",
       cursorInactiveStyle: "bar",
       cursorBlink: true,
-      // The box under the screen has the keyboard; xterm's own replies to the CLI's queries are TermHost's to give.
-      disableStdin: true,
       theme: screenTheme(CAMPBELL),
       ...(!remote && navigator.userAgent.includes("Windows") && { windowsPty: { backend: "conpty" } }),
     });
@@ -174,7 +172,9 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       // No WebGL here: xterm's DOM renderer draws instead.
     }
     const textarea = drawn.textarea;
-    const giveBack = () => input.current?.focus({ preventScroll: true });
+    const giveBack = (event: FocusEvent) => {
+      if (event.isTrusted) input.current?.focus({ preventScroll: true });
+    };
     textarea?.addEventListener("focus", giveBack);
 
     const live = new TermConnection(sessionId, { cols: SCREEN_COLS, rows: SCREEN_ROWS }, {
@@ -191,8 +191,17 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       },
       state: setState,
     });
+    // What xterm sends by itself: its replies to the CLI's queries (device attributes, cursor position, status), focus
+    // reports and mouse reports. TermHost passes the replies from the viewer that owns the size only (AutoReplies).
+    const replies = drawn.onData((data) => {
+      if (!readOnlyNow.current) live.sendInput(data);
+    });
+    const binaryReplies = drawn.onBinary((data) => {
+      if (!readOnlyNow.current) live.sendBytes(Uint8Array.from(data, (char) => char.charCodeAt(0) & 0xff));
+    });
     connection.current = live;
     screen.current = drawn;
+    if (document.activeElement === input.current) showFocus(drawn, true);
 
     // The CLI draws for exactly as many cells as the screen holds (M.ORCH-T4928), so its boxes, columns and wrapping land as
     // they would in a Windows Terminal window of this size.
@@ -216,6 +225,8 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       clearTimeout(timer);
       resized.disconnect();
       textarea?.removeEventListener("focus", giveBack);
+      replies.dispose();
+      binaryReplies.dispose();
       live.close();
       drawn.dispose();
       connection.current = undefined;
@@ -498,11 +509,27 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
           onInput={onInput}
           onCompositionEnd={onCompositionEnd}
           onPaste={onPaste}
+          onFocus={() => {
+            if (screen.current) showFocus(screen.current, true);
+          }}
+          onBlur={(event) => {
+            const drawn = screen.current;
+            if (drawn && event.relatedTarget !== drawn.textarea) showFocus(drawn, false);
+          }}
         />
       </div>
       {!shell && login !== "" && <UsageStrip login={login} height={chartHeight} background={scheme.background} />}
     </div>
   );
+}
+
+/**
+ * Tells xterm its keyboard is (or isn't) focused while the box under it has the real focus, so the cursor blinks and takes
+ * the shape the CLI asks for (DECSCUSR), selections draw in the focused colour and a CLI that turned focus events on gets
+ * them, as in a focused Windows Terminal. xterm reads focus from its own textarea's focus and blur events.
+ */
+function showFocus(drawn: Screen, focused: boolean): void {
+  drawn.textarea?.dispatchEvent(new FocusEvent(focused ? "focus" : "blur"));
 }
 
 /** The prompt box in the screen's own font and scheme: its colours, and the scheme's bright black for its rules, glyph and placeholder. */

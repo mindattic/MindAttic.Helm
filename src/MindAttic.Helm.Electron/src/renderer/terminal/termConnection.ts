@@ -73,9 +73,14 @@ export class TermConnection {
 
   /** Sends input; false when there's no session to take it right now. */
   sendInput(data: string): boolean {
+    return this.sendBytes(this.#encoder.encode(data));
+  }
+
+  /** Sends input bytes as they are (xterm's X10 mouse reports, one byte a character); false with no session. */
+  sendBytes(data: Uint8Array): boolean {
     const stream = this.#stream;
     if (!stream) return false;
-    for (const chunk of chunkBytes(this.#encoder.encode(data))) stream.send(chunk);
+    for (const chunk of chunkBytes(data)) stream.send(chunk);
     return true;
   }
 

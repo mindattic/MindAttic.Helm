@@ -47,6 +47,13 @@ export interface KeyChord {
   readonly shiftKey: boolean;
   readonly altKey: boolean;
   readonly metaKey: boolean;
+  /** The physical key (`KeyC`), so Ctrl or Alt with a letter on a non-Latin layout sends what Windows Terminal sends. */
+  readonly code?: string;
+}
+
+/** The Latin letter of a `KeyA`..`KeyZ` code; undefined for any other key. */
+function codeLetter(code: string | undefined): string | undefined {
+  return code && /^Key[A-Z]$/.test(code) ? code.charAt(3).toLowerCase() : undefined;
 }
 
 const ctrlOnly = (e: KeyChord) => e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
@@ -148,9 +155,10 @@ export function keyBytes(e: KeyChord, applicationCursor: boolean, altGraph = fal
       return `${alt}${e.ctrlKey ? "\b" : "\u007f"}`;
   }
   if (altGraph || e.metaKey || !/^.$/su.test(e.key)) return undefined;
+  const lower = e.key.toLowerCase();
+  const letter = lower >= "a" && lower <= "z" ? lower : codeLetter(e.code);
   if (e.ctrlKey) {
-    const lower = e.key.toLowerCase();
-    if (lower >= "a" && lower <= "z") return alt + String.fromCharCode(lower.charCodeAt(0) - 96);
+    if (letter) return alt + String.fromCharCode(letter.charCodeAt(0) - 96);
     const control = CTRL_PUNCTUATION[e.key];
     return control === undefined ? undefined : alt + control;
   }
