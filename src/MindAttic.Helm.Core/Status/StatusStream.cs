@@ -1,10 +1,12 @@
 using System.IO.Pipes;
+using System.Runtime.CompilerServices;
 using System.Text;
 using MindAttic.Helm.Flow;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Channels;
 using MindAttic.Helm.Budget;
+using MindAttic.Helm.Platform;
 using MindAttic.Helm.Platform.Ipc;
 
 namespace MindAttic.Helm.Status;
@@ -153,15 +155,15 @@ public sealed record StatusMessage
 public static class StatusStream
 {
     /// <summary>The daemon's pipe; one per Windows user, as each has their own daemon and dashboard.</summary>
-    public static string PipeName { get; } = "mindattic-orchestrator-status-" + UserPart(Environment.UserName);
+    public static string PipeName { get; } = HelmNames.StatusPipe(Environment.UserName);
 
-    /// <summary>The Windows user's name as the pipe names carry it: every character not a letter or digit made a dash.</summary>
-    internal static string UserPart(string userName) => new(userName.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+    /// <summary>The stream's Orchestrator name, served beside <see cref="PipeName"/> during the rename (M.ORCH-T4943).</summary>
+    public static string LegacyPipeName { get; } = HelmNames.StatusPipe(Environment.UserName, legacy: true);
 
     /// <summary>The inbox pipe's name for <paramref name="userName"/>, built from its parts (M.ORCH-T969): a Replace on
     /// <see cref="PipeName"/> also rewrote a user name that sanitizes to hold "-status-", so the daemon listened on a pipe clients
     /// that build the name directly (Tickets.Desktop) never reach.</summary>
-    internal static string InboxPipeNameFor(string userName) => "mindattic-orchestrator-status-in-" + UserPart(userName);
+    internal static string InboxPipeNameFor(string userName, bool legacy = false) => HelmNames.StatusPipe(userName, inbox: true, legacy);
 
     /// <summary>How often the server says it's alive while nothing else is sent.</summary>
     public static TimeSpan HeartbeatEvery => Settings.ActivityTunables.StatusHeartbeat;
@@ -171,6 +173,9 @@ public static class StatusStream
 
     /// <summary>The daemon's inbox (M.ORCH-T872): writers (the hooks, the statusline) connect, write a line or two, and go.</summary>
     public static string InboxPipeName { get; } = InboxPipeNameFor(Environment.UserName);
+
+    /// <summary>The inbox's Orchestrator name, served beside <see cref="InboxPipeName"/> during the rename (M.ORCH-T4943).</summary>
+    public static string LegacyInboxPipeName { get; } = InboxPipeNameFor(Environment.UserName, legacy: true);
 
     /// <summary>The longest line read or relayed: a payload past it is dropped, never buffered whole.</summary>
     public const int MaxLine = 4 * 1024 * 1024;
@@ -221,7 +226,6 @@ public sealed class StatusStreamServer : IDisposable
     private readonly Dictionary<string, string> retained = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim written = new(0);
     private DateTime? snapshotTakenUtc;
-    private int instances;
 
     /// <summary>How often the usage files are looked at with no writer saying it wrote one (M.ORCH-T872: was every second; a
     /// statusline or hook that says so on the inbox is read at once). M.ORCH-T892: the shared statusline now says so after every
@@ -237,6 +241,9 @@ public sealed class StatusStreamServer : IDisposable
 
     /// <summary>The pipe served; <see cref="StatusStream.PipeName"/> by default.</summary>
     public string PipeName { get; init; } = StatusStream.PipeName;
+
+    /// <summary>A second name served the same (M.ORCH-T4943: the daemon's <see cref="StatusStream.LegacyPipeName"/>); null serves none.</summary>
+    public string? LegacyPipeName { get; init; }
 
     /// <summary>The Flow edge each line written to a subscriber is counted on (M.ORCH-T4121); null counts nothing.</summary>
     public FlowCounter? Flow { get; init; }
@@ -263,7 +270,8 @@ public sealed class StatusStreamServer : IDisposable
     /// <summary>Starts serving and watching, on the thread pool, until disposed.</summary>
     public void Start()
     {
-        _ = Task.Run(() => ServeAsync(stop.Token));
+        _ = Task.Run(() => ServeAsync(PipeName, stop.Token));
+        if (LegacyPipeName is { } legacy) _ = Task.Run(() => ServeAsync(legacy, stop.Token));
         _ = Task.Run(() => WatchAsync(stop.Token));
         _ = Task.Run(() => BeatAsync(stop.Token));
     }
@@ -411,9 +419,10 @@ public sealed class StatusStreamServer : IDisposable
         foreach (var c in clients) c.Writer.TryWrite(line);
     }
 
-    private async Task ServeAsync(CancellationToken ct)
+    private async Task ServeAsync(string name, CancellationToken ct)
     {
         var warned = false;
+        var instances = new StrongBox<int>();
         while (!ct.IsCancellationRequested)
         {
             NamedPipeServerStream? pipe = null;
@@ -421,15 +430,15 @@ public sealed class StatusStreamServer : IDisposable
             {
                 // The first instance claims the name, so a second daemon (an `orchestrator daemon` beside the logon one) doesn't
                 // split the dashboards between two streams; it serves once the first is gone.
-                var first = Interlocked.CompareExchange(ref instances, 0, 0) == 0 ? PipeOptions.FirstPipeInstance : PipeOptions.None;
-                pipe = new NamedPipeServerStream(IpcPipes.Name(PipeName), PipeDirection.Out, NamedPipeServerStream.MaxAllowedServerInstances,
+                var first = Interlocked.CompareExchange(ref instances.Value, 0, 0) == 0 ? PipeOptions.FirstPipeInstance : PipeOptions.None;
+                pipe = new NamedPipeServerStream(IpcPipes.Name(name), PipeDirection.Out, NamedPipeServerStream.MaxAllowedServerInstances,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | first);
-                Interlocked.Increment(ref instances);
+                Interlocked.Increment(ref instances.Value);
                 warned = false;
                 try { await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false); }
                 catch
                 {
-                    Interlocked.Decrement(ref instances);
+                    Interlocked.Decrement(ref instances.Value);
                     throw;
                 }
             }
@@ -445,12 +454,12 @@ public sealed class StatusStreamServer : IDisposable
             // Not Task.Run(..., ct): if ct is already canceled (shutdown racing a just-accepted connection), that cancellation
             // token on Task.Run itself would cancel the task without ever running FeedAsync, leaking the connected pipe since
             // its `await using` would never run. FeedAsync takes ct itself and tears the pipe down as soon as it observes it.
-            _ = Task.Run(() => FeedAsync(pipe, ct));
+            _ = Task.Run(() => FeedAsync(pipe, instances, ct));
         }
     }
 
     /// <summary>Feeds one dashboard: the full state first, then every message from then on, until it goes away.</summary>
-    private async Task FeedAsync(NamedPipeServerStream pipe, CancellationToken ct)
+    private async Task FeedAsync(NamedPipeServerStream pipe, StrongBox<int> instances, CancellationToken ct)
     {
         // A figures message runs to tens of KB: 128 lines is half an hour of ticks behind before the oldest go.
         Channel<string> channel;
@@ -487,7 +496,7 @@ public sealed class StatusStreamServer : IDisposable
         finally
         {
             lock (gate) clients.Remove(channel);
-            Interlocked.Decrement(ref instances);
+            Interlocked.Decrement(ref instances.Value);
         }
     }
 
@@ -581,12 +590,14 @@ public static class StatusStreamClient
         flow ??= AppBusFlow.Counter;
         var wait = TimeSpan.FromSeconds(1);
         string? lastError = null;
+        // With no pipe named, the Helm name first and the Orchestrator's when that isn't there, turn about (M.ORCH-T4943).
+        var legacy = false;
         while (!ct.IsCancellationRequested)
         {
             var up = false;
             try
             {
-                using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName ?? StatusStream.PipeName), PipeDirection.In, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName ?? (legacy ? StatusStream.LegacyPipeName : StatusStream.PipeName)), PipeDirection.In, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await pipe.ConnectAsync(2000, ct).ConfigureAwait(false);
                 up = true;
                 wait = TimeSpan.FromSeconds(1);
@@ -624,6 +635,7 @@ public static class StatusStreamClient
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 // No daemon yet (a timeout) is the usual case and not worth a line; anything else is said once while it repeats.
+                if (ex is TimeoutException && pipeName is null) legacy = !legacy;
                 if (ex is not TimeoutException) flow?.Failed();
                 if (ex is not TimeoutException && ex.Message != lastError)
                     log.Warning(ex, "The status stream failed; connecting again");

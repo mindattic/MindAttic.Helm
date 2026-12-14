@@ -2,6 +2,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using MindAttic.Helm.Platform;
 using MindAttic.Helm.Platform.Ipc;
 
 namespace MindAttic.Helm.Term;
@@ -25,10 +26,12 @@ public static class TermBus
     /// <summary>How long a send waits for the inbox, as the statusline does (M.ORCH-T892).</summary>
     public const int ConnectTimeoutMs = 50;
 
-    /// <summary>The daemon's inbox, Core's <c>StatusStream.InboxPipeName</c>: <c>mindattic-orchestrator-status-in-&lt;user&gt;</c>,
-    /// every character of the user name that isn't a letter or digit a dash.</summary>
-    public static string InboxPipeName { get; } = "mindattic-orchestrator-status-in-" +
-        new string(Environment.UserName.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+    /// <summary>The daemon's inbox, Core's <c>StatusStream.InboxPipeName</c>: <c>mindattic-helm-status-in-&lt;user&gt;</c>
+    /// (<see cref="HelmNames.StatusPipe"/>).</summary>
+    public static string InboxPipeName { get; } = HelmNames.StatusPipe(Environment.UserName, inbox: true);
+
+    /// <summary>The inbox's Orchestrator name, which a send falls back to while the daemon is the old build (M.ORCH-T4943).</summary>
+    public static string LegacyInboxPipeName { get; } = HelmNames.StatusPipe(Environment.UserName, inbox: true, legacy: true);
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -158,11 +161,14 @@ public static class TermBus
     }
 
     /// <summary>Writes one envelope line to the daemon's inbox; whether it got there. Never throws.</summary>
-    public static bool TrySendLine(string envelope, string? pipeName = null, int timeoutMs = ConnectTimeoutMs)
+    public static bool TrySendLine(string envelope, string? pipeName = null, int timeoutMs = ConnectTimeoutMs) =>
+        pipeName is null ? Send(envelope, InboxPipeName, timeoutMs) || Send(envelope, LegacyInboxPipeName, timeoutMs) : Send(envelope, pipeName, timeoutMs);
+
+    private static bool Send(string envelope, string pipeName, int timeoutMs)
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName ?? InboxPipeName), PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName), PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(timeoutMs);
             pipe.Write(Encoding.UTF8.GetBytes(envelope + "\n"));
             pipe.Flush();

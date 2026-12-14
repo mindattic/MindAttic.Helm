@@ -1797,11 +1797,16 @@ public static class AgentGate
             try:
                 envelope = dict(kind=kind, v=1, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), pid=os.getpid(), payload=payload or dict())
                 line = json.dumps(envelope) + "\n"
-                fd = os.open(r"\\.\pipe\{{Status.StatusStream.InboxPipeName}}", os.O_WRONLY | getattr(os, "O_BINARY", 0))
-                try:
-                    os.write(fd, line.encode("utf-8"))
-                finally:
-                    os.close(fd)
+                for name in ("{{Status.StatusStream.InboxPipeName}}", "{{Status.StatusStream.LegacyInboxPipeName}}"):
+                    try:
+                        fd = os.open("\\\\.\\pipe\\" + name, os.O_WRONLY | getattr(os, "O_BINARY", 0))
+                    except OSError:
+                        continue
+                    try:
+                        os.write(fd, line.encode("utf-8"))
+                    finally:
+                        os.close(fd)
+                    return
             except Exception:
                 pass
         """;

@@ -53,8 +53,11 @@ public sealed class LinkProbe
     public static readonly IReadOnlyList<(string App, string Link)> Apps =
         [(AppBus.OrchestratorDesktop, "dashboard"), (AppBus.TicketsDesktop, "tickets-desktop")];
 
-    /// <summary>Reaches the daemon once; <see cref="ReachAsync"/> on the real stream by default.</summary>
-    public Func<CancellationToken, Task<DaemonReach>> ReachDaemon { get; init; } = ct => ReachAsync(null, TimeSpan.FromSeconds(5), ct);
+    /// <summary>Reaches the daemon once; <see cref="ReachAsync"/> on the real stream by default, by its Orchestrator name when the
+    /// Helm one isn't reached (M.ORCH-T4943: the daemon is still the old build).</summary>
+    public Func<CancellationToken, Task<DaemonReach>> ReachDaemon { get; init; } = async ct =>
+        await ReachAsync(null, TimeSpan.FromSeconds(5), ct).ConfigureAwait(false) is { Ms: not null } reached ? reached
+            : await ReachAsync(StatusStream.LegacyPipeName, TimeSpan.FromSeconds(5), ct).ConfigureAwait(false);
 
     /// <summary>Times one read of the ticket database; null skips the ticket-database link.</summary>
     public Func<CancellationToken, Task<TicketDbRead>>? ReadTicketDb { get; init; }

@@ -28,6 +28,15 @@ public static class HelmNames
     /// hooks, scripts and other repos that run <c>orchestrator</c> keep working.</summary>
     public const string Cli = "helm", LegacyCli = "orchestrator";
 
+    /// <summary>The status bus's pipe for Windows user <paramref name="userName"/> (M.ORCH-T4943): the daemon's stream,
+    /// <c>mindattic-helm-status-&lt;user&gt;</c>, or with <paramref name="inbox"/> its inbox, <c>mindattic-helm-status-in-&lt;user&gt;</c>,
+    /// every character of the user name that isn't a letter or digit a dash. <paramref name="legacy"/> gives the Orchestrator's
+    /// name, <c>mindattic-orchestrator-status-…</c>: the daemon serves it too while Tickets.Desktop, the shared statusline and
+    /// TermHosts started before the rename still use it, and a client here falls back to it while the daemon is the old build.</summary>
+    public static string StatusPipe(string userName, bool inbox = false, bool legacy = false) =>
+        (legacy ? "mindattic-orchestrator-status-" : "mindattic-helm-status-") + (inbox ? "in-" : "")
+        + new string([.. userName.Select(c => char.IsLetterOrDigit(c) ? c : '-')]);
+
     /// <summary>The installed app's display name: the Electron window's productName, the shortcuts', the firewall rule's.</summary>
     public const string DisplayName = "MindAttic Helm", LegacyDisplayName = "MindAttic Orchestrator";
 
