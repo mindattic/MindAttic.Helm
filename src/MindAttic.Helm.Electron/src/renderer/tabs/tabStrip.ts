@@ -24,6 +24,9 @@ export function blinkPhase(key: string): number {
   return (hash % 1000) / 1000;
 }
 
+/** A callout line saying a CLI is held by the pace gate until its window resets (Core's heldText); `base` alone otherwise. */
+export const withHeld = (base: string, heldText: string | null | undefined): string => (heldText ? `${base}\n${heldText}` : base);
+
 /** A callout line with what a waiting CLI asks (plain text, as Core kept it); `base` alone when it asks nothing. */
 export const withAsking = (base: string, askingText: string | null | undefined): string =>
   askingText ? `${base}\nAsks: ${askingText}` : base;

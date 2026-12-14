@@ -7,7 +7,7 @@ import { host } from "../host";
 import { BroadcastBanner } from "./BroadcastBanner";
 import { ghostText, tabReorderPlan } from "./drops";
 import { tabBadgeOf } from "../theme/variants";
-import { colourCall, loginOfTab, loginTabs, tabColourChoices, TAB_COLOUR_TIP, type LoginTabsEntry, type TabEntry, withAsking } from "./tabStrip";
+import { colourCall, loginOfTab, loginTabs, tabColourChoices, TAB_COLOUR_TIP, type LoginTabsEntry, type TabEntry, withAsking, withHeld } from "./tabStrip";
 import { TabLabel } from "./TabLabel";
 import { setDragGhost, useMovingTabs, useRunDrop } from "./useDrops";
 
@@ -20,7 +20,7 @@ function tabItem(tab: TabEntry, moving: boolean): TabItem {
     statusLabel: tab.status,
     accent: tab.color ?? undefined,
     closable: true,
-    title: withAsking([tab.title, tab.repo].filter(Boolean).join(" · "), tab.status === "asking" ? tab.askingText : null),
+    title: withHeld(withAsking([tab.title, tab.repo].filter(Boolean).join(" · "), tab.status === "asking" ? tab.askingText : null), tab.heldText),
   };
 }
 

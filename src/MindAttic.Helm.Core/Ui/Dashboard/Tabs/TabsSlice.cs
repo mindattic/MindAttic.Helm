@@ -35,7 +35,8 @@ public sealed record TabEntry(
     string? Repo = null,
     bool WindowShown = false,
     int? WindowPid = null,
-    string? AskingText = null);
+    string? AskingText = null,
+    string? HeldText = null);
 
 /// <summary>One login's tabs, in order.</summary>
 public sealed record LoginTabs(string Login, IReadOnlyList<TabEntry> Tabs);

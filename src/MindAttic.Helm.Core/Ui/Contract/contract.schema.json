@@ -3481,6 +3481,17 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "heldText": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "While its CLI is held by the pace gate: \"Held by pace until 3:40 PM\" (Core WallSession.PacedWord, M.ORCH-T5009); its status stays busy."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -5609,6 +5620,17 @@
                               {
                                 "type": "string",
                                 "description": "What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "heldText": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "While its CLI is held by the pace gate: \"Held by pace until 3:40 PM\" (Core WallSession.PacedWord, M.ORCH-T5009); its status stays busy."
                               },
                               {
                                 "type": "null"
