@@ -22,9 +22,9 @@ public class IpcPipesTests
     public void On_Linux_and_macOS_a_pipe_is_a_socket_in_the_data_folders_pipes_folder()
     {
         Assert.That(IpcPipes.PathFor("mindattic-term-me-s1", PlatformPaths.For(OsKind.Linux, Env("/home/me"))),
-            Is.EqualTo("/home/me/.local/share/MindAttic/MindAttic.Helm/pipes/mindattic-term-me-s1"));
+            Is.EqualTo("/home/me/.local/share/mindattic/orchestrator/pipes/mindattic-term-me-s1"));
         Assert.That(IpcPipes.PathFor("mindattic-term-me-s1", PlatformPaths.For(OsKind.MacOs, Env("/Users/me"))),
-            Is.EqualTo("/Users/me/Library/Application Support/MindAttic/MindAttic.Helm/pipes/mindattic-term-me-s1"));
+            Is.EqualTo("/Users/me/Library/Application Support/MindAttic/Orchestrator/pipes/mindattic-term-me-s1"));
     }
 
     [Test]

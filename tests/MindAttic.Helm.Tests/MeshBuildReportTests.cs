@@ -16,7 +16,7 @@ public sealed class MeshBuildReportTests
 
     private string App(string app, string? sidecar)
     {
-        var dir = Path.Combine(root, app);
+        var dir = Path.Combine(root, MeshBuildReport.InstallFolder(app)); // Helm installs into the Orchestrator's folder (M.ORCH-T4971)
         Directory.CreateDirectory(dir);
         if (sidecar is not null) File.WriteAllText(Path.Combine(dir, MeshBuildReport.SidecarName), sidecar);
         return dir;

@@ -62,8 +62,8 @@ void test("unpackaged: the installed exe, then the dev exe, then node chathost.c
   assert.deepEqual(
     chatHostLaunches(places).map((l) => [l.command, ...l.args]),
     [
-      [resolve("/apps/ChatHost/MindAttic.Helm.ChatHost.exe")],
-      [resolve(dist, "MindAttic.Helm.ChatHost.exe")],
+      [resolve("/apps/ChatHost/MindAttic.Orchestrator.ChatHost.exe")],
+      [resolve(dist, "MindAttic.Orchestrator.ChatHost.exe")],
       ["node", resolve(dist, "chathost.cjs")],
     ],
   );

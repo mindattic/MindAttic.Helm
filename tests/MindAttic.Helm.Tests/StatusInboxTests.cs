@@ -25,10 +25,10 @@ public sealed class StatusInboxTests
     [Test]
     public void The_inbox_name_is_built_from_its_parts_whatever_the_user_name_holds()
     {
-        Assert.That(StatusStream.InboxPipeNameFor("ryan"), Is.EqualTo("mindattic-helm-status-in-ryan"));
-        Assert.That(StatusStream.InboxPipeNameFor("ryan", legacy: true), Is.EqualTo("mindattic-orchestrator-status-in-ryan"));
+        Assert.That(StatusStream.InboxPipeNameFor("ryan"), Is.EqualTo("mindattic-orchestrator-status-in-ryan"));
+        Assert.That(StatusStream.InboxPipeNameFor("ryan", legacy: true), Is.EqualTo("mindattic-orchestrator-status-in-ryan"), "the legacy flag no longer changes the name (M.ORCH-T4969)");
         // A user name that sanitizes to hold "-status-" is left as it is (M.ORCH-T969): a Replace rewrote it too.
-        Assert.That(StatusStream.InboxPipeNameFor("a status b"), Is.EqualTo("mindattic-helm-status-in-a-status-b"));
+        Assert.That(StatusStream.InboxPipeNameFor("a status b"), Is.EqualTo("mindattic-orchestrator-status-in-a-status-b"));
         Assert.That(StatusStream.InboxPipeName, Is.EqualTo(StatusStream.InboxPipeNameFor(Environment.UserName)));
     }
 
