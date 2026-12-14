@@ -250,11 +250,11 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           label="Add"
           className={row.login.addDimmed ? "orch-sidebar-row--dim" : undefined}
           title={
-            row.login.canAdd
-              ? row.machine.isThis
+            !row.machine.isThis
+              ? `A CLI starts from ${row.machine.name}'s own UI`
+              : row.login.canAdd
                 ? `Open a new CLI for ${row.login.name}`
-                : `Start a CLI for ${row.login.name} on ${row.machine.name}`
-              : row.login.statusWord || "Can't open a CLI here now"
+                : row.login.statusWord || "Can't open a CLI here now"
           }
         />
       );
