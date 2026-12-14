@@ -177,7 +177,7 @@ public sealed record ReportedUsage(ReportedWindow? FiveHour, ReportedWindow? Wee
     {
         try
         {
-            if (db is not null && File.Exists(db.Path) && db.LoadState(StateName) is { } state)
+            if (db is not null && (db.Server is not null || File.Exists(db.Path)) && db.LoadState(StateName) is { } state)
             {
                 using var doc = JsonDocument.Parse(state.Value);
                 return Parse(doc.RootElement, nowUtc);

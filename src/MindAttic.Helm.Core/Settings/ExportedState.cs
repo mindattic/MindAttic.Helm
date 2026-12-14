@@ -6,7 +6,8 @@ namespace MindAttic.Helm.Settings;
 /// <summary>
 /// A mark kept as a <c>state</c> row of the orchestrator's database and still exported as its old JSON file, because
 /// something outside the orchestrator reads that file (M.ORCH-T528): the billing mode (the Launcher) and the account record
-/// (the shared statusline). The hooks keep the same pair through stdlib sqlite3. A write puts the row, then the file; while
+/// (the shared statusline). The hooks keep the same pair in the same store (SQL Server's <c>machine_state</c> through pyodbc
+/// once configured, M.ORCH-T5096). A write puts the row, then the file; while
 /// the database is held past its busy timeout only the file is written, so a read takes whichever of the two was written
 /// later. The first read with no row reads the file in (a copy kept as .bak); a read never creates the database.
 /// </summary>
@@ -16,7 +17,7 @@ public static class ExportedState
     public static string? Read(OrchestratorDb db, string name, string path)
     {
         (string Value, DateTime WrittenUtc)? row = null;
-        var dbThere = File.Exists(db.Path);
+        var dbThere = db.Server is not null || File.Exists(db.Path);
         if (dbThere)
             try { row = db.LoadState(name); }
             catch (System.Data.Common.DbException) { } // held past the busy timeout: the file stands in

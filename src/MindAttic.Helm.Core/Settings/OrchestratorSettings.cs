@@ -1891,6 +1891,10 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public double MirrorSeconds { get; init; } = 60;
 
+    /// <summary>Longest the daemon's start spends moving the rows left in data/orchestrator.db and orchestrator.local.db into SQL
+    /// Server before it gives up for this start, leaving both files as they are (M.ORCH-T5097).</summary>
+    public double SqliteRetireSeconds { get; init; } = 120;
+
     /// <summary>Minutes between tries of <c>tickets db sync</c> when the ticket database has changed.</summary>
     [MeshShared]
     public double TicketsDbSyncMinutes { get; init; } = 10;

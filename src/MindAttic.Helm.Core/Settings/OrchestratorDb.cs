@@ -15,7 +15,10 @@ namespace MindAttic.Helm.Settings;
 /// added as new steps.
 /// Once <see cref="OrchestratorServer"/> is configured (M.ORCH-T658), that's true of none of it, the hooks reading SQL Server
 /// too (M.ORCH-T5096): this file's tables — <c>usage_samples</c>, <c>pace_ledger</c> among them — was cleared at the
-/// cutover (<see cref="OrchestratorMigration.ToServer"/>) and stays empty from then on, the server alone keeping it current.
+/// cutover (<see cref="OrchestratorMigration.ToServer"/>) and stays empty from then on, the server alone keeping it current;
+/// the daemon's next start moves what only this file and <see cref="LocalPath"/> still hold into the server and renames both
+/// aside (<see cref="OrchestratorMigration.RetireFiles"/>, M.ORCH-T5097), so nothing opens either but <c>orchestrator db back</c>
+/// and <c>db migrate</c>.
 /// <c>data/orchestrator.sql</c> keeps dumping the live store either way, so it (or <c>orchestrator db status</c> /
 /// <c>orchestrator ledger</c>) is where to look for the current history — not a bare read of this file, which an empty
 /// pace_ledger here correctly says nothing about (M.ORCH-T812: a stale, un-cleared copy of it once did, and was mistaken for
@@ -531,7 +534,8 @@ public sealed class OrchestratorDb(string path)
         """,
         // 6: each CLI's /allocate, /allocate off and /crossrepo marks (M.ORCH-T528), were allocate-<pid>, noallocate-<pid>
         // and crossrepo-<pid> files in ~/.claude/session-context: one row per kind and CLI process, its text as the file held
-        // it (the repos, comma-separated; empty for noallocate). The hooks write them through stdlib sqlite3; a file is
+        // it (the repos, comma-separated; empty for noallocate). The hooks wrote them through stdlib sqlite3 (SQL Server's through
+        // pyodbc once configured, M.ORCH-T5096); a file is
         // written again only while the database is held, and the daemon reads it in. Not in the dump: they last as long as
         // a CLI does.
         """
@@ -822,7 +826,9 @@ public sealed class OrchestratorDb(string path)
     internal static readonly string[] Local = Volatile;
 
     /// <summary>The tables only this machine's processes write, the hooks most of all, kept in the machine-local file
-    /// (<see cref="LocalStore"/>) instead of the committed one (M.ORCH-T3039); the hooks open it for them too.</summary>
+    /// (<see cref="LocalStore"/>) instead of the committed one (M.ORCH-T3039) while no SQL Server is configured; once one is,
+    /// SQL Server's machine-keyed tables (M.ORCH-T5095), the hooks' included (M.ORCH-T5096), and the file is retired
+    /// (<see cref="OrchestratorMigration.RetireFiles"/>, M.ORCH-T5097).</summary>
     internal static readonly string[] LocalTables = ["leases", "gate_events", "subagent_slots", "subagent_wants", "cli_marks", "session_states"];
 
     /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is this machine's own (<see cref="Local"/>).</summary>

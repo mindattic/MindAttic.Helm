@@ -49,7 +49,8 @@ public static class DbMaintenance
             deleted.Add(("usage_history", usage));
             deleted.Add(("ticket_costs", costs));
         }
-        var (vacuumed, before, after, free) = VacuumIfWorthIt(db, s.DbVacuumMinFreePercent);
+        // With SQL Server the store the file is retired (M.ORCH-T5097): opening it to vacuum would make it again.
+        var (vacuumed, before, after, free) = db.Server is null ? VacuumIfWorthIt(db, s.DbVacuumMinFreePercent) : (false, 0L, 0L, 0d);
         return new Result(deleted, vacuumed, before, after, free);
     }
 

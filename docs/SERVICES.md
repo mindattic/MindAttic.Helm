@@ -23,7 +23,7 @@ in [app-bus.md](app-bus.md), the mesh in [MESH_ARCHITECTURE.md](MESH_ARCHITECTUR
 
 | Service | Process | Owns | Contract | Who subscribes |
 |---|---|---|---|---|
-| Daemon | `MindAttic.Orchestrator.Daemon.exe` (`Core/Setup/DaemonHost.cs`, loop in `Core/Daemon*.cs`); one per machine user, `Local\...Daemon` mutex; a client machine's daemon exits and its host's runs (M.ORCH-T1473) | pacing and limits (`StatusAggregator`, `AccountPacer`, `LimitWaker`, `AllocateWaker`, rebalance, login locks), the app bus hub, `/allocate` claims on this machine, mesh leases and the prompt queue pump, plus the chores listed in section 3 | the status pipe and its inbox (`mindattic-orchestrator-status-<user>`, `...-status-in-<user>`, [app-bus.md](app-bus.md)); `data/orchestrator.db` state rows (`rl-status`, `claims`, `login-locks`, `account-moves`, `api-failovers`, `stop-latch`, `stop-resumes`, `claude-usage`); `~/.claude/rl-status.json`; the Engine API (section 1a) | the hooks (`pace-gate.py`, AgentGate) read `rl-status`; UiHost, the CLI and the statusline read the rows; Tickets Desktop and Media.Viewer read the bus; UiHost, the CLI and the Launcher call the Engine API |
+| Daemon | `MindAttic.Orchestrator.Daemon.exe` (`Core/Setup/DaemonHost.cs`, loop in `Core/Daemon*.cs`); one per machine user, `Local\...Daemon` mutex; a client machine's daemon exits and its host's runs (M.ORCH-T1473) | pacing and limits (`StatusAggregator`, `AccountPacer`, `LimitWaker`, `AllocateWaker`, rebalance, login locks), the app bus hub, `/allocate` claims on this machine, mesh leases and the prompt queue pump, plus the chores listed in section 3 | the status pipe and its inbox (`mindattic-orchestrator-status-<user>`, `...-status-in-<user>`, [app-bus.md](app-bus.md)); the store's state rows (section 1b; `rl-status`, `claims`, `login-locks`, `account-moves`, `api-failovers`, `stop-latch`, `stop-resumes`, `claude-usage`); `~/.claude/rl-status.json`; the Engine API (section 1a) | the hooks (`pace-gate.py`, AgentGate) read `rl-status`; UiHost, the CLI and the statusline read the rows; Tickets Desktop and Media.Viewer read the bus; UiHost, the CLI and the Launcher call the Engine API |
 | Gateway | `MindAttic.Orchestrator.Gateway.exe` (`src/MindAttic.Helm.Gateway`); one per machine user, started and restarted by the daemon's `GatewaySupervisor` | this machine's face to its peers and members: tokens, grants, ACLs, peer links | HTTPS on 7443: `/health`, `/auth/token`, `/sessions` (list, start, tab, restart, move), `/chats`, `/consents`, `/tickets`, `/branches`, `/mesh/*` (join, enrol, link, poke, ui-live, store, db-credential) | peer gateways, UiHost (`PeerTabStream`, remote chats), `orchestrator gateway` and `mesh` verbs |
 | TermHost | `MindAttic.Orchestrator.TermHost.exe` (`src/MindAttic.Helm.TermHost`); one per running CLI, started detached by `TermLauncher.Start` in the daemon only (UiHost asks it through `engine.cli.start`, M.ORCH-T5045), never stopped by a redeploy (ORCH-LAW-8) | one CLI on a pseudo-terminal: its process, scrollback and viewers | its pipe `mindattic-term-<user>-<sessionId>` (`Term/TermProtocol.cs`); its registry files `terms\<id>.*` (`.pane`, `.relaunch`, `.log`); a `term-session` message to the daemon's inbox when it starts, changes or ends | UiHost's `/term` bridge, fallback viewers and TermViewer, the gateway's `TermBridge`, `orchestrator send` and the prompt queue (`TermSendKeys`) |
 | UiHost | `MindAttic.Orchestrator.UiHost.exe` (`src/MindAttic.Helm.UiHost`); one per machine user, started or reused by a frontend | the `DashboardModel` and the state slices built from it, the mesh UI replica (`MeshUiReplica`), each window's selected CLI and open modal | `ws://127.0.0.1:<port>/ui` (`state.*`, `cmd.*`, `event.*`, `log.write`) and `/term`; discovery `uihost.json` and its token ([protocol.md](electron/protocol.md)). It starts no CLI: `cmd.cli.new` and a restored tab go to the daemon's `engine.cli.start` (M.ORCH-T5045); its tabs are the daemon's `engine.cli.list` (the registry when the daemon doesn't answer within `EngineCliListWaitSeconds`, 5 by default), so a restarted Helm or UiHost reattaches to every running CLI and restarts none (M.ORCH-T5049) | Helm Electron main (and the paused Tauri, WPF shell and MAUI frontends) |
@@ -64,6 +64,34 @@ Launcher's own tabs (M.LNCH-T265, which calls `engine.cli.start`).
 | `engine.cli.start` | `login` (an email, empty for the global login), `project` (a roster name or a full path), `mode` (`terminal` or `chat`); optional `provider`, `model`, `prompt`, `elevated`, `commandLine` and `title` (a raw command line on no login), or `pane`, a whole tab request (`PaneBroker`'s JSON) started exactly as given | `ok`, `id` (the TermHost session id, pipe `mindattic-term-<user>-<id>`, or the chat's id) and `message`. The daemon checks it as the New CLI dialog did (roster, checkout, lock, sign-in, memory and disk guards; `NewCli.StartHere`) and starts the TermHost itself with that login's environment, so it is the TermHost's only parent (`EngineCliOwner`); `chat` opens through ChatHost | M.ORCH-T5044 |
 | `engine.cli.stop` | `id` | `ok`, `message`; the TermHost and its CLI end (`TermHostKill`) | M.ORCH-T5044 |
 | `engine.cli.list` | none | `clis`: every TermHost in the registry with its `id`, `pipe`, `hostPid`, `title`, `login`, `repo`, `cwd`, `state`, `startedUtc`, `isMenu` and its tab request `pane` | M.ORCH-T5044 |
+
+## 1b. The store
+
+With `%APPDATA%\MindAttic\MindAttic.Orchestrator\database.json` naming a SQL Server database (`orchestrator db migrate`;
+this machine's is `MindAttic.Orchestrator.<machine>` on localhost), that database is the orchestrator's only store, and
+nothing is synced to or from a SQLite file (M.ORCH-T5034):
+
+- The organization's data (`OrchestratorServer.Tables`): settings, assignments, the saved state, accounts, members, the pace
+  ledger and usage history, reminders, roles, agents, grants and the gateway audit. In a mesh the organization tables go to
+  the shared mesh database instead.
+- What only this machine's processes share (`OrchestratorServer.MachineTables`, schema 14, M.ORCH-T5094), each row under the
+  machine's name: `leases`, `gate_events`, `subagent_slots`, `subagent_wants`, `cli_marks`, `session_states`,
+  `machine_state` (the volatile state rows, `OrchestratorDb.Local`), `resources` and `agent_messages`. The daemon, UiHost,
+  the CLI and the hooks (through pyodbc and ODBC Driver 18, M.ORCH-T5096) all read and write them there.
+- `data/orchestrator.db` and `data/orchestrator.local.db` are retired (M.ORCH-T5097): at each start the daemon opens the
+  server (bringing its schema up to date), moves every row only the files still hold into it under this machine's key
+  (`OrchestratorMigration.RetireFiles`: the machine tables, the local state rows and `term_audit`; a row already on the
+  server is kept unless the file's is newer; re-runnable), logs the counts, and only then renames both files aside to
+  `*.retired-<stamp>`, never deleting them. It gives up for that start, changing nothing, past the `SqliteRetireSeconds`
+  setting, 120 by default. The settings, assignments and saved state in the file are the server's old copies and are not
+  moved back.
+- Nothing opens either file while SQL Server is configured but the owner-run `orchestrator db back` (the rollback, which
+  copies the server into a fresh file and turns SQL Server off) and `orchestrator db migrate`; `orchestrator db status`
+  counts a missing file as empty without making it. `data/orchestrator.sql`, the readable dump, is still written from the
+  server, but the daemon's git sync, which commits it beside the `.db`, stops once the `.db` is gone; the tracked
+  `data/orchestrator.db` then shows as deleted in the checkout until that deletion is committed.
+
+With no SQL Server configured (another machine, a test's scratch store), everything stays in the two SQLite files as before.
 
 ## 2. One owner per fact
 

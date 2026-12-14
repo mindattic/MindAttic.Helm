@@ -13,7 +13,7 @@ namespace MindAttic.Helm.Settings;
 /// <para><see cref="JsonStore"/> overlays these on the database's settings row whenever the settings are read, and writes them
 /// back here whenever the orchestrator itself changes one (the CLI's <c>orchestrator settings</c>, <c>/allocate</c>'s master
 /// switch, the dashboard's sun/moon switch), so every consumer of <see cref="OrchestratorSettings"/> reads the Vault's value. The
-/// row keeps being written as before, as the hooks read it through stdlib sqlite3.</para>
+/// row keeps being written as before, as the hooks read it (from SQL Server through pyodbc once configured, M.ORCH-T5096).</para>
 /// <para>What stays in the database: the legacy queue maps (reservations, blocks, approvals, priorities, assignees), the API
 /// credit ledger, the per-repo and per-ticket maps the CLI edits (<c>--repo-cap</c>, <c>--repo-sessions</c>, <c>--model</c>,
 /// <c>orgs repo</c>) and the gateway's teammate list (whose tokens are sealed secrets). None is a secret here: the only key the
@@ -1504,6 +1504,12 @@ public sealed class OrchestratorVaultSettings
         Help = "Seconds between copies of the settings, assignments and state into data/orchestrator.db, where the hooks read them.")]
     [SettingRange(5, 86400)]
     public double MirrorSeconds { get; set; } = 60;
+
+    /// <summary>Longest the daemon's start spends moving the rows left in the SQLite files into SQL Server (M.ORCH-T5097).</summary>
+    [Setting("Retire the SQLite files within (s)", Group = "Scheduler", Order = 101,
+        Help = "Longest the daemon's start spends moving the rows left in data/orchestrator.db and orchestrator.local.db into SQL Server before both are renamed aside; past it both stay as they are until the next start.")]
+    [SettingRange(5, 3600)]
+    public double SqliteRetireSeconds { get; set; } = 120;
 
     /// <summary>Minutes between tries of tickets db sync while the ticket database has changed.</summary>
     [Setting("Sync the ticket database every (minutes)", Group = "Scheduler", Order = 101,
@@ -3115,6 +3121,7 @@ public sealed class OrchestratorVaultSettings
         ParkCronLifeDays = s.ParkCronLifeDays,
         ParkUnknownWakeLifeHours = s.ParkUnknownWakeLifeHours,
         MirrorSeconds = s.MirrorSeconds,
+        SqliteRetireSeconds = s.SqliteRetireSeconds,
         TicketsDbSyncMinutes = s.TicketsDbSyncMinutes,
         OrchestratorDbSyncMinutes = s.OrchestratorDbSyncMinutes,
         MemorySampleSeconds = s.MemorySampleSeconds,
@@ -3615,6 +3622,7 @@ public sealed class OrchestratorVaultSettings
         ParkCronLifeDays = ParkCronLifeDays,
         ParkUnknownWakeLifeHours = ParkUnknownWakeLifeHours,
         MirrorSeconds = MirrorSeconds,
+        SqliteRetireSeconds = SqliteRetireSeconds,
         TicketsDbSyncMinutes = TicketsDbSyncMinutes,
         OrchestratorDbSyncMinutes = OrchestratorDbSyncMinutes,
         MemorySampleSeconds = MemorySampleSeconds,

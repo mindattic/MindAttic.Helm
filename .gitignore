@@ -19,3 +19,5 @@ data/*.db-shm
 data/*.sql.tmp
 # The machine-local volatile rows beside it (M.ORCH-T2975).
 data/*.local.db
+# Both files renamed aside by the daemon once SQL Server is the store (M.ORCH-T5097), kept for orchestrator db back.
+data/*.retired-*

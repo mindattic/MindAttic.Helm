@@ -48,6 +48,18 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         Build();
 
         Say(LogEventLevel.Information, $"daemon started (pid {Environment.ProcessId}, every {interval.TotalSeconds:0}s, workspace {options.WorkspaceRoot})");
+        // With SQL Server the store, the rows only data/orchestrator.db and orchestrator.local.db still hold move into it (its schema
+        // brought up to date first) and both files are renamed aside (M.ORCH-T5097); one that can't be is tried again next start.
+        try
+        {
+            foreach (var line in Settings.OrchestratorMigration.RetireFiles(new Settings.OrchestratorDb(Settings.OrchestratorDb.LivePath),
+                         OrchestratorSettings.SecondsSpan(store.LoadSettings().SqliteRetireSeconds)))
+                Say(LogEventLevel.Information, line);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            Say(LogEventLevel.Warning, $"retiring the SQLite files: {ex.GetType().Name}: {ex.Message}");
+        }
         // Disable is gone (M.ORCH-T2183): a member still marked disabled is locked instead (the lock logs it), before anything is picked.
         try { Budget.MemberRoster.MigrateDisabled(store, DateTime.UtcNow); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Data.Common.DbException)

@@ -317,7 +317,7 @@ public sealed record UsageReport
         var notes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            if (stateDb is null || !File.Exists(stateDb.Path) || stateDb.LoadState(AccountPacer.ProbeStateName) is not { } state) return notes;
+            if (stateDb is null || stateDb.Server is null && !File.Exists(stateDb.Path) || stateDb.LoadState(AccountPacer.ProbeStateName) is not { } state) return notes;
             using var doc = JsonDocument.Parse(state.Value);
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return notes;
             foreach (var login in doc.RootElement.EnumerateObject())
@@ -345,7 +345,7 @@ public sealed record UsageReport
         var emails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            if (stateDb is null || !File.Exists(stateDb.Path) || stateDb.LoadState(AccountPacer.ProbeStateName) is not { } state) return emails;
+            if (stateDb is null || stateDb.Server is null && !File.Exists(stateDb.Path) || stateDb.LoadState(AccountPacer.ProbeStateName) is not { } state) return emails;
             using var doc = JsonDocument.Parse(state.Value);
             if (doc.RootElement.ValueKind != JsonValueKind.Object) return emails;
             foreach (var login in doc.RootElement.EnumerateObject())
