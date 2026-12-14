@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="MindAttic.Log" Version="3.0.0" />
+    <PackageReference Include="MindAttic.Log" Version="4.0.0" />
     <!-- 9.0.0: MindAtticGlobalSettings.DefaultToDesktop1, which the dashboard's DesktopPinWatcher reads (M.ORCH-T2030). -->
     <PackageReference Include="MindAttic.Vault" Version="9.0.0" />
     <!-- 4.1.0: TicketsDb.Activity, the workspace's change feed the daemon turns into ticket events on the bus (M.ORCH-T879).

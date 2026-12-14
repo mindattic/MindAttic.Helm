@@ -16,9 +16,22 @@ public sealed class LogPruner
     private DateTime? lastUtc;
     private DateTime? maintainedUtc;
 
-    /// <summary>Prunes and rotates the logs (and runs <see cref="DbMaintenance"/> when that is due) once <see cref="Every"/> has passed since the last run.</summary>
-    public void RunIfDue(OrchestratorSettings s, Action<string> say) =>
+    private Task? moving;
+
+    /// <summary>Prunes and rotates the logs (and runs <see cref="DbMaintenance"/> when that is due) once <see cref="Every"/> has passed since the last run.
+    /// Each run also starts, on its own thread and one at a time, <see cref="OrchestratorLog.MoveFileToServer(OrchestratorSettings)"/>
+    /// while the old log file is still there (M.ORCH-T5036).</summary>
+    public void RunIfDue(OrchestratorSettings s, Action<string> say)
+    {
+        var due = lastUtc is not { } at || DateTime.UtcNow - at >= OrchestratorSettings.SecondsSpan(s.LogPruneMinutes * 60);
         RunIfDue(s, say, DateTime.UtcNow, Term.TermSessions.DefaultDirectory, Activity.DiskCleanup.LogPath, () => new OrchestratorDb(OrchestratorDb.LivePath));
+        if (due && moving is not { IsCompleted: false } && OrchestratorLog.ServerConnection is not null && File.Exists(OrchestratorLog.DbPath))
+            moving = Task.Run(() =>
+            {
+                try { if (OrchestratorLog.MoveFileToServer(s) is { } said) say(said); }
+                catch (Exception ex) { say($"log move into SQL Server failed, tried again next hour: {ex.Message}"); }
+            });
+    }
 
     internal void RunIfDue(OrchestratorSettings s, Action<string> say, DateTime now, string termsDir) =>
         RunIfDue(s, say, now, termsDir, null, null);

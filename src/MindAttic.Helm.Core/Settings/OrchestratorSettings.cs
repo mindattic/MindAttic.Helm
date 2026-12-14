@@ -1164,6 +1164,15 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int LogWalLimitMb { get; init; } = 64;
 
+    /// <summary>Days of recent entries the move of the old <c>MindAttic.Log.db</c> into SQL Server copies; older ones stay only in the
+    /// file renamed aside (M.ORCH-T5036).</summary>
+    [MeshShared]
+    public int LogMoveKeepDays { get; init; } = 14;
+
+    /// <summary>Log entries a process holds in memory for the background writer; past it new entries are dropped (M.ORCH-T5036).</summary>
+    [MeshShared]
+    public int LogQueueMaxEvents { get; init; } = 10000;
+
     /// <summary>Days a finished terminal host's own log file (terms\&lt;id&gt;.log) is kept (M.ORCH-T1611). 0 keeps them for good.</summary>
     [MeshShared]
     public int TermLogKeepDays { get; init; } = 7;

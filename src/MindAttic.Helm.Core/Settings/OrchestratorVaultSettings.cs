@@ -2105,6 +2105,16 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 4096)]
     public int LogWalLimitMb { get; set; } = 64;
 
+    /// <summary>Days of recent entries the move of the old log file into SQL Server copies.</summary>
+    [Setting("Log move window (days)", Group = "Alerts", Order = 61, Help = "Days of recent entries copied from the old MindAttic.Log.db file into SQL Server when the log moves there; older entries stay only in the file, which is renamed aside, not deleted.")]
+    [SettingRange(0, 36500)]
+    public int LogMoveKeepDays { get; set; } = 14;
+
+    /// <summary>Log entries a process holds in memory for the background writer.</summary>
+    [Setting("Log queue (entries)", Group = "Alerts", Order = 61, Help = "Log entries each process holds in memory while a background thread writes them to the log store; past this, new entries are dropped instead of slowing the process. Read when a process starts.")]
+    [SettingRange(100, 1000000)]
+    public int LogQueueMaxEvents { get; set; } = 10000;
+
     /// <summary>Days a finished terminal host's own log file is kept before the daemon deletes it.</summary>
     [Setting("Keep terminal host logs (days)", Group = "Alerts", Order = 62, Help = "Days a finished terminal host's own log file is kept before the daemon deletes it. 0 keeps them for good.")]
     [SettingRange(0, 100000)]
@@ -3253,6 +3263,8 @@ public sealed class OrchestratorVaultSettings
         LogPruneMaxSeconds = s.LogPruneMaxSeconds,
         LogBusyTimeoutMs = s.LogBusyTimeoutMs,
         LogWalLimitMb = s.LogWalLimitMb,
+        LogMoveKeepDays = s.LogMoveKeepDays,
+        LogQueueMaxEvents = s.LogQueueMaxEvents,
         TermLogKeepDays = s.TermLogKeepDays,
         DiskCleanupLogMaxKb = s.DiskCleanupLogMaxKb,
         DiskCleanupLogKeep = s.DiskCleanupLogKeep,
@@ -3754,6 +3766,8 @@ public sealed class OrchestratorVaultSettings
         LogPruneMaxSeconds = LogPruneMaxSeconds,
         LogBusyTimeoutMs = LogBusyTimeoutMs,
         LogWalLimitMb = LogWalLimitMb,
+        LogMoveKeepDays = LogMoveKeepDays,
+        LogQueueMaxEvents = LogQueueMaxEvents,
         TermLogKeepDays = TermLogKeepDays,
         DiskCleanupLogMaxKb = DiskCleanupLogMaxKb,
         DiskCleanupLogKeep = DiskCleanupLogKeep,
