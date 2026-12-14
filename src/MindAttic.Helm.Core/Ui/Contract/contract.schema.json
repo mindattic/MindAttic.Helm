@@ -1273,138 +1273,6 @@
         "type": "boolean"
       }
     },
-    "cmd.mesh.invite": {
-      "description": "Add machine: mints a one-time join code through the existing mesh invite (live MeshJoinCodeMinutes, burned after MeshJoinCodeAttempts wrong tries) and returns it with the new PC's setup line. Nothing joins until it is approved here.",
-      "params": {
-        "type": "object",
-        "properties": {
-          "found": {
-            "type": "boolean",
-            "description": "Found a new mesh here when this machine holds no issuer or root yet (mesh invite --found)."
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "result": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string",
-            "description": "How it went, or why this machine can't issue."
-          },
-          "code": {
-            "type": "string",
-            "description": "The one-time join code (8 words), shown once; empty when not ok."
-          },
-          "expires": {
-            "anyOf": [
-              {
-                "type": "string",
-                "description": "ISO 8601 UTC time the code lapses."
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "via": {
-            "type": "string",
-            "description": "This machine, which the new PC joins through."
-          },
-          "join": {
-            "type": "string",
-            "description": "What the new PC runs once set up: orchestrator mesh join <code> --via <machine>."
-          },
-          "setup": {
-            "type": "string",
-            "description": "The one line to paste into PowerShell on the new PC: its setup, then the join."
-          }
-        },
-        "required": [
-          "ok",
-          "message",
-          "code",
-          "expires",
-          "via",
-          "join",
-          "setup"
-        ],
-        "additionalProperties": false,
-        "description": "A join code minted on this node (orchestrator mesh invite) with the lines the new PC runs."
-      }
-    },
-    "cmd.mesh.approve": {
-      "description": "A waiting join's Approve (orchestrator mesh approve <key>): signs its node certificate, which the new PC then collects. Not ok when this node can't issue or the join isn't waiting.",
-      "params": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "The waiting join's key, as meshJoins lists it."
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "additionalProperties": false
-      },
-      "result": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string",
-            "description": "The line saying how it went, as orchestrator mesh approve prints it."
-          }
-        },
-        "required": [
-          "ok",
-          "message"
-        ],
-        "additionalProperties": false,
-        "description": "What a waiting join's Approve or Refuse did."
-      }
-    },
-    "cmd.mesh.refuse": {
-      "description": "A waiting join's Refuse (orchestrator mesh approve <key> --refuse). Not ok when the join isn't waiting.",
-      "params": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "The waiting join's key, as meshJoins lists it."
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "additionalProperties": false
-      },
-      "result": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean"
-          },
-          "message": {
-            "type": "string",
-            "description": "The line saying how it went, as orchestrator mesh approve prints it."
-          }
-        },
-        "required": [
-          "ok",
-          "message"
-        ],
-        "additionalProperties": false,
-        "description": "What a waiting join's Approve or Refuse did."
-      }
-    },
     "cmd.cli.new": {
       "description": "Dashboard menu > New CLI: started headless; its tab docks once its host registers.",
       "params": {
@@ -3462,6 +3330,17 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "askingText": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -4035,64 +3914,6 @@
       ],
       "additionalProperties": false,
       "description": "Every saved plan newest first, whether the list is open and the Roadmap's done share (Core's PlansModel)."
-    },
-    "meshJoins": {
-      "type": "object",
-      "properties": {
-        "joins": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "description": "The join's key: the first 8 characters of its NodeId, what approve and refuse take."
-              },
-              "nodeId": {
-                "type": "string"
-              },
-              "machine": {
-                "type": "string"
-              },
-              "user": {
-                "type": "string",
-                "description": "The Windows user it joins as."
-              },
-              "os": {
-                "type": "string"
-              },
-              "source": {
-                "type": "string",
-                "description": "The address it asked from."
-              },
-              "expires": {
-                "type": "string",
-                "description": "ISO 8601 UTC time it is refused unless answered."
-              },
-              "text": {
-                "type": "string",
-                "description": "The one line the approval prompt shows."
-              }
-            },
-            "required": [
-              "id",
-              "nodeId",
-              "machine",
-              "user",
-              "os",
-              "source",
-              "expires",
-              "text"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": [
-        "joins"
-      ],
-      "additionalProperties": false,
-      "description": "The machines waiting to join the mesh on this node's codes, soonest to lapse first (Core's MeshJoinsModel)."
     },
     "notices": {
       "type": "object",
@@ -5583,6 +5404,17 @@
                             "enum": [
                               "terminal",
                               "chat"
+                            ]
+                          },
+                          "askingText": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008)."
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },

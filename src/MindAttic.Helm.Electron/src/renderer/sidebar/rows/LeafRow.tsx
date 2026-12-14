@@ -13,6 +13,7 @@ import {
   type SidebarMachine,
   type SidebarRow,
 } from "../sidebarNodes";
+import { withAsking } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
@@ -146,7 +147,10 @@ function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kin
       elbow={row.elbow}
       icon={icon}
       label={row.cli.title}
-      title={shown ? `Bring ${row.cli.title}'s window forward` : `Open ${row.cli.title} in its own window`}
+      title={withAsking(
+        shown ? `Bring ${row.cli.title}'s window forward` : `Open ${row.cli.title} in its own window`,
+        row.cli.status === "asking" ? row.cli.askingText : null,
+      )}
       trailing={
         <span className="orch-sidebar-leaf__trail">
           <CliMarks tabId={row.cli.tabId} />
@@ -190,10 +194,13 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           label={row.cli.title}
           title={
             row.machine.isThis
-              ? undefined
-              : peerChat
-                ? `${row.cli.title} is a chat on ${row.machine.name}; it opens here through the mesh`
-                : `Open ${row.cli.title} on ${row.machine.name} here`
+              ? withAsking("", row.cli.status === "asking" ? row.cli.askingText : null).trim() || undefined
+              : withAsking(
+                  peerChat
+                    ? `${row.cli.title} is a chat on ${row.machine.name}; it opens here through the mesh`
+                    : `Open ${row.cli.title} on ${row.machine.name} here`,
+                  row.cli.status === "asking" ? row.cli.askingText : null,
+                )
           }
           className={peerChat ? "orch-sidebar-row--dim" : undefined}
           trailing={trailing}

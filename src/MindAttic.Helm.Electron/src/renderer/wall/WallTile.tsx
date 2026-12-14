@@ -47,6 +47,11 @@ export const WallTile = memo(function WallTile({ entry, snapshot, shown, observe
           }
         }}
       >
+        {entry.needsYou && entry.tab.askingText ? (
+          <p className="orch-wall__asks" data-testid="wall-asks">
+            {entry.tab.askingText}
+          </p>
+        ) : null}
         <pre className={entry.tab.kind === "chat" ? "orch-wall__text orch-wall__text--chat" : "orch-wall__text"}>
           {lines.length > 0 ? lines.join("\n") : shown ? "Reading…" : ""}
         </pre>

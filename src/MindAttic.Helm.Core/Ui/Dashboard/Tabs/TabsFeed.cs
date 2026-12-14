@@ -201,7 +201,8 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
         new(session.Id, TabKind.Terminal, NameOf(session), TabStatusRules.StateOf(
                 badge?.Activity is TermActivity.Busy or TermActivity.Paced ? TabActivity.Busy : TabActivity.Idle,
                 locked, asking: badge?.Activity == TermActivity.Asking),
-            null, "", Provider: IsShell(session.Id) ? ShellProvider : null, Repo: session.Repo);
+            null, "", Provider: IsShell(session.Id) ? ShellProvider : null, Repo: session.Repo,
+            AskingText: badge?.Activity == TermActivity.Asking && !string.IsNullOrWhiteSpace(badge.AskingText) ? badge.AskingText : null);
 
     /// <summary>The provider a shell's tab names: a raw command line run on no login (cmd.cli.new's commandLine, M.ORCH-T4304).</summary>
     public const string ShellProvider = "Shell";

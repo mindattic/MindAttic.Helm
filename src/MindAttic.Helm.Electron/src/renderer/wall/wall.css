@@ -24,6 +24,12 @@
   border-radius: var(--ma-radius-sm);
 }
 
+.orch-wall__asks {
+  margin: 0 0 var(--ma-space-2);
+  color: var(--ma-warn);
+  overflow-wrap: anywhere;
+}
+
 .orch-wall__cell--asking {
   outline: 2px solid var(--ma-warn);
 }

@@ -54,7 +54,7 @@ export function waitingNotice(key: string, tabs: TabsSlice | undefined): Waiting
     if (tab)
       return {
         title: `${tab.repo ?? tab.title} is waiting on you`,
-        body: login.login,
+        body: tab.askingText ? `${login.login}: ${tab.askingText}` : login.login,
         route: { kind: "cli", tabId: key },
       };
   }

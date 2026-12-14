@@ -24,6 +24,10 @@ export function blinkPhase(key: string): number {
   return (hash % 1000) / 1000;
 }
 
+/** A callout line with what a waiting CLI asks (plain text, as Core kept it); `base` alone when it asks nothing. */
+export const withAsking = (base: string, askingText: string | null | undefined): string =>
+  askingText ? `${base}\nAsks: ${askingText}` : base;
+
 /** A tab blinks while its CLI waits on you. */
 export const blinks = (tab: TabEntry): boolean => tab.status === "asking";
 
