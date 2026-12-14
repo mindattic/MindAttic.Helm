@@ -36,6 +36,7 @@ code implement them. The traffic runs both ways:
 | Membership of a network is not a credential ([7.1, 7.2](../../Dissertation.LeaseFencedAgentMesh/chapters/07-security.md)) | Mesh certificates, never an address, decide who a peer is | `Mesh/Transport/MeshCa.cs`, `Mesh/Transport/NodeCertificate.cs`, `Mesh/Transport/PeerValidator.cs` |
 | The peer transport and its fallback ([7.5](../../Dissertation.LeaseFencedAgentMesh/chapters/07-security.md)) | QUIC first, the gateway's TCP WebSocket when UDP is blocked, back to QUIC when it opens | `Mesh/Transport/MeshLinkHost.cs`, `QuicPeerLink.cs`, `WssPeerLink.cs`, `PeerConnectionManager.cs` |
 | One interface on many machines ([10](../../Dissertation.LeaseFencedAgentMesh/chapters/10-interface-state.md)) | Interface state replicated over the single writer, so every node shows the same app | `Mesh/MeshUiState.cs`, `Mesh/MeshUiReplica.cs`, `Mesh/Transport/PeerReplicaSync.cs`, `Mesh/Transport/Hlc.cs` |
+| A member's own machine ([5.7](../../Dissertation.LeaseFencedAgentMesh/chapters/05-membership-and-failure.md)) | A kept node joins by code with a keeper, takes only its org's repos (the database enforces it), spends its keeper's plan only while lent, under the keeper's cutoffs, and is typed into only by its keeper's grant | section l below (M.ORCH-T5002 to T5007, not built) |
 
 **Where the code still departs from LFAM** (each is an open ticket, and LFAM's [Chapter 9](../../Dissertation.LeaseFencedAgentMesh/chapters/09-limitations.md) names it):
 the placement scorer of milestone 2 is not built (M.ORCH-T2573 to T2576); claim request IDs (M.ORCH-T2637) and marked
@@ -100,6 +101,10 @@ transactions across the two databases (M.ORCH-T2642) are open; and the mesh's ow
 16. **The dashboard is one app on every node** (j). Every piece of UI state is a keyed field in `mesh_ui_state`, ordered
     by one database sequence, last writer wins per field, pushed to every node within about a second and caught up from
     the store. Only the selected or open CLI is local to a machine.
+17. **A member's own machine is a kept node** (l). It joins with the mesh join code for a named member, who becomes its
+    keeper; no Tailscale. Its database role sees only its keeper's org's repos. Its keeper's own Max/Ultra plan takes org
+    tickets only while the keeper lends it, under the keeper's cutoffs, their own use first. Only the keeper types into
+    its CLIs unless they grant it; personal CLIs never leave it; it takes no pushed deploys or remote starts.
 
 ---
 
@@ -868,6 +873,88 @@ draws those two yet.
 pace gate stay on the machine that runs it; other nodes see only what `GET /sessions` lists and the frames of a stream
 they were granted. The asking text stays masked when it leaves the machine. Notices are raised per window from the
 shared waiting list, so two windows don't double a shared toast row.
+
+## l. Member-owned nodes (M.ORCH-T4993)
+
+Story M.ORCH-T4965 asks for "a member's own machine on their own Max/Ultra plan" to have a decided place in the mesh.
+Everything above assumes every node is the owner's: b admits a joiner only when Tailscale whois puts it under the owner's
+own Tailscale user, a peer token's subject is the owner, and the owner's own peers skip consent. A member's PC is none of
+those. This section admits it as a **kept node**: a full node (it claims through the shared database, pace d holds it,
+UI state j replicates to it) whose rights are narrowed by the person who keeps it. LFAM states it in
+[5.7](../../Dissertation.LeaseFencedAgentMesh/chapters/05-membership-and-failure.md). Each choice below was settled by the
+Legion panel between named options (2026-12-14); the owner signs it off by approving the tasks at the end.
+
+**1. Joining: the mesh join code, with a keeper.**
+- The issuer runs `orchestrator mesh invite --member <who>` (or Add a PC with a member picked). `<who>` resolves as
+  `/org` resolves a member. The code is the transport's one-time code ([electron/mesh-transport.md](electron/mesh-transport.md)
+  section 4); the approval prompt names the member beside machine, Windows user and NodeId, and nothing is issued until
+  a person approves.
+- The signed roster entry (`RosterMember`) gains `Keeper`, the member's email; the node certificate carries the same.
+  No keeper means the owner's own machine, so every existing row reads as before.
+- No Tailscale is needed: the member has no account on the owner's tailnet and gets none. The Tailscale whois path in b
+  stays, owner-only; it never admits a kept node.
+- A kept node never takes the issuer or rendezvous role, so it cannot invite a further machine. `mesh remove` works from
+  any owner node or from the kept node itself (its keeper leaving).
+- *Rejected:* Tailscale node sharing with whois accepted for a listed member's Tailscale user. It ties membership to an
+  address-level product the mesh is moving off, and it makes the member hold a Tailscale account for the owner's sake.
+
+**2. Which work it takes: its org's repos, enforced by the database.**
+- The kept node's SQL login `mesh_<machine>` goes in role `mesh_member_node`, not the data-rights role of b. A new schema
+  version adds a row-level security predicate on the ticket tables and `mesh_claims` that filters and blocks every row
+  whose repo is not mapped to the keeper's org. The repo-to-org map (`RepoOrgs`, M.ORCH-T753, a Vault setting today)
+  moves into a shared `repo_orgs` table so the predicate can read it; the keeper's org is the `org_members` row of the
+  keeper's login.
+- The role denies the admin tables, other orgs' `mesh_ui_state` rows and writes to `organizations` and `org_members`.
+  Row ownership (M.ORCH-T2600) still applies to its own per-machine rows.
+- Dispatch still runs `OrgRouting.MayTake` on the node, so a refused row never reaches a CLI; the predicate is what holds
+  when the node's own code doesn't.
+- *Rejected:* the same data-rights login with the org scope only in dispatch code (it trusts the node it is meant to
+  bound); no SQL login, claiming through an owner node's peer RPC (an authority again: that node's loss stops the kept
+  node, the failover problem a avoids).
+
+**3. Whose pacing and cutoffs: the keeper's, and only while lent.**
+- The plan is the member's. Its login takes org tickets only while its keeper has turned lending on (`MemberLending`,
+  per login, off by default), and the switch is set only on the kept node itself, never from another node.
+- Cutoffs are the keeper's own, by default the same 98% of the 5-hour window and 90% of the week. The org limit
+  (`/org limit`) may lower them, never raise them.
+- While lent, the login publishes `mesh_burn` and is paced cluster-wide by d like any login. The keeper's own interactive
+  CLIs on it count first: the lent share is what is left under the cutoff after their burn, so lent work stops before the
+  member's own use is cut ("a person's own Claude use always wins").
+- Placement (e) treats a lent login as one more candidate pair on that machine; an unlent one is never a candidate. The
+  owner's Team seats and the Ultra login are never signed in on a kept node (decision 14 covers the owner's machines only).
+- *Rejected:* lending on by default with the owner's org limit as its cutoffs, as for a Team seat. The member pays for
+  the plan and uses it; the owner may not spend it unasked.
+
+**4. Who may watch or type.**
+- A link to or from a kept node mints scope `member-node` with the keeper as subject, never `peer`. The owner's subject
+  rules of b and c (no consent, the owner's keyboard never drops a key) therefore never reach it.
+- The keeper always watches and types into the kept node's CLIs, from the node or from any owner node they are signed in on.
+- Its CLIs working org tickets are listed to the org as any member's sessions are (`term_grants`, M.ORCH-T934: same-org
+  members may watch). Anyone else, the owner included, types only under the keeper's time-limited interact grant, and the
+  member-viewer keyboard gap of c applies.
+- CLIs on repos outside the org are the keeper's personal ones: never written to the shared store (`mesh_ui_state`,
+  presence, agents, term activity) and never sent on a peer link. Only lent logins appear in its `mesh_logins` rows.
+- On owner nodes a `member-node` caller gets what `term_grants` gives its keeper, and is refused start-CLI, deploy and
+  file transfer.
+- *Rejected:* the owner watching and typing into every CLI on it as on his own machines. It is someone else's computer.
+
+**5. Updates and remote control: by the keeper's consent.**
+- A kept node accepts no deploy push, no remote CLI start (`POST /sessions` from a peer) and no file transfer from any
+  node. Deploy fan-out skips it and reports it as waiting for its keeper.
+- It shows its keeper an update prompt, or applies the update under its own `MemberAutoUpdate` setting. Until it updates,
+  version skew (summary 11) leaves it watching but not claiming.
+- This narrows "CLI runs where its UI is" (M.ORCH-T4891) to the strict case: on a kept node nothing starts but what its
+  own window starts.
+
+**What this does not answer.** LFAM 7.1 calls the mesh's static per-scope policy proportionate only while every node is
+the owner's. Scope by keeper and a database-enforced org boundary answer part of that; policy is still not evaluated per
+request against the kept machine's state, and a compromised kept node can act on its org's tickets up to its role.
+
+**Tasks**, in build order (level:task under M.ORCH-T4965, each requiring the first): M.ORCH-T5002 keeper in roster and
+certificate, `mesh invite --member`, no-Tailscale join; M.ORCH-T5003 `mesh_member_node` role, shared `repo_orgs`,
+row-level security; M.ORCH-T5004 `member-node` peer scope on gateway and TermHost; M.ORCH-T5005 lending, the keeper's
+cutoffs, personal use first (also requires T5003); M.ORCH-T5006 publish org work only, keeper and lending in the
+Machines panel; M.ORCH-T5007 updates by consent, no deploy push or remote start.
 
 ## Build plan
 
