@@ -1123,10 +1123,11 @@ public static class AgentGate
     /// when it is a drive root.</summary>
     private static string SetupWorkspace => Term.SetupConfig.Current.Workspace.Replace('\\', '/');
 
-    /// <summary>The deployed dashboard, Helm's Electron app, in the engine's install folder in the setup's Release folder
-    /// (MAT-T552, M.ORCH-T4939, M.ORCH-T4971), escaped for a plain Python string.</summary>
-    private static string DashboardExePython =>
-        PythonString(Term.SetupConfig.Current.ReleaseExe(MindAttic.Helm.Platform.HelmNames.Engine, Installer.DashboardExe));
+    /// <summary>The deployed headless daemon in the engine's install folder in the setup's Release folder (M.ORCH-T5021): the
+    /// one process that writes the pace, so the daemon-down warning names it rather than a frontend, escaped for a plain
+    /// Python string.</summary>
+    private static string DaemonExePython =>
+        PythonString(Term.SetupConfig.Current.ReleaseExe(MindAttic.Helm.Platform.HelmNames.Engine, Installer.DaemonExeName));
 
     /// <summary>The deployed orchestrator CLI in the setup's Release folder, escaped for a plain Python string.</summary>
     private static string OrchestratorCliPython => PythonString(Term.SetupConfig.Current.OrchestratorCli);
@@ -5085,10 +5086,10 @@ public static class AgentGate
             down = daemon_down()
             if down is not None:
                 out["systemMessage"] = ((out["systemMessage"] + " ") if out.get("systemMessage") else "") + ("MindAttic.Orchestrator hasn't updated the pace for " + str(int(down // 60)) + " min: its daemon "
-                    "isn't running, so agents aren't being paced, the week's pace included (only Claude's own stops still hold: " +
+                    "is stopped or stalled, so agents aren't being paced, the week's pace included (only Claude's own stops still hold: " +
                     ("" if not has_five_hour_window() or ("no_five_hour_window" in globals() and no_five_hour_window()) else"the 5-hour one at " + str(int(five_hour_stop_percent())) + "% and ") +
                     "the weekly one at " + str(int(week_stop_percent())) + "%). "
-                    "Start it: {{{DashboardExePython}}}")
+                    "Start it (or, when it is running, restart it): {{{DaemonExePython}}}")
             if out:
                 print(json.dumps(out))
         elif event == "PostToolUse":
