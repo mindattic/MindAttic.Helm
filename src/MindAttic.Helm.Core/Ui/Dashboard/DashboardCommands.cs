@@ -305,7 +305,7 @@ public sealed class DashboardCommands
             var installer = new MindAttic.Helm.Setup.Installer();
             try
             {
-                installer.EnsureDaemon(installer.InstalledExe);
+                installer.EnsureDaemon(installer.InstalledDaemonExe);
                 return true;
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)

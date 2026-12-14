@@ -21,6 +21,9 @@ public sealed class Installer
     public const string ExeName = Term.AppExes.Wpf + ".exe";
     /// <summary>Helm's dashboard, the Electron app, relative to the install folder (M.ORCH-T4939).</summary>
     public static readonly string DashboardExe = Path.Combine("Electron", Term.AppExes.FileName(HelmNames.Electron));
+    /// <summary>Helm's installed dashboard where run.ps1 and release.ps1 put it, <c>&lt;ReleaseFolder&gt;\MindAttic.Helm\Electron\</c>
+    /// (M.ORCH-T4950), never the engine's install folder (M.ORCH-T5029).</summary>
+    public static string HelmElectronExe => Path.Combine(Term.SetupConfig.Current.ReleaseFolder, HelmNames.Product, DashboardExe);
     /// <summary>The dashboard's process names, Helm's and the Orchestrator's, for a lookup by process name.</summary>
     public static readonly IReadOnlyList<string> DashboardProcessNames = HelmNames.Both(HelmNames.Electron);
     /// <summary>The exe's name before M.ORCH-T844: an install still holding it is upgraded in place (its copy stopped, then removed).</summary>

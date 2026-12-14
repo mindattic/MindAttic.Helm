@@ -22,9 +22,15 @@ public static class InstallRun
     /// <summary>Whether <paramref name="args"/> ask to open the UI.</summary>
     public static bool WantsUi(IEnumerable<string> args) => args.Contains(OpenUiArg, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The installed Electron app: Electron\ in the install folder.</summary>
-    public static string ElectronExe(Installer? installer = null) =>
-        Path.Combine((installer ?? new Installer()).InstallDir, Installer.DashboardExe);
+    /// <summary>The installed Electron app: <see cref="Installer.HelmElectronExe"/>, or Electron\ in the engine's install folder when
+    /// only an older deploy put it there (M.ORCH-T5029).</summary>
+    public static string ElectronExe(Installer? installer = null)
+    {
+        var exe = Installer.HelmElectronExe;
+        if (File.Exists(exe)) return exe;
+        var old = Path.Combine((installer ?? new Installer()).InstallDir, Installer.DashboardExe);
+        return File.Exists(old) ? old : exe;
+    }
 
     /// <summary>Starts the installed Electron app outside this process's job; 0, or 1 when it isn't installed or won't start.</summary>
     public static int OpenUi()
