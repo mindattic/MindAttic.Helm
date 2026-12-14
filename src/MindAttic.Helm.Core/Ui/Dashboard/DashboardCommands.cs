@@ -346,6 +346,7 @@ public sealed class DashboardCommands
         Tickets.TicketTreeCommands.Add(commands, model.TicketTree);
         Unattended.UnattendedCommands.Add(commands, model.Store, Unattended.UnattendedModel.For(model), () => model.MeshFeed.Last);
         Guard.GuardCommands.Add(commands, Guard.GuardModel.For(model));
+        Joins.MeshJoinCommands.Add(commands, model, Joins.MeshJoinsModel.For(model));
         return commands;
     }
 

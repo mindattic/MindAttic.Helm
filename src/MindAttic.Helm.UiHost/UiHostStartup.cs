@@ -76,6 +76,7 @@ public static class UiHostStartup
         builder.Services.AddSingleton<IUiSliceSource>(services => services.GetRequiredService<DashboardModel>().TicketTree);
         builder.Services.AddSingleton<IUiSliceSource>(services => MindAttic.Helm.Ui.Dashboard.Unattended.UnattendedModel.For(services.GetRequiredService<DashboardModel>()));
         builder.Services.AddSingleton<IUiSliceSource>(services => MindAttic.Helm.Ui.Dashboard.Guard.GuardModel.For(services.GetRequiredService<DashboardModel>()));
+        builder.Services.AddSingleton<IUiSliceSource>(services => MindAttic.Helm.Ui.Dashboard.Joins.MeshJoinsModel.For(services.GetRequiredService<DashboardModel>()));
         builder.Services.AddSingleton<IUiSliceSource>(services => MindAttic.Helm.Ui.Dashboard.Presence.BroadcastPause.For(services.GetRequiredService<DashboardModel>()).Source);
         builder.Services.AddSingleton<IUiSliceSource>(services => ProjectsModel.For(services.GetRequiredService<DashboardModel>()).Source);
         builder.Services.AddSingleton<IUiSliceSource>(services => LayoutModel.For(services.GetRequiredService<DashboardModel>()).Source);

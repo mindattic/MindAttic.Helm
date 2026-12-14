@@ -187,6 +187,18 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdMeshOpenPeerTab)]
     Task<bool> CmdMeshOpenPeerTabAsync(CmdMeshOpenPeerTabParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>Add machine: mints a one-time join code through the existing mesh invite (live MeshJoinCodeMinutes, burned after MeshJoinCodeAttempts wrong tries) and returns it with the new PC's setup line. Nothing joins until it is approved here.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdMeshInvite)]
+    Task<MeshInviteResult> CmdMeshInviteAsync(CmdMeshInviteParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>A waiting join's Approve (orchestrator mesh approve &lt;key&gt;): signs its node certificate, which the new PC then collects. Not ok when this node can't issue or the join isn't waiting.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdMeshApprove)]
+    Task<MeshJoinAnswer> CmdMeshApproveAsync(CmdMeshApproveParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>A waiting join's Refuse (orchestrator mesh approve &lt;key&gt; --refuse). Not ok when the join isn't waiting.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdMeshRefuse)]
+    Task<MeshJoinAnswer> CmdMeshRefuseAsync(CmdMeshRefuseParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Dashboard menu &gt; New CLI: started headless; its tab docks once its host registers.</summary>
     [HostMethod(OrchestratorMethodNames.CmdCliNew)]
     Task<bool> CmdCliNewAsync(CmdCliNewParams parameters, CancellationToken cancellationToken);

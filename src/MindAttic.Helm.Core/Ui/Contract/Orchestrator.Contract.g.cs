@@ -246,6 +246,38 @@ public sealed record CmdMeshOpenPeerTabParams(
     [property: JsonPropertyName("gateway")] string Gateway,
     [property: JsonPropertyName("sessionId")] string SessionId);
 
+public sealed record CmdMeshInviteParams(
+    [property: JsonPropertyName("found"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Found = null);
+
+/// <summary>A join code minted on this node (orchestrator mesh invite) with the lines the new PC runs.</summary>
+/// <param name="Message">How it went, or why this machine can't issue.</param>
+/// <param name="Code">The one-time join code (8 words), shown once; empty when not ok.</param>
+/// <param name="Via">This machine, which the new PC joins through.</param>
+/// <param name="Join">What the new PC runs once set up: orchestrator mesh join &lt;code&gt; --via &lt;machine&gt;.</param>
+/// <param name="Setup">The one line to paste into PowerShell on the new PC: its setup, then the join.</param>
+public sealed record MeshInviteResult(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("message")] string Message,
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("expires")] string? Expires,
+    [property: JsonPropertyName("via")] string Via,
+    [property: JsonPropertyName("join")] string Join,
+    [property: JsonPropertyName("setup")] string Setup);
+
+/// <param name="Key">The waiting join's key, as meshJoins lists it.</param>
+public sealed record CmdMeshApproveParams(
+    [property: JsonPropertyName("key")] string Key);
+
+/// <summary>What a waiting join's Approve or Refuse did.</summary>
+/// <param name="Message">The line saying how it went, as orchestrator mesh approve prints it.</param>
+public sealed record MeshJoinAnswer(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("message")] string Message);
+
+/// <param name="Key">The waiting join's key, as meshJoins lists it.</param>
+public sealed record CmdMeshRefuseParams(
+    [property: JsonPropertyName("key")] string Key);
+
 /// <summary>chat only for Claude; none is chat for a local Claude CLI (no commandLine, not elevated), else terminal (M.ORCH-T4853).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CliPageKind>))]
 public enum CliPageKind
@@ -846,6 +878,25 @@ public sealed record PlansSlice(
     [property: JsonPropertyName("emptyText")] string EmptyText,
     [property: JsonPropertyName("roadmapFraction")] double? RoadmapFraction,
     [property: JsonPropertyName("roadmapLabel")] string RoadmapLabel);
+
+/// <param name="Id">The join's key: the first 8 characters of its NodeId, what approve and refuse take.</param>
+/// <param name="User">The Windows user it joins as.</param>
+/// <param name="Source">The address it asked from.</param>
+/// <param name="Expires">ISO 8601 UTC time it is refused unless answered.</param>
+/// <param name="Text">The one line the approval prompt shows.</param>
+public sealed record PendingJoinRow(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("nodeId")] string NodeId,
+    [property: JsonPropertyName("machine")] string Machine,
+    [property: JsonPropertyName("user")] string User,
+    [property: JsonPropertyName("os")] string Os,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("expires")] string Expires,
+    [property: JsonPropertyName("text")] string Text);
+
+/// <summary>The machines waiting to join the mesh on this node's codes, soonest to lapse first (Core's MeshJoinsModel).</summary>
+public sealed record MeshJoinsSlice(
+    [property: JsonPropertyName("joins")] IReadOnlyList<PendingJoinRow> Joins);
 
 /// <param name="Id">What its dismissal is kept under; empty when it can't be dismissed.</param>
 public sealed record StatusNotice(
@@ -1718,6 +1769,9 @@ public static class OrchestratorMethodNames
     public const string CmdMeshStartOnPeer = "cmd.mesh.startOnPeer";
     public const string CmdMeshStopOnPeer = "cmd.mesh.stopOnPeer";
     public const string CmdMeshOpenPeerTab = "cmd.mesh.openPeerTab";
+    public const string CmdMeshInvite = "cmd.mesh.invite";
+    public const string CmdMeshApprove = "cmd.mesh.approve";
+    public const string CmdMeshRefuse = "cmd.mesh.refuse";
     public const string CmdCliNew = "cmd.cli.new";
     public const string CmdCliProviders = "cmd.cli.providers";
     public const string CmdTabClose = "cmd.tab.close";
@@ -1794,6 +1848,7 @@ public static class OrchestratorStatePaths
     public const string HostStats = "hostStats";
     public const string Sessions = "sessions";
     public const string Plans = "plans";
+    public const string MeshJoins = "meshJoins";
     public const string Notices = "notices";
     public const string Notifications = "notifications";
     public const string Inbox = "inbox";

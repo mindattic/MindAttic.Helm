@@ -132,6 +132,12 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
 
     public Task<bool> CmdMeshOpenPeerTabAsync(CmdMeshOpenPeerTabParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdMeshOpenPeerTab, parameters, cancellationToken);
 
+    public Task<MeshInviteResult> CmdMeshInviteAsync(CmdMeshInviteParams parameters, CancellationToken cancellationToken) => RunAsync<MeshInviteResult>(OrchestratorMethodNames.CmdMeshInvite, parameters, cancellationToken);
+
+    public Task<MeshJoinAnswer> CmdMeshApproveAsync(CmdMeshApproveParams parameters, CancellationToken cancellationToken) => RunAsync<MeshJoinAnswer>(OrchestratorMethodNames.CmdMeshApprove, parameters, cancellationToken);
+
+    public Task<MeshJoinAnswer> CmdMeshRefuseAsync(CmdMeshRefuseParams parameters, CancellationToken cancellationToken) => RunAsync<MeshJoinAnswer>(OrchestratorMethodNames.CmdMeshRefuse, parameters, cancellationToken);
+
     public Task<bool> CmdCliNewAsync(CmdCliNewParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliNew, parameters, cancellationToken);
 
     public Task<IReadOnlyList<CliProvider>> CmdCliProvidersAsync(CmdCliProvidersParams parameters, CancellationToken cancellationToken) => RunAsync<IReadOnlyList<CliProvider>>(OrchestratorMethodNames.CmdCliProviders, parameters, cancellationToken);

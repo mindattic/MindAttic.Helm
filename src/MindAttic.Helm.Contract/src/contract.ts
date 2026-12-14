@@ -30,6 +30,11 @@ const queueActed = t
   .describe("What a queue row's Start or Release did: whether it did, and the queue line saying so.")
   .named('QueueActResult');
 
+const meshJoinAnswer = t
+  .object({ ok: t.boolean(), message: t.string().describe('The line saying how it went, as orchestrator mesh approve prints it.') })
+  .describe("What a waiting join's Approve or Refuse did.")
+  .named('MeshJoinAnswer');
+
 function command<P extends ObjectSchema<Shape>, R extends Schema>(params: P, result: R, description: string) {
   return { params, result, description };
 }
@@ -265,6 +270,32 @@ export default defineContract({
       t.object({ gateway: t.string().describe("The machine's gateway name."), sessionId: t.string() }),
       done,
       "Another mesh machine's CLI row: opens that CLI as a tab here, under the login it runs on there. True when opened; false when the last mesh read doesn't list it or no gateway to its machine is paired here.",
+    ),
+    'cmd.mesh.invite': command(
+      t.object({ found: t.optional(t.boolean().describe('Found a new mesh here when this machine holds no issuer or root yet (mesh invite --found).')) }),
+      t
+        .object({
+          ok: t.boolean(),
+          message: t.string().describe("How it went, or why this machine can't issue."),
+          code: t.string().describe('The one-time join code (8 words), shown once; empty when not ok.'),
+          expires: t.nullable(t.string().describe('ISO 8601 UTC time the code lapses.')),
+          via: t.string().describe('This machine, which the new PC joins through.'),
+          join: t.string().describe('What the new PC runs once set up: orchestrator mesh join <code> --via <machine>.'),
+          setup: t.string().describe("The one line to paste into PowerShell on the new PC: its setup, then the join."),
+        })
+        .describe('A join code minted on this node (orchestrator mesh invite) with the lines the new PC runs.')
+        .named('MeshInviteResult'),
+      "Add machine: mints a one-time join code through the existing mesh invite (live MeshJoinCodeMinutes, burned after MeshJoinCodeAttempts wrong tries) and returns it with the new PC's setup line. Nothing joins until it is approved here.",
+    ),
+    'cmd.mesh.approve': command(
+      t.object({ key: t.string().describe("The waiting join's key, as meshJoins lists it.") }),
+      meshJoinAnswer,
+      "A waiting join's Approve (orchestrator mesh approve <key>): signs its node certificate, which the new PC then collects. Not ok when this node can't issue or the join isn't waiting.",
+    ),
+    'cmd.mesh.refuse': command(
+      t.object({ key: t.string().describe("The waiting join's key, as meshJoins lists it.") }),
+      meshJoinAnswer,
+      "A waiting join's Refuse (orchestrator mesh approve <key> --refuse). Not ok when the join isn't waiting.",
     ),
     'cmd.cli.new': command(
       t.object({
@@ -856,6 +887,23 @@ export default defineContract({
       })
       .describe("Every saved plan newest first, whether the list is open and the Roadmap's done share (Core's PlansModel).")
       .named('PlansSlice'),
+    meshJoins: t
+      .object({
+        joins: t.array(
+          t.object({
+            id: t.string().describe("The join's key: the first 8 characters of its NodeId, what approve and refuse take."),
+            nodeId: t.string(),
+            machine: t.string(),
+            user: t.string().describe('The Windows user it joins as.'),
+            os: t.string(),
+            source: t.string().describe('The address it asked from.'),
+            expires: t.string().describe('ISO 8601 UTC time it is refused unless answered.'),
+            text: t.string().describe('The one line the approval prompt shows.'),
+          }).named('PendingJoinRow'),
+        ),
+      })
+      .describe("The machines waiting to join the mesh on this node's codes, soonest to lapse first (Core's MeshJoinsModel).")
+      .named('MeshJoinsSlice'),
     notices: t
       .object({
         notices: t.array(
