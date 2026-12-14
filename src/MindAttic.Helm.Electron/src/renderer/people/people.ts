@@ -62,6 +62,33 @@ export function userFacts(user: UserRow): string {
   ].join(" · ");
 }
 
+/** A login's CLIs from the tabs slice and how many of them have their own window open (M.ORCH-T4986). */
+export interface LoginWindows {
+  readonly clis: number;
+  readonly windows: number;
+}
+
+/** `email`'s CLIs in the tabs slice (matched ignoring case) and how many show their own window (windowShown, M.ORCH-T4983). */
+export function loginWindowsOf(
+  tabs: { readonly logins: readonly { readonly login: string; readonly tabs: readonly { readonly windowShown?: boolean }[] }[] } | undefined,
+  email: string,
+): LoginWindows {
+  const own = tabs?.logins.find((entry) => entry.login.toLowerCase() === email.toLowerCase())?.tabs ?? [];
+  return { clis: own.length, windows: own.filter((tab) => tab.windowShown === true).length };
+}
+
+/** "2 CLIs · 1 window open", "1 CLI · no window open", or "No CLIs". */
+export function windowsFact({ clis, windows }: LoginWindows): string {
+  if (clis === 0) return "No CLIs";
+  const open = windows === 0 ? "no window open" : `${String(windows)} window${windows === 1 ? "" : "s"} open`;
+  return `${String(clis)} CLI${clis === 1 ? "" : "s"} · ${open}`;
+}
+
+/** Why Start CLIs is off for a login, or undefined when it can start them: signed out, or locked. */
+export function startClisProblem(user: { readonly signedIn: boolean; readonly locked: boolean }): string | undefined {
+  return !user.signedIn ? "Signed out: sign this login in first" : user.locked ? "Locked: it can't open a CLI until it's unlocked" : undefined;
+}
+
 /** "3 logins." over the Users rows. */
 export function loginCount(users: readonly UserRow[]): string {
   return `${String(users.length)} login${users.length === 1 ? "" : "s"}.`;

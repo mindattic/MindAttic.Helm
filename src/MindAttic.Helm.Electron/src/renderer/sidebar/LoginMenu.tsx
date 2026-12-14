@@ -1,5 +1,7 @@
 import { IconButton, Menu, type MenuItem } from "@mindattic/electron-react";
 import { useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { isApiKey } from "../dialogs/newCli";
+import { openNewCliDialog } from "../dialogs/NewCliDialog";
 import { openDiscoverProjects, openOpenProjectDialog } from "../dialogs/OpenProjectDialog";
 import { UserSettingsModal } from "../people/UserSettingsModal";
 import { host } from "../host";
@@ -53,6 +55,56 @@ export function useSignInOnPeer(): (machine: SidebarMachine, email: string) => v
   return (machine, email) => void signIn.call(signInOnPeerParams(machine.nodeId, email));
 }
 
+/** Sign in's and Sign in all's sends on this machine (M.ORCH-T4986): cmd.users.signIn for one login, or with no email for every
+ * roster account with no login yet. */
+export interface LoginSignIns {
+  readonly signIn: (email: string) => void;
+  readonly signInAll: () => void;
+}
+
+export function useLoginSignIns(): LoginSignIns {
+  const signIn = host.useHostCall("cmd.users.signIn");
+  return { signIn: (email) => void signIn.call({ email }), signInAll: () => void signIn.call({}) };
+}
+
+/**
+ * A login's own actions at the top of its menu (M.ORCH-T4986): Start CLIs… (the New CLI dialog on this login, one terminal CLI
+ * per repo ticked), Sign in while it's signed out here, and Sign in all. Under another machine a CLI starts from that machine's
+ * own UI, so Start CLIs is off there; Sign in there is the peer's own item. The API key has no sign-in.
+ */
+export function loginActionItems(
+  email: string,
+  card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined,
+  machine: SidebarMachine | undefined,
+  signIns: LoginSignIns,
+): MenuItem[] {
+  const peer = machine !== undefined && !machine.isThis;
+  const signedIn = card?.signedIn ?? false;
+  const locked = card?.locked ?? false;
+  const apiKey = isApiKey(email);
+  const startProblem = peer
+    ? `A CLI starts from ${machine.name}'s own UI`
+    : !signedIn
+      ? "Signed out: sign this login in first"
+      : locked
+        ? "Locked: it can't open a CLI until it's unlocked again"
+        : undefined;
+  return [
+    {
+      id: "login.startClis",
+      label: "Start CLIs…",
+      enabled: startProblem === undefined,
+      toolTip: startProblem ?? "Pick repos and start one terminal CLI on each, on this login",
+      onSelect: () => { openNewCliDialog(email); },
+    },
+    ...(!peer && !signedIn && !apiKey
+      ? [{ id: "login.signIn", label: "Sign in", enabled: true, toolTip: "Opens this login's own sign-in in a private browser window", onSelect: () => { signIns.signIn(email); } }]
+      : []),
+    ...(peer ? [] : [{ id: "login.signInAll", label: "Sign in all", enabled: true, toolTip: "Signs every roster account in to its own login, one browser sign-in at a time", onSelect: signIns.signInAll }]),
+    { type: "separator" as const },
+  ];
+}
+
 /** The menu's view of another mesh machine a login's card sits under; undefined on this machine's own. */
 export const peerOf = (machine: SidebarMachine | undefined, email: string): LoginMenuPeer | undefined =>
   machine && !machine.isThis
@@ -71,8 +123,11 @@ export function loginMenuItems(
   refreshProjects?: (email: string) => void,
   lock?: (email: string, locked: boolean) => void,
   peer?: { readonly machine: SidebarMachine; readonly signIn: (machine: SidebarMachine, email: string) => void },
+  signIns?: LoginSignIns,
 ): MenuItem[] {
-  return loginMenuEntries(card, email, peerOf(peer?.machine, email)).flatMap((entry): MenuItem[] => [
+  return [
+    ...(signIns ? loginActionItems(email, card, peer?.machine, signIns) : []),
+    ...loginMenuEntries(card, email, peerOf(peer?.machine, email)).flatMap((entry): MenuItem[] => [
     ...(entry.id === "login.lock" || entry.id === "login.unlock" ? [{ type: "separator" as const }] : []),
     {
       ...entry,
@@ -101,7 +156,8 @@ export function loginMenuItems(
                     ? () => { peer.signIn(peer.machine, email); }
                     : undefined,
     },
-  ]);
+  ]),
+  ];
 }
 
 /** A login card's "⋯": WPF's LoginTreeMoreButton, the same menu the row's right-click opens. */
@@ -122,6 +178,7 @@ export function LoginMenu({
   const refreshProjects = useRefreshProjects();
   const lock = useLockLogin();
   const signIn = useSignInOnPeer();
+  const signIns = useLoginSignIns();
   const stop = (event: MouseEvent) => { event.stopPropagation(); };
   return (
     <span className="orch-login-card__more" onClick={stop} onMouseDown={stop}>
@@ -129,10 +186,10 @@ export function LoginMenu({
         ref={anchor}
         icon={"⋯"}
         label={`More actions for ${name}`}
-        title="Open Project, Refresh and Discover projects, User Settings, Change Color, Lock or Unlock"
+        title="Start CLIs, Sign in, Open Project, Refresh and Discover projects, User Settings, Change Color, Lock or Unlock"
         onClick={() => { setOpen((was) => !was); }}
       />
-      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn })} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
+      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn }, signIns)} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
     </span>
   );
 }

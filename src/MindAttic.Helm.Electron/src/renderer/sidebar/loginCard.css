@@ -6,6 +6,12 @@
   flex: none;
 }
 
+/* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
+.orch-login-card__clis {
+  flex: none;
+  font-size: 10px;
+}
+
 .orch-login-card__bars {
   display: inline-flex;
   flex: none;
