@@ -27,6 +27,11 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
     /// <summary>Activity in the workspace root itself (cross-repo sessions).</summary>
     public const string WorkspaceRootName = "(workspace root)";
 
+    /// <summary>Only ever shows the lease holder's (the daemon's) work (M.ORCH-T5046, UiHost's): never takes or takes over the
+    /// status lease, so it never writes the pace, publishes a snapshot or asks Claude's meter; it shows the published snapshot,
+    /// building one of its own for display only when there's none fresh.</summary>
+    public bool Follower { get; init; }
+
     /// <summary>Claude sessions running outside the workspace still spend the same budget.</summary>
     public const string OutsideName = "(outside workspace)";
 
@@ -221,9 +226,9 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
     public Snapshot Refresh(DateTime? nowUtc = null)
     {
         LastWasShared = false;
-        if (nowUtc is null && statusLease is not null && !statusLease.IsHeld && !statusLease.TryAcquire() && HolderWedged(DateTime.UtcNow))
+        if (!Follower && nowUtc is null && statusLease is not null && !statusLease.IsHeld && !statusLease.TryAcquire() && HolderWedged(DateTime.UtcNow))
             statusLease.TakeOver();
-        if (nowUtc is null && statusLease is not null && !statusLease.IsHeld && !statusLease.TryAcquire() &&
+        if (nowUtc is null && (Follower || (statusLease is not null && !statusLease.IsHeld && !statusLease.TryAcquire())) &&
             Published.Read(DateTime.UtcNow) is { } shared && !ResetSince(shared, DateTime.UtcNow))
         {
             LastWasShared = true;
@@ -535,7 +540,7 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
         pace = Pacer.CapByMemory(pace, Activity.NodeAdmission.Observe(settings, now), settings);
         // Under the disk floor even after a self-cleanup, nothing new starts either (M.ORCH-T1679): the pace carries why.
         pace = Pacer.HoldForDisk(pace, Activity.DiskGuard.Shared.Observe(settings, now), settings);
-        var writing = rateLimitFile is not null && (statusLease is null || statusLease.IsHeld || statusLease.TryAcquire());
+        var writing = !Follower && rateLimitFile is not null && (statusLease is null || statusLease.IsHeld || statusLease.TryAcquire());
         if (writing) rateLimitFile!.Write(budget, pace, settings, noFiveHour);
         // Each per-CLI login's own budget and pace (M.ORCH-T559), written for its CLIs' hooks by the process writing the global one.
         IReadOnlyList<AccountPace> accountPaces = [];

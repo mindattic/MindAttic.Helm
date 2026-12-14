@@ -35,7 +35,8 @@ public sealed class DashboardModel : IUiSliceSource
         Scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
         Store = store ?? new JsonStore();
         Lease = new DispatchLease(Store.Directory, db: Store.Db);
-        Aggregator = new StatusAggregator(options ?? OrchestratorOptions.Load(), Store, new RateLimitStatusWriter { Db = Store.Db }, Lease);
+        // The daemon alone writes the pace and holds the lease (M.ORCH-T5046); the model only shows what it publishes.
+        Aggregator = new StatusAggregator(options ?? OrchestratorOptions.Load(), Store, new RateLimitStatusWriter { Db = Store.Db }, Lease) { Follower = true };
         Control = new SessionControl(Aggregator.Options);
         Logins = new(scheduler);
         Orgs = new(Store);
@@ -48,8 +49,8 @@ public sealed class DashboardModel : IUiSliceSource
     /// <summary>The settings store every login's tab shares.</summary>
     public JsonStore Store { get; }
 
-    /// <summary>The dispatch lease, shared with the headless daemon: whichever process holds it dispatches allocate and writes
-    /// rl-status.json (M.ORCH-T112).</summary>
+    /// <summary>The dispatch lease, shared with the headless daemon, which alone holds it, dispatches allocate and writes
+    /// rl-status.json (M.ORCH-T112, M.ORCH-T5046); the model never takes it (<see cref="StatusAggregator.Follower"/>).</summary>
     public DispatchLease Lease { get; }
 
     /// <summary>The one status aggregator the refresh reads through.</summary>
