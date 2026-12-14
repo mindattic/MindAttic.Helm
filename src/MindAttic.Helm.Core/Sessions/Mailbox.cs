@@ -30,8 +30,8 @@ public sealed record AgentMessage
 }
 
 /// <summary>
-/// The agent mailbox (M.ORCH-T1745): the <c>agent_messages</c> table in the untracked machine-local file
-/// (<see cref="OrchestratorDb.LocalStore"/>, M.ORCH-T3040): this machine's daemon delivers it to the CLIs running here, and mail for
+/// The agent mailbox (M.ORCH-T1745): the <c>agent_messages</c> table kept out of the committed file
+/// (<see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T3040: SQL Server, keyed by this machine, once configured, M.ORCH-T5095): this machine's daemon delivers it to the CLIs running here, and mail for
 /// another machine goes through <c>mesh_mail</c> (<see cref="Mesh.MeshMailRelay"/>). <c>orchestrator mail send</c> leaves a message for an agent; the
 /// daemon hands each live agent's unread mail to its CLI as a <c>nudge-&lt;pid&gt;-mail.txt</c> file (<see cref="CliNudges"/>),
 /// which its next prompt takes, and marks it read once taken. It replaces model-addressed SendMessage for pipeline traffic.
@@ -69,9 +69,10 @@ public sealed class Mailbox(OrchestratorDb db)
             Body = body.Trim(),
             SentUtc = Utc(nowUtc),
         };
-        db.LocalStore.Write((connection, tx) => Sql.Upsert(connection, tx, Table, ["id"],
-            ("id", message.Id), ("to_agent", message.To), ("from_agent", message.From), ("unit", message.Unit),
-            ("body", message.Body), ("sent_utc", Text(message.SentUtc)), ("read_utc", null)), dump: false);
+        db.WriteMachine((connection, tx) => Sql.Upsert(connection, tx, Table, ["id"],
+            [("id", message.Id), ("to_agent", message.To), ("from_agent", message.From), ("unit", message.Unit),
+             ("body", message.Body), ("sent_utc", Text(message.SentUtc)), ("read_utc", null),
+             .. Sql.IsServer(connection) ? [("machine", OrchestratorDb.MachineKey)] : Array.Empty<(string, object?)>()]));
         return message;
     }
 
@@ -87,32 +88,32 @@ public sealed class Mailbox(OrchestratorDb db)
     /// <summary>Message <paramref name="id"/>, or null.</summary>
     public AgentMessage? Find(string id)
     {
-        using var connection = db.LocalStore.Open();
+        using var connection = db.OpenMachine();
         return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE id = @id;", Row, ("@id", id.Trim())).FirstOrDefault();
     }
 
     /// <summary>The messages read at or after <paramref name="sinceUtc"/>.</summary>
     public IReadOnlyList<AgentMessage> ReadSince(DateTime sinceUtc)
     {
-        using var connection = db.LocalStore.Open();
-        return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE read_utc IS NOT NULL AND read_utc >= @at;", Row,
-            ("@at", Text(Utc(sinceUtc))));
+        using var connection = db.OpenMachine();
+        return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE {OrchestratorDb.Mine(connection)}read_utc IS NOT NULL AND read_utc >= @at;", Row,
+            ("@at", Text(Utc(sinceUtc))), OrchestratorDb.MachineParameter);
     }
 
     /// <summary>Agent <paramref name="to"/>'s unread messages, oldest first.</summary>
     public IReadOnlyList<AgentMessage> Unread(string to)
     {
-        using var connection = db.LocalStore.Open();
-        return [.. Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE to_agent = @to AND read_utc IS NULL;", Row,
-                ("@to", to.Trim().ToLowerInvariant()))
+        using var connection = db.OpenMachine();
+        return [.. Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE {OrchestratorDb.Mine(connection)}to_agent = @to AND read_utc IS NULL;", Row,
+                ("@to", to.Trim().ToLowerInvariant()), OrchestratorDb.MachineParameter)
             .OrderBy(m => m.SentUtc).ThenBy(m => m.Id, StringComparer.Ordinal)];
     }
 
     /// <summary>Every unread message, by the agent it's for, each oldest first.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<AgentMessage>> UnreadByAgent()
     {
-        using var connection = db.LocalStore.Open();
-        return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE read_utc IS NULL;", Row)
+        using var connection = db.OpenMachine();
+        return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE {OrchestratorDb.Mine(connection)}read_utc IS NULL;", Row, OrchestratorDb.MachineParameter)
             .GroupBy(m => m.To, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<AgentMessage>)[.. g.OrderBy(m => m.SentUtc).ThenBy(m => m.Id, StringComparer.Ordinal)],
                 StringComparer.OrdinalIgnoreCase);
@@ -122,12 +123,12 @@ public sealed class Mailbox(OrchestratorDb db)
     /// at most <paramref name="limit"/>.</summary>
     public IReadOnlyList<AgentMessage> List(string? to = null, bool all = false, int limit = 50)
     {
-        using var connection = db.LocalStore.Open();
-        var where = new List<string>();
-        var args = new List<(string, object?)>();
+        using var connection = db.OpenMachine();
+        var where = new List<string> { OrchestratorDb.Mine(connection) + "1 = 1" };
+        List<(string, object?)> args = [OrchestratorDb.MachineParameter];
         if (!string.IsNullOrWhiteSpace(to)) { where.Add("to_agent = @to"); args.Add(("@to", to.Trim().ToLowerInvariant())); }
         if (!all) where.Add("read_utc IS NULL");
-        var sql = $"SELECT {Columns} FROM {Table}" + (where.Count > 0 ? " WHERE " + string.Join(" AND ", where) : "") + ";";
+        var sql = $"SELECT {Columns} FROM {Table}" + " WHERE " + string.Join(" AND ", where) + ";";
         return [.. Sql.Read(connection, null, sql, Row, [.. args])
             .OrderByDescending(m => m.SentUtc).ThenByDescending(m => m.Id, StringComparer.Ordinal).Take(Math.Max(1, limit))];
     }
@@ -139,13 +140,13 @@ public sealed class Mailbox(OrchestratorDb db)
         var list = ids.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()).Distinct(StringComparer.Ordinal).ToList();
         if (list.Count == 0) return 0;
         var marked = 0;
-        db.LocalStore.Write((connection, tx) =>
+        db.WriteMachine((connection, tx) =>
         {
             marked = 0; // a busy retry runs this again
             foreach (var id in list)
                 marked += Sql.Run(connection, tx, $"UPDATE {Table} SET read_utc = @at WHERE id = @id AND read_utc IS NULL;",
                     ("@at", Text(Utc(nowUtc))), ("@id", id));
-        }, dump: false);
+        });
         return marked;
     }
 

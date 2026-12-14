@@ -183,8 +183,8 @@ public sealed class JsonStore
         try
         {
             using var connection = Connect(name);
-            return Sql.Scalar(connection, null, "SELECT written_at FROM state WHERE name = @name;", ("@name", name)) is { } at
-                ? DateTime.UnixEpoch.AddTicks((long)(Convert.ToDouble(at, System.Globalization.CultureInfo.InvariantCulture) * TimeSpan.TicksPerSecond)) : null;
+            return OrchestratorDb.ReadState(connection, null, name) is { } row
+                ? DateTime.UnixEpoch.AddTicks((long)(row.WrittenAt * TimeSpan.TicksPerSecond)) : null;
         }
         catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException) { return null; }
     }
@@ -294,16 +294,14 @@ public sealed class JsonStore
     /// <summary>Saves <paramref name="o"/> as the limit observations, replacing them.</summary>
     public void SaveLimits(List<Budget.LimitObservation> o) => Save(LimitsName, o);
 
-    private static bool IsVolatile(string name) => OrchestratorDb.Volatile.Contains(name);
-
     /// <summary>Where <paramref name="name"/> is read from: a volatile row from this machine's file, the rest from the store of the
     /// orchestrator's data (SQL Server once configured, M.ORCH-T658).</summary>
     private DbConnection Connect(string name)
     {
-        if (OrchestratorDb.IsLocal(name)) return Db.LocalStore.Open();
-        if (IsVolatile(name)) return Db.Open();
-        // SQL Server down: read this machine's copy (written on every change, so at worst a minute behind) rather than take
-        // the defaults for the truth, which would put every budget, block and pace setting back to its default.
+        if (name is not (SettingsName or AssignmentsName)) return Db.OpenState(name);
+        // SQL Server down: read this machine's copy of the settings or the assignments (written on every change, so at worst a
+        // minute behind) rather than take the defaults for the truth, which would put every budget, block and pace setting back
+        // to its default.
         try { return Db.OpenData(); }
         catch (Exception ex) when (Db.Server is not null && (ex is DbException or InvalidOperationException))
         {
@@ -311,15 +309,16 @@ public sealed class JsonStore
         }
     }
 
-    /// <summary>One write transaction on <paramref name="name"/>'s store; a change to the settings, the assignments or a saved
-    /// state row is copied into this machine's file for the hooks.</summary>
+    /// <summary>One write transaction on <paramref name="name"/>'s store; a change to the settings or the assignments is copied
+    /// into this machine's file for the hooks.</summary>
     private void WriteTo(string name, Action<DbConnection, DbTransaction> change)
     {
-        if (OrchestratorDb.IsLocal(name)) Db.LocalStore.Write((connection, tx) => change(connection, tx), dump: false);
-        else if (IsVolatile(name)) Db.Write((connection, tx) => change(connection, tx), dump: false);
-        // The settings' write also records the Vault values they were synced at (LAMP), copied for the hooks alike.
-        else if (name == SettingsName && Vault is not null) Db.WriteData(change, true, SettingsName, "state:" + VaultSyncedName);
-        else Db.WriteData(change, true, name is SettingsName or AssignmentsName ? name : "state:" + name);
+        // The settings' write also records the Vault values they were synced at (LAMP), copied with them for a read of this
+        // machine's copy while SQL Server is down.
+        if (name == SettingsName && Vault is not null) Db.WriteData(change, true, SettingsName, "state:" + VaultSyncedName);
+        else if (name is SettingsName or AssignmentsName) Db.WriteData(change, true, name);
+        else if (name == VaultSyncedName) Db.WriteData(change, true, "state:" + name);
+        else Db.WriteStateRow(name, change);
     }
 
     // ---- LAMP: the app-level settings live in MindAttic Vault (M.ORCH-T1308) ----
@@ -636,7 +635,7 @@ public sealed class JsonStore
                 return list;
             }
             default:
-                return Sql.Scalar(connection, tx, "SELECT value FROM state WHERE name = @name;", ("@name", name)) is string json ? JsonNode.Parse(json) : null;
+                return OrchestratorDb.ReadState(connection, tx, name) is { } kept ? JsonNode.Parse(kept.Value) : null;
         }
     }
 
@@ -667,14 +666,8 @@ public sealed class JsonStore
                 }
                 break;
             default:
-                if (node is null)
-                {
-                    Sql.Run(connection, tx, "DELETE FROM state WHERE name = @name;", ("@name", name));
-                    break;
-                }
-                Sql.Upsert(connection, tx, "state", ["name"],
-                    ("name", name), ("value", node.ToJsonString(Options)),
-                    ("written_at", (DateTime.UtcNow - DateTime.UnixEpoch).Ticks / (double)TimeSpan.TicksPerSecond));
+                if (node is null) OrchestratorDb.DeleteState(connection, tx, name);
+                else OrchestratorDb.WriteState(connection, tx, name, node.ToJsonString(Options));
                 break;
         }
     }

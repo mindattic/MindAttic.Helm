@@ -114,8 +114,9 @@ public sealed class OrchestratorDb(string path)
     internal OrchestratorServer? TestServer { get; init; }
 
     /// <summary>The tables the hooks read through stdlib sqlite3 that SQL Server keeps: every change to them is copied into this
-    /// file as well (<see cref="WriteData(Action{DbConnection, DbTransaction}, bool, string[])"/>'s mirror).</summary>
-    public static readonly string[] Mirrored = ["settings", "assignments", "state"];
+    /// file as well (<see cref="WriteData(Action{DbConnection, DbTransaction}, bool, string[])"/>'s mirror) until the hooks read
+    /// SQL Server (M.ORCH-T5096). The saved state rows are no longer copied (M.ORCH-T5095): no hook reads one from this file.</summary>
+    public static readonly string[] Mirrored = ["settings", "assignments"];
 
     /// <summary>An open connection to the store of the orchestrator's data: SQL Server once configured, else this file.</summary>
     public DbConnection OpenData() => Server is { } server ? server.Open() : Open();
@@ -171,9 +172,10 @@ public sealed class OrchestratorDb(string path)
 
     // ---- the tables kept out of the committed file (M.ORCH-T3040) ----
 
-    /// <summary>The tables only this machine reads, kept in the machine-local file (<see cref="LocalStore"/>) even with SQL Server
-    /// configured: <c>resources</c>, whose rows are this machine's paths, and <c>agent_messages</c>, the mailbox this machine's daemon
-    /// delivers to the CLIs running here (mail for another machine goes through <c>mesh_mail</c>).</summary>
+    /// <summary>The tables only this machine reads, kept out of the committed file (<see cref="OpenMachine"/>: SQL Server, each row
+    /// keyed by its machine, once configured, M.ORCH-T5095; else the machine-local file): <c>resources</c>, whose rows are this
+    /// machine's paths, and <c>agent_messages</c>, the mailbox this machine's daemon delivers to the CLIs running here (mail for
+    /// another machine goes through <c>mesh_mail</c>).</summary>
     internal static readonly string[] MachineTables = ["resources", "agent_messages"];
 
     /// <summary>An open connection to <c>term_audit</c>'s store: SQL Server once configured, where every node reads it, else the
@@ -388,35 +390,21 @@ public sealed class OrchestratorDb(string path)
         }, dump: false);
     }
 
-    /// <summary>Copies every mirrored table (<see cref="Mirrored"/>, the saved state but its volatile rows, which stay here)
-    /// from SQL Server into this file: the daemon runs it now and then, so a copy a write couldn't make (this file held past
-    /// its timeout) is made later.</summary>
+    /// <summary>Copies every mirrored table (<see cref="Mirrored"/>) from SQL Server into this file: the daemon runs it now and
+    /// then, so a copy a write couldn't make (this file held past its timeout) is made later.</summary>
     public void SyncMirror()
     {
         if (Server is not { } server) return;
         using var connection = server.Open();
         List<(string Name, List<(string Column, object? Value)[]> Rows)> copies;
-        List<string> names;
         using (var tx = connection.BeginTransaction())
         {
             // The write lock, so this reads one snapshot: a concurrent WriteData's row can't land between these reads and be
             // overwritten here, or be read half-written.
             OrchestratorServer.Lock(connection, tx);
-            // The saved state in one read (M.ORCH-T1748), not one per row: three round trips a sync however many rows there are.
-            var state = Sql.Read(connection, tx, "SELECT name, value, written_at FROM state;", MirrorRow)
-                .Select(row => (Name: (string)row[0].Value!, Row: row)).Where(s => !Volatile.Contains(s.Name)).ToList();
-            names = state.Select(s => s.Name).ToList();
-            copies = [("settings", Sql.Read(connection, tx, "SELECT * FROM settings;", MirrorRow)),
-                ("assignments", Sql.Read(connection, tx, "SELECT * FROM assignments;", MirrorRow)),
-                .. state.Select(s => (Name: "state:" + s.Name, Rows: new List<(string Column, object? Value)[]> { s.Row }))];
+            copies = [.. Mirrored.Select(table => (table, Sql.Read(connection, tx, $"SELECT * FROM {table};", MirrorRow)))];
         }
         Mirror(copies);
-        // A saved row gone from the server (deleted there) goes from here too, but never a volatile one, which only this file keeps.
-        Write((c, tx) =>
-        {
-            foreach (var stale in Sql.Read(c, tx, "SELECT name FROM state;", r => r.GetString(0)).Where(n => !Volatile.Contains(n) && !names.Contains(n)))
-                Sql.Run(c, tx, "DELETE FROM state WHERE name = @name;", ("@name", stale));
-        }, dump: false);
     }
 
     /// <summary>The schema, one step per version: step i takes the database from version i to i + 1.</summary>
@@ -851,8 +839,70 @@ public sealed class OrchestratorDb(string path)
     /// (<see cref="LocalStore"/>) instead of the committed one (M.ORCH-T3039); the hooks open it for them too.</summary>
     internal static readonly string[] LocalTables = ["leases", "gate_events", "subagent_slots", "subagent_wants", "cli_marks", "session_states"];
 
-    /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is kept in the machine-local file (<see cref="Local"/>).</summary>
+    /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is this machine's own (<see cref="Local"/>).</summary>
     public static bool IsLocal(string name) => Local.Contains(name);
+
+    /// <summary>The <see cref="Local"/> rows the hooks read or write through stdlib sqlite3 (M.ORCH-T5095), and the pace gate's
+    /// import mark kept beside the <c>gate_events</c> they write: these stay in the machine-local file even with SQL Server
+    /// configured, as <see cref="LocalTables"/> do, until the hooks read SQL Server (M.ORCH-T5096). Every other <see cref="Local"/>
+    /// row is SQL Server's <c>machine_state</c>, keyed by <see cref="MachineKey"/>.</summary>
+    internal static readonly string[] HookState =
+        [Daemon.AllocateHoldsName, Daemon.StaleTicketsName, Budget.RateLimitStatusWriter.StateName, Budget.ReportedUsage.StateName,
+         Setup.AgentGate.StopLatchStateName, Setup.AgentGate.ApiKeySetAsideStateName, Billing.BillingModeFile.StateName,
+         Budget.ClaudeAccount.StateName, OrchestratorHistory.GateLogImportedName];
+
+    /// <summary>The key this machine's rows go under in SQL Server's machine-keyed tables (<see cref="OrchestratorServer.MachineTables"/>).</summary>
+    public static string MachineKey => Environment.MachineName;
+
+    /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is in SQL Server's <c>machine_state</c> (M.ORCH-T5095): a
+    /// <see cref="Local"/> row the hooks don't use (<see cref="HookState"/>), with SQL Server configured.</summary>
+    private bool InMachineState(string name) => IsLocal(name) && !HookState.Contains(name) && Server is not null;
+
+    /// <summary>An open connection to where <paramref name="name"/>'s <c>state</c> row is kept: SQL Server for one in
+    /// <c>machine_state</c>, the machine-local file for the rest of <see cref="Local"/>, else the store of the orchestrator's data.</summary>
+    public DbConnection OpenState(string name) =>
+        InMachineState(name) ? Server!.Open() : IsLocal(name) ? LocalStore.Open() : Volatile.Contains(name) ? Open() : OpenData();
+
+    /// <summary>An open connection to <see cref="MachineTables"/>' store (M.ORCH-T5095): SQL Server once configured, its rows
+    /// keyed by <see cref="MachineKey"/> (<see cref="Mine"/>), else the machine-local file.</summary>
+    public DbConnection OpenMachine() => Server is { } server ? server.Open() : LocalStore.Open();
+
+    /// <summary>Runs <paramref name="change"/> in one write transaction on <see cref="OpenMachine"/>'s store; no dump is written.</summary>
+    public void WriteMachine(Action<DbConnection, DbTransaction> change)
+    {
+        if (Server is null) LocalStore.Write((connection, tx) => change(connection, tx), dump: false);
+        else WriteData(change, dump: false);
+    }
+
+    /// <summary>The condition, with its trailing <c>AND</c>, keeping a query on <paramref name="connection"/> to this machine's
+    /// rows: <c>machine = @machine AND </c> on SQL Server (pass <see cref="MachineParameter"/>), nothing on the machine's own file.</summary>
+    public static string Mine(DbConnection connection) => Sql.IsServer(connection) ? "machine = @machine AND " : "";
+
+    /// <summary>The <c>@machine</c> parameter <see cref="Mine"/> names.</summary>
+    public static (string Name, object? Value) MachineParameter => ("@machine", MachineKey);
+
+    /// <summary><paramref name="name"/>'s <c>state</c> value on <paramref name="connection"/>: <c>machine_state</c>'s row for
+    /// this machine there on SQL Server when it is <see cref="Local"/>, else <c>state</c>'s.</summary>
+    internal static (string Value, double WrittenAt)? ReadState(DbConnection connection, DbTransaction? tx, string name) =>
+        Sql.Read(connection, tx, $"SELECT value, written_at FROM {StateTable(connection, name)} WHERE {StateKey(connection, name)};",
+                r => (r.GetString(0), Sql.Real(r, 1)), ("@name", name), MachineParameter)
+            .Select(row => ((string, double)?)row).FirstOrDefault();
+
+    /// <summary>Replaces <paramref name="name"/>'s <c>state</c> value on <paramref name="connection"/> (see <see cref="ReadState"/>).</summary>
+    internal static void WriteState(DbConnection connection, DbTransaction tx, string name, string value)
+    {
+        var at = (DateTime.UtcNow - DateTime.UnixEpoch).Ticks / (double)TimeSpan.TicksPerSecond;
+        if (StateTable(connection, name) == "state") Sql.Upsert(connection, tx, "state", ["name"], ("name", name), ("value", value), ("written_at", at));
+        else Sql.Upsert(connection, tx, "machine_state", ["machine", "name"], ("machine", MachineKey), ("name", name), ("value", value), ("written_at", at));
+    }
+
+    /// <summary>Drops <paramref name="name"/>'s <c>state</c> value on <paramref name="connection"/> (see <see cref="ReadState"/>).</summary>
+    internal static void DeleteState(DbConnection connection, DbTransaction tx, string name) =>
+        Sql.Run(connection, tx, $"DELETE FROM {StateTable(connection, name)} WHERE {StateKey(connection, name)};", ("@name", name), MachineParameter);
+
+    private static string StateTable(DbConnection connection, string name) => Sql.IsServer(connection) && IsLocal(name) ? "machine_state" : "state";
+
+    private static string StateKey(DbConnection connection, string name) => (StateTable(connection, name) == "state" ? "" : Mine(connection)) + "name = @name";
 
     /// <summary>The machine-local file beside the database (<c>orchestrator.local.db</c>), never committed.</summary>
     public string LocalPath => System.IO.Path.ChangeExtension(Path, ".local.db");
@@ -1096,28 +1146,27 @@ public sealed class OrchestratorDb(string path)
     /// <summary><paramref name="name"/>'s <c>state</c> value and when it was written; null when none is kept.</summary>
     public (string Value, DateTime WrittenUtc)? LoadState(string name)
     {
-        // A volatile row is this machine's, kept in this file; the rest are the orchestrator's data (M.ORCH-T658).
-        using var connection = IsLocal(name) ? LocalStore.Open() : Volatile.Contains(name) ? Open() : OpenData();
-        return Sql.Read(connection, null, "SELECT value, written_at FROM state WHERE name = @name;",
-                r => (r.GetString(0), DateTime.UnixEpoch.AddTicks((long)(Sql.Real(r, 1) * TimeSpan.TicksPerSecond))), ("@name", name))
-            .Select(row => ((string, DateTime)?)row).FirstOrDefault();
+        // A volatile row is this machine's (M.ORCH-T5095: SQL Server's machine_state, or the local file the hooks read); the rest
+        // are the orchestrator's data (M.ORCH-T658).
+        using var connection = OpenState(name);
+        return ReadState(connection, null, name) is { } row
+            ? (row.Value, DateTime.UnixEpoch.AddTicks((long)(row.WrittenAt * TimeSpan.TicksPerSecond))) : null;
     }
 
     /// <summary>Replaces <paramref name="name"/>'s <c>state</c> value (a volatile one without rewriting the dump).</summary>
-    public void SaveState(string name, string json)
-    {
-        (string, object?)[] row = [("name", name), ("value", json), ("written_at", (DateTime.UtcNow - DateTime.UnixEpoch).Ticks / (double)TimeSpan.TicksPerSecond)];
-        if (IsLocal(name)) LocalStore.Write((connection, tx) => Sql.Upsert(connection, tx, "state", ["name"], row), dump: false);
-        else if (Volatile.Contains(name)) Write((connection, tx) => Sql.Upsert(connection, tx, "state", ["name"], row), dump: false);
-        else WriteData((connection, tx) => Sql.Upsert(connection, tx, "state", ["name"], row), true, "state:" + name);
-    }
+    public void SaveState(string name, string json) => WriteStateRow(name, (connection, tx) => WriteState(connection, tx, name, json));
 
     /// <summary>Drops <paramref name="name"/>'s <c>state</c> value.</summary>
-    public void DeleteState(string name)
+    public void DeleteState(string name) => WriteStateRow(name, (connection, tx) => DeleteState(connection, tx, name));
+
+    /// <summary>Runs <paramref name="change"/> in one write transaction on <see cref="OpenState"/>'s store for
+    /// <paramref name="name"/>; only a saved (not volatile) row rewrites the dump.</summary>
+    public void WriteStateRow(string name, Action<DbConnection, DbTransaction> change)
     {
-        if (IsLocal(name)) LocalStore.Write((connection, tx) => Sql.Run(connection, tx, "DELETE FROM state WHERE name = @name;", ("@name", name)), dump: false);
-        else if (Volatile.Contains(name)) Write((connection, tx) => Sql.Run(connection, tx, "DELETE FROM state WHERE name = @name;", ("@name", name)), dump: false);
-        else WriteData((connection, tx) => Sql.Run(connection, tx, "DELETE FROM state WHERE name = @name;", ("@name", name)), true, "state:" + name);
+        if (InMachineState(name)) WriteData(change, dump: false);
+        else if (IsLocal(name)) LocalStore.Write((connection, tx) => change(connection, tx), dump: false);
+        else if (Volatile.Contains(name)) Write((connection, tx) => change(connection, tx), dump: false);
+        else WriteData(change);
     }
 
     private static void Migrate(SqliteConnection connection)

@@ -38,7 +38,7 @@ public sealed record Resource(string Machine, string Kind, string Path, string O
 
 /// <summary>
 /// The resource ledger (roadmap Phase 4, M.ORCH-T1676): the <c>resources</c> table in the untracked machine-local file
-/// (<see cref="OrchestratorDb.LocalStore"/>, M.ORCH-T3040: only this machine reads its rows) records every scratch dir, worktree and
+/// (<see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T3040: only this machine reads its rows; SQL Server once configured, M.ORCH-T5095) records every scratch dir, worktree and
 /// temp file the orchestrator creates, with its owner and lease expiry. The contract the sweepers build on (prune on daemon
 /// start, the disk floor, ...): <see cref="Register"/> <em>before</em> the thing is created (so a crash between the two leaves
 /// a row pointing at nothing, never an untracked folder), <see cref="Release"/> or <see cref="ReleaseOwnedBy"/> when its owner
@@ -96,7 +96,7 @@ public sealed class ResourceLedger(OrchestratorDb db, string? machine = null)
         ArgumentException.ThrowIfNullOrWhiteSpace(owner);
         var full = Normalize(path);
         Resource? kept = null;
-        db.LocalStore.Write((connection, tx) =>
+        db.WriteMachine((connection, tx) =>
         {
             // Already recorded (maybe spelled in another case): that row is renewed, not a second one added beside it.
             var existing = Find(connection, tx, kind, full);
@@ -106,7 +106,7 @@ public sealed class ResourceLedger(OrchestratorDb db, string? machine = null)
             Sql.Upsert(connection, tx, Table, ["machine", "kind", "path"],
                 ("machine", Machine), ("kind", kind), ("path", key), ("owner", owner), ("ticket", ticket),
                 ("created_utc", Text(created)), ("expires_utc", expiresUtc is { } e ? Text(e) : null), ("released_utc", null));
-        }, dump: false);
+        });
         return kept!;
     }
 
@@ -114,9 +114,9 @@ public sealed class ResourceLedger(OrchestratorDb db, string? machine = null)
     public bool Release(string kind, string path, DateTime nowUtc)
     {
         var changed = 0;
-        db.LocalStore.Write((connection, tx) => changed = Find(connection, tx, kind, Normalize(path)) is not { } row ? 0 : Sql.Run(connection, tx,
+        db.WriteMachine((connection, tx) => changed = Find(connection, tx, kind, Normalize(path)) is not { } row ? 0 : Sql.Run(connection, tx,
             $"UPDATE {Table} SET released_utc = @at WHERE machine = @m AND kind = @k AND path = @p AND released_utc IS NULL;",
-            ("@at", Text(nowUtc)), ("@m", Machine), ("@k", kind), ("@p", row.Path)), dump: false);
+            ("@at", Text(nowUtc)), ("@m", Machine), ("@k", kind), ("@p", row.Path)));
         return changed > 0;
     }
 
@@ -124,9 +124,9 @@ public sealed class ResourceLedger(OrchestratorDb db, string? machine = null)
     public int ReleaseOwnedBy(string owner, DateTime nowUtc)
     {
         var changed = 0;
-        db.LocalStore.Write((connection, tx) => changed = Sql.Run(connection, tx,
+        db.WriteMachine((connection, tx) => changed = Sql.Run(connection, tx,
             $"UPDATE {Table} SET released_utc = @at WHERE machine = @m AND owner = @o AND released_utc IS NULL;",
-            ("@at", Text(nowUtc)), ("@m", Machine), ("@o", owner)), dump: false);
+            ("@at", Text(nowUtc)), ("@m", Machine), ("@o", owner)));
         return changed;
     }
 
@@ -134,23 +134,23 @@ public sealed class ResourceLedger(OrchestratorDb db, string? machine = null)
     public bool Forget(string kind, string path)
     {
         var changed = 0;
-        db.LocalStore.Write((connection, tx) => changed = Find(connection, tx, kind, Normalize(path)) is not { } row ? 0 : Sql.Run(connection, tx,
+        db.WriteMachine((connection, tx) => changed = Find(connection, tx, kind, Normalize(path)) is not { } row ? 0 : Sql.Run(connection, tx,
             $"DELETE FROM {Table} WHERE machine = @m AND kind = @k AND path = @p;",
-            ("@m", Machine), ("@k", kind), ("@p", row.Path)), dump: false);
+            ("@m", Machine), ("@k", kind), ("@p", row.Path)));
         return changed > 0;
     }
 
     /// <summary><paramref name="path"/>'s row on this machine, or null.</summary>
     public Resource? Find(string kind, string path)
     {
-        using var connection = db.LocalStore.Open();
+        using var connection = db.OpenMachine();
         return Find(connection, null, kind, Normalize(path));
     }
 
     /// <summary>Every row on this machine, by kind then path.</summary>
     public IReadOnlyList<Resource> All()
     {
-        using var connection = db.LocalStore.Open();
+        using var connection = db.OpenMachine();
         return Sql.Read(connection, null, $"SELECT {Columns} FROM {Table} WHERE machine = @m ORDER BY kind, path;", Row, ("@m", Machine));
     }
 
