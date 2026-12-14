@@ -2,10 +2,11 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
-import { app as electronApp, ipcMain, shell } from "electron";
+import { app as electronApp, ipcMain, screen, shell } from "electron";
 import { ADMIN_SHELL_CHANNEL, adminShellCommand } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, appBuildOf } from "../shared/appBuild";
 import { DEEP_LINK_SCHEME, DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared/deeplink";
+import { DOCK_LEFT_CHANNEL, dockLeftBounds } from "../shared/dock";
 import { carryOutInstruction, HOST_INSTRUCTION_CHANNEL, type HostActions } from "../shared/hostInstruction";
 import { PEER_CHAT_PATH, PEER_CHAT_STREAM, peerChatFirstFrame } from "../shared/peerChatWire";
 import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
@@ -152,6 +153,18 @@ void createApp({
   ipcMain.handle(APP_BUILD_CHANNEL, (event) => {
     if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
     return appBuildOf(electronApp.getVersion(), electronApp.isPackaged);
+  });
+  // M.ORCH-T5113: docked to its screen's left edge, full height; the kit saves the bounds, so it opens there next time, and a
+  // CLI's window brought forward from the sidebar takes the rest of the screen (CliWindows.BesideHelm).
+  ipcMain.handle(DOCK_LEFT_CHANNEL, (event) => {
+    if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
+    const window = app.mainWindow;
+    if (!window) return;
+    if (window.isMaximized()) window.unmaximize();
+    if (window.isMinimized()) window.restore();
+    const current = window.getBounds();
+    window.setBounds(dockLeftBounds(screen.getDisplayMatching(current).workArea, current));
+    window.show();
   });
   // M.ORCH-T5028: Windows Terminal's colour schemes, so a CLIProxy draws in its repo's MindAttic-<repo> scheme.
   ipcMain.handle(TERMINAL_SCHEMES_CHANNEL, (event) => {

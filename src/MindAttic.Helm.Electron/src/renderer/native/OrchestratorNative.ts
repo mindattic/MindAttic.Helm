@@ -24,6 +24,8 @@ export interface OrchestratorNative {
   readonly appBuild?: () => Promise<AppBuild>;
   /** Windows Terminal's colour schemes, for a CLIProxy to draw in its repo's (M.ORCH-T5028). */
   readonly terminalSchemes?: () => Promise<readonly TerminalScheme[]>;
+  /** Docks the window to its screen's left edge, full height, so the CLIs' own windows take the rest (M.ORCH-T5113). */
+  readonly dockLeft?: () => Promise<void>;
   /**
    * The local paths of dropped files where the shell gives them only through a round trip (M.ORCH-T4607: WebView2 hands a
    * dropped File's path to its host alone); undefined for a file without one. Electron answers through ShellApi.pathForFile.

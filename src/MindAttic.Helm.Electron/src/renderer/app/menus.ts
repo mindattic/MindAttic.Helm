@@ -6,7 +6,7 @@ import { COMMIT_PROJECTS_TIP } from "../dialogs/commit";
 import { startCommit } from "../dialogs/CommitProjectsDialog";
 import { openNewCliDialog } from "../dialogs/NewCliDialog";
 import { openOpenProjectDialog, refreshProjects } from "../dialogs/OpenProjectDialog";
-import { nativeCapabilities } from "../native";
+import { nativeCapabilities, orchestratorNative } from "../native";
 import { toggleCompact } from "../shell/PhoneLayout";
 import {
   cliShown,
@@ -56,6 +56,15 @@ export const commands: readonly CommandContribution[] = [
     category: "Dashboard",
     accelerator: "CmdOrCtrl+Shift+N",
     run: openNewCliDialog,
+  },
+  {
+    // M.ORCH-T5113: Helm as the docked switcher; the CLIs' own windows take the rest of the screen.
+    id: "orchestrator.dockLeft",
+    title: "Dock to the left edge",
+    category: "Dashboard",
+    run: () => {
+      void orchestratorNative()?.dockLeft?.();
+    },
   },
   {
     id: "orchestrator.project.open",
@@ -253,6 +262,7 @@ const menu = (id: string, label: string, order: number, submenu: readonly MenuIt
 export const menus: readonly MenuContribution[] = [
   menu("orchestrator.dashboard", "Dashboard", 10, [
     { id: "orchestrator.newCli", label: "New CLI…", toolTip: "Start a CLI on any machine, login and repo" },
+    { id: "orchestrator.dockLeft", label: "Dock to the left edge", toolTip: "Put Helm at the screen's left edge, full height; a CLI you click opens beside it" },
     panelItem("wall"),
     panelItem("inbox"),
     panelItem("notifications"),

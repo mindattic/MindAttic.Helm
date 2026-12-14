@@ -12,7 +12,7 @@ export function electronNative(
   preload: OrchestratorNative | undefined = typeof window === "undefined" ? undefined : window.orchestrator,
 ): OrchestratorNative | undefined {
   if (!preload) return undefined;
-  const { carryOut, windowHandle, captureWindow, openAdminShell, trayDaemon, appBuild, terminalSchemes } = preload;
+  const { carryOut, windowHandle, captureWindow, openAdminShell, trayDaemon, appBuild, terminalSchemes, dockLeft } = preload;
   return {
     ...(carryOut && { carryOut: (instruction) => carryOut(instruction) }),
     ...(windowHandle && { windowHandle: () => windowHandle() }),
@@ -21,5 +21,6 @@ export function electronNative(
     ...(trayDaemon && { trayDaemon: (daemonRunning) => trayDaemon(daemonRunning) }),
     ...(appBuild && { appBuild: () => appBuild() }),
     ...(terminalSchemes && { terminalSchemes: () => terminalSchemes() }),
+    ...(dockLeft && { dockLeft: () => dockLeft() }),
   };
 }
