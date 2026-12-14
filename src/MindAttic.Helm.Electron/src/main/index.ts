@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, renameSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
 import { app as electronApp, ipcMain, shell } from "electron";
@@ -12,7 +12,7 @@ import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
 import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
-import { dataFolder, discoveryAppName, migrated, orchestratorExe } from "./dataFolder";
+import { dataFolder, discoveryAppName, engineProduct, orchestratorExe } from "./dataFolder";
 import { installTray } from "./tray";
 
 // M.ORCH-T4810: a "*" folder in a path stands for each folder there, the most recently written first, as the Tauri kit's
@@ -35,29 +35,15 @@ function expandWildcard(path: string): string[] {
 // this app (UiHost exits itself after UiHostIdleExitMinutes with no client), and the kit restarts it with backoff.
 // M.ORCH-T4019: the kit finds the exe: MINDATTIC_UIHOST_EXE alone when set, else the installed <app>/../UiHost, the
 // release's resources/backend, then (unpackaged only) UiHost's bin, Debug first under dev and Release first otherwise.
-// M.ORCH-T4938: Electron's userData is named after productName, "MindAttic Orchestrator" before the rename; its Chromium profile
-// (local storage, window state) moves once, before the app is ready and opens it. M.ORCH-T4948: only after the switch has moved
-// the Orchestrator's data (its marker): until then the Orchestrator's Electron may be running on that profile, and two apps
-// can't share one, so Helm runs on a fresh profile of its own beside it, "MindAttic Helm (beside Orchestrator)", and the old
-// one moves into "MindAttic Helm" at the first start after the switch.
-const userData = electronApp.getPath("userData");
-const legacyUserData = join(electronApp.getPath("appData"), "MindAttic Orchestrator");
-if (!migrated()) {
-  electronApp.setPath("userData", `${userData} (beside Orchestrator)`);
-} else if (!existsSync(userData) && existsSync(legacyUserData)) {
-  try {
-    renameSync(legacyUserData, userData);
-  } catch {
-    // held by a running old build: this start uses a fresh profile, and the old one stays for the owner
-  }
-}
+// M.ORCH-T4973: Electron's userData is named after productName, "MindAttic Helm": the UI keeps its own Chromium profile (local
+// storage, window state) and never opens or moves the Orchestrator's Electron's "MindAttic Orchestrator" one, which may be running.
 
-// M.ORCH-T4950: side by side, before the switch, this dashboard is one more window on the Orchestrator's UiHost and ChatHost: the
-// running ones are reused from the discovery files they share, and when none runs the Orchestrator's installed exes are started
-// first, not Helm's, so two UiHosts never restore the same tabs, claim viewer slots, mark UiHostAlive or link ChatHost twice.
-const besideOrchestrator = !migrated();
+// M.ORCH-T4950, M.ORCH-T4973: the Orchestrator is the engine and this dashboard one more window on its UiHost and ChatHost: the
+// running ones are reused from the discovery files they write under the Orchestrator's names, and when none runs the
+// Orchestrator's installed exes are started first, so two UiHosts never restore the same tabs, claim viewer slots, mark
+// UiHostAlive or link ChatHost twice.
 const orchestratorPart = (part: string): string[] =>
-  besideOrchestrator && electronApp.isPackaged ? [orchestratorExe(dirname(process.execPath), part)] : [];
+  electronApp.isPackaged ? [orchestratorExe(dirname(process.execPath), part)] : [];
 
 void createApp({
   name: "helm",
@@ -75,8 +61,10 @@ void createApp({
   // M.ORCH-T4295: the kit makes its MenuHost, which takes the shell's setMenus, only when a model is given; the
   // menus themselves come from the renderer and the tray is installTray's.
   menus: {},
+  // The UI's own log stays Helm's; the backend's appName below is the engine's, so its exe is MindAttic.Orchestrator.UiHost.
+  logName: "MindAttic.Helm",
   backend: {
-    appName: "MindAttic.Helm",
+    appName: engineProduct,
     // M.ORCH-T4291: UiHost writes uihost.json under its own app name (UiHostOptions.AppName), not this one.
     discoveryFolder: discoveryFolder(discoveryAppName()),
     exeEnv: "MINDATTIC_UIHOST_EXE",
@@ -85,8 +73,8 @@ void createApp({
     // M.ORCH-T4810: the dev build is whichever folder under bin/{configuration} holds the exe, the newest first.
     devPath:
       process.platform === "win32"
-        ? "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost.exe"
-        : "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost",
+        ? "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Orchestrator.UiHost.exe"
+        : "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Orchestrator.UiHost",
     locate: (candidates: readonly string[]) =>
       [
         ...orchestratorPart("UiHost"),

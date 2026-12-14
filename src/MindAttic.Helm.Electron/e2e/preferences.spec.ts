@@ -4,7 +4,7 @@ import { expect, testWithFakeHost as test } from "@mindattic/electron-testing/pl
 
 test.use({
   appPath: ".",
-  appName: "MindAttic.Helm",
+  appName: "Orchestrator",
   fakeHostOptions: { methods: { "cmd.settings.set": () => true } },
 });
 

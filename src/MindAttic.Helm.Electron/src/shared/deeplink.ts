@@ -7,7 +7,10 @@
 
 export const DEEP_LINK_SCHEME = "helm";
 
-/** The scheme's name before M.ORCH-T4938: an orchestrator:// link in a CLI's output or a chat still opens in the app. */
+/**
+ * The engine's scheme, the one before M.ORCH-T4938: the Orchestrator's CLIs and chats still write orchestrator:// links, and
+ * they open in this app as helm:// ones do (M.ORCH-T4973); only helm:// is registered with the OS.
+ */
 export const LEGACY_DEEP_LINK_SCHEME = "orchestrator";
 
 /** The scheme `text` starts with when it is one of the app's own, with its colon; undefined otherwise. */
@@ -16,7 +19,7 @@ function appScheme(text: string): string | undefined {
   return [DEEP_LINK_SCHEME, LEGACY_DEEP_LINK_SCHEME].map((s) => `${s}:`).find((s) => lower.startsWith(s));
 }
 
-/** The setting that makes this app the OS handler for orchestrator:// links: set only while Electron is the default UI. */
+/** The setting that makes this app the OS handler for helm:// links: set only while Electron is the default UI. */
 export const DEFAULT_UI_ENV = "MINDATTIC_ORCHESTRATOR_ELECTRON_DEFAULT_UI";
 
 /** Whether `value` (DEFAULT_UI_ENV's) turns OS registration on: 1, true, yes or on, any case; off when unset or else. */

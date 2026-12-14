@@ -50,7 +50,7 @@ async function findChatHost(folder: string): Promise<ChatHostTarget | undefined>
 
 /**
  * Starts ChatHost detached so it outlives this app; ChatHost makes its own token, and its lock makes a second start exit.
- * `first` are exes tried before Helm's own (the Orchestrator's, side by side: M.ORCH-T4950).
+ * `first` are exes tried before the ones beside this app (the Orchestrator's installed ChatHost: M.ORCH-T4950).
  */
 function startChatHost(first: readonly string[]): void {
   const launches = [
@@ -91,7 +91,7 @@ async function waitForChatHost(folder: string): Promise<ChatHostTarget> {
 /**
  * The `backends.chat` endpoint (M.ORCH-T4680): per connect, a live ChatHost from chathost.json and chathost.token in
  * `folder`, else one started and waited for; its socket's `session.hello` gets the token here, so it never leaves Main.
- * ChatHost isn't stopped on quit: endpoint backends aren't supervised. `first` are exes started before Helm's own.
+ * ChatHost isn't stopped on quit: endpoint backends aren't supervised. `first` are exes started before the ones beside this app.
  */
 export function chatHostEndpoint(folder: string, first: readonly string[] = []): TransportFactory {
   let starting: Promise<ChatHostTarget> | undefined;

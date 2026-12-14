@@ -44,7 +44,7 @@ const notifications = {
 
 test.use({
   appPath: ".",
-  appName: "MindAttic.Helm",
+  appName: "Orchestrator",
   fakeHostOptions: {
     state: { inbox, notifications },
     methods: {

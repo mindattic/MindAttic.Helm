@@ -22,7 +22,7 @@ const test = testWithFakeHost.extend<{ chatHost: FakeHost }>({
       }).start();
       const scratch = await mkdtemp(join(tmpdir(), "chathost-"));
       await writeFakeHostDiscovery(scratch, chatHost);
-      const folder = discoveryFolderIn(appFolders, "MindAttic.Helm");
+      const folder = discoveryFolderIn(appFolders, "Orchestrator");
       await mkdir(folder, { recursive: true });
       await copyFile(join(scratch, "uihost.json"), join(folder, "chathost.json"));
       await copyFile(join(scratch, "uihost.token"), join(folder, "chathost.token"));
@@ -57,7 +57,7 @@ const prompts = {
 
 test.use({
   appPath: ".",
-  appName: "MindAttic.Helm",
+  appName: "Orchestrator",
   fakeHostOptions: {
     state: { prompts },
     methods: {

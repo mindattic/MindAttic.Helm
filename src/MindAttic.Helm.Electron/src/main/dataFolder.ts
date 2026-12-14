@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 
@@ -11,48 +10,31 @@ export interface PathEnvironment {
 
 const current = (): PathEnvironment => ({ platform: process.platform, env: process.env, home: homedir() });
 
-/** Helm's data folders' name, the .NET side's HelmNames.Product (M.ORCH-T4937). */
-export const productName = "MindAttic.Helm";
-
-/** The marker HelmDataMigration leaves in Helm's folder once the Orchestrator's data has moved there (M.ORCH-T4948). */
-export const migratedMarker = "migrated-from-orchestrator";
-
-/** The Orchestrator's short data folder's name, and the app name its UiHost writes uihost.json under (HelmNames.LegacyShort). */
-export const legacyName = "Orchestrator";
-
 /**
- * Helm's own per-user data folder, as the .NET hosts' IPlatformPaths.HelmDataFolder makes it (M.ORCH-T4001):
- * %LOCALAPPDATA%\MindAttic\MindAttic.Helm, ~/Library/Application Support/MindAttic/MindAttic.Helm, or
- * $XDG_DATA_HOME/MindAttic/MindAttic.Helm when that is absolute, else ~/.local/share/MindAttic/MindAttic.Helm.
+ * The engine's short name (M.ORCH-T4973, epic M.ORCH-T4955): the Orchestrator is the engine under its own names for good and
+ * Helm is only its UI, so its UiHost writes uihost.json under this app name (UiHostOptions.AppName) and its short data folder is
+ * named this; nothing of the engine's ever moves to a Helm folder.
  */
-export function helmDataFolder(on: PathEnvironment = current()): string {
-  return dataFolderNamed(on, "MindAttic", productName);
-}
+export const engineName = "Orchestrator";
 
-/** Whether the Orchestrator's data has moved to Helm's folder (HelmNames.Migrated): its marker is in helmDataFolder. */
-export function migrated(on: PathEnvironment = current()): boolean {
-  return existsSync((on.platform === "win32" ? path.win32 : path.posix).join(helmDataFolder(on), migratedMarker));
-}
+/** The engine's product name: its install folder under the Release folder and its exes' prefix (MindAttic.Orchestrator.<Part>). */
+export const engineProduct = "MindAttic.Orchestrator";
 
 /**
- * The per-user data folder ChatHost's src/paths.ts dataDir and the .NET hosts' HelmNames.LocalShortData use (M.ORCH-T4948):
- * the Orchestrator's, %LOCALAPPDATA%\MindAttic\Orchestrator (mindattic/orchestrator on Linux), until its data has moved to
- * Helm's, so Helm and a running Orchestrator share it; helmDataFolder after.
+ * The engine's per-user data folder, which ChatHost's src/paths.ts dataDir and the .NET hosts' local short data folder use:
+ * %LOCALAPPDATA%\MindAttic\Orchestrator, ~/Library/Application Support/MindAttic/Orchestrator, or mindattic/orchestrator under
+ * $XDG_DATA_HOME (when absolute) or ~/.local/share on Linux.
  */
 export function dataFolder(on: PathEnvironment = current()): string {
-  if (migrated(on)) return helmDataFolder(on);
   return on.platform === "linux"
     ? dataFolderNamed(on, "mindattic", "orchestrator")
-    : dataFolderNamed(on, "MindAttic", legacyName);
+    : dataFolderNamed(on, "MindAttic", engineName);
 }
 
-/** The app name UiHost's discovery file is under (UiHostOptions.AppName): legacyName until migrated, then productName. */
-export function discoveryAppName(on: PathEnvironment = current()): string {
-  return migrated(on) ? productName : legacyName;
+/** The app name UiHost's discovery file is under (UiHostOptions.AppName): always the engine's. */
+export function discoveryAppName(): string {
+  return engineName;
 }
-
-/** The Orchestrator's install folder's name under the Release folder, and its exes' prefix (M.ORCH-T4950). */
-export const legacyProduct = "MindAttic.Orchestrator";
 
 /**
  * The Orchestrator's installed `part` exe beside Helm's install (M.ORCH-T4950): <Release folder>\MindAttic.Orchestrator\<part>\
@@ -60,8 +42,8 @@ export const legacyProduct = "MindAttic.Orchestrator";
  * (<Release folder>\MindAttic.Helm\Electron).
  */
 export function orchestratorExe(appFolder: string, part: string, platform = process.platform): string {
-  const exe = `${legacyProduct}.${part}${platform === "win32" ? ".exe" : ""}`;
-  return path.join(appFolder, "..", "..", legacyProduct, part, exe);
+  const exe = `${engineProduct}.${part}${platform === "win32" ? ".exe" : ""}`;
+  return path.join(appFolder, "..", "..", engineProduct, part, exe);
 }
 
 function dataFolderNamed(on: PathEnvironment, vendor: string, name: string): string {

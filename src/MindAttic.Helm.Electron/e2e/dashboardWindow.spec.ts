@@ -105,7 +105,7 @@ const audit = {
 
 test.use({
   appPath: ".",
-  appName: "MindAttic.Helm",
+  appName: "Orchestrator",
   fakeHostOptions: { state: { assigned, agents, repos, audit }, methods: { "cmd.audit.run": () => true } },
 });
 

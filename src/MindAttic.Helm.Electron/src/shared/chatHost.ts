@@ -6,11 +6,14 @@
 export const CHATHOST_EXE_ENV = "MINDATTIC_CHATHOST_EXE";
 export const CHATHOST_DISCOVERY_FILE = "chathost.json";
 export const CHATHOST_TOKEN_FILE = "chathost.token";
-export const CHATHOST_EXE = "MindAttic.Helm.ChatHost.exe";
+export const CHATHOST_EXE = "MindAttic.Orchestrator.ChatHost.exe";
 
-/** ChatHost's single executable on `platform`: no `.exe` off Windows (M.ORCH-T4001). */
+/**
+ * ChatHost's single executable on `platform`: no `.exe` off Windows (M.ORCH-T4001). It is the engine's, so it keeps the
+ * Orchestrator's name (M.ORCH-T4973); its project folder is MindAttic.Helm.ChatHost.
+ */
 export const chatHostExe = (platform = "win32"): string =>
-  platform === "win32" ? CHATHOST_EXE : "MindAttic.Helm.ChatHost";
+  platform === "win32" ? CHATHOST_EXE : "MindAttic.Orchestrator.ChatHost";
 
 /** One way to start ChatHost: `file` must exist; `command` is run with `args`. */
 export interface ChatHostLaunch {
@@ -36,8 +39,8 @@ export interface ChatHostPlaces {
 
 /**
  * The ways to start ChatHost, in order: MINDATTIC_CHATHOST_EXE alone when set; else, off Windows, the app bundle's
- * `<resources>/ChatHost/MindAttic.Helm.ChatHost` (M.ORCH-T4001); the installed
- * `<app>/../ChatHost/MindAttic.Helm.ChatHost[.exe]`; then (unpackaged only) the ChatHost project's built exe and
+ * `<resources>/ChatHost/MindAttic.Orchestrator.ChatHost` (M.ORCH-T4001); the installed
+ * `<app>/../ChatHost/MindAttic.Orchestrator.ChatHost[.exe]`; then (unpackaged only) the ChatHost project's built exe and
  * its `node dist/chathost.cjs`.
  */
 export function chatHostLaunches(places: ChatHostPlaces): ChatHostLaunch[] {
