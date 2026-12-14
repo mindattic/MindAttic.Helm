@@ -4,7 +4,7 @@ namespace MindAttic.Helm.Setup;
 
 /// <summary>
 /// One running daemon (M.ORCH-T1942): holds <see cref="Installer.DaemonMutex"/> for this process's life and runs <see cref="Daemon"/>
-/// on a background thread, starting the loop again when it dies. Shared by the headless MindAttic.Helm.Daemon.exe and the
+/// on a background thread, starting the loop again when it dies. Shared by the headless MindAttic.Orchestrator.Daemon.exe and the
 /// dashboard exe's legacy <c>--daemon</c> mode, so both behave the same.
 /// </summary>
 public sealed class DaemonHost : IDisposable

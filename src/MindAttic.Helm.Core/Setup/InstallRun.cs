@@ -5,7 +5,7 @@ namespace MindAttic.Helm.Setup;
 
 /// <summary>
 /// An install run with no dashboard (M.ORCH-T4904, owner 2026-12-12: "dont keep the whole dashboard to install just the daemon"):
-/// what the WPF dashboard's <c>--install</c> did, run by the headless daemon exe (<c>MindAttic.Helm.Daemon.exe --install</c>).
+/// what the WPF dashboard's <c>--install</c> did, run by the headless daemon exe (<c>MindAttic.Orchestrator.Daemon.exe --install</c>).
 /// It refuses while a Claude CLI works (<c>--ignore-busy</c> skips that), installs the daemon exe (<see cref="Installer.InstallDaemon"/>,
 /// <c>--force</c> over a newer one), then sets this machine up from the installed copy: the daemon restarted, its logon start, the
 /// CLI hooks and each login's settings, or on a client of a host only the client's jobs. Nothing is asked: a missing workspace is
@@ -86,8 +86,6 @@ public static class InstallRun
             catch (InvalidOperationException startEx) { log.Warning(startEx, "Restarting the old daemon after a failed install failed; contained"); }
             return 1;
         }
-        try { if (Installer.RetireOrchestrator() is { } retired) { log.Information("Install: {Did:l}", retired); Console.WriteLine($"Install: {retired}"); } }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { log.Warning(ex, "Retiring Helm's install failed; contained"); }
         var root = OrchestratorOptions.Load(new JsonStore()).WorkspaceRoot;
         if (WorkspaceBootstrap.IsEmpty(root))
             log.Warning("No workspace at {Root:l} yet: a frontend's first run sets one; the daemon runs meanwhile", root);

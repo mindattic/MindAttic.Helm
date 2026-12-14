@@ -15,7 +15,7 @@ public static class HealthRecord
     /// <summary>The sample row's message template (read back by HealthWeekCommand from its PropertiesJson).</summary>
     public const string SampleTemplate = "Health sample: commit {CommitPercent}%, {FreeRamMb} MB RAM free, daemon {DaemonMb} MB, dashboard {DashboardMb} MB";
 
-    /// <summary>The headless daemon's start, as MindAttic.Helm.Daemon logs it.</summary>
+    /// <summary>The headless daemon's start, as MindAttic.Orchestrator.Daemon logs it.</summary>
     public const string StartTemplate = "Headless daemon started (pid {Pid}, {Exe:l})";
 
     /// <summary>The headless daemon's planned exit: it was asked to stop (an upgrade or install making way).</summary>

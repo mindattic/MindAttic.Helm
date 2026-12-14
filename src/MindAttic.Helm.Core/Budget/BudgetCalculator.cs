@@ -541,7 +541,7 @@ public sealed class RateLimitStatusWriter(string? path = null)
                 LimitSource.Learned => $"uncached tokens vs the 5h limit learned from your last {status.Calibration?.Basis(LimitKind.Session)} limit hits",
                 _ => "uncached tokens vs your 5h block budget",
             },
-            ["source"] = MindAttic.Helm.Platform.HelmNames.Product,
+            ["source"] = MindAttic.Helm.Platform.HelmNames.Engine,
         };
         if (status.BlockLimitIsPeak)
         {
@@ -799,9 +799,10 @@ public sealed class RateLimitStatusWriter(string? path = null)
         }
     }
 
-    /// <summary>Whether a status file's <c>source</c> is this app's, under Helm's name or the Orchestrator's (M.ORCH-T4939).</summary>
+    /// <summary>Whether a status file's <c>source</c> is this app's: the engine's name, which it writes (M.ORCH-T4971), or the Helm
+    /// name an interim build wrote (M.ORCH-T4939).</summary>
     private static bool IsOurSource(string? source) =>
-        source is MindAttic.Helm.Platform.HelmNames.Product or MindAttic.Helm.Platform.HelmNames.Legacy;
+        source is MindAttic.Helm.Platform.HelmNames.Engine or MindAttic.Helm.Platform.HelmNames.Product;
 
     private void RemoveOwnFile()
     {

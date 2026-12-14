@@ -1123,10 +1123,10 @@ public static class AgentGate
     /// when it is a drive root.</summary>
     private static string SetupWorkspace => Term.SetupConfig.Current.Workspace.Replace('\\', '/');
 
-    /// <summary>The deployed dashboard, Helm's Electron app, in the setup's Release folder (MAT-T552, M.ORCH-T4939), escaped for a
-    /// plain Python string.</summary>
+    /// <summary>The deployed dashboard, Helm's Electron app, in the engine's install folder in the setup's Release folder
+    /// (MAT-T552, M.ORCH-T4939, M.ORCH-T4971), escaped for a plain Python string.</summary>
     private static string DashboardExePython =>
-        PythonString(Term.SetupConfig.Current.ReleaseExe(MindAttic.Helm.Platform.HelmNames.Product, Installer.DashboardExe));
+        PythonString(Term.SetupConfig.Current.ReleaseExe(MindAttic.Helm.Platform.HelmNames.Engine, Installer.DashboardExe));
 
     /// <summary>The deployed orchestrator CLI in the setup's Release folder, escaped for a plain Python string.</summary>
     private static string OrchestratorCliPython => PythonString(Term.SetupConfig.Current.OrchestratorCli);
@@ -4135,8 +4135,7 @@ public static class AgentGate
             # then workable()'s own count stands; [] when it ran and failed or timed out (M.ORCH-T3563). Its timeout is 30s, under the 60s hook timeout (M.ORCH-T901: next took 17s on a busy
             # machine, past the old 6s, so the cheap count always stood and nagged).
             import shutil, subprocess
-            exe = (os.environ.get("MINDATTIC_HELM") or os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("helm") or shutil.which("orchestrator")
-                or "{{{OrchestratorCliPython}}}")
+            exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or "{{{OrchestratorCliPython}}}"
             try:
                 if not Path(exe).exists():
                     return None
@@ -4513,7 +4512,7 @@ public static class AgentGate
                 line = float(orch_settings().get("DiskCleanupGb", 30) or 0)
                 if line <= 0 or shutil.disk_usage(tempfile.gettempdir()).free / 1073741824 >= line:
                     return
-                subprocess.Popen([shutil.which("helm") or "orchestrator", "disk-cleanup", "--quiet"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                subprocess.Popen(["orchestrator", "disk-cleanup", "--quiet"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL, creationflags=0x00000008 | 0x00000200 | 0x08000000)
             except Exception:
                 pass

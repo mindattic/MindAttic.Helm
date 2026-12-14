@@ -21,10 +21,11 @@ namespace MindAttic.Helm.Setup;
 /// </summary>
 public sealed partial class MachineSetup(Action<string> say, string? workspaceRoot = null)
 {
-    /// <summary>The name of the inbound firewall rule the host opens for its gateway.</summary>
-    public const string FirewallRule = MindAttic.Helm.Platform.HelmNames.DisplayName + " Gateway";
-    /// <summary>The rule the Orchestrator added, deleted when <see cref="FirewallRule"/> is.</summary>
-    public const string LegacyFirewallRule = MindAttic.Helm.Platform.HelmNames.LegacyDisplayName + " Gateway";
+    /// <summary>The name of the inbound firewall rule the host opens for its gateway: the engine's, <c>MindAttic Orchestrator Gateway</c>
+    /// (M.ORCH-T4971).</summary>
+    public const string FirewallRule = MindAttic.Helm.Platform.HelmNames.EngineDisplayName + " Gateway";
+    /// <summary>The rule an interim Helm build added, <c>MindAttic Helm Gateway</c>, deleted when <see cref="FirewallRule"/> is.</summary>
+    public const string LegacyFirewallRule = MindAttic.Helm.Platform.HelmNames.DisplayName + " Gateway";
 
     /// <summary>The kit's manifest file.</summary>
     public const string KitManifest = "kit.json";
@@ -46,8 +47,8 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     /// <summary>The Helm checkout, or the MindAttic.Orchestrator one while this machine has no Helm checkout yet (M.ORCH-T4939).</summary>
     private string OrchestratorRepo =>
         Path.Combine(WorkspaceRoot, Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.Helm.Platform.HelmNames.Product))
-            || !Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.Helm.Platform.HelmNames.Legacy))
-            ? MindAttic.Helm.Platform.HelmNames.Product : MindAttic.Helm.Platform.HelmNames.Legacy);
+            || !Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.Helm.Platform.HelmNames.Engine))
+            ? MindAttic.Helm.Platform.HelmNames.Product : MindAttic.Helm.Platform.HelmNames.Engine);
     private string TicketsRepo => Path.Combine(WorkspaceRoot, "MindAttic.Tickets");
 
     // ---- the PC: hand off to the host, then watch it ----

@@ -33,24 +33,24 @@ public sealed class Installer
     public static readonly string DaemonExeName = Term.AppExes.FileName(HelmNames.Daemon);
     /// <summary>Command-line argument that starts the exe as the background daemon.</summary>
     public const string DaemonArg = "--daemon";
-    /// <summary>File name of the shortcut the installer creates.</summary>
-    public const string ShortcutName = HelmNames.DisplayName + ".lnk";
-    /// <summary>The shortcut the Orchestrator made, which <see cref="RetireOrchestrator"/> removes.</summary>
-    public const string LegacyShortcutName = HelmNames.LegacyDisplayName + ".lnk";
+    /// <summary>File name of the shortcut the installer creates: the engine's, <c>MindAttic Orchestrator.lnk</c> (M.ORCH-T4971).</summary>
+    public const string ShortcutName = HelmNames.EngineDisplayName + ".lnk";
 
-    /// <summary>Held by the running daemon, so the dashboard can tell whether one is up without WMI.</summary>
-    public const string DaemonMutex = @"Local\MindAttic.Helm.Daemon";
+    /// <summary>Held by the running daemon, so the dashboard can tell whether one is up without WMI: the engine's name, the one every
+    /// Orchestrator build's daemon holds (M.ORCH-T4971).</summary>
+    public const string DaemonMutex = @"Local\MindAttic.Orchestrator.Daemon";
 
     /// <summary>The event a dashboard (process <paramref name="pid"/>) waits on to exit: an upgrade's way to close it, and a newer
     /// dashboard's way to retire one an older build left hidden in the tray (M.ORCH-T183), which has no window to close.</summary>
-    public static string DashboardExitEvent(int pid) => $@"Local\MindAttic.Helm.Dashboard.Exit.{pid}";
+    public static string DashboardExitEvent(int pid) => $@"Local\MindAttic.Orchestrator.Dashboard.Exit.{pid}";
 
-    /// <summary>The install folder in the setup's Release folder (<c>R:\Apps\MindAttic.Helm</c> on the rig, M.ORCH-T2669), used
-    /// when it is writable or already holds the install.</summary>
+    /// <summary>The install folder in the setup's Release folder, the engine's own (<c>R:\Apps\MindAttic.Orchestrator</c> on the rig,
+    /// M.ORCH-T2669, M.ORCH-T4971): Helm builds the engine and installs it over the Orchestrator's install in place. Used when it is
+    /// writable or already holds the install.</summary>
     public static readonly string PreferredDir = Term.SetupConfig.Current.OrchestratorDir;
     /// <summary>The per-user Programs folder, used when the preferred one is not writable.</summary>
     public static readonly string FallbackDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", HelmNames.Product);
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", HelmNames.Engine);
 
     /// <summary>An installer for the folder <see cref="ChooseInstallDir"/> picks.</summary>
     public Installer() : this(ChooseInstallDir(PreferredDir, FallbackDir)) { }
@@ -159,23 +159,26 @@ public sealed class Installer
 
     private static bool Dispose(IDisposable d) { d.Dispose(); return true; }
 
-    /// <summary>The Orchestrator's daemon mutex, the one its build still running beside Helm's holds.</summary>
-    public const string LegacyDaemonMutex = @"Local\MindAttic.Orchestrator.Daemon";
+    /// <summary>The Orchestrator's daemon mutex, the one a daemon its own build started holds.</summary>
+    public const string LegacyDaemonMutex = DaemonMutex;
 
-    /// <summary>Why Helm starts no daemon while <see cref="OrchestratorDaemonRunning"/>.</summary>
+    /// <summary>Why no daemon starts while <see cref="OrchestratorDaemonRunning"/>.</summary>
     public const string OrchestratorDaemonDefers =
-        "the Orchestrator's daemon is running here; Helm's daemon starts at the switchover (helm switchover, M.ORCH-T4951)";
+        "another Orchestrator daemon is running here; this one doesn't start beside it (an install over it stops it first)";
 
-    /// <summary>True when the Orchestrator's daemon runs on this machine (M.ORCH-T4954): its mutex is held, or a process runs under
-    /// its daemon exe's name. Side by side, Helm starts no daemon of its own beside it; the switchover stops it first.</summary>
+    /// <summary>True when another Orchestrator daemon runs on this machine (M.ORCH-T4954): its mutex is held, or a process other than
+    /// this one runs under the daemon exe's name. No second daemon starts beside it; an install over the engine's folder stops it
+    /// first, as the same-name upgrade it is (M.ORCH-T4971).</summary>
     public static bool OrchestratorDaemonRunning()
     {
         try { if (Mutex.TryOpenExisting(LegacyDaemonMutex, out var m)) return Dispose(m); }
         catch (UnauthorizedAccessException) { return true; }
         catch (Exception ex) when (ex is PlatformNotSupportedException or IOException) { }
-        var running = Process.GetProcessesByName(HelmNames.LegacyDaemon);
+        // The daemon exe is the engine's name, so this process, when it is the daemon starting, is left out of the count.
+        var running = Process.GetProcessesByName(HelmNames.Daemon);
+        var others = running.Count(p => p.Id != Environment.ProcessId);
         foreach (var p in running) p.Dispose();
-        return running.Length > 0;
+        return others > 0;
     }
 
     /// <summary>
@@ -455,46 +458,6 @@ public sealed class Installer
 
     /// <summary>The per-user Run value that starts the daemon at logon on a PC without MindAttic.Scheduler (M.ORCH-T1558).</summary>
     public const string LogonValueName = HelmNames.Daemon;
-    /// <summary>Compat (M.ORCH-T4966): the Run value the Orchestrator's install wrote, now the same as <see cref="LogonValueName"/>.</summary>
-    public const string LegacyLogonValueName = HelmNames.LegacyDaemon;
-
-    /// <summary>
-    /// Retires the Orchestrator's install once Helm's is in (M.ORCH-T4938): stops its daemon, dashboards, UiHost, ChatHost, Electron app
-    /// and gateway when they run from its folders (they hold the same pipes and mutexes Helm's take), removes its logon Run value and
-    /// its shortcuts. Never a TermHost, whose CLIs keep running, and never one of its binaries, which stay for the owner to delete.
-    /// Its data stays where it is: the engine keeps the Orchestrator's folders for good (M.ORCH-T4966), so there is nothing to move.
-    /// The logon start is the engine's own name now (<see cref="LogonValueName"/>), so it is left alone. Returns what it did, or null
-    /// when nothing of it was left.
-    /// </summary>
-    public static string? RetireOrchestrator()
-    {
-        var setup = Term.SetupConfig.Current;
-        var roots = new[] { setup.LegacyOrchestratorDir, Path.Combine(Path.GetDirectoryName(FallbackDir)!, HelmNames.Legacy) }
-            .Select(d => Path.GetFullPath(d).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).ToArray();
-        var did = new List<string>();
-        var stopped = 0;
-        string[] names = [HelmNames.LegacyDaemon, Path.GetFileNameWithoutExtension(LegacyExeName), Term.AppExes.Wpf, Term.AppExes.LegacyWpf,
-            HelmNames.LegacyUiHost, HelmNames.LegacyChatHost, HelmNames.LegacyElectron, HelmNames.LegacyGateway];
-        foreach (var p in names.SelectMany(Process.GetProcessesByName))
-        {
-            try
-            {
-                if (p.MainModule?.FileName is not { } path || !roots.Any(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase))) continue;
-                if (LocalSignal.Current.Signal(DashboardExitEvent(p.Id))) p.WaitForExit(5000);
-                if (!p.HasExited) { p.Kill(); p.WaitForExit(3000); }
-                stopped++;
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException) { }
-            finally { p.Dispose(); }
-        }
-        if (stopped > 0) did.Add($"stopped {stopped} Orchestrator process{(stopped == 1 ? "" : "es")}");
-        foreach (var path in ShortcutPaths().Select(s => Path.Combine(Path.GetDirectoryName(s)!, LegacyShortcutName)))
-        {
-            try { if (File.Exists(path)) { File.Delete(path); did.Add($"removed {path}"); } }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        }
-        return did.Count == 0 ? null : string.Join("; ", did);
-    }
 
     /// <summary>
     /// The daemon at logon on a release install (M.ORCH-T1558): Scheduler's job does it where Scheduler is installed, and this

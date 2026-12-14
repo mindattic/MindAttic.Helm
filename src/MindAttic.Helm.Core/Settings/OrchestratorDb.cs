@@ -39,14 +39,14 @@ public sealed class OrchestratorDb(string path)
         var root = workspaceRoot ?? MindAttic.Tickets.Workspace.DefaultRoot;
         var relative = RelativePath.Replace('/', System.IO.Path.DirectorySeparatorChar);
         var helm = System.IO.Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Product, relative);
-        var legacy = System.IO.Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Legacy, relative);
+        var legacy = System.IO.Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Engine, relative);
         return !System.IO.File.Exists(helm) && System.IO.File.Exists(legacy) ? legacy : helm;
     }
 
     /// <summary>Whether <paramref name="workspaceRoot"/> holds a Helm checkout, or the Orchestrator's it continues.</summary>
     private static bool HasCheckout(string workspaceRoot) =>
         System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.Helm.Platform.HelmNames.Product))
-        || System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.Helm.Platform.HelmNames.Legacy));
+        || System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.Helm.Platform.HelmNames.Engine));
 
     /// <summary>
     /// The database <see cref="JsonStore"/> keeps the orchestrator's settings and state in (M.ORCH-T524): <see cref="DefaultPath"/>

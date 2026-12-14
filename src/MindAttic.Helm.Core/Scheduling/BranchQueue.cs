@@ -136,7 +136,7 @@ public static class BranchQueue
         var installed = Term.SetupConfig.Current.OrchestratorCli;
         if (File.Exists(installed)) return installed;
         return Environment.ProcessPath is { } self && Path.GetFileNameWithoutExtension(self) is { } name
-            && (name.Equals(MindAttic.Helm.Platform.HelmNames.Cli, StringComparison.OrdinalIgnoreCase) || name.Equals(MindAttic.Helm.Platform.HelmNames.LegacyCli, StringComparison.OrdinalIgnoreCase))
+            && (name.Equals(MindAttic.Helm.Platform.HelmNames.Cli, StringComparison.OrdinalIgnoreCase) || name.Equals(MindAttic.Helm.Platform.HelmNames.CliAlias, StringComparison.OrdinalIgnoreCase))
             ? self : null;
     }
 

@@ -121,11 +121,11 @@ public static class WorkspaceBootstrap
     }
 
     /// <summary>The apps in a workspace: repos with a run.ps1 at the root (the house way to install one). The
-    /// orchestrator itself (MindAttic.Helm, or its old MindAttic.Orchestrator checkout) is left out: it installs itself, and
+    /// orchestrator itself (the MindAttic.Helm checkout that builds the engine, or the MindAttic.Orchestrator one) is left out: it installs itself, and
     /// redeploying would stop the running copy.</summary>
     public static IReadOnlyList<string> Apps(string folder) =>
         [.. Directory.EnumerateDirectories(folder)
-            .Where(d => File.Exists(Path.Combine(d, "run.ps1")) && !new[] { MindAttic.Helm.Platform.HelmNames.Product, MindAttic.Helm.Platform.HelmNames.Legacy }
+            .Where(d => File.Exists(Path.Combine(d, "run.ps1")) && !new[] { MindAttic.Helm.Platform.HelmNames.Product, MindAttic.Helm.Platform.HelmNames.Engine }
                 .Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase))
             .Select(Path.GetFileName)
             .Order(StringComparer.OrdinalIgnoreCase)!];

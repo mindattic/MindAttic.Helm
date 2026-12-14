@@ -16,6 +16,12 @@ public static class MeshBuildReport
     /// <summary>The apps every mesh node runs the same build of (M.ORCH-T2735).</summary>
     public static readonly string[] CoreApps = ["MindAttic.Vault", "MindAttic.Tickets", MindAttic.Helm.Platform.HelmNames.Product, "MindAttic.Launcher", "MindAttic.Scheduler"];
 
+    /// <summary>The folder under the Release folder that <paramref name="app"/> is installed in: its own name, except Helm's, which
+    /// installs the engine into the Orchestrator's folder, <c>MindAttic.Orchestrator</c> (M.ORCH-T4971). The repo, and so the app's
+    /// key here, stays <c>MindAttic.Helm</c>.</summary>
+    public static string InstallFolder(string app) =>
+        app == MindAttic.Helm.Platform.HelmNames.Product ? MindAttic.Helm.Platform.HelmNames.Engine : app;
+
     public const string SidecarName = ".publish.json";
 
     /// <summary>What an app's <c>.publish.json</c> says about its build. <see cref="PublishedUtc"/> is null when the file has none;
@@ -108,7 +114,7 @@ public static class MeshBuildReport
         {
             foreach (var app in CoreApps)
             {
-                var dir = Path.Combine(folder, app);
+                var dir = Path.Combine(folder, InstallFolder(app));
                 if (ReadSidecar(dir) is not { } sidecar || reported.TryGetValue(app, out var was) && was == sidecar) continue;
                 var label = Label(app, dir, sidecar);
                 try
