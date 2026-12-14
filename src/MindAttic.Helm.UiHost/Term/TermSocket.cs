@@ -3,6 +3,7 @@ using System.Text;
 using MindAttic.Components.Electron.Host;
 using MindAttic.Helm.Flow;
 using MindAttic.Helm.Sessions;
+using MindAttic.Helm.Settings;
 using MindAttic.Helm.Term;
 using MindAttic.Helm.Ui.Dashboard;
 using MindAttic.Helm.Ui.Dashboard.Tabs;
@@ -29,9 +30,11 @@ public static class TermSocket
     /// <summary>The session can't be reached: no live host serves it.</summary>
     public const int NoSessionCode = 4404;
 
-    /// <summary>How long reaching the session's pipe may take, as <c>RelayConnection.ConnectPipeAsync</c>; a peer machine's
-    /// tab takes <see cref="PeerTabStream.ConnectTimeout"/> instead.</summary>
-    public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
+    /// <summary>How long reaching the session's pipe may take: as long as a new CLI's host may take to register (the
+    /// <c>TermLauncherRegisterWaitSeconds</c> setting), so a page opened right after its CLI was added attaches the moment the
+    /// pipe exists (M.ORCH-T5098); a peer machine's tab takes <see cref="PeerTabStream.ConnectTimeout"/> instead.</summary>
+    public static TimeSpan ConnectTimeout(DashboardModel? model) =>
+        TimeSpan.FromSeconds(Math.Max(1, (model is not null && model.Store.TryLoadSettings(out var s) ? s : new OrchestratorSettings()).TermLauncherRegisterWaitSeconds));
 
     /// <summary>This node in a Flow id (docs/electron/flow.md section 1): its mesh NodeId, the machine's name outside a mesh.</summary>
     private static readonly Lazy<string> node = new(() => HostInfoService.LocalNodeId() is { Length: > 0 } id ? id : Environment.MachineName);
@@ -114,7 +117,7 @@ public static class TermSocket
         try
         {
             using var connecting = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            connecting.CancelAfter((model is null ? null : PeerTabStream.ConnectTimeout(model, request.SessionId)) ?? ConnectTimeout);
+            connecting.CancelAfter((model is null ? null : PeerTabStream.ConnectTimeout(model, request.SessionId)) ?? ConnectTimeout(model));
             // Another mesh machine's CLI opened as a tab here streams through that machine's gateway (M.ORCH-T4128).
             if (model is not null) opened = await PeerTabStream.ConnectAsync(model, request.SessionId, connecting.Token, peerConnect);
             host = opened?.Stream ?? await connect(request.SessionId, connecting.Token);

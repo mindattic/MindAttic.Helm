@@ -51,6 +51,7 @@ export class TermConnection {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #closed = false;
   #opened = false;
+  #everOpened = false;
   #exitCode: number | undefined;
   #decoder = new TextDecoder();
   #encoder = new TextEncoder();
@@ -118,7 +119,7 @@ export class TermConnection {
       this.#events.state({ kind: "unavailable" });
       return;
     }
-    this.#events.state({ kind: "connecting", attempt: this.#attempt });
+    this.#events.state({ kind: "connecting", attempt: this.#everOpened ? this.#attempt : 0 });
     const params: TermParams = { sessionId: this.#sessionId, ...this.#size };
     const stream = await api.openStream(TERM_STREAM, params).catch(() => undefined);
     if (this.#closed) {
@@ -164,6 +165,7 @@ export class TermConnection {
 
   #markOpen(): void {
     this.#opened = true;
+    this.#everOpened = true;
     this.#attempt = 0;
     this.#events.attached();
     this.#events.state({ kind: "open" });
@@ -176,7 +178,10 @@ export class TermConnection {
       this.#events.state({ kind: "waiting", code: closed.code, reason: closed.reason, retryMs: -1 });
       return;
     }
-    const retryMs = retryDelay(this.#attempt++);
+    // A page that never attached yet (a CLI just added, its host still coming up) keeps trying at the first delay instead of
+    // backing off toward 10 s, so it shows the screen as soon as the host serves it (M.ORCH-T5098).
+    const retryMs = retryDelay(this.#everOpened ? this.#attempt : 0);
+    this.#attempt++;
     this.#events.state({ kind: "waiting", code: closed.code, reason: closed.reason, retryMs });
     this.#timer = setTimeout(() => {
       this.#timer = undefined;

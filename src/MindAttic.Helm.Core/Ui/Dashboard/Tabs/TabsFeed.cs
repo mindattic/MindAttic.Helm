@@ -169,6 +169,14 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
         }
     }
 
+    /// <summary>One pass now over the login cards' last read (M.ORCH-T5098): a CLI just started shows as its tab, and its page
+    /// attaches, at once instead of on the next login cards pass (<see cref="Settings.OrchestratorSettings.DashboardPollSeconds"/> after the
+    /// last one ended). Nothing before the first pass. Never throws.</summary>
+    public void PassNow()
+    {
+        if (model.LoginsFeed.Last is { } cards) Pass(cards, DateTime.UtcNow);
+    }
+
     /// <summary>Stops following the login cards' passes.</summary>
     public void Dispose()
     {
