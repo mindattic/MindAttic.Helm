@@ -62,4 +62,16 @@ public static class EngineDirect
             return new(false, null, $"the daemon didn't start it ({ex.Message})");
         }
     }
+
+    /// <summary>The daemon's list of running CLIs (engine.cli.list, M.ORCH-T5049), waiting up to <paramref name="wait"/>; null
+    /// when the daemon isn't running or doesn't answer.</summary>
+    public static EngineClis? ListClis(TimeSpan wait, string role = "uihost")
+    {
+        try { return Task.Run(() => CallAsync<EngineClis>(EngineMethodNames.CliList, new EngineCliListParams(), role, timeout: wait)).GetAwaiter().GetResult(); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
+            or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
 }

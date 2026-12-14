@@ -119,7 +119,8 @@ below it keeps the Orchestrator's names for good, `MindAttic.Orchestrator.UiHost
 | UiHost | `MindAttic.Orchestrator.UiHost.exe` | Electron main, detached; or reused | one per machine and Windows user | survives renderer reloads and main restarts; exits `UiHostIdleExitMinutes` (Vault setting, default 10) after its last client disconnects | `127.0.0.1:<free port>`, paths `/ui` and `/term` |
 | ChatHost | `MindAttic.Orchestrator.ChatHost.exe` (Node single-executable application) | Electron main, detached; or reused; the Gateway may also start it for a peer's chat | one per machine and Windows user | outlives the UI like TermHost: never exits while a chat is open or a turn is running; with no open chats and no clients it exits after `ChatHostIdleExitMinutes` (default 10) | `127.0.0.1:<free port>`, path `/chat` |
 | claude.exe | the login's own Claude Code | ChatHost through the SDK (`pathToClaudeCodeExecutable`) | one per open chat | the chat's; ended by `chat.close`, ChatHost exit, or an SDK error | stdio to ChatHost only |
-| TermHost, Daemon, Gateway | `MindAttic.Orchestrator.TermHost.exe`, `.Daemon.exe`, `.Gateway.exe` | as today | as today | as today; a redeploy never stops a TermHost (ORCH-LAW-8) | as today |
+| TermHost | `MindAttic.Orchestrator.TermHost.exe` | the daemon only, through the Engine API's `engine.cli.start` (M.ORCH-T5044, T5045, T5047) | one per CLI | outlives every UI: a Helm or UiHost crash or restart never stops it, and a redeploy never does (ORCH-LAW-8) | its pipe `mindattic-term-<user>-<id>` |
+| Daemon, Gateway | `.Daemon.exe`, `.Gateway.exe` | as today | as today | as today | the daemon also serves the Engine API at `127.0.0.1:<free port>/engine` (docs/SERVICES.md 1a, M.ORCH-T5042) |
 
 **Frontends.** The diagram and table show the Electron frontend. The other three take the place of the top box and attach
 to the same UiHost sockets with the same hello; nothing below the top box changes.
@@ -140,7 +141,7 @@ another's process.
 
 | Word | What it is | Its job | Code |
 |---|---|---|---|
-| **CLI** | the program itself (claude.exe, codex, a raw shell) on a pseudo-terminal, under its own TermHost, started detached | the work; it runs headless whether or not anything shows it, and outlives every UI | `TermLauncher.Start` (Core), `MindAttic.Orchestrator.TermHost` |
+| **CLI** | the program itself (claude.exe, codex, a raw shell) on a pseudo-terminal, under its own TermHost, started detached by the daemon (UiHost asks through `engine.cli.start`) | the work; it runs headless whether or not anything shows it, and outlives every UI | `EngineCliOwner` over `TermLauncher.Start` (Core), `MindAttic.Orchestrator.TermHost` |
 | **bridge** | UiHost's `/term` socket, one per page, joined to the TermHost's pipe as one of its viewers | carries the CLI's console output out and typed input in, and nothing else; a peer machine's CLI comes through `PeerTabStream` | `UiHost/Term/TermSocket.cs`; Electron main relays it (`shared/termWire.ts`) |
 | **CLIProxy** | the page a frontend shows for a CLI: its screen drawn as Windows Terminal draws it (xterm on WebGL, Cascadia Mono 12pt, the repo's MindAttic-<repo> scheme, M.ORCH-T5028) and an input box under it that sends every key as it is pressed (each key, and what the screen sends by itself, in [terminal-keys.md](terminal-keys.md)), with the login's usage strip under that | renders what the bridge carries and sends what is typed; it never starts, hosts or owns the CLI | `renderer/terminal/BridgePage.tsx`, `termConnection.ts` |
 
@@ -212,7 +213,7 @@ Other failures:
 |---|---|
 | Renderer crashes or hangs | Main reloads the window; the page re-subscribes and rebuilds from snapshots. No state lives only in the renderer except unsent composer text, kept in session storage. |
 | Electron main crashes | Hosts keep running. The next start reuses them. Running chat turns continue. |
-| UiHost crashes | Main restarts it. Slices come back by snapshot. Commands in flight fail with a typed `HostUnavailable` error; the page shows it and does not retry a non-idempotent command on its own. |
+| UiHost crashes | Main restarts it. Slices come back by snapshot. Commands in flight fail with a typed `HostUnavailable` error; the page shows it and does not retry a non-idempotent command on its own. Every CLI keeps running: the new UiHost's tabs come from the daemon's `engine.cli.list` (the TermHosts' registry when the daemon doesn't answer), and each view reattaches through `/term` with its scrollback replayed; none is restarted (M.ORCH-T5049). |
 | ChatHost crashes | Running turns are lost from the point of the crash; transcripts hold every event already written. Main restarts it; every open chat is back in `chat.list` and resumes its Claude session by `sdkSessionId` on its next message (M.ORCH-T3660). |
 | claude.exe exits mid-turn | ChatHost ends the turn with a `turn.error` event naming the exit code and stderr tail (secrets redacted); the chat stays open and the next message starts a resumed query. |
 | Redeploy (`run.ps1`) | Obeys the busy gate. The new UiHost replaces the old one at once (clients reconnect transparently). The new ChatHost starts only after the old one has drained: no turn running; then the old one exits and chats resume by session id (M.ORCH-T3714). |

@@ -1939,6 +1939,11 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public double EngineCliStartWaitSeconds { get; init; } = 600;
 
+    /// <summary>Seconds UiHost waits for the daemon's engine.cli.list on each tabs pass (M.ORCH-T5049) before it reads the
+    /// TermHosts' registry itself instead.</summary>
+    [MeshShared]
+    public double EngineCliListWaitSeconds { get; init; } = 5;
+
     /// <summary>Seconds between the dashboard's rereads of each login's meter state (when it was last read, who must sign in again).</summary>
     [MeshShared]
     public double MeterStatesSeconds { get; init; } = 30;

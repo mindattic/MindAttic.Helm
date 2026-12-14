@@ -2667,6 +2667,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(10, 3600)]
     public double EngineCliStartWaitSeconds { get; set; } = 600;
 
+    /// <summary>Seconds UiHost waits for the daemon's list of running CLIs on each tabs pass (M.ORCH-T5049).</summary>
+    [Setting("CLI list wait (s)", Group = "Dashboard", Order = 13,
+        Help = "Seconds Helm waits for the daemon's list of running CLIs (engine.cli.list) each time it lays out the tabs; past it Helm reads the TermHosts' registry itself.")]
+    [SettingRange(1, 120)]
+    public double EngineCliListWaitSeconds { get; set; } = 5;
+
     /// <summary>Seconds between the dashboard's rereads of each login's meter state: when it was last read and who must sign in again.</summary>
     [Setting("Reread login meters every (s)", Group = "Dashboard", Order = 13,
         Help = "Seconds between the dashboard's rereads of each login's meter state: when it was last read and who must sign in again.")]
@@ -3163,6 +3169,7 @@ public sealed class OrchestratorVaultSettings
         LauncherRespawnSeconds = s.LauncherRespawnSeconds,
         ElevatedTermWaitSeconds = s.ElevatedTermWaitSeconds,
         EngineCliStartWaitSeconds = s.EngineCliStartWaitSeconds,
+        EngineCliListWaitSeconds = s.EngineCliListWaitSeconds,
         MeterStatesSeconds = s.MeterStatesSeconds,
         BusyCountRefreshSeconds = s.BusyCountRefreshSeconds,
         UiStallLogMs = s.UiStallLogMs,
@@ -3662,6 +3669,7 @@ public sealed class OrchestratorVaultSettings
         LauncherRespawnSeconds = LauncherRespawnSeconds,
         ElevatedTermWaitSeconds = ElevatedTermWaitSeconds,
         EngineCliStartWaitSeconds = EngineCliStartWaitSeconds,
+        EngineCliListWaitSeconds = EngineCliListWaitSeconds,
         MeterStatesSeconds = MeterStatesSeconds,
         BusyCountRefreshSeconds = BusyCountRefreshSeconds,
         UiStallLogMs = UiStallLogMs,

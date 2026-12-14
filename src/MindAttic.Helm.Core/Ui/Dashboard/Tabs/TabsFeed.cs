@@ -181,7 +181,31 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
     /// <summary>This machine's hosted CLIs and their badges as of the pass, less the undocked ones (their pane file's
     /// <see cref="PaneRequest.Undocked"/>, M.ORCH-T4870), which run on headless until docked.</summary>
     public static Func<LoginCardsRead, DateTime, IReadOnlyList<LoginTabs>?> Reader() =>
-        (cards, nowUtc) => Build(TermSessions.Enumerate().Where(s => TermPaneFile.Read(s.Id)?.Undocked != true), TermActivity.Read(nowUtc), cards);
+        (cards, nowUtc) => Build(Running(TimeSpan.FromSeconds(cards.Settings.EngineCliListWaitSeconds)), TermActivity.Read(nowUtc), cards);
+
+    /// <summary>
+    /// The docked CLIs running here, as the daemon lists them (engine.cli.list, M.ORCH-T5049): a Helm or UiHost that starts again
+    /// finds every CLI still running and shows each as its tab, whose view reattaches through /term with its scrollback replayed;
+    /// none is restarted. The TermHosts' own registry when the daemon doesn't answer within <paramref name="wait"/>.
+    /// </summary>
+    public static IEnumerable<TermSessionRecord> Running(TimeSpan wait)
+    {
+        if (Engine.EngineDirect.ListClis(wait) is not { } listed)
+            return TermSessions.Enumerate().Where(s => TermPaneFile.Read(s.Id)?.Undocked != true);
+        return listed.Clis.Where(c => !Undocked(c.Pane)).Select(c => new TermSessionRecord
+        {
+            Id = c.Id, Pipe = c.Pipe, HostPid = (int)c.HostPid, Title = c.Title, Login = c.Login, Repo = c.Repo, Cwd = c.Cwd, State = c.State,
+            StartedUtc = DateTime.TryParse(c.StartedUtc, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : DateTime.MinValue,
+            IsMenu = c.IsMenu,
+        });
+    }
+
+    private static bool Undocked(string? pane)
+    {
+        try { return pane is { Length: > 0 } && PaneBroker.Deserialize(pane)?.Undocked == true; }
+        catch (System.Text.Json.JsonException) { return false; }
+    }
 
     /// <summary>Every running session in <paramref name="sessions"/> as a tab under its login (the global login's when it names
     /// none), by login, each login's in the order they started; its status from its badge in <paramref name="badges"/>.</summary>
