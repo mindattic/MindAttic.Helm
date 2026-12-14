@@ -30,6 +30,11 @@ const queueActed = t
   .describe("What a queue row's Start or Release did: whether it did, and the queue line saying so.")
   .named('QueueActResult');
 
+const meshJoinAnswer = t
+  .object({ ok: t.boolean(), message: t.string().describe('The line saying how it went, as orchestrator mesh approve prints it.') })
+  .describe("What a waiting join's Approve or Refuse did.")
+  .named('MeshJoinAnswer');
+
 function command<P extends ObjectSchema<Shape>, R extends Schema>(params: P, result: R, description: string) {
   return { params, result, description };
 }
@@ -205,8 +210,23 @@ export default defineContract({
       "The main window's page, sent when it changes once the window has taken its start page: kept as this machine's page so every frontend opens on it.",
     ),
     'cmd.report.usage': command(none(), hostInstruction, 'Dashboard menu > Usage report: openFile.'),
-    'cmd.users.addLogin': command(t.object({ email: t.string(), displayName: t.optional(t.string()) }), done, 'Users > Add login.'),
-    'cmd.users.signIn': command(t.object({ email: t.optional(t.string()) }), done, 'A login card Sign in; no email signs in all.'),
+    'cmd.users.addLogin': command(
+      t.object({
+        email: t.string(),
+        displayName: t.optional(t.string()),
+        machine: t.optional(t.string().describe("Another mesh machine's gateway name: the login's sign-in opens there.")),
+      }),
+      done,
+      "Users > Add login. With another mesh machine, its browser sign-in opens on that machine through its gateway and its credentials never leave it.",
+    ),
+    'cmd.users.signIn': command(
+      t.object({
+        email: t.optional(t.string()),
+        machine: t.optional(t.string().describe("Another mesh machine's gateway name: the login's sign-in opens there.")),
+      }),
+      done,
+      "A login card Sign in; no email signs in all. With another mesh machine, the login's browser sign-in opens on that machine through its gateway (as cmd.mesh.startOnPeer reaches it) and its credentials never leave it.",
+    ),
     'cmd.users.signOut': command(t.object({ email: t.string() }), done, 'A login card Log out.'),
     'cmd.users.rename': command(t.object({ email: t.string(), newName: t.string() }), done, 'User settings name.'),
     'cmd.users.lock': command(
@@ -265,6 +285,32 @@ export default defineContract({
       t.object({ gateway: t.string().describe("The machine's gateway name."), sessionId: t.string() }),
       done,
       "Another mesh machine's CLI row: opens that CLI as a tab here, under the login it runs on there. True when opened; false when the last mesh read doesn't list it or no gateway to its machine is paired here.",
+    ),
+    'cmd.mesh.invite': command(
+      t.object({ found: t.optional(t.boolean().describe('Found a new mesh here when this machine holds no issuer or root yet (mesh invite --found).')) }),
+      t
+        .object({
+          ok: t.boolean(),
+          message: t.string().describe("How it went, or why this machine can't issue."),
+          code: t.string().describe('The one-time join code (8 words), shown once; empty when not ok.'),
+          expires: t.nullable(t.string().describe('ISO 8601 UTC time the code lapses.')),
+          via: t.string().describe('This machine, which the new PC joins through.'),
+          join: t.string().describe('What the new PC runs once set up: orchestrator mesh join <code> --via <machine>.'),
+          setup: t.string().describe("The one line to paste into PowerShell on the new PC: its setup, then the join."),
+        })
+        .describe('A join code minted on this node (orchestrator mesh invite) with the lines the new PC runs.')
+        .named('MeshInviteResult'),
+      "Add machine: mints a one-time join code through the existing mesh invite (live MeshJoinCodeMinutes, burned after MeshJoinCodeAttempts wrong tries) and returns it with the new PC's setup line. Nothing joins until it is approved here.",
+    ),
+    'cmd.mesh.approve': command(
+      t.object({ key: t.string().describe("The waiting join's key, as meshJoins lists it.") }),
+      meshJoinAnswer,
+      "A waiting join's Approve (orchestrator mesh approve <key>): signs its node certificate, which the new PC then collects. Not ok when this node can't issue or the join isn't waiting.",
+    ),
+    'cmd.mesh.refuse': command(
+      t.object({ key: t.string().describe("The waiting join's key, as meshJoins lists it.") }),
+      meshJoinAnswer,
+      "A waiting join's Refuse (orchestrator mesh approve <key> --refuse). Not ok when the join isn't waiting.",
     ),
     'cmd.cli.new': command(
       t.object({
@@ -730,7 +776,6 @@ export default defineContract({
                 repo: t.nullable(t.string()),
                 windowShown: t.optional(t.boolean().describe("Whether this machine's terminal CLI has its own window shown (M.ORCH-T4983).")),
                 windowPid: t.optional(t.nullable(t.integer().describe("That window's process id; null when it wasn't opened here or isn't shown."))),
-                askingText: t.optional(t.nullable(t.string().describe('What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008).'))),
               }).named('TabEntry'),
             ),
           }).named('LoginTabs'),
@@ -857,6 +902,23 @@ export default defineContract({
       })
       .describe("Every saved plan newest first, whether the list is open and the Roadmap's done share (Core's PlansModel).")
       .named('PlansSlice'),
+    meshJoins: t
+      .object({
+        joins: t.array(
+          t.object({
+            id: t.string().describe("The join's key: the first 8 characters of its NodeId, what approve and refuse take."),
+            nodeId: t.string(),
+            machine: t.string(),
+            user: t.string().describe('The Windows user it joins as.'),
+            os: t.string(),
+            source: t.string().describe('The address it asked from.'),
+            expires: t.string().describe('ISO 8601 UTC time it is refused unless answered.'),
+            text: t.string().describe('The one line the approval prompt shows.'),
+          }).named('PendingJoinRow'),
+        ),
+      })
+      .describe("The machines waiting to join the mesh on this node's codes, soonest to lapse first (Core's MeshJoinsModel).")
+      .named('MeshJoinsSlice'),
     notices: t
       .object({
         notices: t.array(
@@ -1097,7 +1159,6 @@ export default defineContract({
                     title: t.string(),
                     status: t.nullable(t.enum(['idle', 'busy', 'asking', 'goal', 'locked', 'disabled']).named('TabState')),
                     kind: t.enum(['terminal', 'chat']).named('TabKind'),
-                    askingText: t.optional(t.nullable(t.string().describe('What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008).'))),
                   }).named('SidebarCli'),
                 ),
                 statusWord: t.string(),

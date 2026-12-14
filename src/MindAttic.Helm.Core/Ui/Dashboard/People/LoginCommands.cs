@@ -3,6 +3,7 @@ using MindAttic.Helm.Budget;
 using MindAttic.Helm.Sessions;
 using MindAttic.Helm.Settings;
 using MindAttic.Helm.Ui.Dashboard.Sessions;
+using MindAttic.Helm.Ui.Dashboard.Sidebar;
 
 namespace MindAttic.Helm.Ui.Dashboard.People;
 
@@ -14,6 +15,10 @@ namespace MindAttic.Helm.Ui.Dashboard.People;
 /// delete a login and save or delete a member's stored password (M.ORCH-T4037), which is never logged or handed back. Sign-ins run
 /// one at a time; no credential passes through the caller. The API key is never signed in, out or renamed here, and nothing
 /// here changes billing. The WPF host replaces these handlers with its own.
+/// <para>A sign-in or add with a machine that isn't this one (M.ORCH-T4991) goes to that machine through its gateway and this
+/// machine's peer key, as <see cref="PeerCommands"/>' + Add does (<see cref="GatewayClient.SignInOnPeerAsync"/>): the login's browser
+/// sign-in opens there and the person signs in on that machine, so its credentials never leave it. "Opening the sign-in...", then
+/// that machine's answer, stays under the login in <see cref="MeshFeed.Said"/>, and the mesh's next read shows it signed in.</para>
 /// </summary>
 public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs = null)
 {
@@ -34,6 +39,9 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
     /// <summary>The roster rows Sign in all goes through; <see cref="AccountRoster.Load"/> by default.</summary>
     public Func<IReadOnlyList<AccountRow>> Rows { get; init; } = () => AccountRoster.Load(model.Aggregator.Db, null);
 
+    /// <summary>Opens a login's sign-in on another mesh machine through its gateway; <see cref="GatewayClient.SignInOnPeerAsync"/> by default.</summary>
+    public Func<GatewayRemote, string, CancellationToken, Task<(int ExitCode, string Output)>>? SignInPeer { get; init; }
+
     /// <summary>Where members' passwords are kept; <see cref="RosterCredentialStore.Default"/> when null.</summary>
     public RosterCredentialStore? CredentialStore { get; init; }
 
@@ -41,8 +49,12 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
     internal static void Add(DashboardCommands commands, DashboardModel model)
     {
         var logins = new LoginCommands(model);
-        commands.Handle<AddLoginCommand, bool>(AddLoginCommand.Name, (p, ct) => Task.Run(() => logins.Add(p.Email, p.DisplayName), ct));
-        commands.Handle<SignInCommand, bool>(SignInCommand.Name, (p, ct) => Task.Run(() => logins.SignIn(p.Email), ct));
+        commands.Handle<AddLoginCommand, bool>(AddLoginCommand.Name, (p, ct) => logins.IsPeer(p.Machine)
+            ? logins.SignInOnPeerAsync(p.Machine!, p.Email, p.DisplayName, ct)
+            : Task.Run(() => logins.Add(p.Email, p.DisplayName), ct));
+        commands.Handle<SignInCommand, bool>(SignInCommand.Name, (p, ct) => logins.IsPeer(p.Machine)
+            ? logins.SignInOnPeerAsync(p.Machine!, p.Email, null, ct)
+            : Task.Run(() => logins.SignIn(p.Email), ct));
         commands.Handle<SignOutCommand, bool>(SignOutCommand.Name, (p, ct) => Task.Run(() => logins.SignOut(p.Email), ct));
         commands.Handle<RenameLoginCommand, bool>(RenameLoginCommand.Name, (p, ct) => Task.Run(() => logins.Rename(p.Email, p.NewName), ct));
         commands.Handle<WriteUsageReportCommand, HostInstruction>(WriteUsageReportCommand.Name, (_, ct) => Task.Run(logins.WriteUsageReport, ct));
@@ -89,6 +101,51 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
             return Refreshed(true);
         }
         finally { Volatile.Write(ref signingIn, 0); }
+    }
+
+    /// <summary>Whether <paramref name="machine"/> names another mesh machine than this one (M.ORCH-T4991): blank, or this machine's
+    /// own name as the mesh or Windows knows it, is this one.</summary>
+    public bool IsPeer(string? machine) =>
+        !string.IsNullOrWhiteSpace(machine)
+        && !string.Equals(machine.Trim(), model.MeshFeed.Last?.Machine, StringComparison.OrdinalIgnoreCase)
+        && !string.Equals(machine.Trim(), Environment.MachineName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Opens <paramref name="email"/>'s browser sign-in on mesh machine <paramref name="machine"/> through its gateway
+    /// (M.ORCH-T4991), as <see cref="PeerCommands"/>' + Add starts a CLI there: the person signs in on that machine and its credentials
+    /// never come here. True when that machine opened it. Never every login at once, never the API key; a display name is set on
+    /// that machine once it's signed in, from its own Users settings, so it isn't sent.</summary>
+    public async Task<bool> SignInOnPeerAsync(string machine, string? email, string? displayName, CancellationToken ct)
+    {
+        machine = machine.Trim();
+        if (string.IsNullOrWhiteSpace(email)) return No(machine, "signing every login in at once runs on that machine's own dashboard");
+        if (AccountDirs.Normalize(email) is not { } login) return No(email, "that isn't a login's whole email");
+        if (ApiKeyPerson.Is(login)) return No(login, "the API key isn't a login");
+        var key = SidebarRules.SaidKey(machine, login);
+        model.MeshFeed.Said[key] = $"Opening the sign-in on {machine}...";
+        (int ExitCode, string Output) answer;
+        try
+        {
+            if (GatewayRemotes.Find(model.Store.LoadSettings().Gateway, machine) is not { } remote)
+                answer = (1, $"no gateway to {machine} is paired here");
+            else if (SignInPeer is { } seam)
+                answer = await seam(remote, login, ct).ConfigureAwait(false);
+            else
+            {
+                using var client = new GatewayClient(remote, () => GatewayRemotes.Find(model.Store.LoadSettings().Gateway, remote.Name),
+                    () => Mesh.MeshJoin.NoteRefused(model.Store, remote.Name));
+                answer = await client.SignInOnPeerAsync(login, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { answer = (1, ex.Message); }
+        var why = string.Join(" ", (answer.Output ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        model.MeshFeed.Said[key] = answer.ExitCode == 0
+            ? $"Sign in as {login} in the browser on {machine}." + (string.IsNullOrWhiteSpace(displayName) ? "" : $" Name it {displayName.Trim()} there once it's in.")
+            : $"Couldn't open the sign-in on {machine}" + (why.Length > 0 ? ": " + why : ".");
+        _ = Task.Run(model.MeshFeed.Tick, CancellationToken.None);
+        var log = OrchestratorLog.For("Dashboard");
+        if (answer.ExitCode == 0) log.Information("Opened {Login:l}'s sign-in on {Machine:l}", login, machine);
+        else log.Warning("{Login:l}'s sign-in on {Machine:l} not opened: {Why:l}", login, machine, why);
+        return answer.ExitCode == 0;
     }
 
     /// <summary>Signs <paramref name="email"/> out: its CLIs are inaccessible until it signs back in. False for the API key or when

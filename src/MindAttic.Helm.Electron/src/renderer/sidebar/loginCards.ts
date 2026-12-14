@@ -78,6 +78,19 @@ export function colourChoices(current: string | null | undefined): ColourChoice[
   ];
 }
 
+/** Another mesh machine a login's card sits under (M.ORCH-T4991): its name, whether it answers and whether the login is signed in there. */
+export interface LoginMenuPeer {
+  readonly name: string;
+  readonly online: boolean;
+  readonly signedInThere: boolean;
+}
+
+/** cmd.users.signIn's params for signing `email` in on another mesh machine: its gateway name, as cmd.mesh.startOnPeer names it. */
+export const signInOnPeerParams = (machineNodeId: string, email: string): { email: string; machine: string } => ({
+  email,
+  machine: machineNodeId,
+});
+
 /** One login menu entry: its id, label, whether it runs here and why not. */
 export interface LoginMenuEntry {
   readonly id: string;
@@ -93,12 +106,30 @@ export interface LoginMenuEntry {
  * (M.ORCH-T4053), and Discover projects lists the unregistered repos to add (M.ORCH-T4054). Signed out, a login
  * keeps only what WPF keeps for it there, none of these, so each is disabled with why. Last comes Lock, or Unlock for a
  * locked login (cmd.users.lock, M.ORCH-T4946), signed in or not, never on the API key (`email`).
+ * Under another mesh machine (`peer`) whose login isn't signed in there, "Sign in on <machine>" comes first (M.ORCH-T4991):
+ * cmd.users.signIn with that machine, which opens the login's browser sign-in on that machine; its credentials stay there.
  */
-export function loginMenuEntries(card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined, email?: string): LoginMenuEntry[] {
+export function loginMenuEntries(
+  card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined,
+  email?: string,
+  peer?: LoginMenuPeer,
+): LoginMenuEntry[] {
   const signedIn = card?.signedIn ?? false;
   const locked = card?.locked ?? false;
   const signedOut = "Signed out: sign this login in first";
   return [
+    ...(peer && !peer.signedInThere && !(email !== undefined && isApiKey(email))
+      ? [
+          {
+            id: "login.signInThere",
+            label: `Sign in on ${peer.name}`,
+            enabled: peer.online,
+            toolTip: peer.online
+              ? `Opens this login's browser sign-in on ${peer.name}: sign in there. Its credentials stay on that machine.`
+              : `${peer.name} isn't answering: it can sign this login in once it's back`,
+          },
+        ]
+      : []),
     {
       id: "login.openProject",
       label: "Open Project…",

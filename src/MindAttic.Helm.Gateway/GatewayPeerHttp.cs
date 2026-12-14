@@ -25,7 +25,7 @@ internal static class GatewayPeerHttp
     [
         "/sessions", "/consents", "/mesh/poke", "/mesh/allocate", "/mesh/repo-pushed", "/mesh/repo-heads", "/mesh/remove",
         "/mesh/mirror-probe", "/mesh/mirror-check", "/mesh/store-status", "/mesh/store-cutover", "/mesh/db-credential", "/tickets",
-        "/branches", "/chats",
+        "/branches", "/chats", "/logins",
     ];
 
     public static void Register(ChannelRegistry channels, GatewayServices g, Func<string, string?> machineOf, Func<string, bool> refuses,

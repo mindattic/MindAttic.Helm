@@ -674,6 +674,21 @@ public sealed class GatewayClient : IDisposable
         catch (JsonException) { return new PeerStart(exit, output); }
     }
 
+    /// <summary>Opens <paramref name="login"/>'s browser sign-in on this mesh peer (M.ORCH-T4991), through its peer key: <c>POST
+    /// /logins/sign-in</c>, and the person signs in in the browser on that machine, so no credential comes back here. Exit 0 and its
+    /// line when it opened; 1 and why (another sign-in open there, the API key, or "update that machine" for a peer from before it).
+    /// Never throws but on cancellation.</summary>
+    public async Task<(int ExitCode, string Output)> SignInOnPeerAsync(string login, CancellationToken ct)
+    {
+        var (code, text) = await SendRawAsync(HttpMethod.Post, "/logins/sign-in", new { login = login.Trim() }, ct).ConfigureAwait(false);
+        if (code < 0) return (1, text);
+        if (code == 404)
+            return (1, $"{Remote.Name}'s Orchestrator is older than this one and can't sign logins in for other mesh machines: update that machine.");
+        if (code == 401) return (1, $"{Remote.Name} didn't accept this machine's peer key (not paired with it, or its key was revoked): pair again with orchestrator mesh join --again.");
+        if (code == 400 && !text.Contains("\"output\"", StringComparison.Ordinal)) return (1, $"{Remote.Name} didn't take the sign-in: name a login's whole email.");
+        return code == 202 ? (0, HubAnswer(200, text, "sign-in").Output) : HubAnswer(code, text, "sign-in");
+    }
+
     /// <summary>Ends CLI <paramref name="sessionId"/> on this mesh peer (M.ORCH-T2616). Comes back as <see cref="StartOnPeerAsync"/> does.</summary>
     public async Task<(int ExitCode, string Output)> StopOnPeerAsync(string sessionId, CancellationToken ct)
     {

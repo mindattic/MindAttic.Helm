@@ -30,15 +30,17 @@ public sealed record BillingSlice(string? Mode, bool IsOnApiKey, string Headline
     public static BillingSlice Empty { get; } = new(null, false, "", "", []);
 }
 
-/// <summary>Adds a login to the roster: a member by email, with an optional display name.</summary>
-public sealed record AddLoginCommand(string Email, string? DisplayName)
+/// <summary>Adds a login to the roster: a member by email, with an optional display name. With <paramref name="Machine"/>, another
+/// mesh machine's gateway name, its sign-in opens on that machine instead (M.ORCH-T4991).</summary>
+public sealed record AddLoginCommand(string Email, string? DisplayName, string? Machine = null)
 {
     public const string Name = "cmd.users.addLogin";
 }
 
 /// <summary>Signs <paramref name="Email"/>'s per-CLI login in (its browser sign-in), or every roster member's with no login yet when
-/// <paramref name="Email"/> is null ("Sign in all", M.ORCH-T604).</summary>
-public sealed record SignInCommand(string? Email)
+/// <paramref name="Email"/> is null ("Sign in all", M.ORCH-T604). With <paramref name="Machine"/>, another mesh machine's gateway name,
+/// <paramref name="Email"/>'s browser sign-in opens on that machine through its gateway, and its credentials never leave it (M.ORCH-T4991).</summary>
+public sealed record SignInCommand(string? Email, string? Machine = null)
 {
     public const string Name = "cmd.users.signIn";
 }

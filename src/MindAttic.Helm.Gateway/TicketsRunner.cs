@@ -130,6 +130,18 @@ internal static class TicketsRunner
         return await RunExeAsync(exe, "orchestrator", MoveArguments(target, login), null, ct).ConfigureAwait(false);
     }
 
+    /// <summary>Opens <paramref name="login"/>'s browser sign-in here for a mesh peer (M.ORCH-T4991): <c>orchestrator login
+    /// &lt;email&gt;</c> for the global login, else <c>orchestrator login --account &lt;email&gt;</c>, nothing else of the orchestrator CLI.
+    /// It runs until the person signs in in the browser here, or <paramref name="timeout"/> passes.</summary>
+    public static async Task<(int ExitCode, string Output)> RunSignInAsync(string login, bool global, TimeSpan timeout, CancellationToken ct)
+    {
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
+        return await RunExeAsync(exe, "orchestrator", SignInArguments(login, global), null, ct, timeout: timeout).ConfigureAwait(false);
+    }
+
+    /// <summary><see cref="RunSignInAsync"/>'s arguments.</summary>
+    internal static IReadOnlyList<string> SignInArguments(string login, bool global) => global ? ["login", login] : ["login", "--account", login];
+
     /// <summary><see cref="RunRestartAsync"/>'s arguments.</summary>
     internal static IReadOnlyList<string> RestartArguments(string target) => ["restart", target];
 

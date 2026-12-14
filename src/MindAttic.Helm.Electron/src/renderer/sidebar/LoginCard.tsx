@@ -2,18 +2,22 @@ import { Avatar, Badge, ContextMenu } from "@mindattic/electron-react";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
-import { LoginMenu, loginMenuItems, useLockLogin, useRefreshProjects, useSetLoginColour } from "./LoginMenu";
+import { LoginMenu, loginMenuItems, useLockLogin, useRefreshProjects, useSetLoginColour, useSignInOnPeer } from "./LoginMenu";
 import { cardOf, chartOf } from "./loginCards";
-import type { SidebarLogin } from "./sidebarNodes";
+import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
 import { NoFiveHourWindow, UsageBar } from "./UsageBar";
 import "./loginCard.css";
 
 /**
  * A login's card in the tree, as WPF's login tree header: its colour, its lock or off badge, its name and the last remote
  * start's or stop's answer, its weekly and 5-hour bars (from the logins slice, each tip with its reset countdown, ticking
- * here, and the login's own cutoff from the charts slice) and its menu, on "⋯" and on a right click.
+ * here, and the login's own cutoff from the charts slice) and its menu, on "⋯" and on a right click. Under another mesh machine
+ * the menu can sign the login in there (M.ORCH-T4991); the machine is `machine`, else the sidebar slice's machine holding this row.
  */
-export function LoginCard({ login }: { readonly login: SidebarLogin }) {
+export function LoginCard({ login, machine }: { readonly login: SidebarLogin; readonly machine?: SidebarMachine }) {
+  const sidebar = host.useHostState("sidebar");
+  const under = machine ?? sidebar?.machines.find((m) => m.logins.includes(login));
+  const signIn = useSignInOnPeer();
   const card = cardOf(host.useHostState("logins"), login.email);
   const chart = chartOf(host.useHostState("charts")?.charts, login.email);
   const nowMs = useNow();
@@ -26,7 +30,7 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
   return (
     <ContextMenu
       className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"}
-      items={loginMenuItems(login.email, card, setColour, refreshProjects, lock)}
+      items={loginMenuItems(login.email, card, setColour, refreshProjects, lock, under && { machine: under, signIn })}
       label={`${login.name}'s login`}
       title={tip || undefined}
     >
@@ -50,7 +54,7 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
           {card.apiSpend}
         </span>
       )}
-      <LoginMenu email={login.email} name={login.name} card={card} />
+      <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>
   );
 }

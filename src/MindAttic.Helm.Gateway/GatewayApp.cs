@@ -1078,6 +1078,7 @@ internal static partial class GatewayApp
 
         MapHub(app, g);
         MapChats(app, g);
+        MapLogins(app, g);
     }
 
     /// <summary>

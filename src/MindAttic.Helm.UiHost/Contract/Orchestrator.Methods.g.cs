@@ -123,11 +123,11 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdReportUsage)]
     Task<HostInstruction> CmdReportUsageAsync(CmdReportUsageParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Users &gt; Add login.</summary>
+    /// <summary>Users &gt; Add login. With another mesh machine, its browser sign-in opens on that machine through its gateway and its credentials never leave it.</summary>
     [HostMethod(OrchestratorMethodNames.CmdUsersAddLogin)]
     Task<bool> CmdUsersAddLoginAsync(CmdUsersAddLoginParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>A login card Sign in; no email signs in all.</summary>
+    /// <summary>A login card Sign in; no email signs in all. With another mesh machine, the login's browser sign-in opens on that machine through its gateway (as cmd.mesh.startOnPeer reaches it) and its credentials never leave it.</summary>
     [HostMethod(OrchestratorMethodNames.CmdUsersSignIn)]
     Task<bool> CmdUsersSignInAsync(CmdUsersSignInParams parameters, CancellationToken cancellationToken);
 
