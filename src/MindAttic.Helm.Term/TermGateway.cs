@@ -5,8 +5,8 @@ using System.Text.Json.Serialization;
 namespace MindAttic.Helm.Term;
 
 /// <summary>
-/// What the team gateway (M.ORCH-T933, <c>MindAttic.Helm.Gateway</c>) writes while it runs, so the daemon that starts it
-/// and a local client that wants its certificate pin can find it without asking it: <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\gateway\gateway.json</c>.
+/// What the team gateway (M.ORCH-T933, <c>MindAttic.Orchestrator.Gateway</c>) writes while it runs, so the daemon that starts it
+/// and a local client that wants its certificate pin can find it without asking it: <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\gateway\gateway.json</c>.
 /// Never holds a secret: the owner key and the token signing key are files of their own beside it.
 /// </summary>
 public sealed record TermGatewayStatus
@@ -72,7 +72,7 @@ public static class TermGateway
     /// Windows caps at 32767 characters with everything else on them.</summary>
     public const int MaxStartPromptChars = 16000;
 
-    /// <summary><c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\gateway</c>: the status, the keys, the dev certificate and the log.</summary>
+    /// <summary><c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\gateway</c>: the status, the keys, the dev certificate and the log.</summary>
     public static string DefaultDirectory { get; } = Path.Combine(Platform.HelmNames.LocalData, "gateway");
 
     /// <summary>The path of <c>gateway.json</c> in <paramref name="directory"/>, or in <see cref="DefaultDirectory"/> when null.</summary>

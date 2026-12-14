@@ -55,7 +55,7 @@ public static class TermActivity
     public static string HeldByPaceWord(DateTime? untilUtc) =>
         untilUtc is { } until ? $"Held by pace until {DateTime.SpecifyKind(until, DateTimeKind.Utc).ToLocalTime():h:mm tt}" : "Held by pace";
 
-    /// <summary><c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\term-activity.json</c>, beside the session registry (never in it:
+    /// <summary><c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\term-activity.json</c>, beside the session registry (never in it:
     /// every <c>*.json</c> there is read as a session).</summary>
     public static string DefaultPath { get; } = Path.Combine(Path.GetDirectoryName(TermSessions.DefaultDirectory)!, "term-activity.json");
 

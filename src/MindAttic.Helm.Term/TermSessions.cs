@@ -19,7 +19,8 @@ public static class TermSessions
     public static string DefaultDirectory { get; } = DirectoryFor(Platform.Paths.PlatformPaths.Current);
 
     /// <summary>Where hosts register on <paramref name="paths"/>' OS (M.ORCH-T3983): <c>terms</c> in the data folder, beside the
-    /// pipes folder; on Windows in <see cref="Platform.Paths.IPlatformPaths.LocalFolder"/>, where the Orchestrator kept it.</summary>
+    /// pipes folder; on Windows in <see cref="Platform.Paths.IPlatformPaths.LocalFolder"/>, <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms</c>,
+    /// the engine's for good (M.ORCH-T4968).</summary>
     public static string DirectoryFor(Platform.Paths.IPlatformPaths paths) =>
         paths.Os == Platform.OsKind.Windows ? Path.Combine(paths.LocalFolder, "terms") : paths.DataFolder.TrimEnd('/') + "/terms";
 

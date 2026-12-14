@@ -43,13 +43,14 @@ public sealed record SetupConfig(string GitHubOwner, string Topic, string Worksp
     public string ReleaseExe(string repo, string exe) => Path.Combine(AppDir(repo), exe);
 
     /// <summary>Where the Orchestrator installs itself, its side-by-side TermHost, Gateway and TermViewer versions and its
-    /// <c>Cli\</c> included: <c>&lt;ReleaseFolder&gt;\MindAttic.Helm</c> (M.ORCH-T4938; <c>MindAttic.Orchestrator</c> before it, M.ORCH-T2669).</summary>
-    public string OrchestratorDir => AppDir(MindAttic.Helm.Platform.HelmNames.Product);
+    /// <c>Cli\</c> included: <c>&lt;ReleaseFolder&gt;\MindAttic.Orchestrator</c> (M.ORCH-T2669; the engine's for good, M.ORCH-T4968).</summary>
+    public string OrchestratorDir => AppDir(MindAttic.Helm.Platform.HelmNames.Engine);
 
-    /// <summary>The Orchestrator's install folder, <c>&lt;ReleaseFolder&gt;\MindAttic.Orchestrator</c>: what Helm's install retires.</summary>
-    public string LegacyOrchestratorDir => AppDir(MindAttic.Helm.Platform.HelmNames.Legacy);
+    /// <summary>The folder Helm's interim builds installed the engine in, <c>&lt;ReleaseFolder&gt;\MindAttic.Helm</c> (M.ORCH-T4938):
+    /// never <see cref="OrchestratorDir"/>, so whatever retires what ran from it can't touch the live engine.</summary>
+    public string LegacyOrchestratorDir => AppDir(MindAttic.Helm.Platform.HelmNames.Product);
 
-    /// <summary>The installed CLI, <c>&lt;OrchestratorDir&gt;\Cli\helm.exe</c> (an <c>orchestrator.exe</c> copy sits beside it).</summary>
+    /// <summary>The installed CLI, <c>&lt;OrchestratorDir&gt;\Cli\orchestrator.exe</c> (a <c>helm.exe</c> copy sits beside it).</summary>
     public string OrchestratorCli => Path.Combine(OrchestratorDir, "Cli", AppExes.FileName(MindAttic.Helm.Platform.HelmNames.Cli));
 
     /// <summary>Where worktrees go: a sibling of the workspace named <c>&lt;workspace&gt;.worktrees</c>.</summary>

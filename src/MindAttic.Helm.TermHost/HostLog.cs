@@ -1,7 +1,7 @@
 namespace MindAttic.Helm.TermHost;
 
 /// <summary>
-/// A host's own log, <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\terms\&lt;id&gt;.log</c>. A plain file, not OrchestratorLog:
+/// A host's own log, <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms\&lt;id&gt;.log</c>. A plain file, not OrchestratorLog:
 /// that lives in Core and writes through Vault and SQLite, which a small standalone host shouldn't load. Logging never throws.
 /// </summary>
 internal sealed class HostLog : IDisposable

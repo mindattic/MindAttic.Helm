@@ -97,7 +97,7 @@ public static class TermHostInstalls
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path.TrimEnd('\\'); }
     }
 
-    /// <summary>The main-module paths of every running TermHost, under its Helm name or its Orchestrator one. Null when one can't be read (access denied): nothing may then
+    /// <summary>The main-module paths of every running TermHost, under its Orchestrator name or the Helm one an interim build ran under. Null when one can't be read (access denied): nothing may then
     /// be deleted, since that process could be running from any folder.</summary>
     public static IReadOnlyList<string>? RunningExePaths(string exeFile = ExeName)
     {
