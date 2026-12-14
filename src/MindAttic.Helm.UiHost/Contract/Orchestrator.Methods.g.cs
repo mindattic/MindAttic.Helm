@@ -239,6 +239,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliFocus)]
     Task<bool> CmdCliFocusAsync(CmdCliFocusParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>Tile CLIs (M.ORCH-T5115): each CLI's own window, opened when none is, laid out in a grid on the screen beside Helm; how many were placed.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliTile)]
+    Task<double> CmdCliTileAsync(CmdCliTileParams parameters, CancellationToken cancellationToken);
+
     /// <summary>A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.</summary>
     [HostMethod(OrchestratorMethodNames.CmdTabUndock)]
     Task<bool> CmdTabUndockAsync(CmdTabUndockParams parameters, CancellationToken cancellationToken);

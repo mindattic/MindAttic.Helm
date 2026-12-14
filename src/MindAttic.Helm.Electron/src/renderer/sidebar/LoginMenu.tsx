@@ -62,6 +62,36 @@ export interface LoginSignIns {
   readonly signInAll: () => void;
 }
 
+/** Tile CLIs' send (M.ORCH-T5115): cmd.cli.tile, which lays the CLIs' own windows out in a grid beside Helm. */
+export function useTileClis(): (tabIds: readonly string[]) => void {
+  const tile = host.useHostCall("cmd.cli.tile");
+  return (tabIds) => {
+    if (tabIds.length > 0) void tile.call({ tabIds: [...tabIds] });
+  };
+}
+
+/** This machine's terminal CLIs, in the sidebar's order: every login's, or `email`'s alone. A chat has no window to tile. */
+export const terminalTabsOf = (machines: readonly SidebarMachine[] | undefined, email?: string): string[] =>
+  (machines ?? [])
+    .filter((m) => m.isThis)
+    .flatMap((m) => m.logins)
+    .filter((l) => email === undefined || l.email.toLowerCase() === email.toLowerCase())
+    .flatMap((l) => l.clis)
+    .filter((c) => c.kind !== "chat")
+    .map((c) => c.tabId);
+
+/** A login menu's Tile its CLIs: its terminal CLIs on this machine, and the send. */
+export interface LoginTile {
+  readonly tabIds: readonly string[];
+  readonly run: (tabIds: readonly string[]) => void;
+}
+
+/** `email`'s Tile its CLIs, from the sidebar slice. */
+export function useLoginTile(email: string): LoginTile {
+  const machines = host.useHostState("sidebar")?.machines;
+  return { tabIds: terminalTabsOf(machines, email), run: useTileClis() };
+}
+
 export function useLoginSignIns(): LoginSignIns {
   const signIn = host.useHostCall("cmd.users.signIn");
   return { signIn: (email) => void signIn.call({ email }), signInAll: () => void signIn.call({}) };
@@ -77,6 +107,7 @@ export function loginActionItems(
   card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined,
   machine: SidebarMachine | undefined,
   signIns: LoginSignIns,
+  tile?: LoginTile,
 ): MenuItem[] {
   const peer = machine !== undefined && !machine.isThis;
   const signedIn = card?.signedIn ?? false;
@@ -97,6 +128,15 @@ export function loginActionItems(
       toolTip: startProblem ?? "Pick repos and start one terminal CLI on each, on this login",
       onSelect: () => { openNewCliDialog(email); },
     },
+    ...(!peer && tile
+      ? [{
+          id: "login.tileClis",
+          label: "Tile its CLIs",
+          enabled: tile.tabIds.length > 0,
+          toolTip: tile.tabIds.length > 0 ? "Lay this login's CLI windows out side by side beside Helm" : "No CLI of this login runs here",
+          onSelect: () => { tile.run(tile.tabIds); },
+        }]
+      : []),
     ...(!peer && !signedIn && !apiKey
       ? [{ id: "login.signIn", label: "Sign in", enabled: true, toolTip: "Opens this login's own sign-in in a private browser window", onSelect: () => { signIns.signIn(email); } }]
       : []),
@@ -124,9 +164,10 @@ export function loginMenuItems(
   lock?: (email: string, locked: boolean) => void,
   peer?: { readonly machine: SidebarMachine; readonly signIn: (machine: SidebarMachine, email: string) => void },
   signIns?: LoginSignIns,
+  tile?: LoginTile,
 ): MenuItem[] {
   return [
-    ...(signIns ? loginActionItems(email, card, peer?.machine, signIns) : []),
+    ...(signIns ? loginActionItems(email, card, peer?.machine, signIns, tile) : []),
     ...loginMenuEntries(card, email, peerOf(peer?.machine, email)).flatMap((entry): MenuItem[] => [
     ...(entry.id === "login.lock" || entry.id === "login.unlock" ? [{ type: "separator" as const }] : []),
     {
@@ -179,6 +220,7 @@ export function LoginMenu({
   const lock = useLockLogin();
   const signIn = useSignInOnPeer();
   const signIns = useLoginSignIns();
+  const tile = useLoginTile(email);
   const stop = (event: MouseEvent) => { event.stopPropagation(); };
   return (
     <span className="orch-login-card__more" onClick={stop} onMouseDown={stop}>
@@ -186,10 +228,10 @@ export function LoginMenu({
         ref={anchor}
         icon={"⋯"}
         label={`More actions for ${name}`}
-        title="Start CLIs, Sign in, Open Project, Refresh and Discover projects, User Settings, Change Color, Lock or Unlock"
+        title="Start CLIs, Tile its CLIs, Sign in, Open Project, Refresh and Discover projects, User Settings, Change Color, Lock or Unlock"
         onClick={() => { setOpen((was) => !was); }}
       />
-      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn }, signIns)} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
+      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn }, signIns, tile)} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
     </span>
   );
 }

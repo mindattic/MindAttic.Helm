@@ -1671,6 +1671,27 @@
         "type": "boolean"
       }
     },
+    "cmd.cli.tile": {
+      "description": "Tile CLIs (M.ORCH-T5115): each CLI's own window, opened when none is, laid out in a grid on the screen beside Helm; how many were placed.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "tabIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "tabIds"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "number"
+      }
+    },
     "cmd.tab.undock": {
       "description": "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.",
       "params": {

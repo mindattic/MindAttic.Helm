@@ -369,6 +369,11 @@ export default defineContract({
       t.boolean(),
       "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
     ),
+    'cmd.cli.tile': command(
+      t.object({ tabIds: t.array(t.string()) }),
+      t.number(),
+      "Tile CLIs (M.ORCH-T5115): each CLI's own window, opened when none is, laid out in a grid on the screen beside Helm; how many were placed.",
+    ),
     'cmd.tab.undock': command(t.object({ tabId: t.string() }), done, "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked."),
     'cmd.tab.dock': command(t.object({ tabId: t.string() }), done, "Dock sessions: an undocked CLI's tab comes back; true when marked."),
     'cmd.tab.undocked': command(

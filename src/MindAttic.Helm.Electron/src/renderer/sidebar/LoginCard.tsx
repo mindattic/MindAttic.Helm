@@ -3,7 +3,7 @@ import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
 import { loginWindowsOf, windowsFact } from "../people/people";
-import { LoginMenu, loginMenuItems, useLockLogin, useLoginSignIns, useRefreshProjects, useSetLoginColour, useSignInOnPeer } from "./LoginMenu";
+import { LoginMenu, loginMenuItems, useLockLogin, useLoginSignIns, useLoginTile, useRefreshProjects, useSetLoginColour, useSignInOnPeer } from "./LoginMenu";
 import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
 import { NoFiveHourWindow, UsageBar } from "./UsageBar";
@@ -32,6 +32,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
   const refreshProjects = useRefreshProjects();
   const lock = useLockLogin();
   const signIns = useLoginSignIns();
+  const tile = useLoginTile(login.email);
   const here = under === undefined || under.isThis;
   const windows = loginWindowsOf(host.useHostState("tabs"), login.email);
   const signedIn = card?.signedIn ?? false;
@@ -45,7 +46,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
   return (
     <ContextMenu
       className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"}
-      items={loginMenuItems(login.email, card, setColour, refreshProjects, lock, under && { machine: under, signIn }, signIns)}
+      items={loginMenuItems(login.email, card, setColour, refreshProjects, lock, under && { machine: under, signIn }, signIns, tile)}
       label={`${login.name}'s login`}
       title={tip || undefined}
     >

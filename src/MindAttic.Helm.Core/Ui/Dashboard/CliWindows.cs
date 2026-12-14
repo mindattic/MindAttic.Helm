@@ -13,6 +13,12 @@ public sealed record CliFocusCommand(string TabId)
     public const string Name = "cmd.cli.focus";
 }
 
+/// <summary>Tiles CLI tabs <paramref name="TabIds"/>' own windows in a grid beside Helm (M.ORCH-T5115); how many were placed.</summary>
+public sealed record CliTileCommand(IReadOnlyList<string> TabIds)
+{
+    public const string Name = "cmd.cli.tile";
+}
+
 /// <summary>
 /// A CLI's own window as the sidebar and tabs see it (M.ORCH-T4983): <c>cmd.cli.focus</c> brings it forward, opening it
 /// (<see cref="CliVisibility.Set"/>) when none is, and every terminal tab of this machine carries whether its window is shown
@@ -28,6 +34,9 @@ public static partial class CliWindows
         commands.Declare<CliFocusCommand, bool>(CliFocusCommand.Name, "a sidebar CLI's click: its own window comes forward (M.ORCH-T4983)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
         commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId));
+        commands.Declare<CliTileCommand, double>(CliTileCommand.Name, "Tile CLIs: their own windows in a grid beside Helm (M.ORCH-T5115)",
+            p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
+        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p => Tile(model, p.TabIds));
     }
 
     /// <summary><paramref name="login"/>'s tabs with each terminal CLI of this machine's window state as of now.</summary>
@@ -77,50 +86,96 @@ public static partial class CliWindows
         return shown;
     }
 
-    private static bool Raise(string tabId, Process? window, bool justOpened)
+    private static bool Raise(string tabId, Process? window, bool justOpened) =>
+        WindowFor(tabId, window, justOpened) is var hwnd && hwnd != IntPtr.Zero && Forward(hwnd);
+
+    /// <summary>Tab <paramref name="tabId"/>'s top-level window: a TermViewer's own, else its Windows Terminal window found by
+    /// title, waited for when <paramref name="justOpened"/>, else summoned through its window name; none when it can't be found.</summary>
+    private static IntPtr WindowFor(string tabId, Process? window, bool justOpened)
     {
-        if (!OperatingSystem.IsWindows()) return false;
+        if (!OperatingSystem.IsWindows()) return IntPtr.Zero;
         try
         {
             if (window is not null)
             {
                 window.Refresh();
-                if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return Forward(window.MainWindowHandle);
+                if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return window.MainWindowHandle;
             }
             // No window of its own: the CLI's attach runs in its own Windows Terminal window (FallbackViewers.WindowName).
-            if (TermSessions.Get(tabId) is not { } session) return false;
+            if (TermSessions.Get(tabId) is not { } session) return IntPtr.Zero;
             var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
             var title = FallbackViewers.TabTitle(look, session);
-            if (TerminalWindowTitled(title) is var front && front != IntPtr.Zero) return Forward(front);
+            if (TerminalWindowTitled(title) is var front && front != IntPtr.Zero) return front;
             // A window opened a moment ago is still drawing: wait for it, since summoning a name wt doesn't know yet would open a
             // second, empty window.
-            if (justOpened)
-            {
-                for (var i = 0; i < 20; i++)
-                {
-                    Thread.Sleep(150);
-                    if (TerminalWindowTitled(title) is var fresh && fresh != IntPtr.Zero) return Forward(fresh);
-                }
-                return false;
-            }
-            if (FallbackViewers.WindowsTerminalExe() is not { } wt) return false;
+            if (justOpened) return WaitForTitle(title, 20);
+            if (FallbackViewers.WindowsTerminalExe() is not { } wt) return IntPtr.Zero;
             // A command sent to the CLI's named window summons it; focus-pane on its only pane changes nothing else.
             var psi = new ProcessStartInfo(wt) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "-w", FallbackViewers.WindowName(session.Id), "focus-pane", "--target", "0" }) psi.ArgumentList.Add(a);
             using (Process.Start(psi)) { }
-            // Once summoned it is found by its title and placed like any other.
-            for (var i = 0; i < 10; i++)
-            {
-                Thread.Sleep(150);
-                if (TerminalWindowTitled(title) is var summoned && summoned != IntPtr.Zero) return Forward(summoned);
-            }
-            return false;
+            return WaitForTitle(title, 10);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
         {
-            OrchestratorLog.For("Dashboard").Warning(ex, "Focus CLI {Tab:l}: its window couldn't be brought forward", tabId);
-            return false;
+            OrchestratorLog.For("Dashboard").Warning(ex, "CLI {Tab:l}: its window couldn't be found", tabId);
+            return IntPtr.Zero;
         }
+    }
+
+    private static IntPtr WaitForTitle(string title, int tries)
+    {
+        for (var i = 0; i < tries; i++)
+        {
+            Thread.Sleep(150);
+            if (TerminalWindowTitled(title) is var found && found != IntPtr.Zero) return found;
+        }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Tiles <paramref name="tabIds"/>' own windows (M.ORCH-T5115): each opened when none is, then laid out in a grid over the
+    /// screen beside Helm (<see cref="BesideHelm"/>, else the first window's monitor's work area), one row for up to three, two
+    /// rows for up to eight, three beyond, left to right then top to bottom in the order given. Each stays its own process and
+    /// window; dragging one away detaches it. How many were placed.
+    /// </summary>
+    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds)
+    {
+        if (!OperatingSystem.IsWindows()) return 0;
+        var windows = new List<(string Tab, IntPtr Hwnd)>();
+        foreach (var tabId in tabIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var opened = false;
+            if (!CliVisibility.WindowOf(tabId).Shown)
+            {
+                if (!CliVisibility.Set(model, tabId, true)) continue;
+                opened = true;
+            }
+            if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd != IntPtr.Zero) windows.Add((tabId, hwnd));
+        }
+        if (windows.Count == 0) return 0;
+        if (BesideHelm() is not { } area)
+        {
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfoW(MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) return 0;
+            area = info.Work;
+        }
+        var n = windows.Count;
+        var rows = n <= 3 ? 1 : n <= 8 ? 2 : 3;
+        var cols = (n + rows - 1) / rows;
+        var width = (area.Right - area.Left) / cols;
+        var height = (area.Bottom - area.Top) / rows;
+        for (var i = 0; i < n; i++)
+        {
+            var hwnd = windows[i].Hwnd;
+            if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+            SetWindowPos(hwnd, IntPtr.Zero, area.Left + i % cols * width, area.Top + i / cols * height, width, height, 0x0040 /* SWP_SHOWWINDOW */);
+        }
+        // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
+        if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
+        foreach (var (tab, _) in windows) Publish(model, tab);
+        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows}", n, cols, rows);
+        return n;
     }
 
     /// <summary>The Windows Terminal window whose title (its tab in front) is <paramref name="title"/>, else none.</summary>
@@ -136,7 +191,8 @@ public static partial class CliWindows
     private static bool Forward(IntPtr hwnd)
     {
         if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-        if (BesideHelm() is { } area)
+        // A window already inside that space (a tile, M.ORCH-T5115, or one placed there by hand) keeps its place and size.
+        if (BesideHelm() is { } area && !(GetWindowRect(hwnd, out var at) && Inside(at, area)))
             SetWindowPos(hwnd, IntPtr.Zero, area.Left, area.Top, area.Right - area.Left, area.Bottom - area.Top, 0x0040 /* SWP_SHOWWINDOW */);
         if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
         SwitchToThisWindow(hwnd, true);
@@ -166,6 +222,10 @@ public static partial class CliWindows
         }
         return null;
     }
+
+    /// <summary>Whether <paramref name="window"/> lies within <paramref name="area"/>, allowing for the frame's few invisible pixels.</summary>
+    private static bool Inside(Rect window, Rect area) =>
+        window.Left >= area.Left - 16 && window.Top >= area.Top - 16 && window.Right <= area.Right + 16 && window.Bottom <= area.Bottom + 16;
 
     [StructLayout(LayoutKind.Sequential)]
     private record struct Rect(int Left, int Top, int Right, int Bottom);

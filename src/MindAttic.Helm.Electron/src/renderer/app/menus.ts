@@ -30,6 +30,7 @@ import {
   quickSaveAll,
   restartDaemon,
   showRoadmap,
+  tileAll,
 } from "./mainMenu";
 import { MODEL_MENU_ID, PROVIDER_MENU_ID } from "./providers";
 import { openRoute, panels, type PanelName } from "./routes";
@@ -64,6 +65,15 @@ export const commands: readonly CommandContribution[] = [
     category: "Dashboard",
     run: () => {
       void orchestratorNative()?.dockLeft?.();
+    },
+  },
+  {
+    // M.ORCH-T5115: every CLI's own window in a grid beside Helm; clicking one in the sidebar still finds it.
+    id: "orchestrator.tileAll",
+    title: "Tile all CLIs",
+    category: "Dashboard",
+    run: () => {
+      void tileAll();
     },
   },
   {
@@ -263,6 +273,7 @@ export const menus: readonly MenuContribution[] = [
   menu("orchestrator.dashboard", "Dashboard", 10, [
     { id: "orchestrator.newCli", label: "New CLI…", toolTip: "Start a CLI on any machine, login and repo" },
     { id: "orchestrator.dockLeft", label: "Dock to the left edge", toolTip: "Put Helm at the screen's left edge, full height; a CLI you click opens beside it" },
+    { id: "orchestrator.tileAll", label: "Tile all CLIs", toolTip: "Lay every CLI window out side by side beside Helm; each stays its own window" },
     panelItem("wall"),
     panelItem("inbox"),
     panelItem("notifications"),

@@ -7,6 +7,7 @@ import { host } from "../host";
 import type { HostInfo, HostShell } from "../hostInfo";
 import type { NewCliParams } from "../dialogs/newCli";
 import { orchestratorNative } from "../native";
+import { terminalTabsOf } from "../sidebar/LoginMenu";
 import { carryOut } from "./hostInstruction";
 import { hostShellParams } from "./hostShells";
 import { shownTabId } from "./keymap";
@@ -54,9 +55,18 @@ interface MenuCalls {
   readonly projectSettings: (tabId: string) => Promise<{ opened: boolean; reason?: string } | undefined>;
   readonly root: string | undefined;
   readonly newCli: (params: NewCliParams) => Promise<boolean>;
+  readonly tileAll: () => Promise<number>;
 }
 
 let calls: MenuCalls | undefined;
+
+/** Dashboard > Tile all CLIs (M.ORCH-T5115): every terminal CLI of this machine laid out side by side beside Helm. */
+export const tileAll = async (): Promise<boolean> => {
+  if (!calls) return notConnected();
+  const placed = await calls.tileAll();
+  if (placed === 0) toast({ kind: "warning", title: "Tile all CLIs", message: "No CLI window could be placed; the log says why." });
+  return placed > 0;
+};
 
 const notConnected = () => {
   toast({ kind: "warning", title: "Not connected", message: "The dashboard isn't connected to UiHost yet." });
@@ -195,6 +205,8 @@ export function MainMenuHost() {
   const { call: setModel } = host.useHostCall("cmd.providers.setModel");
   const { call: projectSettings } = host.useHostCall("cmd.project.settings");
   const { call: newCli } = host.useHostCall("cmd.cli.new");
+  const { call: tile } = host.useHostCall("cmd.cli.tile");
+  const machines = host.useHostState("sidebar")?.machines;
   const loadProviders = useCallback(async () => {
     const answer = await listProviders({});
     if (answer) setProviderChoices(answer);
@@ -236,12 +248,16 @@ export function MainMenuHost() {
       loadProviders,
       projectSettings: (tabId) => projectSettings({ tabId }),
       newCli: (params) => newCli(params).then((ok) => ok === true),
+      tileAll: () => {
+        const tabIds = terminalTabsOf(machines);
+        return tabIds.length === 0 ? Promise.resolve(0) : tile({ tabIds }).then((n) => (typeof n === "number" ? n : 0));
+      },
       root: workspaceRootOf(projects?.projects.filter((p) => !p.notCloned).map((p) => p.path) ?? []),
     };
     calls = own;
     return () => {
       if (calls === own) calls = undefined;
     };
-  }, [roadmap, ticketsApp, daemon, saveAll, toChats, loadAll, vault, setDefault, setModel, loadProviders, projectSettings, newCli, projects]);
+  }, [roadmap, ticketsApp, daemon, saveAll, toChats, loadAll, vault, setDefault, setModel, loadProviders, projectSettings, newCli, tile, machines, projects]);
   return null;
 }
