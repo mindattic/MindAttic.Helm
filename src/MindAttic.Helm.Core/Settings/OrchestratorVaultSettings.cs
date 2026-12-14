@@ -19,12 +19,13 @@ namespace MindAttic.Helm.Settings;
 /// <c>orgs repo</c>) and the gateway's teammate list (whose tokens are sealed secrets). None is a secret here: the only key the
 /// orchestrator uses is Claude's, from the shared named keys (<see cref="Billing.OrchestratorKeys"/>).</para>
 /// </summary>
-[SettingsApp(AppId, "MindAttic.Orchestrator", Local = true, Icon = "dashboard",
+[SettingsApp(AppId, "MindAttic.Helm", Local = true, Icon = "dashboard",
     Description = "Paces, schedules and hosts the workspace's Claude CLIs: budgets, pacing, allocate, logins, alerts and the team gateway.")]
 [UsesCredential("claude", Purpose = "The API billing mode and the API key person: the Claude key CLIs bill when they run on API credits")]
 public sealed class OrchestratorVaultSettings
 {
-    /// <summary>The Vault app id: the folder under <c>%LOCALAPPDATA%\MindAttic\</c> and the <c>MindAttic:Settings:Orchestrator</c> section.</summary>
+    /// <summary>The Vault app id, still the Orchestrator's (M.ORCH-T4940: the Vault has no rename path, and a new id would orphan every
+    /// stored setting): the folder under <c>%LOCALAPPDATA%\MindAttic\</c> and the <c>MindAttic:Settings:Orchestrator</c> section.</summary>
     public const string AppId = "Orchestrator";
 
     // ── Budget ─────────────────────────────────────────────────────────────

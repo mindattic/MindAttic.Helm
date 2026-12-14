@@ -165,7 +165,7 @@ public sealed partial class Daemon
             Alert(a.Unhealthy ? "Health: unhealthy" : "Health: recovered", a.Text, urgent: a.Unhealthy);
             if (!s.HealthAlerts || s.PsstAlertTo is not { Length: > 0 } to || string.IsNullOrWhiteSpace(to)) continue;
             psstAlerts ??= new Reminders.PsstAlerts(new Reminders.PsstClient(Runner), (level, line) => Say(level, line));
-            psstAlerts.Send($"health|{a.Instance}|{a.Unhealthy}", to, $"Orchestrator: {a.Text}",
+            psstAlerts.Send($"health|{a.Instance}|{a.Unhealthy}", to, $"Helm: {a.Text}",
                 $"{a.CheckId} {(a.Unhealthy ? "is unhealthy" : "recovered")}");
         }
         return found;

@@ -288,7 +288,7 @@ public sealed record PaneRequest(string Title, string Directory)
 public static class PaneBroker
 {
     /// <summary>The dashboard's pipe; one per Windows user, since each has their own dashboard.</summary>
-    public static string PipeName { get; } = "mindattic-orchestrator-terminals-" +
+    public static string PipeName { get; } = "mindattic-helm-terminals-" +
         new string(Environment.UserName.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
 
     /// <summary>Set inside every terminal of the panel to <see cref="PipeName"/>: a process that sees it runs inside the

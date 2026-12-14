@@ -8,7 +8,7 @@ namespace MindAttic.Helm.Platform.Ipc;
 
 /// <summary>
 /// <see cref="ILocalSignal"/> on macOS and Linux (M.ORCH-T4259): a Unix domain socket per name in this account's runtime folder,
-/// <c>$XDG_RUNTIME_DIR/mindattic/orchestrator/signals</c>, or <c>&lt;data folder&gt;/signals</c> when there is none; the folder is
+/// <c>$XDG_RUNTIME_DIR/mindattic/helm/signals</c>, or <c>&lt;data folder&gt;/signals</c> when there is none; the folder is
 /// 0700 and each socket 0600, so no other account can reach one. A listener binds the socket and wakes when a connection sends
 /// its one byte; a signaller connects and sends it. A connection that closes without one only asked whether anyone listens. A
 /// socket file nobody listens on (its owner died) is removed by the first signaller to find it. Nothing polls.
@@ -22,7 +22,7 @@ public sealed class UnixSignal(string folder) : ILocalSignal
     /// <summary>The folder the sockets go in: under <c>$XDG_RUNTIME_DIR</c> when it is an absolute path, else the data folder.</summary>
     public static string DefaultFolder(Func<string, string?> variable, IPlatformPaths paths) =>
         variable("XDG_RUNTIME_DIR") is { Length: > 0 } runtime && runtime.StartsWith('/')
-            ? UnixPaths.Join(runtime, "mindattic", "orchestrator", "signals")
+            ? UnixPaths.Join(runtime, "mindattic", "helm", "signals")
             : UnixPaths.Join(paths.DataFolder, "signals");
 
     /// <summary>The socket for <paramref name="name"/>: the part after its last backslash (a Windows namespace prefix has no

@@ -71,7 +71,7 @@ public sealed class UiHostChatHostLinkTests
         var hello = host.Sent("session.hello").Single();
         Assert.That(hello["token"]!.GetValue<string>(), Is.EqualTo(FakeChatHost.Token));
         Assert.That(hello["protocolVersion"]!.GetValue<int>(), Is.EqualTo(1));
-        Assert.That(hello["client"]!.GetValue<string>(), Is.EqualTo("MindAttic.Orchestrator.UiHost"));
+        Assert.That(hello["client"]!.GetValue<string>(), Is.EqualTo("MindAttic.Helm.UiHost"));
         Assert.That(hello["role"]!.GetValue<string>(), Is.EqualTo("uihost"));
         Assert.That(hello["capabilities"]!.AsArray().Select(c => c!.GetValue<string>()), Is.EqualTo(new[] { "events" }));
     }

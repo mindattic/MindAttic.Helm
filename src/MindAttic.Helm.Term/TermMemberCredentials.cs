@@ -27,7 +27,8 @@ public interface IMemberCredentials
 
 /// <summary>
 /// <see cref="IMemberCredentials"/> in Windows Credential Manager: one generic credential per account, target
-/// <c>MindAttic.Orchestrator/hub-member:&lt;account&gt;</c>, persisted for this Windows user on this machine (Credential Manager
+/// <c>MindAttic.Helm/hub-member:&lt;account&gt;</c> (one the Orchestrator stored under <see cref="LegacyTargetPrefix"/> is moved
+/// there the first time it's looked for, M.ORCH-T4940), persisted for this Windows user on this machine (Credential Manager
 /// encrypts it with the user's DPAPI key, so it can't be read by another user or copied to another machine). Every buffer that held
 /// a password is zeroed before it's freed.
 /// </summary>
@@ -37,7 +38,10 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
     public static readonly CredentialManagerMemberCredentials Instance = new();
 
     /// <summary>The credential's target name prefix.</summary>
-    public const string TargetPrefix = "MindAttic.Orchestrator/hub-member:";
+    public const string TargetPrefix = "MindAttic.Helm/hub-member:";
+
+    /// <summary>The prefix the Orchestrator stored credentials under, read once and moved to <see cref="TargetPrefix"/>.</summary>
+    public const string LegacyTargetPrefix = "MindAttic.Orchestrator/hub-member:";
 
     /// <summary>The longest password accepted (Credential Manager's blob limit is 2560 bytes; UTF-16 halves it).</summary>
     public const int MaxPasswordChars = 1024;
@@ -49,11 +53,14 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
     /// <summary>The target an account's credential is stored under.</summary>
     public static string TargetOf(string account) => TargetPrefix + account.Trim().ToLowerInvariant();
 
+    private static string LegacyTargetOf(string account) => LegacyTargetPrefix + account.Trim().ToLowerInvariant();
+
     /// <inheritdoc/>
     public bool Has(string account)
     {
         // Credential Manager is Windows' own; hub members are Windows accounts (M.ORCH-T4646).
         if (!OperatingSystem.IsWindows()) return false;
+        MoveLegacy(account);
         if (!CredReadW(TargetOf(account), CRED_TYPE_GENERIC, 0, out var credential)) return false;
         Wipe(credential);
         CredFree(credential);
@@ -76,7 +83,7 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
             {
                 Type = CRED_TYPE_GENERIC,
                 TargetName = TargetOf(account),
-                Comment = "MindAttic.Orchestrator: starts this member's CLIs under their own Windows account (hub phase 2b)",
+                Comment = "MindAttic.Helm: starts this member's CLIs under their own Windows account (hub phase 2b)",
                 CredentialBlobSize = bytes,
                 CredentialBlob = blob,
                 Persist = CRED_PERSIST_LOCAL_MACHINE,
@@ -96,7 +103,8 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
     public bool Forget(string account)
     {
         if (!OperatingSystem.IsWindows()) return false;
-        if (CredDeleteW(TargetOf(account), CRED_TYPE_GENERIC, 0)) return true;
+        var legacy = CredDeleteW(LegacyTargetOf(account), CRED_TYPE_GENERIC, 0);
+        if (CredDeleteW(TargetOf(account), CRED_TYPE_GENERIC, 0) || legacy) return true;
         var error = Marshal.GetLastWin32Error();
         return error == ERROR_NOT_FOUND ? false : throw new InvalidOperationException($"Credential Manager refused it: {new Win32Exception(error).Message}");
     }
@@ -105,6 +113,7 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
     public T Use<T>(string account, Func<IntPtr, T> use)
     {
         if (!OperatingSystem.IsWindows()) throw new KeyNotFoundException($"No password is stored for {account.Trim()}: Credential Manager exists only on Windows.");
+        MoveLegacy(account);
         if (!CredReadW(TargetOf(account), CRED_TYPE_GENERIC, 0, out var credential))
             throw new KeyNotFoundException($"No password is stored for {account.Trim()}.");
         IntPtr copy = IntPtr.Zero;
@@ -129,6 +138,42 @@ public sealed class CredentialManagerMemberCredentials : IMemberCredentials
             Zero(copy, size);
             Marshal.FreeHGlobal(copy);
         }
+    }
+
+    /// <summary>Moves the account's credential from <see cref="LegacyTargetPrefix"/> to <see cref="TargetPrefix"/> when only the
+    /// old one exists: written under the new target, then the old one deleted. Native to native, as <see cref="Use{T}"/> reads.
+    /// A move that fails leaves the old one in place for the next look.</summary>
+    private static void MoveLegacy(string account)
+    {
+        if (CredReadW(TargetOf(account), CRED_TYPE_GENERIC, 0, out var current))
+        {
+            Wipe(current);
+            CredFree(current);
+            return;
+        }
+        if (!CredReadW(LegacyTargetOf(account), CRED_TYPE_GENERIC, 0, out var old)) return;
+        bool moved;
+        try
+        {
+            var read = Marshal.PtrToStructure<CREDENTIAL>(old);
+            var credential = new CREDENTIAL
+            {
+                Type = CRED_TYPE_GENERIC,
+                TargetName = TargetOf(account),
+                Comment = "MindAttic.Helm: starts this member's CLIs under their own Windows account (hub phase 2b)",
+                CredentialBlobSize = read.CredentialBlobSize,
+                CredentialBlob = read.CredentialBlob,
+                Persist = CRED_PERSIST_LOCAL_MACHINE,
+                UserName = read.UserName ?? account.Trim(),
+            };
+            moved = CredWriteW(ref credential, 0);
+        }
+        finally
+        {
+            Wipe(old);
+            CredFree(old);
+        }
+        if (moved) CredDeleteW(LegacyTargetOf(account), CRED_TYPE_GENERIC, 0);
     }
 
     /// <summary>Zeroes the blob Credential Manager handed back before it's freed (best effort).</summary>

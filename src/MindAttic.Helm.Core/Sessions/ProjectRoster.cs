@@ -184,7 +184,7 @@ public static class ProjectRoster
     private static readonly Lazy<HttpClient> Http = new(() =>
     {
         var client = new HttpClient { BaseAddress = new Uri("https://api.github.com/"), Timeout = TimeSpan.FromSeconds(20) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("MindAttic.Orchestrator");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("MindAttic.Helm");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     });

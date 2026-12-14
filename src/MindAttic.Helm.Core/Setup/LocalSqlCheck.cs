@@ -126,7 +126,7 @@ public sealed class LocalSqlCheck
             using var connection = new SqlConnection(new SqlConnectionStringBuilder
             {
                 DataSource = server, IntegratedSecurity = true, TrustServerCertificate = true, Encrypt = false, ConnectTimeout = 5,
-                ApplicationName = "MindAttic.Orchestrator local-check",
+                ApplicationName = "MindAttic.Helm local-check",
             }.ConnectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();

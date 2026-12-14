@@ -72,7 +72,7 @@ export class UiHostClient {
     const client = new BridgeClient({
       transport: webSocketTransport(`ws://127.0.0.1:${port.toString()}${typeof socketPath === "string" ? socketPath : "/bridge"}`),
       token,
-      client: "MindAttic.Orchestrator.ChatHost",
+      client: "MindAttic.Helm.ChatHost",
       role: "chathost",
       capabilities: [],
     });

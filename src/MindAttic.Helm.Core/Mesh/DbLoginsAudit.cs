@@ -132,7 +132,7 @@ public static class DbLoginsAudit
             var b = new SqlConnectionStringBuilder
             {
                 DataSource = e.Host, InitialCatalog = e.Database, Encrypt = true, TrustServerCertificate = e.TrustServerCertificate,
-                ConnectTimeout = connectTimeoutSeconds > 0 ? connectTimeoutSeconds : 15, ApplicationName = "orchestrator db logins",
+                ConnectTimeout = connectTimeoutSeconds > 0 ? connectTimeoutSeconds : 15, ApplicationName = "helm db logins",
             };
             string? password = null;
             if (e.User is null) b.IntegratedSecurity = true;

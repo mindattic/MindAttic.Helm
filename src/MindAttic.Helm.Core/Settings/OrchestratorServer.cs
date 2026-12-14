@@ -38,7 +38,7 @@ public sealed class OrchestratorServer(string connectionString)
         TrustServerCertificate = true,
         Encrypt = false,
         ConnectTimeout = 5,
-        ApplicationName = "MindAttic.Orchestrator",
+        ApplicationName = "MindAttic.Helm",
     }.ConnectionString;
 
     /// <summary><c>orchestrator db migrate --mesh</c>'s target (M.ORCH-T3221): the mesh's server and this node's mesh login

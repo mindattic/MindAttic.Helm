@@ -11,7 +11,7 @@ namespace MindAttic.Helm.Chats;
 /// </summary>
 public static class ChatHostDirect
 {
-    public const string ClientName = "MindAttic.Orchestrator.Daemon";
+    public const string ClientName = "MindAttic.Helm.Daemon";
 
     /// <summary>The longest the whole exchange may take.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);

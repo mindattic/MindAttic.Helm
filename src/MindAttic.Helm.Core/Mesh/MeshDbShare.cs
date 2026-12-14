@@ -64,7 +64,7 @@ public static class MeshDbShare
         Encrypt = true,
         TrustServerCertificate = true,
         ConnectTimeout = connectTimeoutSeconds > 0 ? connectTimeoutSeconds : 15,
-        ApplicationName = "orchestrator mesh db",
+        ApplicationName = "helm mesh db",
     }.ConnectionString;
 
     /// <summary>Runs on a real SQL Server at <paramref name="connectionString"/>.</summary>

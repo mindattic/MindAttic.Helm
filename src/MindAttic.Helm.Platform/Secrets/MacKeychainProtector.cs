@@ -7,13 +7,15 @@ namespace MindAttic.Helm.Platform.Secrets;
 
 /// <summary>
 /// macOS (M.ORCH-T3969): the current user's key is a generic password in the user's default Keychain, service
-/// <see cref="Service"/>, account <see cref="Account"/>, made on first use. It goes through the Security framework in process, so
+/// <see cref="Service"/>, account <see cref="Account"/>, made on first use; one the Orchestrator stored under
+/// <see cref="LegacyService"/> is read and saved again under <see cref="Service"/> (M.ORCH-T4940). It goes through the Security framework in process, so
 /// the key never appears on a command line or in another process's input.
 /// </summary>
 [SupportedOSPlatform("macos")]
 public sealed class MacKeychainProtector(string? machineKeyFile = null) : KeyedProtector(machineKeyFile)
 {
-    public const string Service = "MindAttic.Orchestrator";
+    public const string Service = HelmNames.Product;
+    public const string LegacyService = HelmNames.Legacy;
     public const string Account = "secret-protector-key";
 
     private const string Security = "/System/Library/Frameworks/Security.framework/Security";
@@ -25,20 +27,20 @@ public sealed class MacKeychainProtector(string? machineKeyFile = null) : KeyedP
 
     protected override byte[] UserKey()
     {
-        if (Find() is { } key) return key;
-        var made = NewKey();
+        if (Find(Service) is { } key) return key;
+        var made = Find(LegacyService) ?? NewKey();
         var service = Encoding.UTF8.GetBytes(Service);
         var account = Encoding.UTF8.GetBytes(Account);
         var status = SecKeychainAddGenericPassword(IntPtr.Zero, (uint)service.Length, service, (uint)account.Length, account,
             (uint)made.Length, made, IntPtr.Zero);
         if (status == ErrSecSuccess) return made;
-        if (status == ErrSecDuplicateItem && Find() is { } theirs) return theirs;
+        if (status == ErrSecDuplicateItem && Find(Service) is { } theirs) return theirs;
         throw Failure("store the key in", status);
     }
 
-    private static byte[]? Find()
+    private static byte[]? Find(string serviceName)
     {
-        var service = Encoding.UTF8.GetBytes(Service);
+        var service = Encoding.UTF8.GetBytes(serviceName);
         var account = Encoding.UTF8.GetBytes(Account);
         var status = SecKeychainFindGenericPassword(IntPtr.Zero, (uint)service.Length, service, (uint)account.Length, account,
             out var length, out var data, IntPtr.Zero);

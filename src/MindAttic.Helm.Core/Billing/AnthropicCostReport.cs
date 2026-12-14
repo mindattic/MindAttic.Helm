@@ -113,7 +113,7 @@ public static class AnthropicCostReport
                 using var request = new HttpRequestMessage(HttpMethod.Get, Query(fromUtc, page));
                 request.Headers.Add("x-api-key", adminKey);
                 request.Headers.Add("anthropic-version", ApiVersion);
-                request.Headers.UserAgent.Add(new ProductInfoHeaderValue("MindAttic.Orchestrator", "1.0"));
+                request.Headers.UserAgent.Add(new ProductInfoHeaderValue("MindAttic.Helm", "1.0"));
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                 using var response = await http.SendAsync(request, cancel).ConfigureAwait(false);
                 var body = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);

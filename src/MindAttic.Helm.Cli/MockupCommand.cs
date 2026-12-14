@@ -25,14 +25,14 @@ internal static class OrchestratorMockups
     ];
 
     /// <summary>
-    /// Settings since LAMP (M.ORCH-T1308, M.ORCH-T1311): the cog opens MindAttic.Vault.Desktop at its "MindAttic.Orchestrator"
+    /// Settings since LAMP (M.ORCH-T1308, M.ORCH-T1311): the cog opens MindAttic.Vault.Desktop at its "MindAttic.Helm"
     /// tab — the app list on the left, the tab's settings grouped one full-width row per setting (Budget, Pacing, Scheduler,
     /// Logins, Reviews, Alerts, Dashboard, Folders, Gateway), the Claude key assignment, and Save.
     /// </summary>
     private static readonly MockupPanel[] Settings =
     [
         new(0, 0, 18, 16, "Apps (Vault tabs)"),
-        new(18, 0, 52, 3, "MindAttic.Orchestrator"),
+        new(18, 0, 52, 3, "MindAttic.Helm"),
         new(18, 3, 52, 8, "Grouped settings (one row each)"),
         new(18, 11, 52, 3, "Keys: Claude assignment"),
         new(18, 14, 52, 2, "Save"),
@@ -54,9 +54,9 @@ internal static class OrchestratorMockups
     /// <summary>Every named mockup this command knows, in the order <c>mockup</c> with no argument lists them.</summary>
     public static readonly IReadOnlyList<(string Name, string Title, int Width, int Height, MockupPanel[] Panels)> All =
     [
-        ("dashboard", "Orchestrator — Dashboard (MainWindow.xaml)", 80, 26, Dashboard),
-        ("settings", "Orchestrator — Settings (MindAttic Vault tab)", 70, 16, Settings),
-        ("logins", "Orchestrator — Logins (button beside the cog)", 70, 10, Logins),
+        ("dashboard", "Helm — Dashboard (MainWindow.xaml)", 80, 26, Dashboard),
+        ("settings", "Helm — Settings (MindAttic Vault tab)", 70, 16, Settings),
+        ("logins", "Helm — Logins (button beside the cog)", 70, 10, Logins),
     ];
 
     /// <summary>The rendered wireframe for <paramref name="name"/> (any casing), or <see langword="null"/> when there's no mockup by that name.</summary>

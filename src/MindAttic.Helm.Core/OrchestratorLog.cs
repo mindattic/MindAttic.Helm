@@ -18,7 +18,7 @@ namespace MindAttic.Helm;
 public static class OrchestratorLog
 {
     /// <summary>The application name the log entries are written under and the log database is named for.</summary>
-    public const string Application = "MindAttic.Orchestrator";
+    public const string Application = "MindAttic.Helm";
 
     /// <summary>Phase 1's rolled-file directory — kept only so <see cref="Start"/> can migrate any
     /// history left there into the new standalone database.</summary>

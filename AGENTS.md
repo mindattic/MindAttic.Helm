@@ -12,12 +12,25 @@ ticket. Helm is the Electron stack alone: the Electron app and its React rendere
 CLI, TermHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri, Blazor and the WebView bundle stayed
 behind in the archive; UI work goes into the Electron renderer.
 
-The source is named Helm (projects, folders, namespaces, the window's title), but the running system keeps the
-Orchestrator's names until the switchover (M.ORCH-T4935): the exe and process names (`MindAttic.Orchestrator.Daemon.exe`,
-`.UiHost`, `.TermHost`, `.Gateway`, `.Rendezvous`, `.ChatHost`, `.Electron`, the `orchestrator` CLI), the bare
-`MindAttic.Orchestrator` identity (data folders, the Vault settings app, the database, the install folder under the Release
-folder, the keychain service, the log source, the hooks), pipe and mutex names, and Electron's productName and protocol.
-Don't rename one of those outside that ticket: other machines, other repos' scripts and the hooks look for them.
+The running system is named Helm too (M.ORCH-T4935): exes and processes (`MindAttic.Helm.Daemon.exe` and the rest, the
+`helm` CLI), data folders (`HelmNames`, moved once by `HelmDataMigration`), the install folder, Electron's productName and
+`helm://`, the hooks, the keychain service and stored member credentials (an old one is read and saved under the new name
+once), the log database, SQL ApplicationName, User-Agents, ChatHost client names, alert titles, and the gateway, daemon
+and pane-broker pipe and mutex names. Names that still say Orchestrator, and why:
+
+- The ticket repo key `MindAttic.Orchestrator` and the `M.ORCH` prefix, until M.ORCH-T4934 moves them.
+- The SQL database `MindAttic.Orchestrator` and the hosts' `MindAttic.Orchestrator.<machine>` stores: renaming a live shared
+  database needs its owner (M.ORCH-T4935's follow-up).
+- The Vault settings AppId `Orchestrator` (its display name is MindAttic.Helm): the Vault has no rename path, and a new id
+  orphans every stored setting.
+- The `orchestrator.exe` CLI alias and the `orchestrator.db` file name.
+- The status stream and inbox pipes (`mindattic-orchestrator-status-*`) and the `orchestrator-desktop` app-bus source:
+  MindAttic.Tickets.Desktop builds and compares them, and TermHosts still running from before the switch write to the inbox.
+- The TermHost-side locks (`mindattic-orchestrator-broadcast`, `-member-keys`, `-peer-keys`), the TermViewer slot mutex and
+  the `orchestrator` app-bus and latch source strings: old TermHosts, which are never stopped, share them.
+- The Scheduler job owner `Orchestrator` (BranchQueue): a new owner would leave the registered job running beside a new one.
+
+Don't rename one of those without the change its reason names.
 
 ## Version (M.ORCH-T1888)
 

@@ -8,14 +8,16 @@ namespace MindAttic.Helm.Platform.Secrets;
 /// <summary>
 /// Linux with a desktop keyring (M.ORCH-T3969): the current user's key lives in the Secret Service (GNOME Keyring, KWallet) under
 /// <c>service</c> <see cref="Service"/> and <c>account</c> <see cref="Account"/>, through <c>secret-tool</c> from libsecret-tools.
-/// The key goes to <c>secret-tool store</c> on its standard input and comes back on <c>secret-tool lookup</c>'s output, never on a
+/// A key the Orchestrator stored under <see cref="LegacyService"/> is read and stored again under <see cref="Service"/>
+/// (M.ORCH-T4940). The key goes to <c>secret-tool store</c> on its standard input and comes back on <c>secret-tool lookup</c>'s output, never on a
 /// command line. With secret-tool missing or no Secret Service answering it fails with an error naming the fix; it never falls
 /// back to plain text.
 /// </summary>
 [SupportedOSPlatform("linux")]
 public sealed class LinuxSecretServiceProtector(string? machineKeyFile = null) : KeyedProtector(machineKeyFile)
 {
-    public const string Service = "MindAttic.Orchestrator";
+    public const string Service = HelmNames.Product;
+    public const string LegacyService = HelmNames.Legacy;
     public const string Account = "secret-protector-key";
     public const string Tool = "secret-tool";
 
@@ -31,15 +33,20 @@ public sealed class LinuxSecretServiceProtector(string? machineKeyFile = null) :
 
     protected override byte[] UserKey()
     {
-        var (code, output, error) = Run(["lookup", "service", Service, "account", Account], stdin: null);
-        if (code == 0 && output.Trim() is { Length: > 0 } found) return Decode(found);
-        if (code != 0 && error.Trim().Length > 0) throw Failure("read the key from", error);
-
-        var key = NewKey();
-        (code, _, error) = Run(["store", "--label=MindAttic Orchestrator secret key", "service", Service, "account", Account],
+        if (Lookup(Service) is { } stored) return stored;
+        var key = Lookup(LegacyService) ?? NewKey();
+        var (code, _, error) = Run(["store", "--label=MindAttic Helm secret key", "service", Service, "account", Account],
             stdin: Convert.ToBase64String(key));
         if (code != 0) throw Failure("store the key in", error);
         return key;
+    }
+
+    private static byte[]? Lookup(string service)
+    {
+        var (code, output, error) = Run(["lookup", "service", service, "account", Account], stdin: null);
+        if (code == 0 && output.Trim() is { Length: > 0 } found) return Decode(found);
+        if (code != 0 && error.Trim().Length > 0) throw Failure("read the key from", error);
+        return null;
     }
 
     private static byte[] Decode(string text)

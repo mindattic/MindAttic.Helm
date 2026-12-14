@@ -506,7 +506,7 @@ public sealed class ClaudeMeterProbe
             Content = new StringContent(new JsonObject { ["grant_type"] = "refresh_token", ["refresh_token"] = refreshToken, ["client_id"] = ClientId }.ToJsonString(),
                 System.Text.Encoding.UTF8, "application/json"),
         };
-        request.Headers.UserAgent.ParseAdd("MindAttic.Orchestrator");
+        request.Headers.UserAgent.ParseAdd("MindAttic.Helm");
         using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) return null;
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -577,7 +577,7 @@ public sealed class ClaudeMeterProbe
         using var request = new HttpRequestMessage(HttpMethod.Get, MemberProfileSync.ProfileEndpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("anthropic-beta", "oauth-2025-04-20");
-        request.Headers.UserAgent.ParseAdd("MindAttic.Orchestrator");
+        request.Headers.UserAgent.ParseAdd("MindAttic.Helm");
         using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) return null;
         return OwnerOf(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
@@ -597,7 +597,7 @@ public sealed class ClaudeMeterProbe
         using var request = new HttpRequestMessage(HttpMethod.Get, Endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("anthropic-beta", "oauth-2025-04-20");
-        request.Headers.UserAgent.ParseAdd("MindAttic.Orchestrator");
+        request.Headers.UserAgent.ParseAdd("MindAttic.Helm");
         using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) throw new HttpRequestException($"the usage endpoint answered {(int)response.StatusCode}", null, response.StatusCode);
         return await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);

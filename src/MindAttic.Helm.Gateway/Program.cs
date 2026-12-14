@@ -41,7 +41,7 @@ try
     }
 
     // One gateway per user session: a second exits at once, leaving the first serving.
-    using var single = new Mutex(initiallyOwned: true, @"Local\mindattic-orchestrator-gateway", out var first);
+    using var single = new Mutex(initiallyOwned: true, @"Local\mindattic-helm-gateway", out var first);
     if (!first)
     {
         log.Write("another gateway is already running; exiting");

@@ -984,7 +984,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
             if (to is not null)
             {
                 psstAlerts ??= new Reminders.PsstAlerts(new Reminders.PsstClient(Runner), (level, line) => Say(level, line));
-                psstAlerts.Send("mesh-down|back", to, $"Orchestrator: {back}", "the shared database is back");
+                psstAlerts.Send("mesh-down|back", to, $"Helm: {back}", "the shared database is back");
             }
             return false;
         }
@@ -997,7 +997,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         if (to is not null)
         {
             psstAlerts ??= new Reminders.PsstAlerts(new Reminders.PsstClient(Runner), (level, line) => Say(level, line));
-            psstAlerts.Send("mesh-down|down", to, $"Orchestrator: {text}", "the shared database is down");
+            psstAlerts.Send("mesh-down|down", to, $"Helm: {text}", "the shared database is down");
         }
         return true;
     }
@@ -1103,7 +1103,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         Alert("Cutoff reached", c.Text, urgent: true);
         if (!store.TryLoadSettings(out var s) || s.PsstAlertTo is not { Length: > 0 } to || string.IsNullOrWhiteSpace(to)) return null;
         psstAlerts ??= new Reminders.PsstAlerts(new Reminders.PsstClient(Runner), (level, line) => Say(level, line));
-        return psstAlerts.Send($"cutoff|{c.Email}|{c.Weekly}", to, $"Orchestrator: {c.Text}", $"{c.Name} reached its {(c.Weekly ? "weekly" : "5-hour")} cutoff");
+        return psstAlerts.Send($"cutoff|{c.Email}|{c.Weekly}", to, $"Helm: {c.Text}", $"{c.Name} reached its {(c.Weekly ? "weekly" : "5-hour")} cutoff");
     }
 
     private readonly UnderTarget underTarget = new();
@@ -1873,7 +1873,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                     if (to is { Length: > 0 } && !string.IsNullOrWhiteSpace(to))
                     {
                         psstAlerts ??= new Reminders.PsstAlerts(new Reminders.PsstClient(Runner), (level, line) => Say(level, line));
-                        psstAlerts.Send(key, to, $"Orchestrator: {message}", "the host stack's dependencies changed");
+                        psstAlerts.Send(key, to, $"Helm: {message}", "the host stack's dependencies changed");
                     }
                 }))
                     Say(warn ? LogEventLevel.Warning : LogEventLevel.Information, text);

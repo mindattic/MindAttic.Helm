@@ -19,11 +19,11 @@ const kitLevel: Record<Level, LogLevel> = {
 };
 
 /**
- * Rows in the Orchestrator's MindAttic.Log database (`%APPDATA%\MindAttic\Logging\<appId>\MindAttic.Log.db`, the one
+ * Rows in Helm's MindAttic.Log database (`%APPDATA%\MindAttic\Logging\<appId>\MindAttic.Log.db`, the one
  * the .NET apps and Electron main write), through the kit's sink. Every string is redacted here before the sink
  * redacts it again; the lines still queued are written when the process exits.
  */
-export function createLogger(appId = "MindAttic.Orchestrator", category = "ChatHost"): Logger {
+export function createLogger(appId = "MindAttic.Helm", category = "ChatHost"): Logger {
   const sink = MindAtticLogger.openSync(appId);
   process.on("exit", () => {
     sink.close();

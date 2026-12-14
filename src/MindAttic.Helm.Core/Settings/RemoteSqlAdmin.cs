@@ -116,7 +116,7 @@ public static class RemoteSqlAdmin
             Encrypt = true,
             TrustServerCertificate = e.TrustServerCertificate,
             ConnectTimeout = connectTimeoutSeconds > 0 ? connectTimeoutSeconds : 15,
-            ApplicationName = "orchestrator db admin",
+            ApplicationName = "helm db admin",
         }.ConnectionString, null);
     }
 

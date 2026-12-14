@@ -80,7 +80,7 @@ function stop(reason: string, code = 0): void {
 
 const roles = new CallerRoles(log);
 const host = roles.guard(createNodeHost({
-  name: "MindAttic.Orchestrator.ChatHost",
+  name: "MindAttic.Helm.ChatHost",
   onShutdown: (reason) => {
     stop(reason);
   },
