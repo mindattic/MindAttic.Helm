@@ -36,8 +36,9 @@ public sealed record SetupConfig(string GitHubOwner, string Topic, string Worksp
     /// <summary>This machine's setup, read once per process.</summary>
     public static SetupConfig Current => current.Value;
 
-    /// <summary>The deployed copy of <paramref name="repo"/>: one flat Release build, <c>&lt;ReleaseFolder&gt;\&lt;repo&gt;</c> (MAT-T550).</summary>
-    public string AppDir(string repo) => Path.Combine(ReleaseFolder, repo);
+    /// <summary>The deployed copy of <paramref name="repo"/>: one flat Release build, <c>&lt;ReleaseFolder&gt;\&lt;repo&gt;</c> (MAT-T550), except the Helm repo, which installs the engine into <c>&lt;ReleaseFolder&gt;\MindAttic.Orchestrator</c> (M.ORCH-T4971, M.ORCH-T5012).</summary>
+    public string AppDir(string repo) =>
+        Path.Combine(ReleaseFolder, repo == MindAttic.Helm.Platform.HelmNames.Product ? MindAttic.Helm.Platform.HelmNames.Engine : repo);
 
     /// <summary><paramref name="repo"/>'s deployed <paramref name="exe"/>, in <see cref="AppDir"/>.</summary>
     public string ReleaseExe(string repo, string exe) => Path.Combine(AppDir(repo), exe);
@@ -48,7 +49,7 @@ public sealed record SetupConfig(string GitHubOwner, string Topic, string Worksp
 
     /// <summary>The folder Helm's interim builds installed the engine in, <c>&lt;ReleaseFolder&gt;\MindAttic.Helm</c> (M.ORCH-T4938):
     /// never <see cref="OrchestratorDir"/>, so whatever retires what ran from it can't touch the live engine.</summary>
-    public string LegacyOrchestratorDir => AppDir(MindAttic.Helm.Platform.HelmNames.Product);
+    public string LegacyOrchestratorDir => Path.Combine(ReleaseFolder, MindAttic.Helm.Platform.HelmNames.Product);
 
     /// <summary>The installed CLI, <c>&lt;OrchestratorDir&gt;\Cli\orchestrator.exe</c> (a <c>helm.exe</c> copy sits beside it).</summary>
     public string OrchestratorCli => Path.Combine(OrchestratorDir, "Cli", AppExes.FileName(MindAttic.Helm.Platform.HelmNames.Cli));
