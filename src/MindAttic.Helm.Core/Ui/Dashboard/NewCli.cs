@@ -111,6 +111,7 @@ public static class NewCli
         // Only the daemon starts a CLI (M.ORCH-T5045): it checks the start and is the TermHost's only parent.
         var started = Engine.EngineDirect.StartCli(new(p.Login, p.Repo, Engine.Contract.EngineCliMode.Terminal, p.Provider, p.Model, p.Prompt,
             p.Elevated ? true : null, p.CommandLine, p.Title), TimeSpan.FromSeconds(model.Store.LoadSettings().EngineCliStartWaitSeconds));
+        if (started is { Ok: true, Id: { } added }) CliVisibility.KeepHeadless(added);
         if (started.Ok) OrchestratorLog.For("Dashboard").Information("New CLI: the daemon started {Repo:l} on {Login:l} as {Id:l}", p.Repo, p.Login, started.Id);
         else OrchestratorLog.For("Dashboard").Warning("New CLI: {Repo:l} on {Login:l} not started: {Why:l}", p.Repo, p.Login, started.Message);
         return started.Ok;

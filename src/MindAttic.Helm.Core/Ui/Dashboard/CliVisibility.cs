@@ -89,10 +89,18 @@ public static class CliVisibility
         };
     }
 
+    /// <summary>The CLIs added from a frontend's New CLI (M.ORCH-T5102): they start headless with the keyboard in the frontend,
+    /// whatever Show CLI windows says; Show CLI still opens one by hand.</summary>
+    private static readonly ConcurrentDictionary<string, byte> AddedInUi = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Keeps CLI <paramref name="tabId"/>, just added from a frontend, headless: <see cref="Watch"/> opens no window for it.</summary>
+    public static void KeepHeadless(string tabId) => AddedInUi.TryAdd(tabId, 0);
+
     private static void ShowIfWanted(DashboardModel model, string login, string tabId, DateTime since)
     {
         try
         {
+            if (AddedInUi.ContainsKey(tabId)) return;
             if (TermSessions.Get(tabId) is not { } session || session.StartedUtc < since) return;
             if (!model.Store.LoadSettings().ShowsCliWindow(login)) return;
             Set(model, tabId, true);
