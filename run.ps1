@@ -1288,6 +1288,9 @@ function Remove-OldPreviousBuilds([int]$Keep = $KeepPreviousBuilds, [string]$Roo
 function Invoke-PreBuild([string]$Config, [string]$Out) {
     if ($Staged) { Test-StagedBuild } else { Initialize-BuildTree }
     if (-not $Staged) {
+        # Only the daemon starts a CLI (M.ORCH-T5047): nothing else in the tree may start a TermHost or a claude process.
+        & (Join-Path $PSScriptRoot 'tools\check-cli-starters.ps1') -Repo $script:repo
+        if ($LASTEXITCODE -ne 0) { throw 'Something other than the daemon starts a CLI (tools\check-cli-starters.ps1).' }
         # The Electron app and ChatHost: npm ci --offline, typecheck, lint and package with the kit's scripts (M.ORCH-T3712)
         if ($Config -eq 'Release' -and -not $UiOnly) {
             & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package

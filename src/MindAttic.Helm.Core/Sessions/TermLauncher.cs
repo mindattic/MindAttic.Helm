@@ -153,6 +153,7 @@ public static class TermLauncher
     /// </summary>
     public static TermSessionRecord Start(TermLaunchSpec spec, TimeSpan? registerWait = null)
     {
+        CliStarters.Check();
         var host = FindHost() ?? throw new InvalidOperationException(
             $"TermHost isn't installed: no {HostExeName} beside {AppContext.BaseDirectory}, and {HostPathVariable} isn't set.");
         ClaudeFolderTrust.BeforeStart(spec);
@@ -248,6 +249,7 @@ public static class TermLauncher
     /// </summary>
     public static TermSessionRecord StartElevated(TermLaunchSpec spec, TimeSpan? registerWait = null)
     {
+        CliStarters.Check();
         ClaudeFolderTrust.BeforeStart(spec);
         return StartElevated(spec, registerWait, FindHost, ShellStart, id => TermSessions.Get(id), () => DateTime.UtcNow, Thread.Sleep);
     }

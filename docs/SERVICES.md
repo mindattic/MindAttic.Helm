@@ -47,6 +47,15 @@ generates `Core/Engine/Contract/Engine.Contract.g.cs` and its `contract.schema.j
 `Contract/Engine.Methods.g.cs`. `EngineEndpoint.ApiVersion`, answered by `engine.ping`, goes up when a method's shape
 changes. In-process callers use `EngineDirect` (Core); from a shell, `orchestrator engine <method> [params-json]`.
 
+**Invariant: only the daemon starts or stops a CLI** (M.ORCH-T5047). Every CLI's TermHost has the daemon as its parent;
+UiHost and Helm Electron ask through `engine.cli.start` and `engine.cli.stop`, and a Helm or UiHost restart leaves every
+CLI running. Two checks hold it: `CliStarters.Check`, which `TermLauncher.Start` and `StartElevated` call first, refuses
+inside UiHost and the Gateway; and `tools/check-cli-starters.ps1`, which `run.ps1` runs before it builds, fails when a
+`TermLauncher` start, a `NewCli.StartHere` or `StartPane`, or a process start naming TermHost or claude sits outside its
+list of daemon-side files. Its exemptions still open: the `orchestrator` CLI's own `start`, `release-smoke` and `soak`
+(M.ORCH-T5105), `claude auth` sign-ins (not CLI sessions), ChatHost's chats until CliHost's chat mode retires it, and the
+Launcher's own tabs (M.LNCH-T265, which calls `engine.cli.start`).
+
 | Method | Params | Result | Since |
 |---|---|---|---|
 | `engine.ping` | none | `apiVersion`, `version`, `pid`, `startedAt`, `machine` | M.ORCH-T5042 |
