@@ -1,7 +1,6 @@
 import { Badge, ContextMenu, confirm, toast, type ContextMenuProps, type MenuItem } from "@mindattic/electron-react";
 import type { MouseEvent, ReactNode } from "react";
 import { renameCli } from "../../app/keymap";
-import { openRoute } from "../../app/routes";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
 import {
@@ -96,7 +95,7 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
     <span
       className={shown ? "orch-sidebar-leaf__window orch-sidebar-leaf__window--shown" : "orch-sidebar-leaf__window"}
       data-window={shown ? "shown" : "hidden"}
-      title={shown ? `${title}'s window is open; click the row to bring it forward` : `${title} runs without a window; click the row to open it`}
+      title={shown ? `${title}'s window is open; right-click the row to bring it forward` : `${title} runs without a window; right-click the row to show it`}
       aria-label={shown ? "Window open" : "No window"}
     >
       {shown ? "\u25A3" : "\u25A1"}
@@ -105,12 +104,18 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
 }
 
 /**
- * This machine's terminal CLI's menu (M.ORCH-T4984): Show or Hide window (cmd.cli.visible), Watch (its read-only page here,
- * the CLIProxy page), Rename and Stop (cmd.tab.close, after a confirm). The CLI's keyboard stays its own window's.
+ * This machine's terminal CLI's menu (M.ORCH-T4984): Bring window forward (cmd.cli.focus) and Hide window while its window is
+ * open, else Show window (cmd.cli.visible), Rename and Stop (cmd.tab.close, after a confirm). A click on the row opens its
+ * Virtual CLI here (M.ORCH-T5103); the CLI's keyboard stays its own window's.
  */
 function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
   const visible = host.useHostCall("cmd.cli.visible");
+  const focusWindow = host.useHostCall("cmd.cli.focus");
   const close = host.useHostCall("cmd.tab.close");
+  const focus = async () => {
+    if ((await focusWindow.call({ tabId: cli.tabId })) !== true)
+      toast({ kind: "warning", title: "Window not shown", message: `${cli.title}'s own window couldn't open; the log says why.` });
+  };
   const setShown = async (show: boolean) => {
     const now = await visible.call({ tabId: cli.tabId, visible: show });
     if (show && now !== true)
@@ -122,15 +127,12 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
       toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
   };
   return [
-    shown
-      ? { id: "cli.hideWindow", label: "Hide window", toolTip: "Close its window; the CLI runs on headless", onSelect: () => void setShown(false) }
-      : { id: "cli.showWindow", label: "Show window", toolTip: "Open the CLI in its own window", onSelect: () => void setShown(true) },
-    {
-      id: "cli.watch",
-      label: "Watch",
-      toolTip: "Its output here; read-only while its own window is open",
-      onSelect: () => { openRoute({ kind: "cli", tabId: cli.tabId }); },
-    },
+    ...(shown
+      ? [
+          { id: "cli.focusWindow", label: "Bring window forward", toolTip: "Bring its own window to the front", onSelect: () => void focus() },
+          { id: "cli.hideWindow", label: "Hide window", toolTip: "Close its window; the CLI runs on headless", onSelect: () => void setShown(false) },
+        ]
+      : [{ id: "cli.showWindow", label: "Show window", toolTip: "Open the CLI in its own window", onSelect: () => void setShown(true) }]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
     { type: "separator" },
     { id: "cli.stop", label: "Stop", onSelect: () => void stop() },
@@ -149,7 +151,7 @@ function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kin
       label={row.cli.title}
       title={withHeld(
         withAsking(
-          shown ? `Bring ${row.cli.title}'s window forward` : `Open ${row.cli.title} in its own window`,
+          `Open ${row.cli.title}'s Virtual CLI; right-click for its own window`,
           row.cli.status === "asking" ? row.cli.askingText : null,
         ),
         row.cli.heldText,

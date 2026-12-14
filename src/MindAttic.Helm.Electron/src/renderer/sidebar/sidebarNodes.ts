@@ -299,6 +299,6 @@ export function windowShownOf(tabs: TabsSlice | undefined, tabId: string): boole
   return false;
 }
 
-/** A sidebar CLI row whose click brings its own window forward (M.ORCH-T4984): this machine's terminal CLI, not a chat. */
+/** A sidebar CLI row with its own window's menu and mark (M.ORCH-T4984): this machine's terminal CLI, not a chat. */
 export const focusesWindow = (row: Extract<SidebarRow, { kind: "cli" }>): boolean =>
   row.machine.isThis && row.cli.kind === "terminal";
