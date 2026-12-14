@@ -742,7 +742,8 @@ public sealed record TabEntry(
     [property: JsonPropertyName("provider")] string? Provider,
     [property: JsonPropertyName("repo")] string? Repo,
     [property: JsonPropertyName("windowShown"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? WindowShown = null,
-    [property: JsonPropertyName("windowPid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? WindowPid = null);
+    [property: JsonPropertyName("windowPid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? WindowPid = null,
+    [property: JsonPropertyName("askingText"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AskingText = null);
 
 public sealed record LoginTabs(
     [property: JsonPropertyName("login")] string Login,
@@ -1205,7 +1206,8 @@ public sealed record SidebarCli(
     [property: JsonPropertyName("tabId")] string TabId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("status")] TabState2? Status,
-    [property: JsonPropertyName("kind")] TabKind2 Kind);
+    [property: JsonPropertyName("kind")] TabKind2 Kind,
+    [property: JsonPropertyName("askingText"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AskingText = null);
 
 public sealed record SidebarLogin(
     [property: JsonPropertyName("email")] string Email,

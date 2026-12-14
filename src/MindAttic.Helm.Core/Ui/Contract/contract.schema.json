@@ -3470,6 +3470,17 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "askingText": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -5591,6 +5602,17 @@
                             "enum": [
                               "terminal",
                               "chat"
+                            ]
+                          },
+                          "askingText": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "description": "What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008)."
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
