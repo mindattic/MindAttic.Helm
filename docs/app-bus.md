@@ -273,6 +273,36 @@ lock or unlock publishes `locks`, which brings the daemon's next refresh forward
 that connect later. The contract is `LoginsPayload` in `src/MindAttic.Helm.Core/Status/AppBus.cs`. In .NET, read it with
 `bus.On<LoginsPayload>(AppBus.Logins, handler, AppBus.LoginsVersion)`.
 
+### `clis` (v1): every CLI running on this machine (M.ORCH-T4979)
+
+The whole list each time, so the latest replaces the last and a missed message loses nothing. A CLI missing from a newer list
+has ended. Read it instead of enumerating the TermHost registry, the viewer slots and the badges yourself.
+
+```json
+{"kind":"clis","v":1,"at":"2026-12-14T12:00:00Z","pid":1234,"payload":{"machine":"DESKTOP-1","atUtc":"2026-12-14T12:00:00Z","clis":[
+  {"session":"73ff73abb9c6","login":"someone@example.com","repo":"Repo","kind":"claude","pid":51220,"hostPid":68708,
+   "window":true,"windowPid":70112,"state":"busy","startedUtc":"2026-12-14T11:58:02Z"}]}}
+```
+
+| Field | Meaning |
+|---|---|
+| `machine`, `atUtc` | The machine the CLIs run on, and when the daemon looked. |
+| `session` | The TermHost session id (the key; the same id as `term-session`'s `id`). |
+| `login`, `repo` | The login's email (null for the global login) and the repo it works in. |
+| `kind` | The CLI program (`claude`, `codex`, `kimi`, ...), or `launcher` for a Launcher menu. |
+| `pid`, `hostPid` | The CLI's own process (null until its badge names it) and its TermHost process. |
+| `window`, `windowPid` | Whether its own window is shown (a viewer holds the session's viewer slot, `TermViewerSlot`), and that window's process (a TermViewer, or an `attach`), null while hidden or not found yet. |
+| `state` | `busy`, `idle` or `asking`, as its badge reads (`TermActivity`; paced counts as busy). Null while not known. |
+| `startedUtc` | When its host started it. |
+
+Where it comes from: the daemon (`CliBusPublisher`) looks at every running session in `TermSessions.Enumerate()` (an
+exited CLI whose host only lingers is left out), each one's viewer slot and the badges file, once a second and at once when a
+hosted CLI starts or ends (the hub's `TermSessionChanged`), and publishes the list when any field differs from the last one
+sent. So a CLI appearing, its window opening or closing, its turn starting or ending and the CLI ending each show within a
+second. A window's pid is searched for (by the session id on its command line) only while its slot is held, at most once per
+10 seconds while it isn't found. The daemon keeps the latest for apps that connect later. The contract is `CliList` in
+`src/MindAttic.Helm.Core/Status/AppBus.cs`. In .NET, read it with `bus.On<CliList>(AppBus.Clis, handler, AppBus.ClisVersion)`.
+
 ## Fallback viewers (M.ORCH-T960)
 
 When the dashboard is down, every hosted CLI appears in its own standalone window and keeps working. No new kind is

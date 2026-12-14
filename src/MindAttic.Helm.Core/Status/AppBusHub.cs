@@ -477,6 +477,10 @@ public sealed class AppBusHub(StatusStreamServer stream, TicketActivityFeed feed
                     // The whole list each time (M.ORCH-T4978): the latest is kept, so an app connecting gets it after the state.
                     stream.Publish(envelope, AppBus.Logins);
                     return;
+                case AppBus.Clis:
+                    // The whole list each time (M.ORCH-T4979): the latest is kept, so an app connecting gets every running CLI.
+                    stream.Publish(envelope, AppBus.Clis);
+                    return;
                 case Ui.Dashboard.Flow.DaemonFlow.AskKind:
                     // UiHost watches the Flow slices (M.ORCH-T4487): this daemon's counters, sampled now, to every subscriber, not kept.
                     stream.Publish(StatusEnvelope.Of(Ui.Dashboard.Flow.DaemonFlow.ReportKind, Ui.Dashboard.Flow.DaemonFlow.Answer(TermFlow.Registry),

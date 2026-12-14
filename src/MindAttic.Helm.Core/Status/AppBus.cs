@@ -73,6 +73,16 @@ public static class AppBus
     /// <summary>The version of the <see cref="Logins"/> payload.</summary>
     public const int LoginsVersion = 1;
 
+    /// <summary>Every CLI running on this machine now (<see cref="CliList"/>, M.ORCH-T4979): each hosted CLI's session id, login,
+    /// repo, kind, pids, whether its own window is shown (and that window's pid) and whether it is busy or idle. The whole list
+    /// each time: the daemon publishes it as it starts and again when a CLI starts or ends (the hub's TermSessionChanged), a
+    /// window opens or closes, or a badge turns busy or idle (<see cref="CliBusPublisher"/>), keeps the latest and hands it to
+    /// each subscriber as it connects. Version <see cref="ClisVersion"/>.</summary>
+    public const string Clis = "clis";
+
+    /// <summary>The version of the <see cref="Clis"/> payload.</summary>
+    public const int ClisVersion = 1;
+
     /// <summary>The version of the <see cref="Health"/> payload.</summary>
     public const int HealthVersion = 1;
 
@@ -92,7 +102,7 @@ public static class AppBus
     public const string MediaViewer = "viewer";
 
     /// <summary>Whether <paramref name="kind"/> is one of this bus's message kinds.</summary>
-    public static bool IsAppKind(string? kind) => kind is Ticket or OpenTicket or ShowWorker or Presence or Activity or AgentState or Health or ShowPreview or Logins;
+    public static bool IsAppKind(string? kind) => kind is Ticket or OpenTicket or ShowWorker or Presence or Activity or AgentState or Health or ShowPreview or Logins or Clis;
 }
 
 /// <summary>A session's state in an <see cref="AppBus.Activity"/> message: <see cref="ActivityPayload.State"/>'s values.</summary>
@@ -328,4 +338,42 @@ public sealed record LoginEntry
     [JsonPropertyName("weeklyPercent")] public double? WeeklyPercent { get; init; }
     /// <summary>When the week resets (UTC), when known.</summary>
     [JsonPropertyName("weeklyResetUtc")] public DateTime? WeeklyResetUtc { get; init; }
+}
+
+/// <summary>The <see cref="AppBus.Clis"/> payload (v1, M.ORCH-T4979): every CLI running on <see cref="Machine"/> now, the whole list
+/// each time, so the latest replaces the last. A CLI missing from a newer list has ended.</summary>
+public sealed record CliList
+{
+    /// <summary>The machine the CLIs run on.</summary>
+    [JsonPropertyName("machine")] public string Machine { get; init; } = "";
+    /// <summary>When the daemon looked (UTC).</summary>
+    [JsonPropertyName("atUtc")] public DateTime AtUtc { get; init; }
+    /// <summary>The running CLIs, by session id.</summary>
+    [JsonPropertyName("clis")] public IReadOnlyList<CliEntry> Clis { get; init; } = [];
+}
+
+/// <summary>One running CLI in a <see cref="CliList"/>: a hosted CLI (a TermHost session) on this machine.</summary>
+public sealed record CliEntry
+{
+    /// <summary>The TermHost session id, which names its pipe and registry file: the key.</summary>
+    [JsonPropertyName("session")] public string Session { get; init; } = "";
+    /// <summary>The login it runs on (an email); null for the global login.</summary>
+    [JsonPropertyName("login")] public string? Login { get; init; }
+    /// <summary>The repo it works in.</summary>
+    [JsonPropertyName("repo")] public string? Repo { get; init; }
+    /// <summary>What it runs: the CLI program (<c>claude</c>, <c>codex</c>, <c>kimi</c>, ...), or <c>launcher</c> for a Launcher
+    /// menu.</summary>
+    [JsonPropertyName("kind")] public string Kind { get; init; } = "";
+    /// <summary>The CLI's own process, once its badge has named it; null until then.</summary>
+    [JsonPropertyName("pid")] public int? Pid { get; init; }
+    /// <summary>Its TermHost process.</summary>
+    [JsonPropertyName("hostPid")] public int HostPid { get; init; }
+    /// <summary>Whether its own window is shown: a viewer holds the session's viewer slot.</summary>
+    [JsonPropertyName("window")] public bool Window { get; init; }
+    /// <summary>That window's process, when found; null while hidden or not found yet.</summary>
+    [JsonPropertyName("windowPid")] public int? WindowPid { get; init; }
+    /// <summary><c>busy</c>, <c>idle</c> or <c>asking</c>, as its badge reads (paced counts as busy); null while not known.</summary>
+    [JsonPropertyName("state")] public string? State { get; init; }
+    /// <summary>When its host started it (UTC).</summary>
+    [JsonPropertyName("startedUtc")] public DateTime StartedUtc { get; init; }
 }
