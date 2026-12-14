@@ -64,7 +64,7 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
         var held = HeavyLease.Held(Ctx.Store().Db, now, loaded ? s.HeavyProcessGraceSeconds : null);
         if (limit <= 0)
         {
-            AnsiConsole.MarkupLine("[grey]Heavy-process lease: off (helm settings --heavy-processes 1 turns it on).[/]");
+            AnsiConsole.MarkupLine("[grey]Heavy-process lease: off (orchestrator settings --heavy-processes 1 turns it on).[/]");
             return;
         }
         if (held.Count == 0)

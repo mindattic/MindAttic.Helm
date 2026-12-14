@@ -343,7 +343,7 @@ public static class HeavyGate
                     " on this machine at a time (a game player, a Unity/Unreal/s&box build or editor, a long soak): parallel ones "
                     "once grew the pagefile to 43 GB. Running now: " + "; ".join(running) + ". This command wasn't started. Don't "
                     "kill or interrupt what's running, and don't ask the user: do other work, check back on a background timer "
-                    "every minute or two (`helm clis` shows who holds the lease), and run this again once it has ended.")
+                    "every minute or two (`orchestrator clis` shows who holds the lease), and run this again once it has ended.")
 
         HEAVY_TAKEN = [None]  # (name, holder JSON) of the lease this gate took
         def heavy_touch():

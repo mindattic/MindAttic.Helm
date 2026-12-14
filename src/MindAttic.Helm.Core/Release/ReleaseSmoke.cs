@@ -223,7 +223,7 @@ public static class ReleaseSmoke
     public sealed class TicketCheck(string? workspaceRoot) : ISmokeCheck
     {
         public const string Repo = "MindAttic.Orchestrator";
-        public const string ScratchSummary = "Release smoke scratch ticket: helm release smoke writes a note here and reads it back; never worked (M.ORCH-T2756)";
+        public const string ScratchSummary = "Release smoke scratch ticket: orchestrator release smoke writes a note here and reads it back; never worked (M.ORCH-T2756)";
         public const string Author = "orchestrator release smoke";
 
         public string Name => "ticket";

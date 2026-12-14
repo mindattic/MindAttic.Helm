@@ -34,8 +34,8 @@ internal sealed class MeshInviteCommand : Command<MeshInviteCommand.Settings>
         var code = new JoinCodes(JoinCodes.DefaultFile).Issue(now, TimeSpan.FromMinutes(s.MeshJoinCodeMinutes), s.MeshJoinCodeAttempts);
         AnsiConsole.MarkupLine("Join code (shown once, good for one machine):");
         AnsiConsole.MarkupLine($"  [bold]{Markup.Escape(code.Text)}[/]");
-        AnsiConsole.MarkupLine($"[grey]Live until {code.Expires.ToLocalTime():HH:mm}. On the new machine run: helm mesh join <code> --via {Markup.Escape(Environment.MachineName)}[/]");
-        AnsiConsole.MarkupLine("[grey]Then approve it here with helm mesh approve; nothing joins until you do.[/]");
+        AnsiConsole.MarkupLine($"[grey]Live until {code.Expires.ToLocalTime():HH:mm}. On the new machine run: orchestrator mesh join <code> --via {Markup.Escape(Environment.MachineName)}[/]");
+        AnsiConsole.MarkupLine("[grey]Then approve it here with orchestrator mesh approve; nothing joins until you do.[/]");
         return 0;
     }
 }
@@ -69,7 +69,7 @@ internal sealed class MeshApproveCommand : Command<MeshApproveCommand.Settings>
             if (waiting.Count == 0) { AnsiConsole.MarkupLine("[grey]No machine is waiting to join.[/]"); return 0; }
             foreach (var join in waiting)
                 AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(join.Id)}[/]  {Markup.Escape(join.Describe())}, until {join.Expires.ToLocalTime():HH:mm}  [grey]NodeId {Markup.Escape(join.NodeId)}[/]");
-            AnsiConsole.MarkupLine("[grey]Check each is yours, then: helm mesh approve <key> (or --refuse).[/]");
+            AnsiConsole.MarkupLine("[grey]Check each is yours, then: orchestrator mesh approve <key> (or --refuse).[/]");
             return 0;
         }
         var key = settings.Key.Trim();
@@ -134,7 +134,7 @@ internal static class MeshEnrol
     /// joined, 1 bad input, 2 refused or the issuer couldn't be trusted, 3 it didn't answer.</summary>
     public static int Join(string code, string via, TimeSpan timeout, Uri? rendezvous = null, TimeSpan patience = default)
     {
-        if (JoinCodes.Normalize(code) is not { } normalized) { AnsiConsole.MarkupLine("[red]That isn't a join code: it's 8 words from helm mesh invite.[/]"); return 1; }
+        if (JoinCodes.Normalize(code) is not { } normalized) { AnsiConsole.MarkupLine("[red]That isn't a join code: it's 8 words from orchestrator mesh invite.[/]"); return 1; }
         Uri uri;
         var mailbox = via.Equals("rendezvous", StringComparison.OrdinalIgnoreCase);
         if (mailbox)
@@ -151,7 +151,7 @@ internal static class MeshEnrol
             var (answer, problem) = client.SubmitAsync(normalized, key, Environment.MachineName, Environment.UserName,
                 Environment.OSVersion.VersionString, CancellationToken.None).GetAwaiter().GetResult();
             if (answer is null) { AnsiConsole.MarkupLine($"[red]The join was refused: {Markup.Escape(problem ?? "")}[/]"); return 2; }
-            AnsiConsole.MarkupLine($"Waiting for approval on {Markup.Escape(uri.Host)}: run [bold]helm mesh approve {Markup.Escape(answer.Id)}[/] there (until {answer.Expires.ToLocalTime():HH:mm}).");
+            AnsiConsole.MarkupLine($"Waiting for approval on {Markup.Escape(uri.Host)}: run [bold]orchestrator mesh approve {Markup.Escape(answer.Id)}[/] there (until {answer.Expires.ToLocalTime():HH:mm}).");
             while (true)
             {
                 var (state, grant, trouble) = client.CollectAsync(answer.Id, key, CancellationToken.None).GetAwaiter().GetResult();

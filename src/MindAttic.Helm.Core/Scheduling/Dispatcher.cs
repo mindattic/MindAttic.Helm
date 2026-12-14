@@ -59,7 +59,7 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
         var orgId = orgs.OrgOf(item);
         if (orgs.Active && !item.IsPinned && provider == Providers.Claude && login?.Email is { } chosen && orgs.OrgOfLogin(chosen) != orgId)
             return new Result(false, $"{item.Id} is {orgs.NameOf(orgId)}'s: it starts only on its members' logins, not {chosen} ({orgs.NameOf(orgs.OrgOfLogin(chosen))}). " +
-                "helm orgs repo moves a repo to another org.", null);
+                "orchestrator orgs repo moves a repo to another org.", null);
         // A mesh pin (M.ORCH-T2624) keeps the ticket on its machine and login: refused elsewhere, opened on the pinned login here.
         if (provider == Providers.Claude && (MeshPin ?? MeshPinNow)(item) is { } pinned)
         {

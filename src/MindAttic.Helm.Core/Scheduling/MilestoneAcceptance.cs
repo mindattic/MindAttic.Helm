@@ -188,11 +188,11 @@ public sealed class MilestoneAcceptance(JsonStore store)
     {
         MilestoneCheckKinds.Exists => Exists(check),
         MilestoneCheckKinds.Build => Build(check),
-        MilestoneCheckKinds.Harness when !accept => new Outcome(null, "A harness check runs only when the owner runs helm milestone accept."),
+        MilestoneCheckKinds.Harness when !accept => new Outcome(null, "A harness check runs only when the owner runs orchestrator milestone accept."),
         MilestoneCheckKinds.Harness => check.Result == MilestoneCheckResults.Unknown ? new Outcome(MilestoneCheckResults.Unknown, NoHarnessRunner)
             : new Outcome(null, $"{NoHarnessRunner}; the result recorded by hand ({check.Result}) stands"),
         MilestoneCheckKinds.Signoff when accept && !string.IsNullOrWhiteSpace(by) => new Outcome(MilestoneCheckResults.Pass, $"signed off by {by.Trim()}"),
-        MilestoneCheckKinds.Signoff => new Outcome(null, "A sign-off is recorded only by helm milestone accept --by <who>."),
+        MilestoneCheckKinds.Signoff => new Outcome(null, "A sign-off is recorded only by orchestrator milestone accept --by <who>."),
         _ => new Outcome(null, $"Nothing here runs a check of kind '{check.Kind}'."),
     };
 
@@ -266,7 +266,7 @@ public sealed class MilestoneAcceptance(JsonStore store)
         if (store.TryLoad<Dictionary<string, MainlineTests.RepoState>>(MainlineTests.StateName, out var suites)
             && suites.Any(s => Same(s.Key, repo) && Same(s.Value.Green, head)))
             return (true, $"{where} builds (its main-line suite passed there)");
-        if (!store.TryLoad<Dictionary<string, BuildState>>(StateName, out var builds)) return (null, $"Helm's store couldn't be read for {repo}");
+        if (!store.TryLoad<Dictionary<string, BuildState>>(StateName, out var builds)) return (null, $"the orchestrator's store couldn't be read for {repo}");
         if (builds.FirstOrDefault(b => Same(b.Key, repo)).Value is { } last && Same(last.Head, head)) return (last.Ok, Said(where, last.Ok, last.Note));
 
         if (Held() is { } why) return (null, $"{where} wasn't built: {why}");

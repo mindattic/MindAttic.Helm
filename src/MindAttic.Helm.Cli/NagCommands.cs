@@ -44,7 +44,7 @@ internal static class NagCli
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            AnsiConsole.MarkupLine("[red]What should it say? helm remind add --text \"price the data vendors\" --every 1d --until-ticket IP-T603[/]");
+            AnsiConsole.MarkupLine("[red]What should it say? orchestrator remind add --text \"price the data vendors\" --every 1d --until-ticket IP-T603[/]");
             return 1;
         }
         if (every is null)
@@ -95,7 +95,7 @@ internal static class NagCli
         AnsiConsole.MarkupLine($"Reminder [bold]{nag.Id}[/]: {Markup.Escape(nag.Message)}");
         AnsiConsole.MarkupLine($"[grey]First nag {Markup.Escape(When(nag.NextUtc, now))}, then {Markup.Escape(Cadence(nag))}, " +
                                (nag.UntilTicket is { } t ? $"until {Markup.Escape(t)} closes or " : "until ") +
-                               $"helm remind dismiss {nag.Id}.[/]");
+                               $"orchestrator remind dismiss {nag.Id}.[/]");
         return 0;
     }
 
@@ -111,7 +111,7 @@ internal static class NagCli
         }
         if (nags.Count == 0)
         {
-            AnsiConsole.MarkupLine($"[grey]{(all ? "No reminders" : "No reminders nagging")}. Add one: helm remind add --text \"<text>\" --every 1d [[--until-ticket <ID>]][/]");
+            AnsiConsole.MarkupLine($"[grey]{(all ? "No reminders" : "No reminders nagging")}. Add one: orchestrator remind add --text \"<text>\" --every 1d [[--until-ticket <ID>]][/]");
             return 0;
         }
         var now = DateTime.UtcNow;
@@ -135,7 +135,7 @@ internal static class NagCli
     {
         if (string.IsNullOrWhiteSpace(id))
         {
-            AnsiConsole.MarkupLine("[red]Which one? helm remind dismiss <id> (helm remind list shows them).[/]");
+            AnsiConsole.MarkupLine("[red]Which one? orchestrator remind dismiss <id> (orchestrator remind list shows them).[/]");
             return 1;
         }
         id = id.Trim();
@@ -150,7 +150,7 @@ internal static class NagCli
             AnsiConsole.MarkupLine($"Reminder {gone.Id} already ended ({Markup.Escape(gone.EndedWhy ?? "")}).");
             return 0;
         }
-        AnsiConsole.MarkupLine($"[red]No reminder {Markup.Escape(id)}; helm remind list shows them.[/]");
+        AnsiConsole.MarkupLine($"[red]No reminder {Markup.Escape(id)}; orchestrator remind list shows them.[/]");
         return 1;
     }
 

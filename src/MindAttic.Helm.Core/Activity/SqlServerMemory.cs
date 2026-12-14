@@ -45,7 +45,7 @@ public sealed class SqlServerMemory
             handled = null;
             if (leftAlone || target == 0) return null;
             leftAlone = true;
-            return $"SQL Server max server memory ({target} MB) not applied: Helm's database is on Azure SQL Database, so localhost's SQL Server is left as it is";
+            return $"SQL Server max server memory ({target} MB) not applied: the orchestrator's database is on Azure SQL Database, so localhost's SQL Server is left as it is";
         }
         leftAlone = false;
         if (target == handled) return null;

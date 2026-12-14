@@ -24,7 +24,7 @@ internal sealed class LoginCommand : Command<LoginCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "[ACCOUNT]")]
-        [Description("The account to sign in to: its email, or the part before the @ (as 'helm login' lists them).")]
+        [Description("The account to sign in to: its email, or the part before the @ (as 'orchestrator login' lists them).")]
         public string? Account { get; init; }
 
         [CommandOption("--api-key")]
@@ -32,7 +32,7 @@ internal sealed class LoginCommand : Command<LoginCommand.Settings>
         public bool ApiKey { get; init; }
 
         [CommandOption("--account <EMAIL>")]
-        [Description("Sign in a per-CLI login: this account's own folder, for CLIs started with 'helm start <repo> --account <email>'. The global login is left alone.")]
+        [Description("Sign in a per-CLI login: this account's own folder, for CLIs started with 'orchestrator start <repo> --account <email>'. The global login is left alone.")]
         public string? OwnLogin { get; init; }
 
         [CommandOption("--all")]
@@ -109,7 +109,7 @@ internal sealed class LoginCommand : Command<LoginCommand.Settings>
                 foreach (var line in tokens.Warnings(dirs.All().Select(d => d.Email).Concat(rows.Select(r => r.Email).OfType<string>()), now))
                     AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(line)}[/]");
             }
-            AnsiConsole.MarkupLine("[grey]helm login <email-or-short-name> switches to an account; --api-key bills the Vault's API key (emergencies only).[/]");
+            AnsiConsole.MarkupLine("[grey]orchestrator login <email-or-short-name> switches to an account; --api-key bills the Vault's API key (emergencies only).[/]");
             return 0;
         }
         var (billing, hosts) = BillingOverride?.Invoke() ?? (new BillingSwitch(), new HostSessionScanner(OrchestratorOptions.Load()).Scan());
@@ -159,7 +159,7 @@ internal sealed class LoginCommand : Command<LoginCommand.Settings>
             : OwnLogins.SignIn(dirs, email, sso, Opening, minting);
         Report(result);
         if (!result.Ok) return 1;
-        AnsiConsole.MarkupLine($"Start a CLI on it with [bold]helm start <repo> --account {Markup.Escape(result.Email!)}[/]; every other CLI stays on the global login.");
+        AnsiConsole.MarkupLine($"Start a CLI on it with [bold]orchestrator start <repo> --account {Markup.Escape(result.Email!)}[/]; every other CLI stays on the global login.");
         return MintFailed(result) ? 1 : 0;
     }
 
@@ -170,7 +170,7 @@ internal sealed class LoginCommand : Command<LoginCommand.Settings>
         var results = OwnLogins.SignInAll(dirs, rows, Opening, Report, Minting(newToken));
         AnsiConsole.MarkupLine(Markup.Escape(OwnLogins.Summary(results)));
         if (results.Any(r => r.Ok))
-            AnsiConsole.MarkupLine("[grey]Start a CLI on any of them with helm start <repo> --account <email>; the global login stays the default.[/]");
+            AnsiConsole.MarkupLine("[grey]Start a CLI on any of them with orchestrator start <repo> --account <email>; the global login stays the default.[/]");
         return results.Any(r => r.Outcome is OwnLoginOutcome.Failed or OwnLoginOutcome.SignedInAsOther || MintFailed(r)) ? 1 : 0;
     }
 

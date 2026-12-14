@@ -236,7 +236,7 @@ public sealed class MoveHandback(JsonStore store)
         return head + (m.Interrupted ? "The subagents it had running were stopped for the move. " : "") +
             $"{(claims.Count == 1 ? "This ticket is" : "These tickets are")} still claimed for this CLI, with {(claims.Count == 1 ? "its" : "their")} uncommitted changes kept: " +
             string.Join("; ", claims.Select(c => $"{c.TicketId} (in {c.Directory}{(c.Model is { } model ? $", model {model}" : "")})")) + ". " +
-            "Start a subagent on each again now, all in one message, each on the model named and with the prompt helm next printed for it when it was claimed, " +
+            "Start a subagent on each again now, all in one message, each on the model named and with the prompt orchestrator next printed for it when it was claimed, " +
             "working in that same folder (the repo's own checkout on main, shared with its other agents; never a new worktree or branch): don't reset or stash anything, carry on from its own uncommitted changes; land it on main and close the ticket as before. " +
             "Then carry on as you were.";
     }

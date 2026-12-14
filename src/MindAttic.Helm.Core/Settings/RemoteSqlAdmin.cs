@@ -103,10 +103,10 @@ public static class RemoteSqlAdmin
     public static (string? Connection, string? Problem) Connection(VaultDatabasesFile? registry = null, MeshSqlLogin.Protector? protector = null,
         int connectTimeoutSeconds = 15)
     {
-        if ((registry ?? VaultDatabasesFile.Default).Get(EntryName) is not { } e) return (null, $"there's no Vault Databases entry {EntryName}; run helm db admin bootstrap");
+        if ((registry ?? VaultDatabasesFile.Default).Get(EntryName) is not { } e) return (null, $"there's no Vault Databases entry {EntryName}; run orchestrator db admin bootstrap");
         if (e.User is null || e.PasswordFile is null) return (null, $"the entry {EntryName} names no login or sealed password file");
         if (MeshSqlLogin.Read(e.PasswordFile, protector) is not { } s || !string.Equals(s.Login, e.User, StringComparison.OrdinalIgnoreCase))
-            return (null, $"{e.PasswordFile} is missing or doesn't unseal for this user; run helm db admin bootstrap again");
+            return (null, $"{e.PasswordFile} is missing or doesn't unseal for this user; run orchestrator db admin bootstrap again");
         return (new SqlConnectionStringBuilder
         {
             DataSource = e.Host,
@@ -155,12 +155,12 @@ public static class RemoteSqlAdmin
         };
         var has = (string r) => roles.Contains(r, StringComparer.OrdinalIgnoreCase);
         var ok = has("dbcreator") && has("securityadmin") && !has("sysadmin");
-        if (has("sysadmin")) lines.Add($"{Login} is sysadmin; run helm db admin bootstrap again to take it out.");
-        else if (!ok) lines.Add($"{Login} lacks dbcreator or securityadmin; run helm db admin bootstrap again.");
+        if (has("sysadmin")) lines.Add($"{Login} is sysadmin; run orchestrator db admin bootstrap again to take it out.");
+        else if (!ok) lines.Add($"{Login} lacks dbcreator or securityadmin; run orchestrator db admin bootstrap again.");
         if (noAccess.Count > 0)
         {
             ok = false;
-            lines.Add($"{Login} can't enter: {string.Join(", ", noAccess)}; run helm db admin bootstrap again.");
+            lines.Add($"{Login} can't enter: {string.Join(", ", noAccess)}; run orchestrator db admin bootstrap again.");
         }
         return (ok, lines);
     }

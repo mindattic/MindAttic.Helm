@@ -208,7 +208,7 @@ public sealed class AccountMove(AccountDirs? dirs = null, BillingSwitch? billing
             return new(false, $"The CLI in {cli.Where} (pid {cli.Pid}) is already on {(current ?? GlobalLabel.ToLowerInvariant())}.");
         if ((normalized ?? LoginLook.GlobalEmail(Dirs)) is { Length: > 0 } toEmail &&
             Dirs.LockedNow().FirstOrDefault(e => string.Equals(e, toEmail, StringComparison.OrdinalIgnoreCase)) is { } lockedEmail)
-            return new(false, $"{lockedEmail} is locked, so the CLI in {cli.Where} wasn't moved: helm org unlock {lockedEmail}.");
+            return new(false, $"{lockedEmail} is locked, so the CLI in {cli.Where} wasn't moved: orchestrator org unlock {lockedEmail}.");
         string configDir;
         if (normalized is null)
         {
@@ -219,7 +219,7 @@ public sealed class AccountMove(AccountDirs? dirs = null, BillingSwitch? billing
         {
             var dir = Dirs.For(normalized);
             if (!dir.SignedIn)
-                return new(false, $"{normalized} isn't signed in: sign it in first (helm login --account {normalized}, or Sign in on its card).");
+                return new(false, $"{normalized} isn't signed in: sign it in first (orchestrator login --account {normalized}, or Sign in on its card).");
             try { Dirs.Prepare(dir); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

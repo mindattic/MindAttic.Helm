@@ -122,7 +122,7 @@ public static class NagSchedule
     /// <summary>What a nag says when it's delivered (M.ORCH-T1934: the dashboard's toast, the push, the Psst text): its message,
     /// what ends it, and how to stop it.</summary>
     public static string Text(Nag nag) =>
-        nag.Message + (nag.UntilTicket is { } t ? $" (until {t} closes; " : " (") + $"helm remind dismiss {nag.Id} to stop)";
+        nag.Message + (nag.UntilTicket is { } t ? $" (until {t} closes; " : " (") + $"orchestrator remind dismiss {nag.Id} to stop)";
 
     /// <summary>Why <paramref name="every"/>, <paramref name="backoff"/> and <paramref name="maxEvery"/> can't make a nag; null
     /// when they can.</summary>

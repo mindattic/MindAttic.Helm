@@ -14,8 +14,8 @@ internal sealed class DbStatusCommand : Command<DbStatusCommand.Settings>
         var db = new OrchestratorDb(OrchestratorDb.LivePath);
         var connection = OrchestratorServer.Configured();
         AnsiConsole.MarkupLine(connection is null
-            ? $"[bold]SQLite[/]: everything is in {Markup.Escape(db.Path)}. Run [blue]helm db migrate[/] to move Helm's data to SQL Server."
-            : $"[bold]SQL Server[/]: Helm's data is in {Markup.Escape(new OrchestratorServer(connection).Describe())}; " +
+            ? $"[bold]SQLite[/]: everything is in {Markup.Escape(db.Path)}. Run [blue]orchestrator db migrate[/] to move the orchestrator's data to SQL Server."
+            : $"[bold]SQL Server[/]: the orchestrator's data is in {Markup.Escape(new OrchestratorServer(connection).Describe())}; " +
               $"{Markup.Escape(db.LocalPath)} keeps this machine's leases, marks and session states, and {Markup.Escape(db.Path)} a copy of the settings, assignments and saved state for the hooks.");
         try
         {
@@ -79,7 +79,7 @@ internal sealed class DbMigrateCommand : Command<DbMigrateCommand.Settings>
             {
                 if (OrchestratorServer.ForMesh(mesh) is not { } target)
                 {
-                    AnsiConsole.MarkupLine($"[red]The mesh login's password isn't sealed in {Markup.Escape(MindAttic.Helm.Mesh.MeshSqlLogin.FilePath)} for this user; run [blue]helm mesh seal-password[/] first.[/]");
+                    AnsiConsole.MarkupLine($"[red]The mesh login's password isn't sealed in {Markup.Escape(MindAttic.Helm.Mesh.MeshSqlLogin.FilePath)} for this user; run [blue]orchestrator mesh seal-password[/] first.[/]");
                     return 2;
                 }
                 (connection, saved) = target;
@@ -104,8 +104,8 @@ internal sealed class DbMigrateCommand : Command<DbMigrateCommand.Settings>
         {
             var copied = Move(db, connection, saved, settings.Replace);
             foreach (var c in copied) AnsiConsole.MarkupLine($"  {c.Table,-14} {c.Rows,7} rows");
-            AnsiConsole.MarkupLine($"[green]Helm's data is in {Markup.Escape(new OrchestratorServer(connection).Describe())} now[/]; every process uses it within seconds. " +
-                $"{Markup.Escape(db.Path)} keeps this machine's state and the hooks' copy. [blue]helm db back[/] returns it all to SQLite.");
+            AnsiConsole.MarkupLine($"[green]The orchestrator's data is in {Markup.Escape(new OrchestratorServer(connection).Describe())} now[/]; every process uses it within seconds. " +
+                $"{Markup.Escape(db.Path)} keeps this machine's state and the hooks' copy. [blue]orchestrator db back[/] returns it all to SQLite.");
             return 0;
         }
         catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or InvalidOperationException)

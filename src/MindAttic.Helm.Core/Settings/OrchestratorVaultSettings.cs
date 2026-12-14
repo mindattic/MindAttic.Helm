@@ -182,12 +182,12 @@ public sealed class OrchestratorVaultSettings
     public int MaxConcurrentSessions { get; set; } = 4;
 
     /// <summary>Sessions one repo may run at once (orchestrator settings --repo-sessions overrides it per repo).</summary>
-    [Setting("Sessions per repo", Group = "Scheduler", Order = 3, Help = "Sessions one repo may run at once (helm settings --repo-sessions overrides it per repo).")]
+    [Setting("Sessions per repo", Group = "Scheduler", Order = 3, Help = "Sessions one repo may run at once (orchestrator settings --repo-sessions overrides it per repo).")]
     [SettingRange(0, 1000)]
     public int MaxSessionsPerRepo { get; set; } = 2;
 
     /// <summary>The most Claude CLIs orchestrator start opens on one login of its own; 0 is no limit.</summary>
-    [Setting("CLIs per login", Group = "Scheduler", Order = 4, Help = "The most Claude CLIs that org start, research, pair and helm start open on one login of its own; 0 is no limit. A login's quota caps its throughput, not its CLI count, and each CLI holds about 1.2 GB of RAM. At the limit, a start that carries a prompt is sent to that login's CLI in the same repo, or its CLI at the workspace root, instead of opening another; --new opens one anyway. A tab you open by hand is never limited.")]
+    [Setting("CLIs per login", Group = "Scheduler", Order = 4, Help = "The most Claude CLIs that org start, research, pair and orchestrator start open on one login of its own; 0 is no limit. A login's quota caps its throughput, not its CLI count, and each CLI holds about 1.2 GB of RAM. At the limit, a start that carries a prompt is sent to that login's CLI in the same repo, or its CLI at the workspace root, instead of opening another; --new opens one anyway. A tab you open by hand is never limited.")]
     [SettingRange(0, 100)]
     public int MaxClisPerLogin { get; set; }
 
@@ -287,25 +287,25 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds <c>orchestrator mesh serve</c> waits for the gateway to come up on its Tailscale address (M.ORCH-T2588).</summary>
     [Setting("Mesh serve wait (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds helm mesh serve waits for the daemon to start the gateway on this machine's Tailscale address before it records the gateway's URL and certificate pin in the mesh.")]
+        Help = "Seconds orchestrator mesh serve waits for the daemon to start the gateway on this machine's Tailscale address before it records the gateway's URL and certificate pin in the mesh.")]
     [SettingRange(5, 600)]
     public int MeshServeWaitSeconds { get; set; } = 60;
 
     /// <summary>Seconds <c>orchestrator node invite</c> waits for the invited PC's sshd to answer on port 22 (M.ORCH-T2732).</summary>
     [Setting("Mesh invite wait (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds helm node invite waits, after sending the Allow files, for the owner to double-click them on the new PC and its sshd to answer on port 22 over Tailscale.")]
+        Help = "Seconds orchestrator node invite waits, after sending the Allow files, for the owner to double-click them on the new PC and its sshd to answer on port 22 over Tailscale.")]
     [SettingRange(10, 3600)]
     public int MeshInviteWaitSeconds { get; set; } = 600;
 
     /// <summary>How many nodes <c>orchestrator mesh deploy</c> updates at once (M.ORCH-T2739).</summary>
     [Setting("Mesh deploy parallel (nodes)", Group = "Scheduler", Order = 11,
-        Help = "How many other mesh nodes helm mesh deploy updates at the same time; the rest wait for a free slot.")]
+        Help = "How many other mesh nodes orchestrator mesh deploy updates at the same time; the rest wait for a free slot.")]
     [SettingRange(1, 32)]
     public int MeshDeployParallel { get; set; } = 4;
 
     /// <summary>Minutes <c>orchestrator mesh deploy</c> gives one node's update before it stops it and reports it failed (M.ORCH-T2739).</summary>
     [Setting("Mesh deploy timeout (minutes)", Group = "Scheduler", Order = 11,
-        Help = "Minutes helm mesh deploy gives one node's update (fetch, build and redeploy there) before it stops waiting and reports that node failed.")]
+        Help = "Minutes orchestrator mesh deploy gives one node's update (fetch, build and redeploy there) before it stops waiting and reports that node failed.")]
     [SettingRange(5, 240)]
     public int MeshDeployTimeoutMinutes { get; set; } = 30;
 
@@ -317,7 +317,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Minutes a join code from <c>orchestrator mesh invite</c> stays valid, which also bounds its approval prompt (M.ORCH-T3695).</summary>
     [Setting("Mesh join code (minutes)", Group = "Scheduler", Order = 11,
-        Help = "Minutes the one-time code helm mesh invite shows stays valid. A join it starts that no one approves in that time is refused.")]
+        Help = "Minutes the one-time code orchestrator mesh invite shows stays valid. A join it starts that no one approves in that time is refused.")]
     [SettingRange(2, 60)]
     public int MeshJoinCodeMinutes { get; set; } = 15;
 
@@ -329,7 +329,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Minutes a client pairing code from <c>orchestrator mesh client pair</c> stays valid (M.ORCH-T3912).</summary>
     [Setting("Client pairing code (minutes)", Group = "Scheduler", Order = 11,
-        Help = "Minutes the one-time code helm mesh client pair shows stays valid for pairing a phone or browser. An unused code expires after it.")]
+        Help = "Minutes the one-time code orchestrator mesh client pair shows stays valid for pairing a phone or browser. An unused code expires after it.")]
     [SettingRange(2, 60)]
     public int ClientPairCodeMinutes { get; set; } = 10;
 
@@ -353,7 +353,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Characters in the random password <c>orchestrator mesh db grant</c> makes for a peer's login (M.ORCH-T2718).</summary>
     [Setting("Mesh database credential (characters)", Group = "Scheduler", Order = 11,
-        Help = "Length of the random password helm mesh db grant makes for a peer's SQL login on a database this machine hosts. It is never shown; the peer keeps it sealed.")]
+        Help = "Length of the random password orchestrator mesh db grant makes for a peer's SQL login on a database this machine hosts. It is never shown; the peer keeps it sealed.")]
     [SettingRange(32, 128)]
     public int MeshDbCredentialChars { get; set; } = 40;
 
@@ -377,13 +377,13 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Milliseconds a database connection may take to open before <c>orchestrator mesh doctor</c> calls it slow (M.ORCH-T2709).</summary>
     [Setting("Mesh doctor slow connect (ms)", Group = "Scheduler", Order = 11,
-        Help = "Milliseconds opening the mesh or Tickets database may take before helm mesh doctor warns that it is slow (a relayed tailnet path or a busy server).")]
+        Help = "Milliseconds opening the mesh or Tickets database may take before orchestrator mesh doctor warns that it is slow (a relayed tailnet path or a busy server).")]
     [SettingRange(50, 60000)]
     public int MeshDoctorSlowConnectMilliseconds { get; set; } = 1500;
 
     /// <summary>Minutes between the daemon's own runs of the mesh doctor; 0 turns it off (M.ORCH-T2710).</summary>
     [Setting("Mesh doctor interval (minutes)", Group = "Scheduler", Order = 11,
-        Help = "Minutes between the daemon's own runs of helm mesh doctor on a mesh machine; each warning or failure it finds shows in the dashboard's warnings with its fix. 0 turns it off (mesh doctor on demand still works).")]
+        Help = "Minutes between the daemon's own runs of orchestrator mesh doctor on a mesh machine; each warning or failure it finds shows in the dashboard's warnings with its fix. 0 turns it off (mesh doctor on demand still works).")]
     [SettingRange(0, 1440)]
     public int MeshDoctorIntervalMinutes { get; set; } = 10;
 
@@ -395,37 +395,37 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds each check of <c>orchestrator release smoke</c> gets before it fails (M.ORCH-T2756).</summary>
     [Setting("Release smoke timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds each check of helm release smoke gets (dashboard window, daemon, gateway, a hosted CLI's reply, a ticket note read back) before it fails.")]
+        Help = "Seconds each check of orchestrator release smoke gets (dashboard window, daemon, gateway, a hosted CLI's reply, a ticket note read back) before it fails.")]
     [SettingRange(5, 600)]
     public int ReleaseSmokeTimeoutSeconds { get; set; } = 90;
 
     /// <summary>Seconds <c>orchestrator mesh handshake</c> keeps trying a node before it fails (M.ORCH-T2755).</summary>
     [Setting("Mesh handshake timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds helm mesh handshake keeps checking a node (daemon heartbeat, gateway, mesh doctor, its build's commit) before it fails naming the first check still failing. 0 checks once.")]
+        Help = "Seconds orchestrator mesh handshake keeps checking a node (daemon heartbeat, gateway, mesh doctor, its build's commit) before it fails naming the first check still failing. 0 checks once.")]
     [SettingRange(0, 1800)]
     public int MeshHandshakeTimeoutSeconds { get; set; } = 180;
 
     /// <summary>Seconds each step of <c>orchestrator mesh mirror-check</c> gets before it fails (M.ORCH-T2783).</summary>
     [Setting("Mirror check step timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds each step of helm mesh mirror-check gets (start the probe session, attach a viewer, see the typed nonce, a fresh attach's replay, the Typing frame, end the probe) before it fails naming that step.")]
+        Help = "Seconds each step of orchestrator mesh mirror-check gets (start the probe session, attach a viewer, see the typed nonce, a fresh attach's replay, the Typing frame, end the probe) before it fails naming that step.")]
     [SettingRange(1, 600)]
     public int MirrorCheckTimeoutSeconds { get; set; } = 30;
 
     /// <summary>The most milliseconds a mirror check's typed nonce may take to echo back to the viewer that typed it (M.ORCH-T2783).</summary>
     [Setting("Mirror check echo limit (ms)", Group = "Scheduler", Order = 11,
-        Help = "The most milliseconds helm mesh mirror-check lets the nonce typed through one gateway viewer take to echo back to it; slower fails the echo step.")]
+        Help = "The most milliseconds orchestrator mesh mirror-check lets the nonce typed through one gateway viewer take to echo back to it; slower fails the echo step.")]
     [SettingRange(1, 60000)]
     public int MirrorEchoMaxMs { get; set; } = 2000;
 
     /// <summary>Seconds a request for the dashboard's own capture waits for it (M.ORCH-T2792).</summary>
     [Setting("Mesh capture timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds helm mesh capture and mesh compare (and a mesh peer asking this machine's gateway for its dashboard) wait for the running dashboard to capture its own window before giving up.")]
+        Help = "Seconds orchestrator mesh capture and mesh compare (and a mesh peer asking this machine's gateway for its dashboard) wait for the running dashboard to capture its own window before giving up.")]
     [SettingRange(1, 600)]
     public int MeshCaptureTimeoutSeconds { get; set; } = 30;
 
     /// <summary>Seconds a mesh store cutover may take (M.ORCH-T3299).</summary>
     [Setting("Mesh store cutover timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds helm mesh store-cutover waits for the peer to move its store to mindattic-01 (db cutover there), which is also how long the peer's gateway lets the cutover run there; the migrate can take minutes.")]
+        Help = "Seconds orchestrator mesh store-cutover waits for the peer to move its store to mindattic-01 (db cutover there), which is also how long the peer's gateway lets the cutover run there; the migrate can take minutes.")]
     [SettingRange(60, 7200)]
     public int MeshStoreCutoverTimeoutSeconds { get; set; } = 900;
 
@@ -441,7 +441,7 @@ public sealed class OrchestratorVaultSettings
     public int MeshPeerStaleSeconds { get; set; } = 600;
 
     [Setting("Mesh pair check (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds between the daemon's looks at the mesh's members for a new machine to pair with, as helm mesh join does.")]
+        Help = "Seconds between the daemon's looks at the mesh's members for a new machine to pair with, as orchestrator mesh join does.")]
     [SettingRange(30, 86400)]
     public int MeshPairCheckSeconds { get; set; } = 300;
 
@@ -492,18 +492,18 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>The folder on mindattic-01 that <c>orchestrator db host-store</c> puts a node store's files in (M.ORCH-T3220).</summary>
     [Setting("Orchestrator remote data path", Group = "Scheduler", Order = 11,
-        Help = "The folder on mindattic-01 where helm db host-store puts a node's MindAttic.Orchestrator.<machine> data and log files. An absolute Linux path of letters, digits, / . _ and -.")]
+        Help = "The folder on mindattic-01 where orchestrator db host-store puts a node's MindAttic.Orchestrator.<machine> data and log files. An absolute Linux path of letters, digits, / . _ and -.")]
     public string OrchestratorRemoteDataPath { get; set; } = OrchestratorSettings.DefaultOrchestratorRemoteDataPath;
 
     /// <summary>Seconds each attempt to reach this node's SQL Server store waits (M.ORCH-T3222).</summary>
     [Setting("Orchestrator SQL connect timeout (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds each attempt to reach this machine's helm store on SQL Server (mindattic-01 over the WAN) waits before it fails. With the retries below, an unreachable server fails within this times one plus the retries, logged once per outage.")]
+        Help = "Seconds each attempt to reach this machine's orchestrator store on SQL Server (mindattic-01 over the WAN) waits before it fails. With the retries below, an unreachable server fails within this times one plus the retries, logged once per outage.")]
     [SettingRange(1, 300)]
     public int OrchestratorSqlConnectTimeoutSeconds { get; set; } = OrchestratorSettings.DefaultOrchestratorSqlConnectTimeoutSeconds;
 
     /// <summary>Times opening this node's SQL Server store is tried again after a transient error (M.ORCH-T3222).</summary>
     [Setting("Orchestrator SQL retries", Group = "Scheduler", Order = 11,
-        Help = "Times opening this machine's helm store on SQL Server is tried again after a transient error (a dropped or timed-out connection), a second apart. 0 tries once.")]
+        Help = "Times opening this machine's orchestrator store on SQL Server is tried again after a transient error (a dropped or timed-out connection), a second apart. 0 tries once.")]
     [SettingRange(0, 10)]
     public int OrchestratorSqlRetries { get; set; } = 2;
 
@@ -533,7 +533,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds between the daemon's reads of each core app's <c>.publish.json</c> for <c>mesh_builds</c> (M.ORCH-T2737).</summary>
     [Setting("Mesh build report (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds between the daemon's reads of each core app's .publish.json in this machine's Release folder. When an app's commit, dirty flag or publish time changed, it is written to the shared mesh database's build table, which helm mesh versions and the catch-up read.")]
+        Help = "Seconds between the daemon's reads of each core app's .publish.json in this machine's Release folder. When an app's commit, dirty flag or publish time changed, it is written to the shared mesh database's build table, which orchestrator mesh versions and the catch-up read.")]
     [SettingRange(5, 3600)]
     public int MeshBuildReportSeconds { get; set; } = 60;
 
@@ -735,7 +735,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds between <c>orchestrator tell --wait</c>'s looks at its message (M.ORCH-T2717).</summary>
     [Setting("Mail wait poll (seconds)", Group = "Scheduler", Order = 11,
-        Help = "Seconds between helm tell --wait's looks at whether the message it sent was delivered and read, here or on another mesh machine.")]
+        Help = "Seconds between orchestrator tell --wait's looks at whether the message it sent was delivered and read, here or on another mesh machine.")]
     [SettingRange(1, 60)]
     public int MeshMailWaitPollSeconds { get; set; } = 2;
 
@@ -1279,12 +1279,12 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Text the alert recipient through Psst when something new waits on the owner in the inbox, once per item.</summary>
     [Setting("Text new inbox items", Group = "Alerts", Order = 1,
-        Help = "Text the alert recipient through Psst when something new waits on you in the owner inbox (helm inbox): a ticket to approve, one parked as waiting-on-owner, a stale or orphaned ticket nobody picked up, a login to sign in again. Once per item, never repeated. Off, the inbox still lists them.")]
+        Help = "Text the alert recipient through Psst when something new waits on you in the owner inbox (orchestrator inbox): a ticket to approve, one parked as waiting-on-owner, a stale or orphaned ticket nobody picked up, a login to sign in again. Once per item, never repeated. Off, the inbox still lists them.")]
     public bool InboxAlerts { get; set; } = true;
 
     /// <summary>Text the alert recipient through Psst each time a reminder that nags comes due.</summary>
     [Setting("Text reminders that nag", Group = "Alerts", Order = 1,
-        Help = "Text the alert recipient through Psst each time a reminder that nags (helm remind add) comes due on its backoff, until it's dismissed or its ticket closes. Off, it's still a dashboard toast and a phone push.")]
+        Help = "Text the alert recipient through Psst each time a reminder that nags (orchestrator remind add) comes due on its backoff, until it's dismissed or its ticket closes. Off, it's still a dashboard toast and a phone push.")]
     public bool NagAlerts { get; set; } = true;
 
     /// <summary>A URL that takes a plain-text POST, like an ntfy.sh topic, for phone pushes.</summary>
@@ -1331,7 +1331,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>The ledger sweep deletes nothing and only writes what it would delete, with bytes, to the disk-cleanup log.</summary>
     [Setting("Ledger sweep: dry run", Group = "Alerts", Order = 12,
-        Help = "On, the ledger sweep (scratch dirs and temp files whose owner is gone or whose ticket is delivered, crash leftovers in %TEMP%, stale bin/obj in the daemon's worktrees) deletes nothing and only writes what it would delete, with bytes, to the disk-cleanup log. helm disk-cleanup --ledger shows the plan; --ledger-run runs it for real whatever this says.")]
+        Help = "On, the ledger sweep (scratch dirs and temp files whose owner is gone or whose ticket is delivered, crash leftovers in %TEMP%, stale bin/obj in the daemon's worktrees) deletes nothing and only writes what it would delete, with bytes, to the disk-cleanup log. orchestrator disk-cleanup --ledger shows the plan; --ledger-run runs it for real whatever this says.")]
     public bool LedgerSweepDryRun { get; set; } = true;
 
     /// <summary>Minutes nothing may have been written in a ledger entry's folder before the sweep deletes it.</summary>
@@ -1542,7 +1542,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Off (the default): work lands on main as always.</summary>
     [Setting("Build work branches (remote host)", Group = "Scheduler", Order = 110,
-        Help = "Off (the default): work lands on main as always. On, for the remote host: each origin/work/* branch is built in a worktree of its own, apart from the others, and one that builds is queued for your PC's local test run (helm branches). Your PC never sees a branch.")]
+        Help = "Off (the default): work lands on main as always. On, for the remote host: each origin/work/* branch is built in a worktree of its own, apart from the others, and one that builds is queued for your PC's local test run (orchestrator branches). Your PC never sees a branch.")]
     public bool RemoteBranchBuilds { get; set; }
 
     /// <summary>How many work branches the host builds at the same time, across every repo.</summary>
@@ -1571,7 +1571,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>On the host: minutes after the gateway last saw an invited member that they still count as connected.</summary>
     [Setting("Member counts as connected for (min)", Group = "Gateway", Order = 2,
-        Help = "On the host (hub phase 1): how many minutes after the gateway last saw an invited org member (a sign-in, their Team Wall's look at the sessions, a tickets command) they still count as connected, for the dashboard's connected-members readout and helm machine members.")]
+        Help = "On the host (hub phase 1): how many minutes after the gateway last saw an invited org member (a sign-in, their Team Wall's look at the sessions, a tickets command) they still count as connected, for the dashboard's connected-members readout and orchestrator machine members.")]
     [SettingRange(0.5, 1440)]
     public double MemberConnectedMinutes { get; set; } = OrchestratorSettings.DefaultMemberConnectedMinutes;
 
@@ -1587,12 +1587,12 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Off (the default): every CLI on the host runs as its one Windows user.</summary>
     [Setting("Per-member Windows users (host)", Group = "Gateway", Order = 5,
-        Help = "Off (the default). On, with 'Members work their own CLIs': each member's CLIs on the host run under their own Windows account (own profile, own DPAPI scope), set with helm machine isolate <member> <account>. An admin makes the accounts once by hand (docs/REMOTE_HOST.md); the Orchestrator never creates, changes or deletes a Windows account.")]
+        Help = "Off (the default). On, with 'Members work their own CLIs': each member's CLIs on the host run under their own Windows account (own profile, own DPAPI scope), set with orchestrator machine isolate <member> <account>. An admin makes the accounts once by hand (docs/REMOTE_HOST.md); the Orchestrator never creates, changes or deletes a Windows account.")]
     public bool HubMemberWindowsUsers { get; set; }
 
     /// <summary>Seconds a consent request waits for the session owner before the viewer is left watching.</summary>
     [Setting("Consent wait (s)", Group = "Gateway", Order = 6,
-        Help = "With 'Members work their own CLIs': when another member's interact grant is first used on a member's CLI, that CLI's owner is asked (a toast on their dashboard, or helm machine consents). With no answer in this many seconds the viewer is left watching, read-only.")]
+        Help = "With 'Members work their own CLIs': when another member's interact grant is first used on a member's CLI, that CLI's owner is asked (a toast on their dashboard, or orchestrator machine consents). With no answer in this many seconds the viewer is left watching, read-only.")]
     [SettingRange(5, 600)]
     public double HubConsentSeconds { get; set; } = OrchestratorSettings.DefaultHubConsentSeconds;
 
@@ -1982,12 +1982,12 @@ public sealed class OrchestratorVaultSettings
     public double HealthLinkLatencyLearnCeilingMs { get; set; } = 15000;
 
     /// <summary>Seconds between the daemon's runs of the machine probe (0: never).</summary>
-    [Setting("Run the machine probe every (seconds)", Group = "Health", Order = 22, Help = "Seconds between the daemon's runs of helm probe machine (RAM, commit, handles, disks); 0 never runs it.")]
+    [Setting("Run the machine probe every (seconds)", Group = "Health", Order = 22, Help = "Seconds between the daemon's runs of orchestrator probe machine (RAM, commit, handles, disks); 0 never runs it.")]
     [SettingRange(0, 86400)]
     public double HealthProbeMachineSeconds { get; set; } = 30;
 
     /// <summary>Seconds between the daemon's runs of the links probe (0: never).</summary>
-    [Setting("Run the links probe every (seconds)", Group = "Health", Order = 23, Help = "Seconds between the daemon's runs of helm probe links (status stream, ticket database, daemon tick); 0 never runs it.")]
+    [Setting("Run the links probe every (seconds)", Group = "Health", Order = 23, Help = "Seconds between the daemon's runs of orchestrator probe links (status stream, ticket database, daemon tick); 0 never runs it.")]
     [SettingRange(0, 86400)]
     public double HealthProbeLinksSeconds { get; set; } = 30;
 
@@ -2051,7 +2051,7 @@ public sealed class OrchestratorVaultSettings
     public int GroomAfterDays { get; set; } = 30;
 
     /// <summary>Days the Orchestrator's MindAttic.Log database keeps its entries before the daemon deletes older ones.</summary>
-    [Setting("Keep log entries (days)", Group = "Alerts", Order = 61, Help = "Days Helm's MindAttic.Log database keeps its entries before the daemon deletes older ones. 0 keeps them for good.")]
+    [Setting("Keep log entries (days)", Group = "Alerts", Order = 61, Help = "Days the Orchestrator's MindAttic.Log database keeps its entries before the daemon deletes older ones. 0 keeps them for good.")]
     [SettingRange(0, 100000)]
     public int LogKeepDays { get; set; } = 30;
 
@@ -2071,22 +2071,22 @@ public sealed class OrchestratorVaultSettings
     public int DiskCleanupLogKeep { get; set; } = 3;
 
     /// <summary>Hours between the orchestrator database's maintenance runs.</summary>
-    [Setting("Database maintenance every (hours)", Group = "Alerts", Order = 63, Help = "Hours between Helm database's maintenance runs: its age-prune, then a SQLite VACUUM when enough of the file is free pages. 0 turns it off.")]
+    [Setting("Database maintenance every (hours)", Group = "Alerts", Order = 63, Help = "Hours between the orchestrator database's maintenance runs: its age-prune, then a SQLite VACUUM when enough of the file is free pages. 0 turns it off.")]
     [SettingRange(0, 8760)]
     public double DbMaintenanceHours { get; set; } = 24;
 
     /// <summary>Days the database keeps its event rows (term audit, pace gate events).</summary>
-    [Setting("Keep database events (days)", Group = "Alerts", Order = 63, Help = "Days Helm database keeps its event rows (terminal audit, pace gate events) before maintenance deletes older ones. 0 keeps them for good.")]
+    [Setting("Keep database events (days)", Group = "Alerts", Order = 63, Help = "Days the orchestrator database keeps its event rows (terminal audit, pace gate events) before maintenance deletes older ones. 0 keeps them for good.")]
     [SettingRange(0, 100000)]
     public int DbEventKeepDays { get; set; } = 90;
 
     /// <summary>Days the database keeps its token history (usage by day, ticket costs).</summary>
-    [Setting("Keep token history (days)", Group = "Alerts", Order = 63, Help = "Days Helm database keeps its token history (usage by day, ticket costs by last use) before maintenance deletes older rows. 0 keeps it for good.")]
+    [Setting("Keep token history (days)", Group = "Alerts", Order = 63, Help = "Days the orchestrator database keeps its token history (usage by day, ticket costs by last use) before maintenance deletes older rows. 0 keeps it for good.")]
     [SettingRange(0, 100000)]
     public int DbHistoryKeepDays { get; set; }
 
     /// <summary>Percent of the SQLite file that must be free pages before maintenance VACUUMs it.</summary>
-    [Setting("VACUUM when free pages reach (%)", Group = "Alerts", Order = 63, Help = "Percent of Helm's SQLite file that must be free pages before maintenance VACUUMs it, so a file with little to reclaim isn't rewritten (and its committed copy churned) for nothing. 0 VACUUMs every run. SQL Server is never vacuumed.")]
+    [Setting("VACUUM when free pages reach (%)", Group = "Alerts", Order = 63, Help = "Percent of the orchestrator's SQLite file that must be free pages before maintenance VACUUMs it, so a file with little to reclaim isn't rewritten (and its committed copy churned) for nothing. 0 VACUUMs every run. SQL Server is never vacuumed.")]
     [SettingRange(0, 100)]
     public double DbVacuumMinFreePercent { get; set; } = 20;
 
@@ -2121,7 +2121,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds a stale status keeps the orchestrator's stop latched (M.ORCH-T3560).</summary>
     [Setting("Stale stop latch (seconds)", Group = "Scheduler", Order = 12,
-        Help = "How long Helm's status may stay stale before the hooks ignore its stop latch. Claude's own meter at a cutoff still stops the login with the daemon down.")]
+        Help = "How long the orchestrator's status may stay stale before the hooks ignore its stop latch. Claude's own meter at a cutoff still stops the login with the daemon down.")]
     [SettingRange(300, 604800)]
     public int StaleStopLatchSeconds { get; set; } = Setup.AgentGate.StaleStopLatchSeconds;
 
@@ -2295,13 +2295,13 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds each git command of a machine handoff, connect or pull may run (M.ORCH-T2906).</summary>
     [Setting("Machine setup git timeout (seconds)", Group = "Scheduler", Order = 12,
-        Help = "How long each git command of helm machine handoff, connect or pull may run before it's given up on.")]
+        Help = "How long each git command of orchestrator machine handoff, connect or pull may run before it's given up on.")]
     [SettingRange(10, 3600)]
     public int MachineSetupGitSeconds { get; set; } = 120;
 
     /// <summary>Minutes a machine handoff's database backups may each run (M.ORCH-T2906).</summary>
     [Setting("Machine handoff db back timeout (minutes)", Group = "Scheduler", Order = 12,
-        Help = "How long a machine handoff's helm db back and tickets db server back may each run before it's given up on.")]
+        Help = "How long a machine handoff's orchestrator db back and tickets db server back may each run before it's given up on.")]
     [SettingRange(1, 240)]
     public int MachineSetupDbBackMinutes { get; set; } = 10;
 
@@ -2518,7 +2518,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Whether the daemon starts test runs of its own (main-line suites, their bisect, the feature gate's).</summary>
     [Setting("Daemon test runs", Group = "Dashboard", Order = 92,
-        Help = "Whether the daemon starts test runs of its own: each repo's full suite after a landing on its main line, the bisect of a red one, and the feature gate's suite. Off: none starts, a bisect under way stops before its next step, a suite already running finishes, and finished runs are still reported; a gated feature whose tasks are done stays open until this is on again. helm branches test, started by a person, runs either way.")]
+        Help = "Whether the daemon starts test runs of its own: each repo's full suite after a landing on its main line, the bisect of a red one, and the feature gate's suite. Off: none starts, a bisect under way stops before its next step, a suite already running finishes, and finished runs are still reported; a gated feature whose tasks are done stays open until this is on again. orchestrator branches test, started by a person, runs either way.")]
     public bool MainTestsEnabled { get; set; } = true;
 
     /// <summary>How many more times a main-line suite's build is tried when it fails copying a file another process held (MSB3027).</summary>
@@ -2535,7 +2535,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Minutes one suite may run before it's ended and counted as not completed (main-line suites and branches test).</summary>
     [Setting("Test suite timeout (minutes)", Group = "Dashboard", Order = 93,
-        Help = "Minutes one suite may run before it's ended and counted as not completed. Applies to the main-line suites and to helm branches test (its --timeout overrides it for one run).")]
+        Help = "Minutes one suite may run before it's ended and counted as not completed. Applies to the main-line suites and to orchestrator branches test (its --timeout overrides it for one run).")]
     [SettingRange(1, 1440)]
     public double MainTestsTimeoutMinutes { get; set; } = OrchestratorSettings.DefaultMainTestsTimeoutMinutes;
 
@@ -2565,13 +2565,13 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Minutes orchestrator branches test waits for the memory guard to clear before each branch's run.</summary>
     [Setting("Branch tests memory wait (minutes)", Group = "Dashboard", Order = 93,
-        Help = "Minutes helm branches test waits, before each branch's run, for RAM to recover while the memory guard holds new work. Past it the branch is skipped and nothing is reported.")]
+        Help = "Minutes orchestrator branches test waits, before each branch's run, for RAM to recover while the memory guard holds new work. Past it the branch is skipped and nothing is reported.")]
     [SettingRange(0, 1440)]
     public double BranchTestsMemoryWaitMinutes { get; set; } = OrchestratorSettings.DefaultBranchTestsMemoryWaitMinutes;
 
     /// <summary>Minutes orchestrator branches test waits for the disk floor to lift before each branch's run.</summary>
     [Setting("Branch tests disk wait (minutes)", Group = "Dashboard", Order = 93,
-        Help = "Minutes helm branches test waits, before each branch's run, for disk space to come back while the disk floor holds new work. Past it the branch is skipped and nothing is reported.")]
+        Help = "Minutes orchestrator branches test waits, before each branch's run, for disk space to come back while the disk floor holds new work. Past it the branch is skipped and nothing is reported.")]
     [SettingRange(0, 1440)]
     public double BranchTestsDiskWaitMinutes { get; set; } = OrchestratorSettings.DefaultBranchTestsDiskWaitMinutes;
 
@@ -2799,7 +2799,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>The team gateway the daemon keeps running when enabled.</summary>
     [Setting("Team gateway", Group = "Gateway", Order = 1,
-        Help = "The team gateway the daemon keeps running when enabled. Teammates' gateways (helm gateway remote add) stay with the orchestrator.")]
+        Help = "The team gateway the daemon keeps running when enabled. Teammates' gateways (orchestrator gateway remote add) stay with the orchestrator.")]
     public OrchestratorGatewayVaultSettings Gateway { get; set; } = new();
 
     // ── Mapping ────────────────────────────────────────────────────────────
@@ -3817,7 +3817,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Where a resolved value came from, for the CLI: the orchestrator's own override, Vault Global, or the default.</summary>
     public static string SourceOf(string? appOverride, string? globalValue) =>
-        !string.IsNullOrWhiteSpace(appOverride) ? "Helm's own override in Vault"
+        !string.IsNullOrWhiteSpace(appOverride) ? "the Orchestrator's own override in Vault"
         : !string.IsNullOrWhiteSpace(globalValue) ? "Vault Global" : "the default";
 
     private static bool IsNoAlerts(string value) =>
@@ -3896,7 +3896,7 @@ public sealed class OrchestratorGatewayVaultSettings
 
     /// <summary>Which overlays this node runs on (M.ORCH-T3388); per node, like the rest of these.</summary>
     [Setting("Mesh overlay", Group = "Gateway", Order = 2,
-        Help = "Which private network this machine meets the mesh on: tailscale (the default), mindattic-mesh, or both while the two run side by side. helm mesh serve binds the gateway on each one's address.")]
+        Help = "Which private network this machine meets the mesh on: tailscale (the default), mindattic-mesh, or both while the two run side by side. orchestrator mesh serve binds the gateway on each one's address.")]
     [SettingChoices(Term.MeshOverlayChoice.Tailscale, Term.MeshOverlayChoice.MindAtticMesh, Term.MeshOverlayChoice.Both)]
     public string MeshOverlay { get; set; } = Term.MeshOverlayChoice.Default;
 
@@ -3959,7 +3959,7 @@ public sealed class OrchestratorGatewayVaultSettings
 
     /// <summary>The longest opening prompt a remote start carries (M.ORCH-T2715).</summary>
     [Setting("Remote start prompt limit (characters)", Group = "Gateway", Order = 9,
-        Help = "The longest opening prompt helm mesh start sends to another machine, and this machine's gateway takes from one; longer ones are refused.")]
+        Help = "The longest opening prompt orchestrator mesh start sends to another machine, and this machine's gateway takes from one; longer ones are refused.")]
     [SettingRange(1, Term.TermGateway.MaxStartPromptChars)]
     public int MaxStartPromptChars { get; set; } = Term.TermGateway.DefaultMaxStartPromptChars;
 

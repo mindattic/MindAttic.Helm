@@ -52,7 +52,7 @@ export const dashboardSettings: SettingsContribution = {
   id: "orchestrator.dashboard",
   title: "Dashboard",
   description:
-    "The dashboard's own preferences. Each change is saved in Helm's settings and shared with every mesh node, as WPF's switches are. The terminals keep their monospace font.",
+    "The dashboard's own preferences. Each change is saved in the Orchestrator's settings and shared with every mesh node, as WPF's switches are. The terminals keep their monospace font.",
   fields: [
     {
       key: FONT_KEY,

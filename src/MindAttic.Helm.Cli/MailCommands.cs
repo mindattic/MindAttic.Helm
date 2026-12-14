@@ -24,7 +24,7 @@ internal sealed class MailSendCommand : Command<MailSendCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<TO>")]
-        [Description("Who it's for: an agent id (agt-...), or a running CLI's process id, login (email or the part before the @), session id or repo folder; helm mail who lists them.")]
+        [Description("Who it's for: an agent id (agt-...), or a running CLI's process id, login (email or the part before the @), session id or repo folder; orchestrator mail who lists them.")]
         public string To { get; init; } = "";
 
         [CommandArgument(1, "<BODY>")]
@@ -69,7 +69,7 @@ internal sealed class MailSendCommand : Command<MailSendCommand.Settings>
         }
         if (!settings.Force && cli is null && AgentsCli.Book().Find(to) is null)
         {
-            AnsiConsole.MarkupLine($"[red]No running CLI or agent is {Markup.Escape(to)} (helm mail who lists them; --force sends anyway).[/]");
+            AnsiConsole.MarkupLine($"[red]No running CLI or agent is {Markup.Escape(to)} (orchestrator mail who lists them; --force sends anyway).[/]");
             return 1;
         }
         var box = MailCli.Box();
@@ -207,7 +207,7 @@ internal sealed class MailWhoCommand : Command<MailWhoCommand.Settings>
                 c.Idle ? "idle" : "[yellow]busy[/]",
                 c.TurnUtc == DateTime.MinValue ? "-" : Markup.Escape(AgentsCli.When(c.TurnUtc)));
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[grey]helm tell <pid|login|folder|agt-id> \"...\" leaves one a message; it gets it on its next prompt.[/]");
+        AnsiConsole.MarkupLine("[grey]orchestrator tell <pid|login|folder|agt-id> \"...\" leaves one a message; it gets it on its next prompt.[/]");
         return 0;
     });
 }

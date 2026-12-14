@@ -66,7 +66,7 @@ public static class CliRoster
     public static void Write(OrchestratorDb db, IReadOnlyList<CliRow> clis, DateTime nowUtc, string? oldDirectory = null)
     {
         try { db.SaveState(StateName, JsonSerializer.Serialize(new CliRosterFile(nowUtc, clis), Json)); }
-        catch (System.Data.Common.DbException ex) { throw new IOException($"Helm database couldn't be written: {ex.Message}", ex); }
+        catch (System.Data.Common.DbException ex) { throw new IOException($"The orchestrator database couldn't be written: {ex.Message}", ex); }
         if (oldDirectory is null) return;
         var old = Path.Combine(oldDirectory, FileName);
         try { if (File.Exists(old)) File.Move(old, old + ".bak", overwrite: true); }

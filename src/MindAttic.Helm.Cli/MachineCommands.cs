@@ -25,11 +25,11 @@ internal sealed class MachineShowCommand : Command
         var topology = MachineTopology.From(role);
         AnsiConsole.MarkupLine($"This machine ({Markup.Escape(Environment.MachineName)}): [aqua]{Markup.Escape(role.ToString())}[/]");
         if (topology.IsHost && TermMemberKeys.List().Count(k => k.IsLive) is > 0 and var invited)
-            AnsiConsole.MarkupLine($"Members invited: {invited} (helm machine members)");
+            AnsiConsole.MarkupLine($"Members invited: {invited} (orchestrator machine members)");
         AnsiConsole.MarkupLine($"Daemon: {(Installer.DaemonRunning() ? "[green]running[/]" : "[grey]not running[/]")}");
         AnsiConsole.MarkupLine($"Orchestrator data: {Markup.Escape(OrchestratorDb.LivePath)}");
         if (Environment.GetEnvironmentVariable("MINDATTIC_TICKETS_DB", EnvironmentVariableTarget.User) is { Length: > 0 } tickets)
-            AnsiConsole.MarkupLine($"Ticket data: {Markup.Escape(tickets)} (the host's, refreshed by helm machine pull)");
+            AnsiConsole.MarkupLine($"Ticket data: {Markup.Escape(tickets)} (the host's, refreshed by orchestrator machine pull)");
         if (TermGateway.Running() is { } gw)
             AnsiConsole.MarkupLine($"Gateway: [green]running[/] on {Markup.Escape(gw.Bind)}:{gw.Port}, certificate SHA-256 {gw.CertSha256}");
         if (topology.IsHost)
@@ -42,9 +42,9 @@ internal sealed class MachineShowCommand : Command
             else AnsiConsole.MarkupLine("[yellow]The gateway isn't running yet; the daemon starts it within a tick.[/]");
         }
         else if (topology.IsClient && role.GatewayUrl is null)
-            AnsiConsole.MarkupLine("[yellow]No host connected yet: run setup-host.ps1 on the VM, then the helm machine connect line it prints.[/]");
+            AnsiConsole.MarkupLine("[yellow]No host connected yet: run setup-host.ps1 on the VM, then the orchestrator machine connect line it prints.[/]");
         else if (!topology.IsClient)
-            AnsiConsole.MarkupLine("[grey]To move the work to a VM: helm machine handoff --kit <folder> here, then setup-host.ps1 on the VM (docs/REMOTE_HOST.md).[/]");
+            AnsiConsole.MarkupLine("[grey]To move the work to a VM: orchestrator machine handoff --kit <folder> here, then setup-host.ps1 on the VM (docs/REMOTE_HOST.md).[/]");
         return 0;
     }
 }
@@ -84,7 +84,7 @@ internal sealed class MachineConnectCommand : AsyncCommand<MachineConnectCommand
         public string? OwnerKey { get; init; }
 
         [CommandOption("--member <EMAIL>")]
-        [Description("An org member's own PC (hub phase 1): the member the host's helm machine invite named.")]
+        [Description("An org member's own PC (hub phase 1): the member the host's orchestrator machine invite named.")]
         public string? Member { get; init; }
 
         [CommandOption("--member-key <KEY>")]
@@ -180,7 +180,7 @@ internal sealed class MachineTicketsCommand : AsyncCommand
     public override async Task<int> ExecuteAsync(CommandContext context)
     {
         var args = context.Remaining.Raw.ToList();
-        if (args.Count == 0) { Console.Error.WriteLine("Say what to run: helm machine tickets -- ticket list"); return 2; }
+        if (args.Count == 0) { Console.Error.WriteLine("Say what to run: orchestrator machine tickets -- ticket list"); return 2; }
         var (code, output) = await Machine.Setup().RunTicketsOnHostAsync(args, Environment.CurrentDirectory, CancellationToken.None);
         (code == 0 ? Console.Out : Console.Error).Write(output.EndsWith('\n') || output.Length == 0 ? output : output + Environment.NewLine);
         return code;
@@ -216,18 +216,18 @@ internal sealed class MachineInviteCommand : Command<MachineInviteCommand.Settin
     {
         if (!MachineTopology.Current.IsHost)
         {
-            AnsiConsole.MarkupLine("[red]Only the host invites members: run this on the host (helm machine host makes a machine one; docs/REMOTE_HOST.md).[/]");
+            AnsiConsole.MarkupLine("[red]Only the host invites members: run this on the host (orchestrator machine host makes a machine one; docs/REMOTE_HOST.md).[/]");
             return 1;
         }
         if (GatewayAcl.Member(settings.Who) is not { } email) return 1;
         if (MemberRoster.Find(GatewayAcl.Db(), email) is { } member && member.Status != MemberRoster.Statuses[0])
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} is {Markup.Escape(member.Status)}, not an active member: helm members set {Markup.Escape(email)} --status active first.[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} is {Markup.Escape(member.Status)}, not an active member: orchestrator members set {Markup.Escape(email)} --status active first.[/]");
             return 1;
         }
         if (string.Equals(email, GatewayAcl.Owner(), StringComparison.OrdinalIgnoreCase))
         {
-            AnsiConsole.MarkupLine("[red]That's this host's owner: the owner's PC connects with the owner key (helm machine prints its line).[/]");
+            AnsiConsole.MarkupLine("[red]That's this host's owner: the owner's PC connects with the owner key (orchestrator machine prints its line).[/]");
             return 1;
         }
         var replaced = TermMemberKeys.List().Any(k => k.IsLive && TermMemberKeys.Normalize(k.Email) == email);
@@ -244,11 +244,11 @@ internal sealed class MachineInviteCommand : Command<MachineInviteCommand.Settin
         }
         else
         {
-            AnsiConsole.MarkupLine("[yellow]The gateway isn't running yet (the daemon starts it within a tick); helm machine shows its pin once it is. Their key:[/]");
+            AnsiConsole.MarkupLine("[yellow]The gateway isn't running yet (the daemon starts it within a tick); orchestrator machine shows its pin once it is. Their key:[/]");
             AnsiConsole.WriteLine("  " + key);
         }
         AnsiConsole.MarkupLine($"[grey]They watch their org's shared CLIs here, read-only, and run tickets ticket show|list|new|note|close as themselves. " +
-            $"helm machine revoke {Markup.Escape(email)} cuts them off.[/]");
+            $"orchestrator machine revoke {Markup.Escape(email)} cuts them off.[/]");
         return 0;
     }
 }
@@ -262,7 +262,7 @@ internal sealed class MachineMembersCommand : Command
         var keys = TermMemberKeys.List();
         if (keys.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]No members invited to this host (helm machine invite <member>).[/]");
+            AnsiConsole.MarkupLine("[grey]No members invited to this host (orchestrator machine invite <member>).[/]");
             return 0;
         }
         var now = DateTime.UtcNow;
@@ -322,7 +322,7 @@ internal static class MachineHub
     public static GatewayClient? Client()
     {
         var client = MachineSetup.HostClient();
-        if (client is null) AnsiConsole.MarkupLine("[red]This machine isn't connected to a host: run the helm machine connect line the host's owner sent you.[/]");
+        if (client is null) AnsiConsole.MarkupLine("[red]This machine isn't connected to a host: run the orchestrator machine connect line the host's owner sent you.[/]");
         return client;
     }
 
@@ -406,7 +406,7 @@ internal sealed class MachineConsentsCommand : AsyncCommand
         foreach (var c in pending)
             table.AddRow(Markup.Escape(c.Id), Markup.Escape(c.Viewer), Markup.Escape(c.Session), GatewayAcl.When(c.AskedUtc), c.DeadlineUtc.ToLocalTime().ToString("HH:mm:ss"));
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[grey]helm machine consent <id> allow|deny[/]");
+        AnsiConsole.MarkupLine("[grey]orchestrator machine consent <id> allow|deny[/]");
         return 0;
     }
 }
@@ -501,7 +501,7 @@ internal sealed class MachineIsolateCommand : Command<MachineIsolateCommand.Sett
         catch (IOException ex) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(ex.Message)}[/]"); return 1; }
         if (!found)
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} was never invited to this host: helm machine invite {Markup.Escape(email)} first.[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(email)} was never invited to this host: orchestrator machine invite {Markup.Escape(email)} first.[/]");
             return 1;
         }
         GatewayAcl.Publish();

@@ -160,7 +160,7 @@ internal sealed partial class MemberSessionLauncher(
         // The login goes into the CLI's environment and the host's command line: an email of plain characters only (no %, quote or space).
         if (!LoginShape().IsMatch(login)) return new LaunchResult(false, "That login isn't a plain email address.");
         if (!credentials.Has(account))
-            return new LaunchResult(false, $"No password for {account} is stored on this host yet: its owner runs helm machine isolate <member> {account} --password once (docs/REMOTE_HOST.md).");
+            return new LaunchResult(false, $"No password for {account} is stored on this host yet: its owner runs orchestrator machine isolate <member> {account} --password once (docs/REMOTE_HOST.md).");
         if (termHostExe() is not { } exe || !File.Exists(exe)) return new LaunchResult(false, "The terminal host (TermHost) isn't installed on this host.");
         var repoDir = Path.Combine(workspaceRoot(), repo);
         if (!Directory.Exists(repoDir)) return new LaunchResult(false, $"There's no {repo} in this host's workspace.");

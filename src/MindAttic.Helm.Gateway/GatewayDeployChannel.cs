@@ -42,7 +42,7 @@ internal static class GatewayDeployChannel
 
     private static async Task<int> RunAsync(string[] args, TimeSpan timeout, Action<string> log, CancellationToken cancel)
     {
-        var exe = TicketsRunner.OrchestratorExe() ?? throw new FileNotFoundException("no helm CLI here to run node update");
+        var exe = TicketsRunner.OrchestratorExe() ?? throw new FileNotFoundException("no orchestrator CLI here to run node update");
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
         psi.Environment["NO_COLOR"] = "1";

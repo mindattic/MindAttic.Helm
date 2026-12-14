@@ -277,7 +277,7 @@ public sealed class DashboardCommands
         commands.Declare<CloseTabCommand, bool>(CloseTabCommand.Name, "a CLI tab's close button (TerminalsViewModel.CloseCommand)", p => Blank(p.TabId, "tab"));
         commands.Declare<RenameTabCommand, bool>(RenameTabCommand.Name, "a CLI tab's Rename… (the Rename tab modal)",
             p => [.. Blank(p.TabId, "tab"), .. Blank(p.Title, "name")]);
-        commands.Declare<RestartTabCommand, bool>(RestartTabCommand.Name, "a terminal page's Restart session (helm restart)", p => Blank(p.TabId, "tab"));
+        commands.Declare<RestartTabCommand, bool>(RestartTabCommand.Name, "a terminal page's Restart session (orchestrator restart)", p => Blank(p.TabId, "tab"));
         commands.Declare<TermPasteImageCommand, string?>(TermPasteImageCommand.Name, "an image pasted on a CLI's bridge page (M.ORCH-T4900)", TermPaste.Problems);
         commands.Declare<CliVisibleCommand, bool>(CliVisibleCommand.Name, "a CLI page's Show CLI toggle (M.ORCH-T4895)", p => Blank(p.TabId, "tab"));
         commands.Declare<SetLoginCliWindowsCommand, bool>(SetLoginCliWindowsCommand.Name, "a login's User Settings > Show CLI windows (M.ORCH-T4926)", p => Blank(p.Login, "login"));
@@ -341,7 +341,7 @@ public sealed class DashboardCommands
         ProviderCommands.Add(commands, model);
         TermKeyCommands.Add(commands, model);
         WallModel.Add(commands, model);
-        commands.Declare<SetSettingCommand, bool>(SetSettingCommand.Name, "Helm's settings (Vault; the dashboard's own switches)", SettingChange.Check);
+        commands.Declare<SetSettingCommand, bool>(SetSettingCommand.Name, "the Orchestrator's settings (Vault; the dashboard's own switches)", SettingChange.Check);
         commands.Handle<SetSettingCommand, bool>(SetSettingCommand.Name, p => SettingChange.Apply(model.Store, p));
         Tickets.TicketTreeCommands.Add(commands, model.TicketTree);
         Unattended.UnattendedCommands.Add(commands, model.Store, Unattended.UnattendedModel.For(model), () => model.MeshFeed.Last);

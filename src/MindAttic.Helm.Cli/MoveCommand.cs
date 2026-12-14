@@ -14,7 +14,7 @@ internal sealed class MoveCommand : Command<MoveCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<REPO|PID>")]
-        [Description("The CLI to move: its claude.exe process id (helm clis lists them), its session id, or the repo (folder) it runs in.")]
+        [Description("The CLI to move: its claude.exe process id (orchestrator clis lists them), its session id, or the repo (folder) it runs in.")]
         public string Target { get; init; } = "";
 
         [CommandOption("--account <EMAIL>")]
@@ -41,7 +41,7 @@ internal sealed class MoveCommand : Command<MoveCommand.Settings>
         var found = AccountMove.Find(move.Live(hosts, now), settings.Target);
         if (found.Count == 0)
         {
-            AnsiConsole.MarkupLine($"[red]No live Claude CLI is {Markup.Escape(settings.Target)}: helm clis lists them.[/]");
+            AnsiConsole.MarkupLine($"[red]No live Claude CLI is {Markup.Escape(settings.Target)}: orchestrator clis lists them.[/]");
             return 1;
         }
         if (found.Count > 1)

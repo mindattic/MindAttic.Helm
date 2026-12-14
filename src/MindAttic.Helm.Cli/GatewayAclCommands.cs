@@ -33,7 +33,7 @@ internal static class GatewayAcl
         }
         if (MemberRoster.Find(Db(), found[0].Email) is null)
         {
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(found[0].Label)} isn't in the members table: helm members add {Markup.Escape(found[0].Email)} first.[/]");
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(found[0].Label)} isn't in the members table: orchestrator members add {Markup.Escape(found[0].Email)} first.[/]");
             return null;
         }
         return found[0].Email;
@@ -94,7 +94,7 @@ internal sealed class GatewayGrantCommand : Command<GatewayGrantCommand.Settings
         AnsiConsole.MarkupLine($"[green]Granted.[/] {Markup.Escape(grant.Viewer)} may [bold]{grant.Level}[/] " +
             $"{(grant.Session.Length == 0 ? "all your sessions" : "session " + Markup.Escape(grant.Session))} until {GatewayAcl.When(grant.ExpiresUtc)}.");
         if (grant.Level == TermGrants.Interact)
-            AnsiConsole.MarkupLine($"[grey]Their token: helm gateway token {Markup.Escape(grant.Viewer)} --scope interact[/]");
+            AnsiConsole.MarkupLine($"[grey]Their token: orchestrator gateway token {Markup.Escape(grant.Viewer)} --scope interact[/]");
         return 0;
     }
 }
@@ -131,7 +131,7 @@ internal sealed class GatewayRevokeCommand : Command<GatewayRevokeCommand.Settin
         AnsiConsole.MarkupLine(removed > 0
             ? $"[green]Revoked {removed} grant{(removed == 1 ? "" : "s")}[/] to {Markup.Escape(email)}. A stream it allowed closes within seconds."
             : $"[grey]{Markup.Escape(email)} had no such grant.[/]");
-        AnsiConsole.MarkupLine("[grey]Members of the same org may still watch by default; take them out of the org (helm orgs) or the members to stop that.[/]");
+        AnsiConsole.MarkupLine("[grey]Members of the same org may still watch by default; take them out of the org (orchestrator orgs) or the members to stop that.[/]");
         return removed > 0 ? 0 : 1;
     }
 }

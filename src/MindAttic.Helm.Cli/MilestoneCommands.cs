@@ -217,7 +217,7 @@ internal sealed class MilestoneAcceptCommand : Command<MilestoneAcceptCommand.Se
     {
         if (string.IsNullOrWhiteSpace(settings.By))
         {
-            AnsiConsole.MarkupLine("[red]Say who accepts the milestone: helm milestone accept <ID> --by <who>.[/]");
+            AnsiConsole.MarkupLine("[red]Say who accepts the milestone: orchestrator milestone accept <ID> --by <who>.[/]");
             return 1;
         }
         return MilestoneCli.WithTickets(db =>
@@ -352,9 +352,9 @@ internal sealed class MilestonePendingCommand : Command<MilestonePendingCommand.
         foreach (var p in pending)
             table.AddRow(Markup.Escape(p.MilestoneId), Markup.Escape(p.Item), Markup.Escape(p.By ?? ""),
                 MilestoneScope.At(p.At) is { } at ? Markup.Escape(Format.Ago(at, now)) : "",
-                $"[aqua]{Markup.Escape($"helm milestone approve {p.MilestoneId} {p.Item} --by <WHO>")}[/]");
+                $"[aqua]{Markup.Escape($"orchestrator milestone approve {p.MilestoneId} {p.Item} --by <WHO>")}[/]");
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[grey]Decline one with helm milestone decline <ID> <ITEM> --by <WHO> [[--reason <TEXT>]].[/]");
+        AnsiConsole.MarkupLine("[grey]Decline one with orchestrator milestone decline <ID> <ITEM> --by <WHO> [[--reason <TEXT>]].[/]");
         return 0;
     });
 }
@@ -383,7 +383,7 @@ internal sealed class MilestoneApproveCommand : Command<MilestoneAdditionSetting
     {
         if (string.IsNullOrWhiteSpace(settings.By))
         {
-            AnsiConsole.MarkupLine("[red]Say who approves the addition: helm milestone approve <ID> <ITEM> --by <who>.[/]");
+            AnsiConsole.MarkupLine("[red]Say who approves the addition: orchestrator milestone approve <ID> <ITEM> --by <who>.[/]");
             return 1;
         }
         return MilestoneCli.WithTickets(db =>
@@ -411,7 +411,7 @@ internal sealed class MilestoneDeclineCommand : Command<MilestoneDeclineCommand.
     {
         if (string.IsNullOrWhiteSpace(settings.By))
         {
-            AnsiConsole.MarkupLine("[red]Say who declines the addition: helm milestone decline <ID> <ITEM> --by <who>.[/]");
+            AnsiConsole.MarkupLine("[red]Say who declines the addition: orchestrator milestone decline <ID> <ITEM> --by <who>.[/]");
             return 1;
         }
         return MilestoneCli.WithTickets(db =>

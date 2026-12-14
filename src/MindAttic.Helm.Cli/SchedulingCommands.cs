@@ -54,7 +54,7 @@ internal static class Ctx
                 Budget = null, Utilization = null, Account = ClaudeAccount.ApiKey,
                 Pace = snapshot.ApiSpend is { OutOfCredit: true } spend
                     ? new Pace(PaceMode.Over, 0, 0, 0, null, "API credit", null,
-                        $"API key: its starting credit is spent ({spend.Line}); helm billing credit <usd> sets a new one.")
+                        $"API key: its starting credit is spent ({spend.Line}); orchestrator billing credit <usd> sets a new one.")
                     : null,
             };
         var own = snapshot.Accounts.FirstOrDefault(a => a.Email.Equals(login.Email, StringComparison.OrdinalIgnoreCase));
@@ -112,15 +112,15 @@ internal sealed class QueueCommand : Command<QueueCommand.Settings>
             "then graph weight, then newest created first (same date: the higher ticket number); each ticket's open prerequisites ('requires' links) come just before it and it waits for them.[/]");
         if (plan.Hold is not null) AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(plan.Hold)}[/]");
         foreach (var p in plan.Proposals)
-            AnsiConsole.MarkupLine($"[green]next:[/] {p.Item.Id} in {Markup.Escape(p.Item.Repo)} [grey]({Markup.Escape(p.Reason)})[/]  → helm dispatch {p.Item.Id}");
+            AnsiConsole.MarkupLine($"[green]next:[/] {p.Item.Id} in {Markup.Escape(p.Item.Repo)} [grey]({Markup.Escape(p.Reason)})[/]  → orchestrator dispatch {p.Item.Id}");
         if (plan.Groom.Count > 0)
-            AnsiConsole.MarkupLine($"[grey]{plan.Groom.Count} open tickets are over {Ctx.Settings.GroomAfterDays} days old with nobody on them: `helm queue --groom` lists them.[/]");
+            AnsiConsole.MarkupLine($"[grey]{plan.Groom.Count} open tickets are over {Ctx.Settings.GroomAfterDays} days old with nobody on them: `orchestrator queue --groom` lists them.[/]");
         foreach (var q in plan.TooBig)
             AnsiConsole.MarkupLine($"[yellow]too big:[/] {q.Id} is {Markup.Escape(q.Estimate!.ToString())}, more than the {Formatting.Tokens((long)(plan.RoomForRest ?? 0))} left before the reset{(plan.RoomForRest < plan.Pace?.RoomTokens ? " that isn't reserved" : "")}: split it, or it waits for the reset");
         foreach (var q in plan.Stale)
             AnsiConsole.MarkupLine($"[yellow]stale:[/] {q.Id} was dispatched {Formatting.Ago(q.Assignment!.StartedUtc, DateTime.UtcNow)} but nothing has happened in {Markup.Escape(q.Assignment.Directory)} since {Formatting.Ago(q.StaleSinceUtc, DateTime.UtcNow)}; it's back in the queue");
         foreach (var f in plan.Finished)
-            AnsiConsole.MarkupLine($"[aqua]done:[/] {f.TicketId} is closed{(OldWorktree(f, snapshot) ? $"; its old worktree {Markup.Escape(f.Directory)} can go: helm release {f.TicketId} --remove-worktree" : "")}");
+            AnsiConsole.MarkupLine($"[aqua]done:[/] {f.TicketId} is closed{(OldWorktree(f, snapshot) ? $"; its old worktree {Markup.Escape(f.Directory)} can go: orchestrator release {f.TicketId} --remove-worktree" : "")}");
         // Went dark mid-task (M.ORCH-T748): apart from an ordinary open ticket, at once rather than at the next session's start.
         var orphaned = WriteOrphans(Ctx.Store()).Where(r => r.Open).ToDictionary(r => r.TicketId, StringComparer.OrdinalIgnoreCase);
 
@@ -291,14 +291,14 @@ internal sealed class DaemonCommand : Command<DaemonCommand.Settings>
     {
         if (MindAttic.Helm.Setup.Installer.DaemonRunning())
         {
-            AnsiConsole.MarkupLine("[yellow]A daemon is already running (the logon one, or another `helm daemon`); this one won't start beside it.[/]");
+            AnsiConsole.MarkupLine("[yellow]A daemon is already running (the logon one, or another `orchestrator daemon`); this one won't start beside it.[/]");
             return 1;
         }
         try
         {
             // Outside this CLI's job (M.ORCH-T1691), as Installer.EnsureDaemon starts it: the daemon outlives this command.
             var started = MindAttic.Helm.Term.Breakaway.Start(MindAttic.Helm.Setup.Installer.DaemonStartInfo(exe));
-            AnsiConsole.MarkupLine($"Started the headless daemon (pid {started.Pid}, {Markup.Escape(exe)}). [grey]Log: {Markup.Escape(OrchestratorLog.DbPath)}; `helm daemon --here` runs one in this console instead.[/]");
+            AnsiConsole.MarkupLine($"Started the headless daemon (pid {started.Pid}, {Markup.Escape(exe)}). [grey]Log: {Markup.Escape(OrchestratorLog.DbPath)}; `orchestrator daemon --here` runs one in this console instead.[/]");
             return 0;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
@@ -315,7 +315,7 @@ internal sealed class DaemonCommand : Command<DaemonCommand.Settings>
         using var mutex = new Mutex(initiallyOwned: true, MindAttic.Helm.Setup.Installer.DaemonMutex, out var first);
         if (!first)
         {
-            AnsiConsole.MarkupLine("[yellow]A daemon is already running (the logon one, or another `helm daemon`); this one won't start beside it.[/]");
+            AnsiConsole.MarkupLine("[yellow]A daemon is already running (the logon one, or another `orchestrator daemon`); this one won't start beside it.[/]");
             return 1;
         }
         try { return Run(settings); }
@@ -357,7 +357,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         public bool? ThrottleAgents { get; init; }
 
         [CommandOption("--main-tests <ON>")]
-        [Description("false: the daemon starts no test run of its own (main-line suites, their bisect, the feature gate's); a run in flight finishes and finished runs are still reported. helm branches test runs either way.")]
+        [Description("false: the daemon starts no test run of its own (main-line suites, their bisect, the feature gate's); a run in flight finishes and finished runs are still reported. orchestrator branches test runs either way.")]
         public bool? MainTests { get; init; }
 
         [CommandOption("--max-delay <SECONDS>")]
@@ -368,7 +368,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         public int? MaxSubagents { get; init; }
 
         [CommandOption("--heavy-processes <N>")]
-        [Description("How many heavy processes (a game player, a Unity/Unreal/s&box build or editor, a long soak) may run on the machine at once: a heavy shell command takes a machine-wide lease first and is refused while that many are held (default 1; 0 turns the lease off). helm clis shows who holds it.")]
+        [Description("How many heavy processes (a game player, a Unity/Unreal/s&box build or editor, a long soak) may run on the machine at once: a heavy shell command takes a machine-wide lease first and is refused while that many are held (default 1; 0 turns the lease off). orchestrator clis shows who holds it.")]
         public int? HeavyProcesses { get; init; }
 
         [CommandOption("--pace-start-percent <PERCENT>")]
@@ -623,7 +623,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         public double? ScratchLeaseHours { get; init; }
 
         [CommandOption("--ledger-sweep-dry-run <ON>")]
-        [Description("true (the default): the ledger sweep deletes nothing and only writes what it would delete, with bytes, to the disk-cleanup log. false lets the daemon delete. helm disk-cleanup --ledger shows the plan; --ledger-run runs it once for real.")]
+        [Description("true (the default): the ledger sweep deletes nothing and only writes what it would delete, with bytes, to the disk-cleanup log. false lets the daemon delete. orchestrator disk-cleanup --ledger shows the plan; --ledger-run runs it once for real.")]
         public bool? LedgerSweepDryRun { get; init; }
 
         [CommandOption("--ledger-sweep-quiet-minutes <M>")]
@@ -824,11 +824,11 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         public double? HealthLinkLatencyLearnCeilingMs { get; init; }
 
         [CommandOption("--health-probe-machine-seconds <SECONDS>")]
-        [Description("Seconds between the daemon's runs of helm probe machine; 0 never runs it (default 30).")]
+        [Description("Seconds between the daemon's runs of orchestrator probe machine; 0 never runs it (default 30).")]
         public double? HealthProbeMachineSeconds { get; init; }
 
         [CommandOption("--health-probe-links-seconds <SECONDS>")]
-        [Description("Seconds between the daemon's runs of helm probe links; 0 never runs it (default 30).")]
+        [Description("Seconds between the daemon's runs of orchestrator probe links; 0 never runs it (default 30).")]
         public double? HealthProbeLinksSeconds { get; init; }
 
         [CommandOption("--health-alerts <BOOL>")]
@@ -864,7 +864,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         // The weekly and 5-hour cutoffs are per user, and org limit is the only way to change one (M.ORCH-T707): rejected
         // here, before anything is staged, so these can never half-apply or swallow other options given alongside them.
         : settings.WeeklyTarget is not null || settings.WeeklyReserve is not null || settings.WeeklyLine is not null || settings.WeeklyWindDown is not null
-            ? "The weekly line is each member's own cutoff now (90% of the week, 98% of the 5-hour window by default): helm org limit <who> --weekly <pct> --5h <pct>."
+            ? "The weekly line is each member's own cutoff now (90% of the week, 98% of the 5-hour window by default): orchestrator org limit <who> --weekly <pct> --5h <pct>."
         : null;
 
     /// <summary><paramref name="s"/> with every node-admission flag that was given (M.ORCH-T3158); the same instance when none was.</summary>
@@ -1532,7 +1532,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
             AnsiConsole.MarkupLine(Markup.Escape($"    last move {last.At.ToLocalTime():g} {last.Check} {last.FromDegraded:0.##}/{last.FromUnhealthy:0.##} -> " +
                 $"{last.ToDegraded:0.##}/{last.ToUnhealthy:0.##}: {last.Reason}"));
         AnsiConsole.MarkupLine("  heavy-process lease " + (s.HeavyProcessLimit > 0
-            ? $"on: {s.HeavyProcessLimit} game player, engine build or long soak at a time across the machine (helm clis shows who holds it)"
+            ? $"on: {s.HeavyProcessLimit} game player, engine build or long soak at a time across the machine (orchestrator clis shows who holds it)"
             : "off (--heavy-processes 1)"));
         AnsiConsole.MarkupLine($"  quiet hours {(s.QuietHours.Count > 0 ? string.Join(", ", s.QuietHours) : "none")} · {s.MaxSessionsPerRepo} sessions per repo" +
             Markup.Escape(string.Concat(s.RepoMaxSessions.Select(kv => $", {kv.Key} {kv.Value}"))) +

@@ -228,7 +228,7 @@ public sealed class OrchestratorServer(string connectionString)
             connection.Dispose();
             bool first;
             lock (Down) first = Down.Add(Describe());
-            if (first) Report($"Helm's SQL Server store {Describe()} is unreachable ({Reason(ex)}); its next calls fail until it is back.");
+            if (first) Report($"The orchestrator's SQL Server store {Describe()} is unreachable ({Reason(ex)}); its next calls fail until it is back.");
             throw;
         }
         catch
@@ -238,7 +238,7 @@ public sealed class OrchestratorServer(string connectionString)
         }
         bool back;
         lock (Down) back = Down.Remove(Describe());
-        if (back) Report($"Helm's SQL Server store {Describe()} is reachable again.");
+        if (back) Report($"The orchestrator's SQL Server store {Describe()} is reachable again.");
         try
         {
             EnsureSchema(connection);
@@ -264,7 +264,7 @@ public sealed class OrchestratorServer(string connectionString)
             "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'MindAttic.Orchestrator.write', @LockMode = N'Exclusive', " +
             "@LockOwner = N'Transaction', @LockTimeout = @timeout; SELECT @r;", ("@timeout", OrchestratorDb.BusyTimeoutMs));
         if (Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) < 0)
-            throw new IOException("Helm's SQL Server database stayed busy past its timeout.");
+            throw new IOException("The orchestrator's SQL Server database stayed busy past its timeout.");
     }
 
     // ---- the schema ----

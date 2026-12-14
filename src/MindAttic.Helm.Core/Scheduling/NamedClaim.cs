@@ -42,7 +42,7 @@ public static class NamedClaim
         });
         return refused is null
             ? new(true, $"{ticketId} is this CLI's: claimed" + (cli is { } c ? $" for CLI {c}" : "") +
-                ", so /allocate and every other CLI skip it until it closes or is released (helm release " + ticketId + ").")
+                ", so /allocate and every other CLI skip it until it closes or is released (orchestrator release " + ticketId + ").")
             : new(false, refused);
     }
 
@@ -58,6 +58,6 @@ public static class NamedClaim
             return cliRunning(other)
                 ? $"{id} is already claimed by CLI {other}" + (held.Account is { } who ? $" ({who})" : "") + ", still running; leave it to that CLI."
                 : null;
-        return $"{id} is already assigned (a tab or agent of unknown owner); run helm release {id} first if it isn't really being worked.";
+        return $"{id} is already assigned (a tab or agent of unknown owner); run orchestrator release {id} first if it isn't really being worked.";
     }
 }

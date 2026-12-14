@@ -80,7 +80,7 @@ internal sealed class MeshRepointCommand : Command<MeshRepointCommand.Settings>
         AnsiConsole.MarkupLine(changed.Count > 0
             ? $"[green]Pointed {Markup.Escape(string.Join(" and ", changed))} at the db tunnel (tcp:{MeshRepoint.TunnelAddress},{port}).[/]"
             : $"Both connections go through the db tunnel (tcp:{MeshRepoint.TunnelAddress},{port}) already.");
-        AnsiConsole.MarkupLine("Run [bold]helm mesh doctor[/]: its db mesh and db tickets checks open them through the tunnel.");
+        AnsiConsole.MarkupLine("Run [bold]orchestrator mesh doctor[/]: its db mesh and db tickets checks open them through the tunnel.");
         if (cert is not null) return new MeshTlsCommand().Execute(context, new MeshTlsCommand.Settings { Cert = cert, Apply = true });
         return 0;
     }
@@ -100,7 +100,7 @@ internal sealed class MeshRepointCommand : Command<MeshRepointCommand.Settings>
         if (cert is null)
         {
             AnsiConsole.MarkupLine("The connections are encrypted but the server's certificate isn't pinned yet: run setup-node.ps1 again (with the new " +
-                "server's -Server and -ServerKind) or [bold]helm mesh tls --cert <file> --apply[/] to pin it.");
+                "server's -Server and -ServerKind) or [bold]orchestrator mesh tls --cert <file> --apply[/] to pin it.");
             return 0;
         }
         return new MeshTlsCommand().Execute(context, new MeshTlsCommand.Settings { Cert = cert, Apply = true });

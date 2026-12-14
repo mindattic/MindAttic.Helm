@@ -112,7 +112,7 @@ public static class MeshSchema
     public static string? Refusal(State state) => state.Version >= Required || state.CanChange ? null :
         $"The shared mesh database's schema is version {state.Version}, this build needs {Version}, and this machine's SQL login " +
         "holds only data rights, so it can't change it. The owner applies it: run setup-node.ps1 on this machine (its Tailscale " +
-        "SSH step runs `helm mesh schema --print` on the server as its administrator); see docs/MESH_OPERATIONS.md.";
+        "SSH step runs `orchestrator mesh schema --print` on the server as its administrator); see docs/MESH_OPERATIONS.md.";
 
     private static readonly ConcurrentDictionary<string, int> Found = new(StringComparer.Ordinal);
 

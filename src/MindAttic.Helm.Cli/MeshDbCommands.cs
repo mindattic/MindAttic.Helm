@@ -28,7 +28,7 @@ internal static class MeshDb
         try
         {
             var row = databases.List(requireSchema: true).FirstOrDefault(r => string.Equals(r.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (row is null) AnsiConsole.MarkupLine($"[red]No database named {Markup.Escape(name)} is in mesh_databases: its host runs helm mesh db host first.[/]");
+            if (row is null) AnsiConsole.MarkupLine($"[red]No database named {Markup.Escape(name)} is in mesh_databases: its host runs orchestrator mesh db host first.[/]");
             return (row, row is null ? 1 : 0);
         }
         catch (SqlException ex) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(MeshTls.Explain(ex, connection))}[/]"); return (null, 3); }
@@ -115,7 +115,7 @@ internal sealed class MeshDbGrantCommand : Command<MeshDbGrantCommand.Settings>
                     peer =>
                     {
                         var remote = GatewayRemotes.Find(store.LoadSettings().Gateway, peer);
-                        if (remote is null) return "no mesh machine by that name is known here; helm mesh join pairs them";
+                        if (remote is null) return "no mesh machine by that name is known here; orchestrator mesh join pairs them";
                         if (!GatewayRemotes.IsMeshPeer(remote)) return "it's a gateway remote here but not a paired mesh peer";
                         client = new GatewayClient(remote, () => GatewayRemotes.Find(store.LoadSettings().Gateway, remote.Name), () => MeshJoin.NoteRefused(store, remote.Name));
                         var listing = client.ListAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -220,7 +220,7 @@ internal sealed class MeshDbConnectStringCommand : Command<MeshDbConnectStringCo
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(registry.FilePath)} couldn't be read: {Markup.Escape(ex.Message)}[/]");
             return 1;
         }
-        if (text is null) { AnsiConsole.MarkupLine($"[red]No database named {Markup.Escape(settings.Name)} in {Markup.Escape(registry.FilePath)}: its host grants it with helm mesh db grant.[/]"); return 1; }
+        if (text is null) { AnsiConsole.MarkupLine($"[red]No database named {Markup.Escape(settings.Name)} in {Markup.Escape(registry.FilePath)}: its host grants it with orchestrator mesh db grant.[/]"); return 1; }
         Console.Out.WriteLine(text);
         return 0;
     }

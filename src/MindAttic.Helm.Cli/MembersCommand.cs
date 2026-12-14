@@ -54,12 +54,12 @@ internal sealed class MembersCommand : Command<MembersCommand.Settings>
         }
         if (members.Count == 0 && scope.Scoped)
         {
-            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(scope.Org.Name)} has no members yet: helm org members add <email> --name \"<name>\" --role <role> --tier <tier> --org {Markup.Escape(scope.Org.Id)} adds one.[/]");
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(scope.Org.Name)} has no members yet: orchestrator org members add <email> --name \"<name>\" --role <role> --tier <tier> --org {Markup.Escape(scope.Org.Id)} adds one.[/]");
             return 0;
         }
         if (members.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]No members yet: helm members add <email> --name \"<name>\" --role <role> --tier <tier> adds one.[/]");
+            AnsiConsole.MarkupLine("[grey]No members yet: orchestrator members add <email> --name \"<name>\" --role <role> --tier <tier> adds one.[/]");
             return 0;
         }
         var now = DateTime.UtcNow;
@@ -202,7 +202,7 @@ internal sealed class MembersSetCommand : Command<MembersSetCommand.Settings>
         public string? Tier { get; init; }
 
         [CommandOption("--status <STATUS>")]
-        [Description("active or pending (to keep work off a login, lock it: helm org lock).")]
+        [Description("active or pending (to keep work off a login, lock it: orchestrator org lock).")]
         public string? Status { get; init; }
 
         [CommandOption("--alias <ALIAS>")]

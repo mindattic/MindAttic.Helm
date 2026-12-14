@@ -253,7 +253,7 @@ public sealed record UsageReport
             try { alias = LoginLook.For(dir.Directory, dir.Email).Alias; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             logins.Add(new LoginReading(dir.Email, dir.Account, alias, ReportedUsage.LoadAnyAge(dir.UsagePath)));
-            if (!dir.SignedIn) reasons[dir.Email] = $"its login here isn't signed in (helm login --account {dir.Email})";
+            if (!dir.SignedIn) reasons[dir.Email] = $"its login here isn't signed in (orchestrator login --account {dir.Email})";
             else if (probe.GetValueOrDefault(dir.Email) is { } note) reasons[dir.Email] = note;
         }
         var globalEmail = current is null ? null : roster.FirstOrDefault(r => r.Account == current)?.Email;
@@ -469,7 +469,7 @@ public sealed record UsageReport
         $"API key (billed off the subscription): {Formatting.Tokens(ApiKeyToday)} today, {Formatting.Tokens(ApiKeyWeek)} in the last 7 days" +
         (ApiKeySince is { } s ? $", {Formatting.Tokens(s)} since {Since:yyyy-MM-dd}" : "") + ".";
 
-    private const string SpendNote = "CLI spend is uncached tokens (input + cache writes + output) Helm's CLIs spent on that login.";
+    private const string SpendNote = "CLI spend is uncached tokens (input + cache writes + output) the orchestrator's CLIs spent on that login.";
 
     /// <summary>The report's title with when it was made, local time: "Usage report, Tue 11/24/2026 3:05 PM".</summary>
     public string Title => $"Usage report, {GeneratedUtc.ToLocalTime().ToString("ddd M/d/yyyy h:mm tt", CultureInfo.InvariantCulture)}";
@@ -481,7 +481,7 @@ public sealed record UsageReport
     public string PlainText(bool detail = false)
     {
         var sb = new StringBuilder();
-        if (Rows.Count == 0) return "No members yet (helm members add) and no Claude login on this machine.\n";
+        if (Rows.Count == 0) return "No members yet (orchestrator members add) and no Claude login on this machine.\n";
         Aligned(sb, Headers, Cells());
         foreach (var note in Notes()) sb.Append('\n').Append(note);
         sb.Append('\n');
@@ -541,7 +541,7 @@ public sealed record UsageReport
     public string Markdown()
     {
         var sb = new StringBuilder($"# {Title}\n\n");
-        if (Rows.Count == 0) return sb.Append("No members yet (helm members add) and no Claude login on this machine.\n").ToString();
+        if (Rows.Count == 0) return sb.Append("No members yet (orchestrator members add) and no Claude login on this machine.\n").ToString();
         Table(sb, Headers, Cells(), bold: true);
         sb.Append('\n');
         foreach (var note in Notes()) sb.Append("- ").Append(Md(note)).Append('\n');
@@ -587,7 +587,7 @@ public sealed record UsageReport
 
             """);
         sb.Append($"<h1>{E(Title)}</h1>\n");
-        if (Rows.Count == 0) return sb.Append("<p>No members yet (helm members add) and no Claude login on this machine.</p>\n</body>\n</html>\n").ToString();
+        if (Rows.Count == 0) return sb.Append("<p>No members yet (orchestrator members add) and no Claude login on this machine.</p>\n</body>\n</html>\n").ToString();
         Table(sb, Headers, Cells(), Rows, staleColumn: Headers.Count - 1);
         sb.Append("<ul>\n");
         foreach (var note in Notes()) sb.Append($"<li>{E(note)}</li>\n");

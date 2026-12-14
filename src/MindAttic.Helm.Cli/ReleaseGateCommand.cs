@@ -23,7 +23,7 @@ internal sealed class ReleaseGateCommand : Command<ReleaseGateCommand.Settings>
         public bool Json { get; init; }
 
         [CommandOption("--run")]
-        [System.ComponentModel.Description("Also run step 3 now (helm mesh schema --check and tickets db schema --check against the shared databases, M.ORCH-T2754), and have the daemon rebuild the candidate Release (step 2, M.ORCH-T2753) at its next check.")]
+        [System.ComponentModel.Description("Also run step 3 now (orchestrator mesh schema --check and tickets db schema --check against the shared databases, M.ORCH-T2754), and have the daemon rebuild the candidate Release (step 2, M.ORCH-T2753) at its next check.")]
         public bool Run { get; init; }
     }
 
@@ -31,7 +31,7 @@ internal sealed class ReleaseGateCommand : Command<ReleaseGateCommand.Settings>
     {
         var store = Ctx.Store();
         if (!store.TryLoad<Dictionary<string, MainlineTests.RepoState>>(MainlineTests.StateName, out var suites))
-        { AnsiConsole.MarkupLine("[red]Helm's store couldn't be read; try again.[/]"); return 3; }
+        { AnsiConsole.MarkupLine("[red]The orchestrator's store couldn't be read; try again.[/]"); return 3; }
 
         var workspace = SetupConfig.Current.Workspace;
         var now = DateTime.UtcNow;

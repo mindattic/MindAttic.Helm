@@ -47,7 +47,7 @@ internal sealed class DiskCleanupCommand : Command<DiskCleanupCommand.Settings>
             var line = s.DiskCleanupGb;
             if (line <= 0 && s.TempRetentionHours <= 0 && !settings.DryRun)
             {
-                if (!settings.Quiet) AnsiConsole.MarkupLine("Disk self-cleanup is off (helm settings --disk-cleanup-gb, --temp-retention-hours).");
+                if (!settings.Quiet) AnsiConsole.MarkupLine("Disk self-cleanup is off (orchestrator settings --disk-cleanup-gb, --temp-retention-hours).");
                 return 0;
             }
             var liveness = MindAttic.Helm.Sessions.SessionLiveness.Current(OrchestratorOptions.Load(Ctx.Store()).WorkspaceRoot);
@@ -85,7 +85,7 @@ internal sealed class DiskCleanupCommand : Command<DiskCleanupCommand.Settings>
             AnsiConsole.MarkupLine($"  {(i.Delete ? (dry ? "[green]would go[/]" : "[green]deleted[/] ") : "[grey]kept[/]    ")}  {DiskWatch.Size(i.Bytes),9}  " +
                 $"{Markup.Escape(i.Path)}{Environment.NewLine}             {Markup.Escape($"{i.Source}, {i.Kind}, owner {i.Owner}: {i.Why}")}");
         foreach (var e in r.Errors) AnsiConsole.MarkupLine($"  [yellow]{Markup.Escape(e)}[/]");
-        if (dry && r.Going.Count > 0) AnsiConsole.MarkupLine("Nothing was deleted. helm disk-cleanup --ledger-run deletes what's listed as going.");
+        if (dry && r.Going.Count > 0) AnsiConsole.MarkupLine("Nothing was deleted. orchestrator disk-cleanup --ledger-run deletes what's listed as going.");
         return 0;
     }
 }

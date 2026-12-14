@@ -107,7 +107,7 @@ internal sealed class AgentsNewCommand : Command<AgentsNewCommand.Settings>
         var role = settings.Role.Trim().ToLowerInvariant();
         if (role.Length == 0)
         {
-            AnsiConsole.MarkupLine("[red]Name a role: helm agents new reviewer.[/]");
+            AnsiConsole.MarkupLine("[red]Name a role: orchestrator agents new reviewer.[/]");
             return 1;
         }
         var book = AgentsCli.Book();
@@ -176,7 +176,7 @@ internal sealed class AgentsListCommand : Command<AgentsListCommand.Settings>
         }
         if (agents.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]No agents. Make one: helm agents new <role>[/]");
+            AnsiConsole.MarkupLine("[grey]No agents. Make one: orchestrator agents new <role>[/]");
             return 0;
         }
         var table = new Table().Border(TableBorder.Rounded).AddColumns("Id", "Role", "Owner", "Runtime", "State", "Unit", "Heartbeat", "Since");

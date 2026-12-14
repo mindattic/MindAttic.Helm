@@ -23,7 +23,7 @@ internal sealed class ShowCommand : Command<ShowCommand.Settings>
         var id = Ctx.Id(settings.Ticket);
         AnsiConsole.MarkupLine($"[grey]The ticket itself (its row, links, history and commits): tickets ticket show {Markup.Escape(id)}, or open it in Tickets Desktop.[/]");
         var sessions = TicketReplay.Sessions(id, options.ClaudeProjectsDir, store.LoadSettings().WorktreeRoot);
-        AnsiConsole.MarkupLine(sessions.Count == 0 ? "[grey]No dispatched sessions found for it (only sessions Helm started are tied to a ticket).[/]"
+        AnsiConsole.MarkupLine(sessions.Count == 0 ? "[grey]No dispatched sessions found for it (only sessions the orchestrator started are tied to a ticket).[/]"
             : $"[bold]{sessions.Count} session{(sessions.Count == 1 ? "" : "s")}[/] worked {Markup.Escape(id)}, {Formatting.Tokens(sessions.Sum(s => s.Fresh))} uncached");
         foreach (var s in sessions)
         {

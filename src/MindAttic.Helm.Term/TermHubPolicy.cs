@@ -114,7 +114,7 @@ public sealed record TermHubPolicy
         if (AccountOf(member) is { } account) return new TermLaunchPlan(TermLaunchKind.MemberUser, account);
         if (TrustedOrg) return TermLaunchPlan.Host;
         return TermLaunchPlan.Refuse(WindowsUsers
-            ? "no Windows account of your own is set up on this host yet (its owner runs helm machine isolate)"
+            ? "no Windows account of your own is set up on this host yet (its owner runs orchestrator machine isolate)"
             : "this host runs every CLI as one Windows user, and its owner hasn't marked the org trusted (HubTrustedOrg) or turned on per-member Windows users (HubMemberWindowsUsers)");
     }
 }

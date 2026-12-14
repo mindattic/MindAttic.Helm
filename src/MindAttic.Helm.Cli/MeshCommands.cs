@@ -60,7 +60,7 @@ internal sealed class MeshServeCommand : Command
         var running = WaitForGateway(addresses, changed ? changedUtc : null, TimeSpan.FromSeconds(s.MeshServeWaitSeconds));
         if (running is null)
         {
-            AnsiConsole.MarkupLine($"[yellow]The gateway isn't serving on {Markup.Escape(bind)} after {s.MeshServeWaitSeconds}s; is the dashboard (or helm daemon) running? Run this again once it is.[/]");
+            AnsiConsole.MarkupLine($"[yellow]The gateway isn't serving on {Markup.Escape(bind)} after {s.MeshServeWaitSeconds}s; is the dashboard (or orchestrator daemon) running? Run this again once it is.[/]");
             return 2;
         }
         var url = $"https://{ip}:{running.Port}";
@@ -90,7 +90,7 @@ internal sealed class MeshServeCommand : Command
         }
         if (WaitForGateway([], changed ? changedUtc : null, TimeSpan.FromSeconds(s.MeshServeWaitSeconds)) is not { } running)
         {
-            AnsiConsole.MarkupLine($"[yellow]The gateway isn't serving after {s.MeshServeWaitSeconds}s; is the dashboard (or helm daemon) running? Run this again once it is.[/]");
+            AnsiConsole.MarkupLine($"[yellow]The gateway isn't serving after {s.MeshServeWaitSeconds}s; is the dashboard (or orchestrator daemon) running? Run this again once it is.[/]");
             return 2;
         }
         AnsiConsole.MarkupLine($"[green]Serving[/] {Markup.Escape(config.Machine)} to the mesh over its link (mesh.transport mindattic): gateway on loopback port {running.Port}, no URL written.");
@@ -229,8 +229,8 @@ internal sealed class MeshStartCommand : Command<MeshStartCommand.Settings>
         var machine = settings.Machine.Trim();
         var store = Ctx.Store();
         var remote = GatewayRemotes.Find(store.LoadSettings().Gateway, machine);
-        if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(machine)} is known here: helm mesh join pairs this machine with the mesh's members.[/]"); return 1; }
-        if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run helm mesh join (--again to pair anew).[/]"); return 1; }
+        if (remote is null) { AnsiConsole.MarkupLine($"[red]No mesh machine named {Markup.Escape(machine)} is known here: orchestrator mesh join pairs this machine with the mesh's members.[/]"); return 1; }
+        if (!GatewayRemotes.IsMeshPeer(remote)) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(remote.Name)} is a gateway remote here but not a paired mesh peer: run orchestrator mesh join (--again to pair anew).[/]"); return 1; }
 
         PeerStart started;
         using (var client = new GatewayClient(remote, () => GatewayRemotes.Find(store.LoadSettings().Gateway, remote.Name), () => MeshJoin.NoteRefused(store, remote.Name)))
@@ -246,7 +246,7 @@ internal sealed class MeshStartCommand : Command<MeshStartCommand.Settings>
         else
             AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(remote.Name)} didn't name the session it started (its Orchestrator is older than this one, or the start handed the work to a CLI already open there):[/] {Markup.Escape(started.Output.Trim())}");
         if (prompt is not null && !started.Prompted)
-            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(remote.Name)}'s Orchestrator is older than this one and dropped the prompt: update that machine, or send it with helm tell.[/]");
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(remote.Name)}'s Orchestrator is older than this one and dropped the prompt: update that machine, or send it with orchestrator tell.[/]");
         return 0;
     }
 
@@ -314,7 +314,7 @@ internal sealed class MeshJoinCommand : Command<MeshJoinCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "[CODE]")]
-        [System.ComponentModel.Description("A join code from helm mesh invite on an issuer node: join with it instead of pairing over Tailscale.")]
+        [System.ComponentModel.Description("A join code from orchestrator mesh invite on an issuer node: join with it instead of pairing over Tailscale.")]
         public string? Code { get; init; }
 
         [CommandOption("--via <HOST>")]
@@ -344,15 +344,15 @@ internal sealed class MeshJoinCommand : Command<MeshJoinCommand.Settings>
         if (TermGateway.Running() is not { } running || !linkOnly && (ip is null || !MeshServeCommand.Serves(running.Bind, ip)))
         {
             AnsiConsole.MarkupLine(linkOnly
-                ? "[red]This machine's gateway isn't running: run helm mesh serve first.[/]"
-                : "[red]The gateway isn't serving on this machine's overlay address: run helm mesh serve first.[/]");
+                ? "[red]This machine's gateway isn't running: run orchestrator mesh serve first.[/]"
+                : "[red]The gateway isn't serving on this machine's overlay address: run orchestrator mesh serve first.[/]");
             return 1;
         }
         // Under mesh.transport mindattic the signed roster names the peers (M.ORCH-T4560): no nonce, key or URL is traded.
         var roster = linkOnly ? new MindAttic.Helm.Mesh.Transport.RosterStore(MindAttic.Helm.Mesh.Transport.RosterStore.DefaultFile).Roster : null;
         if (linkOnly && roster is null)
         {
-            AnsiConsole.MarkupLine("[red]This machine holds no mesh roster: enrol it with a join code first (helm mesh join <CODE>).[/]");
+            AnsiConsole.MarkupLine("[red]This machine holds no mesh roster: enrol it with a join code first (orchestrator mesh join <CODE>).[/]");
             return 1;
         }
         ShareWithMesh();
@@ -413,13 +413,13 @@ internal sealed class MeshJoinCommand : Command<MeshJoinCommand.Settings>
         var before = TermBroadcast.Read();
         if (before.MeshShareApplied)
         {
-            if (!before.ShareAll) AnsiConsole.MarkupLine("[grey]Sharing every session is off here (helm broadcast share all turns it on); your paired machines still see every session you didn't unshare.[/]");
+            if (!before.ShareAll) AnsiConsole.MarkupLine("[grey]Sharing every session is off here (orchestrator broadcast share all turns it on); your paired machines still see every session you didn't unshare.[/]");
             return;
         }
         if (TermBroadcast.Update(b => b.ApplyMeshShare()) is null)
-            AnsiConsole.MarkupLine("[yellow]Couldn't turn on sharing every session (helm broadcast share all); your paired machines still see every session you didn't unshare.[/]");
+            AnsiConsole.MarkupLine("[yellow]Couldn't turn on sharing every session (orchestrator broadcast share all); your paired machines still see every session you didn't unshare.[/]");
         else
-            AnsiConsole.MarkupLine("[green]Sharing every session[/] here (helm broadcast unshare all turns it off for all but your paired machines).");
+            AnsiConsole.MarkupLine("[green]Sharing every session[/] here (orchestrator broadcast unshare all turns it off for all but your paired machines).");
     }
 }
 

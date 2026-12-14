@@ -67,7 +67,7 @@ internal sealed class BillingCommand : Command<BillingCommand.Settings>
         {
             if (!ApiCredit.TryParse(amount, out var usd))
             {
-                AnsiConsole.MarkupLine($"[red]\"{Markup.Escape(amount)}\" isn't an amount of US dollars: e.g. helm billing credit 50.[/]");
+                AnsiConsole.MarkupLine($"[red]\"{Markup.Escape(amount)}\" isn't an amount of US dollars: e.g. orchestrator billing credit 50.[/]");
                 return 1;
             }
             // The same code path the dashboard's field on the API key's page writes through (M.ORCH-T954).

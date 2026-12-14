@@ -572,7 +572,7 @@ public sealed class JsonStore
             {
                 Thread.Sleep(OrchestratorDb.BusyRetryDelay * (retry + 1));
             }
-            catch (DbException ex) { throw new IOException($"Helm database couldn't be written: {ex.Message}", ex); }
+            catch (DbException ex) { throw new IOException($"The orchestrator database couldn't be written: {ex.Message}", ex); }
         }
     }
 

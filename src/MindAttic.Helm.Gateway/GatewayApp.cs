@@ -965,13 +965,13 @@ internal static partial class GatewayApp
                 }
                 if (request?.Args is not { Count: > 0 and <= 64 } args || args.Any(a => a is null || a.Length > 32_000) || !TicketsRunner.BranchesAllowed(args))
                     return Results.BadRequest();
-                g.Log.Write($"helm {args[0]} {(args.Count > 1 ? args[1] : "")} for {who.Subject} from {RemoteOf(http)}");
+                g.Log.Write($"orchestrator {args[0]} {(args.Count > 1 ? args[1] : "")} for {who.Subject} from {RemoteOf(http)}");
                 var result = await TicketsRunner.RunBranchesAsync(args, http.RequestAborted);
                 return Results.Json(new TicketsResponse(result.ExitCode, result.Output));
             }
             catch (Exception ex)
             {
-                g.Log.Error(ex, "running a helm branches command failed; contained");
+                g.Log.Error(ex, "running an orchestrator branches command failed; contained");
                 return Results.StatusCode(StatusCodes.Status500InternalServerError);
             }
         });

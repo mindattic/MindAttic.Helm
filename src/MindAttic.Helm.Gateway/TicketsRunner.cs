@@ -91,8 +91,8 @@ internal static class TicketsRunner
     /// <summary>Runs an allowed <c>orchestrator branches</c> command here (<see cref="BranchesAllowed"/>, M.ORCH-T1635).</summary>
     public static async Task<(int ExitCode, string Output)> RunBranchesAsync(IReadOnlyList<string> args, CancellationToken ct)
     {
-        if (!BranchesAllowed(args)) return (2, "Only helm branches (its listing, or report) runs on the host through the gateway.");
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (!BranchesAllowed(args)) return (2, "Only orchestrator branches (its listing, or report) runs on the host through the gateway.");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", args, null, ct).ConfigureAwait(false);
     }
 
@@ -102,7 +102,7 @@ internal static class TicketsRunner
     /// (one argument, so a prompt starting with a dash is never read as an option).</summary>
     public static async Task<(int ExitCode, string Output)> RunStartAsync(string repo, string login, CancellationToken ct, string? peer = null, string? prompt = null)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", StartArguments(repo, login, peer, prompt), null, ct).ConfigureAwait(false);
     }
 
@@ -119,14 +119,14 @@ internal static class TicketsRunner
     /// session id, a pid, or the repo folder it runs in.</summary>
     public static async Task<(int ExitCode, string Output)> RunRestartAsync(string target, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", RestartArguments(target), null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Moves a running CLI here to another login (M.ORCH-T2842): <c>orchestrator move &lt;target&gt; --account &lt;login&gt;</c>.</summary>
     public static async Task<(int ExitCode, string Output)> RunMoveAsync(string target, string login, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed on the host (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", MoveArguments(target, login), null, ct).ConfigureAwait(false);
     }
 
@@ -140,7 +140,7 @@ internal static class TicketsRunner
     /// standard input so it never shows on a command line.</summary>
     public static async Task<(int ExitCode, string Output)> RunMeshAdmitAsync(string machine, string nonce, string peerKeyForYou, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "admit", machine, "--nonce", nonce], null, ct, peerKeyForYou).ConfigureAwait(false);
     }
 
@@ -148,7 +148,7 @@ internal static class TicketsRunner
     /// its standard input so the join code never shows on a command line.</summary>
     public static async Task<(int ExitCode, string Output)> RunMeshEnrolAsync(string step, string from, string chainHash, string body, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "enrol", step, "--from", from, "--chain", chainHash], null, ct, body).ConfigureAwait(false);
     }
 
@@ -156,7 +156,7 @@ internal static class TicketsRunner
     /// input so the password never shows on a command line.</summary>
     public static async Task<(int ExitCode, string Output)> RunMeshDbReceiveAsync(string machine, string credentialJson, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "db", "receive", "--from", machine], null, ct, credentialJson).ConfigureAwait(false);
     }
 
@@ -164,28 +164,28 @@ internal static class TicketsRunner
     /// waiting up to this machine's <c>MeshCaptureTimeoutSeconds</c>.</summary>
     public static async Task<(int ExitCode, string Output)> RunMeshCaptureAsync(string file, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "capture", "--out", file], null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Runs <c>orchestrator ui dump --json</c> here (M.ORCH-T2997): this machine's shared UI state, caught up first.</summary>
     public static async Task<(int ExitCode, string Output)> RunUiDumpAsync(CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["ui", "dump", "--json"], null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Runs <c>orchestrator mesh replica --json</c> here (M.ORCH-T3042): the shared UI replica the running dashboard holds.</summary>
     public static async Task<(int ExitCode, string Output)> RunUiReplicaAsync(CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "replica", "--json"], null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Runs <c>orchestrator mesh mirror-check &lt;peer&gt; --json</c> here (M.ORCH-T3106): the mirror check back against a peer's gateway.</summary>
     public static async Task<(int ExitCode, string Output)> RunMirrorCheckAsync(string peer, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["mesh", "mirror-check", peer, "--json"], null, ct).ConfigureAwait(false);
     }
 
@@ -199,21 +199,21 @@ internal static class TicketsRunner
     /// (the caller's <c>MeshStoreCutoverTimeoutSeconds</c>) rather than <see cref="Timeout"/>: the migrate can take minutes.</summary>
     public static async Task<(int ExitCode, string Output)> RunStoreCutoverAsync(TimeSpan timeout, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", StoreCutoverArguments, null, ct, timeout: timeout).ConfigureAwait(false);
     }
 
     /// <summary>Runs bare <c>orchestrator db</c> here for a mesh peer (M.ORCH-T3299): where this node's data is, each table's rows.</summary>
     public static async Task<(int ExitCode, string Output)> RunStoreStatusAsync(CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", StoreStatusArguments, null, ct).ConfigureAwait(false);
     }
 
     /// <summary>Runs <c>orchestrator gateway remote remove &lt;machine&gt;</c> here (M.ORCH-T2591): a removed mesh peer's remote goes.</summary>
     public static async Task<(int ExitCode, string Output)> RunRemoteRemoveAsync(string machine, CancellationToken ct)
     {
-        if (OrchestratorExe() is not { } exe) return (127, "Helm CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
+        if (OrchestratorExe() is not { } exe) return (127, "The orchestrator CLI isn't installed here (MindAttic.Orchestrator's run.ps1 installs it).");
         return await RunExeAsync(exe, "orchestrator", ["gateway", "remote", "remove", machine], null, ct).ConfigureAwait(false);
     }
 

@@ -42,13 +42,13 @@ internal sealed class BranchesFetchCommand : AsyncCommand<BranchesFetchCommand.S
                 if (!settings.Json)
                     AnsiConsole.MarkupLine(topology.IsClient
                         ? "[grey]Work-branch builds are off here (the Vault setting \"Build work branches (remote host)\"): nothing is fetched.[/]"
-                        : "[grey]Only a client fetches its host's queue; on this machine helm branches --ready lists it.[/]");
+                        : "[grey]Only a client fetches its host's queue; on this machine orchestrator branches --ready lists it.[/]");
                 else Console.WriteLine(JsonSerializer.Serialize(BranchQueue.Load(store), BranchesCommand.Indented));
                 return 0;
             }
             if (GatewayRemotes.Find(s.Gateway, MachineRole.HostRemoteName) is not { } remote)
             {
-                AnsiConsole.MarkupLine("[red]This machine is a client but isn't connected to a host (helm machine connect).[/]");
+                AnsiConsole.MarkupLine("[red]This machine is a client but isn't connected to a host (orchestrator machine connect).[/]");
                 return 1;
             }
             using var host = new GatewayClient(remote);

@@ -67,7 +67,7 @@ public static class MailTargets
         var agents = matches.Select(c => c.Agent.ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToList();
         if (agents.Count == 1) return agents[0];
         error = agents.Count == 0
-            ? $"No running CLI is \"{t}\" (helm mail who lists them)."
+            ? $"No running CLI is \"{t}\" (orchestrator mail who lists them)."
             : $"{matches.Count} running CLIs are \"{t}\"; name one by its process id: " +
               string.Join(", ", matches.Select(c => $"{c.Pid} ({c.Folder ?? "?"}, {c.Login ?? "global"})")) + ".";
         return null;

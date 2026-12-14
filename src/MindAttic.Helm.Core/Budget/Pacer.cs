@@ -312,7 +312,7 @@ public static class Pacer
         var used = StopPercentOf(b);
         var delay = AgentDelay(b.ControlFreshPerHour, sustainable, recentDelaySeconds, used, s);
         var holdReason = $" ({used:0}% used; holds start at {s.ThrottleStartPercent:0.#}%)";
-        var agentNote = $"Usage is running ahead of the {gov.Name} limit (resets {Clock(gov.ResetUtc, nowUtc)}); Helm is stretching it" +
+        var agentNote = $"Usage is running ahead of the {gov.Name} limit (resets {Clock(gov.ResetUtc, nowUtc)}); the orchestrator is stretching it" +
                         (delay > 0 ? $" by holding each tool call about {delay:0.#}s{holdReason}" : "") +
                         ". Keep working normally; the subagent allowance says how many subagents may run at once.";
         if (delay > 0) note += $" Agents held {delay:0.#}s per tool call{holdReason}.";

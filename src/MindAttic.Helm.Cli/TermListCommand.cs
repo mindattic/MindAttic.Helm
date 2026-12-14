@@ -58,7 +58,7 @@ internal sealed class TermScreenCommand : AsyncCommand<TermScreenCommand.Setting
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<SESSION>")]
-        [Description("A headless CLI's session id, or the start of one, from helm term list.")]
+        [Description("A headless CLI's session id, or the start of one, from orchestrator term list.")]
         public string Session { get; init; } = "";
     }
 

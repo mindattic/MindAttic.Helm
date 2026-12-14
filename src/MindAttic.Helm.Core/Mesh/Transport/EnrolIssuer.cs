@@ -18,7 +18,7 @@ public static class EnrolIssuer
         if (root is null && found && !File.Exists(MeshCa.RootKeyFile)) root = MeshCa.Found(MeshCa.RootKeyFile, MeshCa.RootCertFile, now);
         if (root is null)
         {
-            problem = "This machine can't issue join codes: it holds no mesh issuer or root. Run helm mesh invite on an issuer node, or --found to found a mesh here.";
+            problem = "This machine can't issue join codes: it holds no mesh issuer or root. Run orchestrator mesh invite on an issuer node, or --found to found a mesh here.";
             return null;
         }
         using (root)

@@ -91,12 +91,12 @@ internal sealed class RemindCommand : Command<RemindCommand.Settings>
             }
         if (settings.Says is not null || settings.Every is not null || settings.UntilTicket is not null || settings.MaxEvery is not null || settings.Backoff is not null)
         {
-            AnsiConsole.MarkupLine("[red]--text, --every, --until-ticket, --backoff and --max-every go with add: helm remind add --text \"<text>\" --every 1d[/]");
+            AnsiConsole.MarkupLine("[red]--text, --every, --until-ticket, --backoff and --max-every go with add: orchestrator remind add --text \"<text>\" --every 1d[/]");
             return 1;
         }
         if (settings.More is not null)
         {
-            AnsiConsole.MarkupLine("[red]Put the reminder's text in quotes: helm remind \"call the dentist\" --at \"tomorrow 9am\"[/]");
+            AnsiConsole.MarkupLine("[red]Put the reminder's text in quotes: orchestrator remind \"call the dentist\" --at \"tomorrow 9am\"[/]");
             return 1;
         }
         var store = Ctx.Store();
@@ -104,14 +104,14 @@ internal sealed class RemindCommand : Command<RemindCommand.Settings>
         if (settings.Cancel is { } id)
         {
             if (ReminderBook.Cancel(store, id)) { AnsiConsole.MarkupLine($"Cancelled reminder {Markup.Escape(id.Trim())}."); return 0; }
-            AnsiConsole.MarkupLine($"[red]No pending reminder {Markup.Escape(id.Trim())}; helm remind --list shows them.[/]");
+            AnsiConsole.MarkupLine($"[red]No pending reminder {Markup.Escape(id.Trim())}; orchestrator remind --list shows them.[/]");
             return 1;
         }
         if (settings.List || string.IsNullOrWhiteSpace(settings.Text))
         {
             if (!settings.List && settings.At is not null)
             {
-                AnsiConsole.MarkupLine("[red]What should the reminder say? helm remind \"call the dentist\" --at \"tomorrow 9am\"[/]");
+                AnsiConsole.MarkupLine("[red]What should the reminder say? orchestrator remind \"call the dentist\" --at \"tomorrow 9am\"[/]");
                 return 1;
             }
             return List(store, now, settings.Json);
@@ -141,7 +141,7 @@ internal sealed class RemindCommand : Command<RemindCommand.Settings>
         var r = ReminderBook.Add(store, settings.Text, dueUtc, settings.To, now);
         AnsiConsole.MarkupLine($"Reminder [bold]{r.Id}[/]: {Markup.Escape(ReminderBook.Describe(r, now))}");
         AnsiConsole.MarkupLine("[grey]The daemon texts it through Psst when it's due (or at its first tick after, if the machine's asleep then). " +
-                               $"helm remind --cancel {r.Id} drops it.[/]");
+                               $"orchestrator remind --cancel {r.Id} drops it.[/]");
         // Said now rather than found out at the reminder's time, but saved either way: the daemon sends it once Psst is fixed.
         var psst = Psst().Probe();
         if (psst.Problem is { } problem)
@@ -161,7 +161,7 @@ internal sealed class RemindCommand : Command<RemindCommand.Settings>
         }
         if (pending.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]No reminders pending. Add one: helm remind \"<text>\" --at \"tomorrow 9am\"[/]");
+            AnsiConsole.MarkupLine("[grey]No reminders pending. Add one: orchestrator remind \"<text>\" --at \"tomorrow 9am\"[/]");
             return 0;
         }
         var table = new Table().Border(TableBorder.Rounded).AddColumns("Id", "When", "To", "Reminder", "");

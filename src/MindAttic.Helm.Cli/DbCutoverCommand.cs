@@ -74,14 +74,14 @@ internal sealed class DbCutoverCommand : Command<DbCutoverCommand.Settings>
         {
             try { target = OrchestratorServer.ForMesh(mesh); }
             catch (ArgumentException ex) { return "the mesh's connection string can't be read: " + ex.Message; }
-            if (target is not { } t) return $"the mesh login's password isn't sealed in {MeshSqlLogin.FilePath} for this user; run helm mesh seal-password first.";
+            if (target is not { } t) return $"the mesh login's password isn't sealed in {MeshSqlLogin.FilePath} for this user; run orchestrator mesh seal-password first.";
             Secrets.Add(new SqlConnectionStringBuilder(t.Connection).Password);
             if (OrchestratorServer.Configured() is { } now && SameStore(now, t.Connection))
                 return $"this node already keeps its data in {new OrchestratorServer(now).Describe()}; nothing to move.";
             try { using var _ = new OrchestratorServer(t.Connection).Open(); }
             catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException)
             {
-                return $"{Database} doesn't open on the mesh server with this node's mesh login ({ex.Message}); have the provisioner run helm db host-store --machine {mesh.Machine} first.";
+                return $"{Database} doesn't open on the mesh server with this node's mesh login ({ex.Message}); have the provisioner run orchestrator db host-store --machine {mesh.Machine} first.";
             }
             return null;
         }
@@ -181,7 +181,7 @@ internal sealed class DbCutoverCommand : Command<DbCutoverCommand.Settings>
         {
             var problems = new List<string>();
             foreach (var verb in new[] { "status", "budget" })
-                if (RunSelf(verb) is { } why) problems.Add($"helm {verb} {why}");
+                if (RunSelf(verb) is { } why) problems.Add($"orchestrator {verb} {why}");
             if (!File.Exists(OrchestratorServer.ConfigFile)) problems.Add("no database.json");
             else
             {

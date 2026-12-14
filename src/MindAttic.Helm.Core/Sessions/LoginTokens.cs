@@ -261,9 +261,9 @@ public sealed partial class LoginTokens(TokenStore? store = null)
         {
             if (For(email) is not { } t) continue;
             if (t.Expired(nowUtc))
-                lines.Add($"{email}'s long-lived token expired {t.ExpiresUtc.ToLocalTime():yyyy-MM-dd}: its CLIs use the folder's own login until you run helm login --account {email} to mint a new one.");
+                lines.Add($"{email}'s long-lived token expired {t.ExpiresUtc.ToLocalTime():yyyy-MM-dd}: its CLIs use the folder's own login until you run orchestrator login --account {email} to mint a new one.");
             else if (t.ExpiringSoon(nowUtc))
-                lines.Add($"{email}'s long-lived token expires {t.ExpiresUtc.ToLocalTime():yyyy-MM-dd} ({Math.Max(1, (int)Math.Ceiling((t.ExpiresUtc - nowUtc).TotalDays))} days): run helm login --account {email} --new-token to mint the next one.");
+                lines.Add($"{email}'s long-lived token expires {t.ExpiresUtc.ToLocalTime():yyyy-MM-dd} ({Math.Max(1, (int)Math.Ceiling((t.ExpiresUtc - nowUtc).TotalDays))} days): run orchestrator login --account {email} --new-token to mint the next one.");
         }
         return lines;
     }
@@ -295,7 +295,7 @@ public sealed partial class LoginTokens(TokenStore? store = null)
         try { signed = StatusEmail(dir, token); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { signed = null; }
         if (signed is not null && !signed.Equals(dir.Email, StringComparison.OrdinalIgnoreCase))
-            return new(MintOutcome.WrongAccount, $"The token minted is {signed}'s, not {dir.Email}'s, so it wasn't kept: run helm login --account {dir.Email} --new-token and sign in as {dir.Email}.");
+            return new(MintOutcome.WrongAccount, $"The token minted is {signed}'s, not {dir.Email}'s, so it wasn't kept: run orchestrator login --account {dir.Email} --new-token and sign in as {dir.Email}.");
         try
         {
             var kept = Save(dir.Email, token, nowUtc);
