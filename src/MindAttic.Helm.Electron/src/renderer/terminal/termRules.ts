@@ -66,6 +66,11 @@ export function copyChord(e: KeyChord): "copy" | "cut" | undefined {
   return key === "c" ? "copy" : key === "x" ? "cut" : undefined;
 }
 
+/** Ctrl+Insert copies, as Ctrl+Shift+C does. */
+export function isCtrlInsert(e: KeyChord): boolean {
+  return e.key === "Insert" && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey;
+}
+
 /** Shift+Insert pastes, as Ctrl+V does. */
 export function isShiftInsert(e: KeyChord): boolean {
   return e.key === "Insert" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;

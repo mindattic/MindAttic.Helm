@@ -32,3 +32,17 @@ only watches and sends none.
 
 xterm treats the screen as focused while the prompt box has the focus, so the cursor blinks and takes the shape the CLI asks
 for, as in a focused Windows Terminal; when the window loses focus the cursor stops blinking.
+
+## Select, copy, scroll, resize (M.ORCH-T5064)
+
+| Action | Does | As Windows Terminal |
+| --- | --- | --- |
+| Drag | selects; Shift+drag selects while the CLI has mouse tracking on; Alt+drag selects a block | same |
+| Double click / triple click | selects a word (stopping at WT's default `wordDelimiters`) / the line | same |
+| Ctrl+C, Ctrl+Shift+C, Ctrl+Insert | copies the selection and clears it; Ctrl+C with none interrupts | same |
+| Right click | copies a selection; with none pastes, an image as Ctrl+V pastes one | same (its default right-click behaviour) |
+| Typing | clears the selection and scrolls to the bottom | same |
+| Selection colour | the scheme's `selectionBackground` at half opacity, focused or not | same |
+| Mouse wheel | scrolls the 9001-line scrollback; with mouse tracking on, goes to the CLI as wheel reports | same |
+| Ctrl+Shift+F | a find box over the screen: Enter finds up the scrollback, Shift+Enter down, Esc closes | same keys as WT's search box |
+| Resizing the window | the screen reflows to the cells it now holds and the CLI's ConPTY is resized to match, once the size holds for 150 ms | WT resizes as it goes |

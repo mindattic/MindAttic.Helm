@@ -1,5 +1,6 @@
 import { Badge, Button, confirm, toast, usePlatform, type BadgeKind } from "@mindattic/electron-react";
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
@@ -13,7 +14,7 @@ import { host } from "../host";
 import { orchestratorNative } from "../native";
 import { registerShownTerminal } from "../shell/shownTerminal";
 import { TermConnection, type TermState } from "./termConnection";
-import { copyChord, droppedPathsText, isKeptChord, isShiftInsert, keyBytes, pastedLineCount, pasteNeedsConfirm, pastePayload } from "./termRules";
+import { copyChord, droppedPathsText, isCtrlInsert, isKeptChord, isShiftInsert, keyBytes, pastedLineCount, pasteNeedsConfirm, pastePayload } from "./termRules";
 import { chartHeightFor } from "./usageChart";
 import { UsageStrip } from "./UsageStrip";
 import "./terminal.css";
@@ -36,6 +37,8 @@ const FONT_PX = 16;
 const LINE_HEIGHT = 1.2;
 /** How opaque Windows Terminal lays a scheme's selectionBackground over selected cells. */
 const SELECTION_ALPHA = "80";
+/** Windows Terminal's default wordDelimiters: what a double click's word stops at. */
+const WORD_DELIMITERS = " /\\()\"'-.,:;<>~!@#$%^&*|+=[]{}~?│";
 
 /** What Open as chat does (cmd.cli.toChat, M.ORCH-T4857). */
 const TO_CHAT_TIP = "Close this CLI and reopen its Claude session as a chat: formatted replies, and a composer that takes text, images and files";
@@ -125,6 +128,9 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
   const connection = useRef<TermConnection | undefined>(undefined);
   const screen = useRef<Screen | undefined>(undefined);
   const screenHost = useRef<HTMLDivElement>(null);
+  const finder = useRef<SearchAddon | undefined>(undefined);
+  const [finding, setFinding] = useState(false);
+  const findBox = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const element = screenHost.current;
@@ -148,11 +154,15 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       cursorStyle: "bar",
       cursorInactiveStyle: "bar",
       cursorBlink: true,
+      wordSeparator: WORD_DELIMITERS,
       theme: screenTheme(CAMPBELL),
       ...(!remote && navigator.userAgent.includes("Windows") && { windowsPty: { backend: "conpty" } }),
     });
     const fit = new FitAddon();
     drawn.loadAddon(fit);
+    const search = new SearchAddon();
+    drawn.loadAddon(search);
+    finder.current = search;
     drawn.loadAddon(new Unicode11Addon());
     drawn.unicode.activeVersion = "11";
     drawn.loadAddon(
@@ -231,6 +241,7 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       drawn.dispose();
       connection.current = undefined;
       screen.current = undefined;
+      finder.current = undefined;
     };
   }, [sessionId, remote]);
 
@@ -320,12 +331,18 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
     if (readOnlyNow.current || event.nativeEvent.isComposing || event.key === "Process" || event.key === "Dead") return;
     if (isKeptChord(event)) return;
     const ctrlShift = event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
-    if ((copyChord(event) === "copy" || (ctrlShift && event.key.toLowerCase() === "c")) && copySelection()) {
+    const copyKey = (ctrlShift && event.key.toLowerCase() === "c") || isCtrlInsert(event);
+    if ((copyChord(event) === "copy" || copyKey) && copySelection()) {
       event.preventDefault();
       return;
     }
-    if (ctrlShift && event.key.toLowerCase() === "c") {
+    if (copyKey) {
       event.preventDefault();
+      return;
+    }
+    if (ctrlShift && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      openFind();
       return;
     }
     // Ctrl+V, Ctrl+Shift+V and Shift+Insert paste through the box's paste event.
@@ -334,7 +351,43 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
     const bytes = keyBytes(event, screen.current?.modes.applicationCursorKeysMode ?? false, event.getModifierState("AltGraph"));
     if (bytes === undefined) return;
     event.preventDefault();
+    screen.current?.clearSelection();
     send(bytes);
+  };
+
+  const focusFind = () => {
+    findBox.current?.focus();
+    findBox.current?.select();
+  };
+
+  const openFind = () => {
+    setFinding(true);
+    focusFind();
+  };
+
+  useEffect(() => {
+    if (finding) focusFind();
+  }, [finding]);
+
+  const closeFind = () => {
+    setFinding(false);
+    finder.current?.clearDecorations();
+    input.current?.focus();
+  };
+
+  /** The find box's keys, as Windows Terminal's search box takes them: Enter finds up the scrollback, Shift+Enter down, Esc closes. */
+  const onFindKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeFind();
+      return;
+    }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const term = event.currentTarget.value;
+    if (term === "") return;
+    if (event.shiftKey) finder.current?.findNext(term);
+    else finder.current?.findPrevious(term);
   };
 
   /** Text the box took without a key the page handled (a dead key's or AltGr's character) goes on and leaves it empty. */
@@ -386,11 +439,14 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
     void paste(event.clipboardData.getData("text/plain"));
   };
 
-  /** Windows Terminal's right click: copies a selection, or pastes when there's none. */
-  const onContextMenu = (event: { preventDefault: () => void }) => {
+  /** Windows Terminal's right click: copies a selection, or pastes when there's none, an image as Ctrl+V pastes one. */
+  const onContextMenu = (event: { target: EventTarget; preventDefault: () => void }) => {
+    if (event.target === findBox.current) return;
     event.preventDefault();
     if (copySelection() || readOnlyNow.current) return;
-    void navigator.clipboard.readText().then((text) => paste(text), () => undefined);
+    void clipboardImages().then((images) =>
+      images.length > 0 ? sendImages(images) : navigator.clipboard.readText().then((text) => paste(text), () => undefined),
+    );
   };
 
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
@@ -484,6 +540,22 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       </div>
       <div className="orch-cli-term" style={{ background: scheme.background }} onContextMenu={onContextMenu}>
         <div ref={screenHost} className="orch-cli-term__screen" role="log" aria-label={`${title} output`} />
+        {finding && (
+          <input
+            ref={findBox}
+            className="orch-cli-term__find"
+            style={composerStyle(scheme)}
+            aria-label={`Find in ${title}`}
+            placeholder="Find (Enter up, Shift+Enter down, Esc closes)"
+            spellCheck={false}
+            onKeyDown={onFindKeyDown}
+            onChange={(event) => {
+              const term = event.currentTarget.value;
+              if (term === "") finder.current?.clearDecorations();
+              else finder.current?.findPrevious(term);
+            }}
+          />
+        )}
       </div>
       <div className="orch-cli-term__composer" style={composerStyle(scheme)}>
         <span className="orch-cli-term__prompt" aria-hidden>
@@ -551,6 +623,17 @@ const isImage = (file: File): boolean => imageTypes.has(file.type);
 /** The images among `files` (a paste's or a drop's). */
 function imagesOf(files: FileList): File[] {
   return Array.from(files).filter(isImage);
+}
+
+/** The images on the clipboard; none when it holds none or can't be read. */
+async function clipboardImages(): Promise<File[]> {
+  const items = await navigator.clipboard.read().catch(() => []);
+  const images: File[] = [];
+  for (const item of items) {
+    const type = item.types.find((kind) => imageTypes.has(kind));
+    if (type) images.push(new File([await item.getType(type)], "", { type }));
+  }
+  return images;
 }
 
 /** `file`'s bytes as base64. */

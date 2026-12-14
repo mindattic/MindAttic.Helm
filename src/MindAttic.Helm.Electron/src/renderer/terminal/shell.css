@@ -43,10 +43,28 @@
 /* The CLIProxy's screen (M.ORCH-T4928, M.ORCH-T5028): xterm drawn as Windows Terminal draws a CLI, inside its 8px padding
    in the scheme's background (set inline); the screen fills what's left, and the page sizes the CLI to it. */
 .orch-cli-term {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 8px;
   overflow: hidden;
+}
+
+/* Windows Terminal's search box (Ctrl+Shift+F): over the screen's top right corner, in its font and scheme (set inline). */
+.orch-cli-term__find {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  z-index: 10;
+  width: min(28em, 60%);
+  padding: 0.2em 8px;
+  border: 1px solid var(--orch-composer-dim);
+  outline: none;
+}
+
+.orch-cli-term__find::placeholder {
+  color: var(--orch-composer-dim);
+  opacity: 1;
 }
 
 .orch-cli-term__screen {
