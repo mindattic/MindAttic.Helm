@@ -13,7 +13,7 @@ export default {
   appName: "MindAttic.Helm",
   main: { bundle: [/^@mindattic\//] },
   builder: {
-    appId: "com.mindattic.orchestrator.electron",
+    appId: "com.mindattic.helm", // M.ORCH-T5000: its own AppUserModelID, apart from the live Orchestrator dashboard's
     // M.ORCH-T1888: the Orchestrator's vN, as version.ps1 counts it in the repo root. Windows PowerShell exists only on Windows;
     // macOS and Linux run it under PowerShell 7 (pwsh), which version.ps1 supports since M.ORCH-T3973 (M.ORCH-T4745).
     version: {
