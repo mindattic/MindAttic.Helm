@@ -676,7 +676,18 @@ function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName
 function Install-StagedCli {
     if (-not $script:cliStaged) { return }
     $swapFailed = $false
-    try { Copy-Published $cliStage $cliOut } catch { Write-Host "Swapping in the CLI failed: $($_.Exception.Message)" -ForegroundColor Red; $swapFailed = $true }
+    try { Copy-Published $cliStage $cliOut }
+    catch {
+        # The gateway's 'orchestrator ui follow' child can hold a file that can't even be moved aside (M.ORCH-T5116, 2026-12-14:
+        # Microsoft.Data.SqlClient.dll). It is only a feed the gateway starts again on the new build, so end it and try once more.
+        Write-Host "Swapping in the CLI failed: $($_.Exception.Message); ending the gateway's ui follow and trying again." -ForegroundColor Yellow
+        $cliExe = Join-Path $cliOut 'orchestrator.exe'
+        Get-CimInstance Win32_Process -Filter "Name='orchestrator.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match '\bui\s+follow\b' -and $_.ExecutablePath -and $_.ExecutablePath -ieq $cliExe } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 500
+        try { Copy-Published $cliStage $cliOut } catch { Write-Host "Swapping in the CLI failed again: $($_.Exception.Message)" -ForegroundColor Red; $swapFailed = $true }
+    }
     Remove-Item -Recurse -Force $cliStage -ErrorAction SilentlyContinue
     $script:cliStaged = $false
     if ($swapFailed) { Write-Host 'Publishing the CLI FAILED.' -ForegroundColor Red; $script:failed = $true }
