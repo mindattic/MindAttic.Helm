@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "MindAttic.Helm.Gateway": {
+    "MindAttic.Orchestrator.Gateway": {
       "commandName": "Project",
       "launchBrowser": true,
       "environmentVariables": {

@@ -6,7 +6,7 @@ using MindAttic.Helm.UiHost;
 using MindAttic.Helm.UiHost.Chats;
 using MindAttic.Helm.UiHost.Term;
 
-// MindAttic.Helm.UiHost.exe (M.ORCH-T3643): the Electron dashboard's headless .NET host, one per machine and Windows
+// MindAttic.Orchestrator.UiHost.exe (M.ORCH-T3643): the Electron dashboard's headless .NET host, one per machine and Windows
 // user. Electron main starts it detached or reuses it through the kit's discovery file; it exits 0 at once when another one
 // holds the kit's single-instance mutex, and the kit stops it once no client has been connected for UiHostIdleExitMinutes.
 OrchestratorLog.Start(UiHostOptions.Component);

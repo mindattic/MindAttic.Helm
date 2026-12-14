@@ -38,17 +38,17 @@ run("dotnet", [
   "--output",
   uiHost,
 ]);
-if (!fs.existsSync(path.join(uiHost, "MindAttic.Helm.UiHost")))
-  throw new Error(`Publishing UiHost for ${rid} left no ${path.join(uiHost, "MindAttic.Helm.UiHost")}.`);
+if (!fs.existsSync(path.join(uiHost, "MindAttic.Orchestrator.UiHost")))
+  throw new Error(`Publishing UiHost for ${rid} left no ${path.join(uiHost, "MindAttic.Orchestrator.UiHost")}.`);
 
 const chatHostDir = path.join(src, "MindAttic.Helm.ChatHost");
 run("npm", ["run", `package:${rid}`], chatHostDir);
 const chatHost = path.join(out, "ChatHost");
 fs.mkdirSync(chatHost, { recursive: true });
 fs.copyFileSync(
-  path.join(chatHostDir, "dist", "MindAttic.Helm.ChatHost"),
-  path.join(chatHost, "MindAttic.Helm.ChatHost"),
+  path.join(chatHostDir, "dist", "MindAttic.Orchestrator.ChatHost"),
+  path.join(chatHost, "MindAttic.Orchestrator.ChatHost"),
 );
-fs.chmodSync(path.join(chatHost, "MindAttic.Helm.ChatHost"), 0o755);
+fs.chmodSync(path.join(chatHost, "MindAttic.Orchestrator.ChatHost"), 0o755);
 
 console.log(`Staged UiHost and ChatHost for ${rid} in ${out}.`);

@@ -27,7 +27,7 @@ const { platform } = targets[target];
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const blob = path.join(dist, "chathost.blob");
-const exe = path.join(dist, `MindAttic.Helm.ChatHost${platform === "win32" ? ".exe" : ""}`);
+const exe = path.join(dist, `MindAttic.Orchestrator.ChatHost${platform === "win32" ? ".exe" : ""}`);
 
 if (!fs.existsSync(path.join(dist, "chathost.cjs"))) throw new Error("dist/chathost.cjs is missing: run npm run build first.");
 

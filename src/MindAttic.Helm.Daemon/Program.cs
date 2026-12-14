@@ -2,7 +2,7 @@ using MindAttic.Helm;
 using MindAttic.Helm.Platform.Ipc;
 using MindAttic.Helm.Setup;
 
-// MindAttic.Helm.Daemon.exe (M.ORCH-T1942): the always-on loop, headless. Takes the daemon mutex and runs Core's Daemon
+// MindAttic.Orchestrator.Daemon.exe (M.ORCH-T1942): the always-on loop, headless. Takes the daemon mutex and runs Core's Daemon
 // until the process is stopped; exits at once (0) when this machine is a client of its host or another daemon holds the mutex.
 // Arguments are ignored, so a forwarded "--daemon" works unchanged, except --install (M.ORCH-T4904): the install run that the WPF
 // dashboard's --install was, with no dashboard (InstallRun), and then the process exits.

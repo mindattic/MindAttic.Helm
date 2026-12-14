@@ -30,7 +30,7 @@ namespace MindAttic.Helm.TermHost;
 internal sealed record HostOptions
 {
     public const string Usage =
-        "usage: MindAttic.Helm.TermHost [--launch] [--id <id>] [--cwd <dir>] [--env KEY=VALUE]... [--title <text>] " +
+        "usage: MindAttic.Orchestrator.TermHost [--launch] [--id <id>] [--cwd <dir>] [--env KEY=VALUE]... [--title <text>] " +
         "[--login <email>] [--repo <name>] [--linger <seconds>] [--unlisted] [--menu] [--peer-sid <SID> --registry <dir>] [-- <command line>]";
 
     /// <summary>How long a host stays after its CLI exits when no viewer has seen the exit (spike section 1).</summary>

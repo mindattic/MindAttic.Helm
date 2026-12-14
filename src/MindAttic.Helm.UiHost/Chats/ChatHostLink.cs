@@ -34,7 +34,7 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
     : BackgroundService
 {
     public const int ProtocolVersion = 1;
-    public const string ClientName = "MindAttic.Helm.UiHost";
+    public const string ClientName = "MindAttic.Orchestrator.UiHost";
     private const string ChatEventMethod = "event.chat.event";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

@@ -1,7 +1,7 @@
 {
   "name": "mindattic-orchestrator-chathost",
   "private": true,
-  "description": "MindAttic.Helm.ChatHost: one process per machine hosting the Claude Agent SDK chat sessions (M.ORCH-T3582)",
+  "description": "MindAttic.Orchestrator.ChatHost: one process per machine hosting the Claude Agent SDK chat sessions (M.ORCH-T3582)",
   "type": "module",
   "engines": {
     "node": ">=22.5"

@@ -29,7 +29,7 @@ internal sealed record ChatStartResponse([property: JsonPropertyName("chatId")] 
 /// </summary>
 internal static partial class GatewayApp
 {
-    private const string ChatHelloClient = "MindAttic.Helm.Gateway";
+    private const string ChatHelloClient = "MindAttic.Orchestrator.Gateway";
 
     private static readonly JsonSerializerOptions ChatJson = new(JsonSerializerDefaults.Web);
 
