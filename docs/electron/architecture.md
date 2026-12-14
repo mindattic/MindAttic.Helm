@@ -38,7 +38,8 @@ Epic M.ORCH-T3575 (Electron desktop UI), feature M.ORCH-T3578, story M.ORCH-T357
 
 The rest of this document describes the Electron frontend and the backend it shares with the other two: which
 processes exist, who starts whom, how long each lives, how they find and authenticate each other, what goes over each
-socket, where they log and what happens when one fails. The wire format is in [protocol.md](protocol.md); the mesh
+socket, where they log and what happens when one fails. Which service owns each fact (logins, running CLIs, their windows, pacing, claims) and the
+contract the others read it by is [SERVICES.md](../SERVICES.md). The wire format is in [protocol.md](protocol.md); the mesh
 transport that replaces the Tailscale dependency is in [mesh-transport.md](mesh-transport.md). The design docs still to
 come are listed in section 12.
 
@@ -349,6 +350,7 @@ The values in brackets are defaults.
 
 | Doc | Says | Design task | State |
 |---|---|---|---|
+| [SERVICES.md](../SERVICES.md) | every service, what it owns, its contract and who subscribes; one owner per fact; the daemon's tangles and the Launcher's duplicates, each with its ticket | M.ORCH-T4977 | written |
 | [frontends.md](frontends.md) | the backend, renderer and shell layers and ShellApi | M.ORCH-T3868 | written |
 | [flow.md](flow.md) | the Flow graph, its metrics, health rules and slices | M.ORCH-T3874 | written |
 | [cross-platform.md](cross-platform.md) | every Windows-only use and the plan for the platform seams | M.ORCH-T3878, T3879, T3881, T3910 | audit of Core and hosts written; scripts and the plan to come |

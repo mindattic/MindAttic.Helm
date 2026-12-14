@@ -43,6 +43,13 @@ What says Helm:
 
 Don't give an engine part a Helm name or move its data; a new engine name takes the Orchestrator's, and only the UI takes Helm's.
 
+## Who owns what (M.ORCH-T4977)
+
+docs/SERVICES.md maps every service (daemon, gateway, TermHost, UiHost, ChatHost, Rendezvous, the CLI, Helm Electron,
+Launcher, Tickets Desktop, Scheduler, Vault): what it owns, its contract and who reads it, the one owner of each fact
+(logins, signed-in state, running CLIs, their windows, pacing, claims), and the tangles still to undo, each with its
+ticket. A change that moves a fact to another owner, or adds a contract, updates it in the same piece of work.
+
 ## Version (M.ORCH-T1888)
 
 Helm's version is a whole number that goes up by one with every commit touching `src\`, counted from
