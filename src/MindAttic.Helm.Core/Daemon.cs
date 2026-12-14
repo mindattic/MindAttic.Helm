@@ -78,6 +78,8 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         // The app bus (M.ORCH-T879): ticket changes, Orchestrator.Wpf's and Tickets.Desktop's presence and their requests of
         // each other go through the hub, every ticket change read from the database's change feed too, so a ticket filed,
         // approved or closed anywhere reaches every app (and this daemon's next plan) within seconds.
+        // Every running CLI on the bus (M.ORCH-T4979), set once the hub exists: poked when a hosted CLI starts or ends.
+        Status.CliBusPublisher? clis = null;
         var hub = status is null ? null : new Status.AppBusHub(status, new Tickets.TicketActivityFeed())
         {
             TicketChanged = waiter.Poke,
@@ -92,7 +94,11 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
             // from here, the owner's session, off the inbox's thread.
             PreviewUnheard = r => Task.Run(() => Status.ShowPreviewFallback.Show(r)),
             // A hosted CLI here started or ended (M.ORCH-T2693): every paired mesh peer's dashboard reads the mesh at once.
-            TermSessionChanged = () => Mesh.MeshPoker.Poke(Term.MeshPokeBus.Sessions, store.LoadSettings),
+            TermSessionChanged = () =>
+            {
+                Mesh.MeshPoker.Poke(Term.MeshPokeBus.Sessions, store.LoadSettings);
+                clis?.Poke();
+            },
             // A peer wrote the shared UI state (M.ORCH-T3021): this machine's replica catches up unless it holds that revision.
             MeshUiHinted = hint => MeshUi.Hinted(hint.Rev, hint.Epoch),
         };
@@ -108,6 +114,11 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         if (hub is not null)
         {
             Status.AppBusClient.Hub = hub;
+            // Every CLI running here, its own window and its badge (M.ORCH-T4979): looked at once a second and when poked, sent when
+            // it changed, the latest kept for apps that connect.
+            clis = new Status.CliBusPublisher(l => hub.Take(Status.StatusEnvelope.Of(Status.AppBus.Clis, l, Status.AppBus.ClisVersion)));
+            var clisRun = clis;
+            _ = Task.Run(() => clisRun.RunAsync(cancel));
             _ = Task.Run(() => hub.FollowFeedAsync(() => options.WorkspaceRoot, () => TimeSpan.FromSeconds(store.LoadSettings().TicketFeedPollSeconds), cancel));
             // Every change this process writes to them is pushed from now on (through the hub, in this process), and each as it
             // stands now is kept for the dashboards that connect, whatever changed while no daemon ran (M.ORCH-T891).
