@@ -207,16 +207,16 @@ public sealed class GatewayClient : IDisposable
         http.DefaultRequestHeaders.UserAgent.TryParseAdd(ProcessAgent());
     }
 
-    /// <summary>The User-Agent this client sends: product "MindAttic.Helm" with the process name and id as its comment.</summary>
+    /// <summary>The User-Agent this client sends: product "MindAttic.Orchestrator" with the process name and id as its comment.</summary>
     private static string ProcessAgent()
     {
         try
         {
             using var me = System.Diagnostics.Process.GetCurrentProcess();
             var name = new string(me.ProcessName.Where(c => char.IsLetterOrDigit(c) || c is '.' or '_' or '-').ToArray());
-            return $"MindAttic.Helm ({(name.Length == 0 ? "process" : name)} pid {Environment.ProcessId})";
+            return $"MindAttic.Orchestrator ({(name.Length == 0 ? "process" : name)} pid {Environment.ProcessId})";
         }
-        catch (Exception) { return "MindAttic.Helm"; }
+        catch (Exception) { return "MindAttic.Orchestrator"; }
     }
 
     /// <summary>The teammate's gateway this client talks to.</summary>

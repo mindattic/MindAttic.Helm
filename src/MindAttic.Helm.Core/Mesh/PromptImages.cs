@@ -9,7 +9,7 @@ namespace MindAttic.Helm.Mesh;
 /// bytes as base64, so it syncs to every node with the queue; a <see cref="QueuedPrompt"/> names it by <see cref="QueuedImage"/>.
 /// <see cref="Put"/> stores an image (row and local cache file), <see cref="Materialize"/> answers the cache file a CLI can be
 /// handed, writing it from the row on a node that never had it, and <see cref="DropUnreferenced"/> tombstones the rows no queued
-/// prompt names any more. The cache is <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\prompt-images\&lt;sha&gt;.&lt;ext&gt;</c>.
+/// prompt names any more. The cache is <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\prompt-images\&lt;sha&gt;.&lt;ext&gt;</c>.
 /// </summary>
 public static class PromptImages
 {

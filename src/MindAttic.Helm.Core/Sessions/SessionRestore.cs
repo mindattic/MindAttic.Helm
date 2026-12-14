@@ -87,7 +87,7 @@ public sealed record RestoreWindow(double Left, double Top, double Width, double
 }
 
 /// <summary>
-/// The dashboard's session-restore file (M.ORCH-T862), <c>%APPDATA%\MindAttic\MindAttic.Helm\session-restore\session.json</c>:
+/// The dashboard's session-restore file (M.ORCH-T862), <c>%APPDATA%\MindAttic\MindAttic.Orchestrator\session-restore\session.json</c>:
 /// written atomically (a temp file, then moved over it). Each start rotates the last run's file to <c>session.1.json</c> (and
 /// so on, <see cref="Keep"/> kept), never deleting one on read, and offers to restore it when it wasn't marked clean.
 /// Nothing here throws: a restore file that can't be read or written is logged and skipped.

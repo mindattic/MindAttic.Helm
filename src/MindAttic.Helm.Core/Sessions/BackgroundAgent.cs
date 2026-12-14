@@ -14,7 +14,7 @@ public static class BackgroundAgent
     /// <summary>The command run when the Launcher's settings name no Claude run command (or can't be read).</summary>
     public const string FallbackCommand = "claude --dangerously-skip-permissions --model claude-sonnet-5-5";
 
-    /// <summary>Where each background agent's output log goes (<c>%APPDATA%\MindAttic\MindAttic.Helm\allocate</c>).</summary>
+    /// <summary>Where each background agent's output log goes (<c>%APPDATA%\MindAttic\MindAttic.Orchestrator\allocate</c>).</summary>
     public static string LogDirectory { get; } = Path.Combine(Platform.HelmNames.RoamingData, "allocate");
 
     /// <summary>Starts the agent; returns the id of its <c>cmd</c> process (which lives exactly as long as it does), or null.</summary>

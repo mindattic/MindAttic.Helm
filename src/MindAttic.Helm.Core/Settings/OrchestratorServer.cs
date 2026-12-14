@@ -23,7 +23,7 @@ public sealed class OrchestratorServer(string connectionString)
     /// <summary>A connection string to use instead of <see cref="ConfigFile"/>'s; "off" keeps everything in SQLite.</summary>
     public const string EnvVar = "MINDATTIC_ORCHESTRATOR_SQLSERVER";
 
-    /// <summary>The machine's setting, under <c>%APPDATA%\MindAttic\MindAttic.Helm</c>: <c>{"SqlServer": "..."}</c>.</summary>
+    /// <summary>The machine's setting, under <c>%APPDATA%\MindAttic\MindAttic.Orchestrator</c>: <c>{"SqlServer": "..."}</c>.</summary>
     public static string ConfigFile => Path.Combine(JsonStore.LiveDirectory, "database.json");
 
     /// <summary>The full instance on this machine, Windows sign-in. Only what <c>orchestrator db migrate --server</c> builds when
@@ -38,7 +38,7 @@ public sealed class OrchestratorServer(string connectionString)
         TrustServerCertificate = true,
         Encrypt = false,
         ConnectTimeout = 5,
-        ApplicationName = "MindAttic.Helm",
+        ApplicationName = "MindAttic.Orchestrator",
     }.ConnectionString;
 
     /// <summary><c>orchestrator db migrate --mesh</c>'s target (M.ORCH-T3221): the mesh's server and this node's mesh login
@@ -261,7 +261,7 @@ public sealed class OrchestratorServer(string connectionString)
     public static void Lock(DbConnection connection, DbTransaction tx)
     {
         using var command = Sql.Command(connection, tx,
-            "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'MindAttic.Helm.write', @LockMode = N'Exclusive', " +
+            "DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'MindAttic.Orchestrator.write', @LockMode = N'Exclusive', " +
             "@LockOwner = N'Transaction', @LockTimeout = @timeout; SELECT @r;", ("@timeout", OrchestratorDb.BusyTimeoutMs));
         if (Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) < 0)
             throw new IOException("Helm's SQL Server database stayed busy past its timeout.");

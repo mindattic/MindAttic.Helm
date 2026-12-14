@@ -201,7 +201,7 @@ public sealed class MemberProfileSync
         using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("anthropic-beta", "oauth-2025-04-20");
-        request.Headers.UserAgent.ParseAdd("MindAttic.Helm");
+        request.Headers.UserAgent.ParseAdd("MindAttic.Orchestrator");
         using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
         return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
     }

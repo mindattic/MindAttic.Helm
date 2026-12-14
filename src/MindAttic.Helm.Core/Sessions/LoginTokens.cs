@@ -71,7 +71,7 @@ public sealed partial class LoginTokens(TokenStore? store = null)
     public static readonly TimeSpan WarnBefore = TimeSpan.FromDays(30);
 
     /// <summary>DPAPI's extra secret for the seal, so another app's sealed blob can't be passed off as one of these.</summary>
-    internal const string Entropy = "MindAttic.Helm.ClaudeLoginToken";
+    internal const string Entropy = "MindAttic.Orchestrator.ClaudeLoginToken";
 
     /// <summary>A Claude OAuth token as <c>claude setup-token</c> prints it.</summary>
     private static readonly Regex TokenPattern = new(@"sk-ant-oat\d{2}-[A-Za-z0-9_\-]{20,}", RegexOptions.CultureInvariant);
@@ -126,7 +126,7 @@ public sealed partial class LoginTokens(TokenStore? store = null)
         try
         {
             Mutex opened;
-            try { opened = new Mutex(false, @"Global\MindAttic.Helm.LoginTokens." + hash); }
+            try { opened = new Mutex(false, @"Global\MindAttic.Orchestrator.LoginTokens." + hash); }
             catch (WaitHandleCannotBeOpenedException ex) { throw new IOException($"Couldn't open the login-token store's lock ({ex.Message}).", ex); }
             using var mutex = opened;
             var held = false;

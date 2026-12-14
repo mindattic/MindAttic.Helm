@@ -14,7 +14,7 @@ namespace MindAttic.Helm.Mesh.Transport;
 /// </summary>
 public static class NodeKeys
 {
-    private static readonly byte[] entropy = Encoding.UTF8.GetBytes("MindAttic.Helm.Mesh.Key");
+    private static readonly byte[] entropy = Encoding.UTF8.GetBytes("MindAttic.Orchestrator.Mesh.Key");
 
     /// <summary>The folder that holds this machine's mesh keys and certificates.</summary>
     public static string Dir => Path.Combine(Platform.HelmNames.LocalShortData, "mesh");

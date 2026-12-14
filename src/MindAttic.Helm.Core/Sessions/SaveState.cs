@@ -2,7 +2,7 @@ namespace MindAttic.Helm.Sessions;
 
 /// <summary>
 /// The save-state slots (M.ORCH-T1869): Quick Save All's package of every CLI tab, as a <see cref="RestoreState"/> whose tabs
-/// carry their handoff code, /allocate and /crossrepo, in <c>%APPDATA%\MindAttic\MindAttic.Helm\save-states</c>. Each
+/// carry their handoff code, /allocate and /crossrepo, in <c>%APPDATA%\MindAttic\MindAttic.Orchestrator\save-states</c>. Each
 /// save is kept as <c>save-&lt;utc&gt;.json</c> (the last <see cref="Keep"/>); the newest is what Quick Load All restores, unless
 /// the session-restore autosave (written on every change, and on a crash or restart) is newer. Nothing here throws.
 /// </summary>

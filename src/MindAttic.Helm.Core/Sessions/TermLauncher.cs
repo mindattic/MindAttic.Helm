@@ -95,7 +95,7 @@ public sealed record TermLaunchSpec
 }
 
 /// <summary>
-/// Starts CLIs under TermHost (M.ORCH-T925), so they outlive the dashboard: runs <c>MindAttic.Helm.TermHost --launch</c>,
+/// Starts CLIs under TermHost (M.ORCH-T925), so they outlive the dashboard: runs <c>MindAttic.Orchestrator.TermHost --launch</c>,
 /// which re-spawns the host detached (its own process group, broken away from the caller's job) and exits, then waits for the
 /// host's registry file and returns its record. The dashboard then attaches to <see cref="TermSessionRecord.Pipe"/>.
 /// </summary>
