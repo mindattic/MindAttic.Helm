@@ -91,8 +91,8 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
  * cmd.sidebar.setExpanded, drawn from the slice); the selection follows the routed CLI and is this machine's own. "+ Add"
  * opens Open Project for this machine's login; another machine's is off (a CLI starts from its own UI). Another
  * machine's CLI row opens that CLI as a tab here (cmd.mesh.openPeerTab) and routes to it. A chat row (this machine's chats
- * slice) routes to cli/{chatId}. This machine's CLI row opens or focuses its Virtual CLI tab here (M.ORCH-T5103); a terminal
- * CLI's menu brings its own window forward (cmd.cli.focus, M.ORCH-T4984), which keeps its keyboard. A CLI row drags onto
+ * slice) routes to cli/{chatId}. This machine's terminal CLI row brings that CLI's own window front and center
+ * (cmd.cli.focus, M.ORCH-T5111), opening it when none is; Helm draws no copy of it. A CLI row drags onto
  * another login to move it, a login row within its machine to reorder, and a tab from the strip drops on a login row.
  */
 export function SidebarTree() {
