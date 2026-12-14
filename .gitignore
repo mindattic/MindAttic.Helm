@@ -12,7 +12,9 @@ TestResults/
 .prose/
 .agent/
 
-# The orchestrator database (data/orchestrator.db) and its dump are committed; only SQLite's scratch files aren't.
+# The engine store is local SQL Server (M.ORCH-T5037): the old SQLite file and its dump are no longer committed.
+data/orchestrator.db
+data/orchestrator.sql
 data/*.db-journal
 data/*.db-wal
 data/*.db-shm
