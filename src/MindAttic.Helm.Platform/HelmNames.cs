@@ -14,6 +14,10 @@ public static class HelmNames
     /// <summary>The name the Orchestrator ran under before the rename (M.ORCH-T4930).</summary>
     public const string Legacy = "MindAttic.Orchestrator";
 
+    /// <summary>The Orchestrator's short data folder's name, <c>MindAttic\Orchestrator</c> (<see cref="IPlatformPaths.LegacyDataFolder"/>),
+    /// and the app name its UiHost wrote its discovery file under.</summary>
+    public const string LegacyShort = "Orchestrator";
+
     /// <summary>The executables' names, without <c>.exe</c> (M.ORCH-T4938). Each has a <c>Legacy…</c> twin, the name the Orchestrator's
     /// build runs under: a node not yet upgraded still runs it, so a lookup of a running process takes both (<see cref="Both"/>).</summary>
     public const string Daemon = Product + ".Daemon", LegacyDaemon = Legacy + ".Daemon";
@@ -52,17 +56,44 @@ public static class HelmNames
         processName.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase) || processName.StartsWith(Legacy + ".", StringComparison.OrdinalIgnoreCase)
         || processName.Equals(Legacy + ".exe", StringComparison.OrdinalIgnoreCase) || processName.Equals(Legacy, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The per-user data that roams with the account (the store, logs, leases): <c>%APPDATA%\MindAttic\MindAttic.Helm</c>,
-    /// <c>~/.config/MindAttic/MindAttic.Helm</c> elsewhere.</summary>
-    public static string RoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Product);
+    // M.ORCH-T4948: Helm runs side by side with a live Orchestrator and shares its data until the deliberate switch moves it
+    // (HelmDataMigration.RunOnce, which leaves its marker in HelmLocalData). Until that marker exists every folder below is the
+    // Orchestrator's own; after, each is Helm's, and the Orchestrator's two local folders are one.
 
-    /// <summary>This machine's per-user data (discovery files, caches, the session registry): <see cref="IPlatformPaths.DataFolder"/>,
-    /// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm</c>.</summary>
-    public static string LocalData => PlatformPaths.Current.DataFolder;
+    /// <summary>Whether the Orchestrator's data has moved to Helm's folders: <see cref="HelmDataMigration"/>'s marker is in
+    /// <see cref="HelmLocalData"/>.</summary>
+    public static bool Migrated => MigratedOn(PlatformPaths.Current);
 
-    /// <summary>Data every account on this machine shares: <c>%ProgramData%\MindAttic\MindAttic.Helm</c>, under
-    /// <see cref="IPlatformPaths.MachineDataFolder"/>.</summary>
-    public static string MachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Product);
+    /// <summary><see cref="Migrated"/> for <paramref name="paths"/>.</summary>
+    public static bool MigratedOn(IPlatformPaths paths) => File.Exists(Path.Combine(paths.HelmDataFolder, HelmDataMigration.MarkerName));
+
+    /// <summary>Helm's roaming folder, <c>%APPDATA%\MindAttic\MindAttic.Helm</c>; the Orchestrator's, <c>…\MindAttic.Orchestrator</c>.</summary>
+    public static string HelmRoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Product);
+    public static string LegacyRoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Legacy);
+
+    /// <summary>Helm's local folder, <see cref="IPlatformPaths.HelmDataFolder"/>, where both <see cref="LocalData"/> and
+    /// <see cref="LocalShortData"/> are once migrated.</summary>
+    public static string HelmLocalData => PlatformPaths.Current.HelmDataFolder;
+
+    /// <summary>Helm's machine-wide folder, <c>%ProgramData%\MindAttic\MindAttic.Helm</c>; the Orchestrator's, <c>…\MindAttic.Orchestrator</c>.</summary>
+    public static string HelmMachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Product);
+    public static string LegacyMachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Legacy);
+
+    /// <summary>The per-user data that roams with the account (the store, logs, leases): <see cref="LegacyRoamingData"/> until
+    /// <see cref="Migrated"/>, then <see cref="HelmRoamingData"/>.</summary>
+    public static string RoamingData => Migrated ? HelmRoamingData : LegacyRoamingData;
+
+    /// <summary>This machine's per-user data that the Orchestrator kept in <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c>
+    /// (the gateway, the session registry, logs, caches, the roster, prompt images): <see cref="IPlatformPaths.LocalFolder"/>.</summary>
+    public static string LocalData => PlatformPaths.Current.LocalFolder;
+
+    /// <summary>This machine's per-user data that the Orchestrator kept in <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c> (UiHost's and
+    /// ChatHost's discovery files, chats, the mesh keys, memory-simulate.txt): <see cref="IPlatformPaths.DataFolder"/>.</summary>
+    public static string LocalShortData => PlatformPaths.Current.DataFolder;
+
+    /// <summary>Data every account on this machine shares: <see cref="LegacyMachineData"/> until <see cref="Migrated"/>, then
+    /// <see cref="HelmMachineData"/>.</summary>
+    public static string MachineData => Migrated ? HelmMachineData : LegacyMachineData;
 
     /// <summary>Each folder the Orchestrator kept its data in and the Helm folder it moves to (<see cref="HelmDataMigration"/>).
     /// <c>Stays</c> names the files, relative to the old folder, that are left where they are.</summary>
@@ -72,11 +103,11 @@ public static class HelmNames
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return
         [
-            (Path.Combine(roaming, "MindAttic", Legacy), RoamingData, null),
-            (Path.Combine(local, "MindAttic", Legacy), LocalData, null),
+            (Path.Combine(roaming, "MindAttic", Legacy), HelmRoamingData, null),
+            (Path.Combine(local, "MindAttic", Legacy), HelmLocalData, null),
             // The Vault keeps the Orchestrator settings app's files here under its app id "Orchestrator"; they move with it.
-            (Path.Combine(local, "MindAttic", "Orchestrator"), LocalData, VaultSettingsFile),
-            (Path.Combine(local, "mindattic", "orchestrator"), LocalData, VaultSettingsFile),
+            (Path.Combine(local, "MindAttic", LegacyShort), HelmLocalData, VaultSettingsFile),
+            (Path.Combine(local, "mindattic", "orchestrator"), HelmLocalData, VaultSettingsFile),
             // The machine folder's member-terms holds only live hosts' registry files, in folders the gateway makes and ACLs per
             // account; it starts empty under MachineData, and nothing in it is carried over.
         ];

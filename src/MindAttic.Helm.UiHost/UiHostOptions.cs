@@ -4,7 +4,7 @@ namespace MindAttic.Helm.UiHost;
 
 /// <summary>
 /// What Orchestrator sets on the kit's Electron host (M.ORCH-T3643, docs/electron/architecture.md): its app name (the
-/// discovery folder <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm</c>), the <c>/ui</c> socket path, the log component, how long it
+/// discovery folder, <see cref="Platform.HelmNames.LocalShortData"/>), the <c>/ui</c> socket path, the log component, how long it
 /// stays up with no client and how long a slice's burst of changes is gathered into one publish.
 /// </summary>
 public sealed record UiHostOptions(TimeSpan IdleExit, int SliceCoalesceMs = 33)
@@ -13,8 +13,9 @@ public sealed record UiHostOptions(TimeSpan IdleExit, int SliceCoalesceMs = 33)
     /// real host (<see cref="Load"/>), off in one a test builds.</summary>
     public bool RestoreSessions { get; init; }
 
-    /// <summary>The kit's app name: the discovery file is <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\uihost.json</c>.</summary>
-    public const string AppName = Platform.HelmNames.Product;
+    /// <summary>The kit's app name: the discovery file is <c>%LOCALAPPDATA%\MindAttic\&lt;AppName&gt;\uihost.json</c>, the
+    /// Orchestrator's <c>Orchestrator</c> until its data has moved to Helm's (M.ORCH-T4948), so Helm's frontends and the Orchestrator's find one UiHost.</summary>
+    public static string AppName => Platform.HelmNames.Migrated ? Platform.HelmNames.Product : Platform.HelmNames.LegacyShort;
 
     /// <summary>The WebSocket path the dashboard's renderer talks to.</summary>
     public const string SocketPath = "/ui";

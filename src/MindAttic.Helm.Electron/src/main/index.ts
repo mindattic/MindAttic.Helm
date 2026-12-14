@@ -12,7 +12,7 @@ import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
 import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
-import { dataFolder, productName } from "./dataFolder";
+import { dataFolder, discoveryAppName, migrated } from "./dataFolder";
 import { installTray } from "./tray";
 
 // M.ORCH-T4810: a "*" folder in a path stands for each folder there, the most recently written first, as the Tauri kit's
@@ -36,10 +36,15 @@ function expandWildcard(path: string): string[] {
 // M.ORCH-T4019: the kit finds the exe: MINDATTIC_UIHOST_EXE alone when set, else the installed <app>/../UiHost, the
 // release's resources/backend, then (unpackaged only) UiHost's bin, Debug first under dev and Release first otherwise.
 // M.ORCH-T4938: Electron's userData is named after productName, "MindAttic Orchestrator" before the rename; its Chromium profile
-// (local storage, window state) moves once, before the app is ready and opens it.
+// (local storage, window state) moves once, before the app is ready and opens it. M.ORCH-T4948: only after the switch has moved
+// the Orchestrator's data (its marker): until then the Orchestrator's Electron may be running on that profile, and two apps
+// can't share one, so Helm runs on a fresh profile of its own beside it, "MindAttic Helm (beside Orchestrator)", and the old
+// one moves into "MindAttic Helm" at the first start after the switch.
 const userData = electronApp.getPath("userData");
 const legacyUserData = join(electronApp.getPath("appData"), "MindAttic Orchestrator");
-if (!existsSync(userData) && existsSync(legacyUserData)) {
+if (!migrated()) {
+  electronApp.setPath("userData", `${userData} (beside Orchestrator)`);
+} else if (!existsSync(userData) && existsSync(legacyUserData)) {
   try {
     renameSync(legacyUserData, userData);
   } catch {
@@ -66,7 +71,7 @@ void createApp({
   backend: {
     appName: "MindAttic.Helm",
     // M.ORCH-T4291: UiHost writes uihost.json under its own app name (UiHostOptions.AppName), not this one.
-    discoveryFolder: discoveryFolder(productName),
+    discoveryFolder: discoveryFolder(discoveryAppName()),
     exeEnv: "MINDATTIC_UIHOST_EXE",
     installFolder: "UiHost",
     // M.ORCH-T4001: off Windows the exe has no .exe and the app bundle's resources come first.

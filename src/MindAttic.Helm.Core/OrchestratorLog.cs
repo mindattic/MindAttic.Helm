@@ -28,18 +28,15 @@ public static class OrchestratorLog
     public static string DbPath => VaultPaths.LoggingDbPath(Application);
 
     /// <summary>Points the static <see cref="Serilog.Log"/> at MindAttic.Log, tagging entries with <paramref name="component"/>, after moving any Phase 1 rolled files into the database. Call once, at the entry point.
-    /// First it moves the Orchestrator's data folders to Helm's (<see cref="Platform.HelmDataMigration"/>): every Helm process
-    /// that isn't started by another one (the daemon, UiHost, the CLI) starts here.</summary>
+    /// It never moves the Orchestrator's data folders: only the switch does (M.ORCH-T4948, <see cref="Platform.HelmDataMigration"/>).</summary>
     public static void Start(string component)
     {
-        var unmoved = Platform.HelmDataMigration.RunOnce();
         var dbPath = DbPath;
         StartWith(component, () => MigrateRolled(dbPath), config => config.WriteToMindAtticLog(new MindAtticLogOptions
         {
             Application = Application,
             DbPath = dbPath,
         }), Console.Error);
-        foreach (var problem in unmoved) For("DataMigration").Warning("Not moved to the Helm data folder yet, the next start tries again: {Problem}", problem);
     }
 
     /// <summary>Whether the log database could be opened at <see cref="Start"/>; false while the process runs on the silent fallback.</summary>

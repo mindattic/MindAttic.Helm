@@ -441,8 +441,10 @@ public sealed class Installer
     /// <summary>
     /// Retires the Orchestrator's install once Helm's is in (M.ORCH-T4938): stops its daemon, dashboards, UiHost, ChatHost, Electron app
     /// and gateway when they run from its folders (they hold the same pipes and mutexes Helm's take), removes its logon Run value and
-    /// its shortcuts. Never a TermHost, whose CLIs keep running, and never a file in its folders: its data and binaries stay for the
-    /// owner to delete. Returns what it did, or null when nothing of it was left.
+    /// its shortcuts. Never a TermHost, whose CLIs keep running, and never one of its binaries, which stay for the owner to delete.
+    /// Last it is the switch (M.ORCH-T4948): <see cref="HelmDataMigration.RunOnce"/> moves the Orchestrator's data to Helm's
+    /// folders, or refuses while any of its or Helm's processes still runs and leaves both on the Orchestrator's folders for the
+    /// next switch. Returns what it did, or null when nothing of it was left.
     /// </summary>
     public static string? RetireOrchestrator()
     {
@@ -475,6 +477,13 @@ public sealed class Installer
         {
             try { if (File.Exists(path)) { File.Delete(path); did.Add($"removed {path}"); } }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        if (!HelmNames.Migrated)
+        {
+            var unmoved = HelmDataMigration.RunOnce();
+            foreach (var problem in unmoved)
+                OrchestratorLog.For("DataMigration").Warning("The Orchestrator's data stays where it is, the next switch tries again: {Problem}", problem);
+            if (HelmNames.Migrated) did.Add("moved the Orchestrator's data to Helm's folders");
         }
         return did.Count == 0 ? null : string.Join("; ", did);
     }

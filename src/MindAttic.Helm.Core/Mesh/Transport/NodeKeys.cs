@@ -17,7 +17,7 @@ public static class NodeKeys
     private static readonly byte[] entropy = Encoding.UTF8.GetBytes("MindAttic.Helm.Mesh.Key");
 
     /// <summary>The folder that holds this machine's mesh keys and certificates.</summary>
-    public static string Dir => Path.Combine(Platform.HelmNames.LocalData, "mesh");
+    public static string Dir => Path.Combine(Platform.HelmNames.LocalShortData, "mesh");
 
     /// <summary>This node's own key, sealed for the current Windows user.</summary>
     public static string NodeKeyFile => Path.Combine(Dir, "node.key.dpapi");

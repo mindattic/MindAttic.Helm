@@ -501,7 +501,10 @@ $MeshLanAnnouncePort = 7447
 
 function Get-MeshTransportPorts {
     $ports = @{ Quic = 7445; Punch = 7448 }
-    $status = Join-Path $env:LOCALAPPDATA 'MindAttic\MindAttic.Helm\gateway\gateway.json'
+    # M.ORCH-T4948: the gateway's folder is the Orchestrator's until the switch has moved its data to Helm's.
+    $helm = Join-Path $env:LOCALAPPDATA 'MindAttic\MindAttic.Helm'
+    $local = if (Test-Path -LiteralPath (Join-Path $helm 'migrated-from-orchestrator')) { $helm } else { Join-Path $env:LOCALAPPDATA 'MindAttic\MindAttic.Orchestrator' }
+    $status = Join-Path $local 'gateway\gateway.json'
     $config = try { [string](Get-Content $status -Raw -ErrorAction Stop | ConvertFrom-Json).Config } catch { '' }
     $words = @($config -split '\s+' | Where-Object { $_ })
     for ($i = 0; $i -lt $words.Count - 1; $i++) {

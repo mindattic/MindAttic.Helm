@@ -19,9 +19,9 @@ public static class TermSessions
     public static string DefaultDirectory { get; } = DirectoryFor(Platform.Paths.PlatformPaths.Current);
 
     /// <summary>Where hosts register on <paramref name="paths"/>' OS (M.ORCH-T3983): <c>terms</c> in the data folder, beside the
-    /// pipes folder; <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\terms</c> on Windows.</summary>
+    /// pipes folder; on Windows in <see cref="Platform.Paths.IPlatformPaths.LocalFolder"/>, where the Orchestrator kept it.</summary>
     public static string DirectoryFor(Platform.Paths.IPlatformPaths paths) =>
-        paths.Os == Platform.OsKind.Windows ? Path.Combine(paths.DataFolder, "terms") : paths.DataFolder.TrimEnd('/') + "/terms";
+        paths.Os == Platform.OsKind.Windows ? Path.Combine(paths.LocalFolder, "terms") : paths.DataFolder.TrimEnd('/') + "/terms";
 
     /// <summary>How far a process's start time may differ from <see cref="TermSessionRecord.HostStartUtc"/> and still be that host
     /// (both come from the same FILETIME; this only absorbs rounding).</summary>

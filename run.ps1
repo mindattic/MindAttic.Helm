@@ -171,6 +171,12 @@ $cpuName = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchit
 $rid = "$osName-$cpuName"
 $exeSuffix = if ($onWindows) { '.exe' } else { '' }
 $localData = if ($onWindows) { $env:LOCALAPPDATA } elseif ($osName -eq 'osx') { Join-Path $HOME 'Library/Application Support' } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local/share' }
+# M.ORCH-T4948: UiHost's and ChatHost's discovery folder, HelmNames.LocalShortData: the Orchestrator's until the switch has moved
+# its data to Helm's (the migration marker in Helm's folder), Helm's after. Asked each time, since a deploy's install may switch.
+function Get-DiscoveryDir {
+    $helm = Join-Path $localData 'MindAttic\MindAttic.Helm'
+    if (Test-Path -LiteralPath (Join-Path $helm 'migrated-from-orchestrator')) { $helm } else { Join-Path $localData 'MindAttic\Orchestrator' }
+}
 $Redeploy = [switch]($Redeploy -or $Republish)
 $RunRelease = [switch]($RunRelease -or $Launch)
 if ($Commit -and $FromHere) { throw '-Commit and -FromHere name different things to build; give one.' }
@@ -687,7 +693,7 @@ function Install-StagedUiHost {
 function Restart-UiHost {
     $running = @(Get-Process -Name 'MindAttic.Helm.UiHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($uiHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
-    $discoveryDir = Join-Path $localData 'MindAttic\MindAttic.Helm'
+    $discoveryDir = Get-DiscoveryDir
     $discovery = Join-Path $discoveryDir 'uihost.json'
     if ($running.Count) {
         Write-Host "Restarting UiHost on the new build: stopping $(($running | ForEach-Object { $_.Id }) -join ', ')..." -ForegroundColor Cyan
@@ -822,7 +828,7 @@ function Restart-ChatHost {
     $running = @(Get-Process -Name 'MindAttic.Helm.ChatHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($chatHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     if (-not $running.Count) { return }
-    $discoveryDir = Join-Path $localData 'MindAttic\MindAttic.Helm'
+    $discoveryDir = Get-DiscoveryDir
     $timeoutMs = [int64]$ChatHostDrainMinutes * 60000
     Write-Host "Waiting up to $ChatHostDrainMinutes min for ChatHost $(($running | ForEach-Object { $_.Id }) -join ', ') to finish its turns..." -ForegroundColor Cyan
     $drained = $false
