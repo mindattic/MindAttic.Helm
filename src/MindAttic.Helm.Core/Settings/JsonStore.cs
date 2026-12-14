@@ -295,29 +295,14 @@ public sealed class JsonStore
     public void SaveLimits(List<Budget.LimitObservation> o) => Save(LimitsName, o);
 
     /// <summary>Where <paramref name="name"/> is read from: a volatile row from this machine's file, the rest from the store of the
-    /// orchestrator's data (SQL Server once configured, M.ORCH-T658).</summary>
-    private DbConnection Connect(string name)
-    {
-        if (name is not (SettingsName or AssignmentsName)) return Db.OpenState(name);
-        // SQL Server down: read this machine's copy of the settings or the assignments (written on every change, so at worst a
-        // minute behind) rather than take the defaults for the truth, which would put every budget, block and pace setting back
-        // to its default.
-        try { return Db.OpenData(); }
-        catch (Exception ex) when (Db.Server is not null && (ex is DbException or InvalidOperationException))
-        {
-            return Db.Open();
-        }
-    }
+    /// orchestrator's data (SQL Server once configured, M.ORCH-T658). With SQL Server down a read of the settings or the
+    /// assignments fails rather than falling back to this machine's file, which no longer keeps a copy of them (M.ORCH-T5096).</summary>
+    private DbConnection Connect(string name) => name is SettingsName or AssignmentsName ? Db.OpenData() : Db.OpenState(name);
 
-    /// <summary>One write transaction on <paramref name="name"/>'s store; a change to the settings or the assignments is copied
-    /// into this machine's file for the hooks.</summary>
+    /// <summary>One write transaction on <paramref name="name"/>'s store.</summary>
     private void WriteTo(string name, Action<DbConnection, DbTransaction> change)
     {
-        // The settings' write also records the Vault values they were synced at (LAMP), copied with them for a read of this
-        // machine's copy while SQL Server is down.
-        if (name == SettingsName && Vault is not null) Db.WriteData(change, true, SettingsName, "state:" + VaultSyncedName);
-        else if (name is SettingsName or AssignmentsName) Db.WriteData(change, true, name);
-        else if (name == VaultSyncedName) Db.WriteData(change, true, "state:" + name);
+        if (name is SettingsName or AssignmentsName or VaultSyncedName) Db.WriteData(change);
         else Db.WriteStateRow(name, change);
     }
 

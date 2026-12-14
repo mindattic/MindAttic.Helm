@@ -8,7 +8,7 @@ namespace MindAttic.Helm.Setup;
 /// builds once grew the pagefile to 43 GB. <see cref="Python"/> is spliced into <see cref="AgentGate.Script"/>: before a shell
 /// command runs, it's matched against a list of heavy commands (<see cref="DefaultPatternsJson"/>, plus the
 /// <see cref="Settings.OrchestratorSettings.HeavyProcessPatterns"/> setting and the repo's own <see cref="RepoPatternsFile"/>), and one that matches must take a machine-wide lease first (a <c>heavy-N</c> row of
-/// orchestrator.db's <c>leases</c>, see <see cref="HeavyLease"/>). Held by someone else, the call is refused with what is
+/// the store's <c>leases</c>, SQL Server's keyed by this machine once configured (M.ORCH-T5096), see <see cref="HeavyLease"/>). Held by someone else, the call is refused with what is
 /// running and who holds it; the holder is never killed. Any error lets the call through.
 /// </summary>
 public static class HeavyGate
@@ -17,7 +17,7 @@ public static class HeavyGate
     /// to the default list, never replacing it.</summary>
     public const string RepoPatternsFile = ".agent/heavy-patterns.json";
 
-    /// <summary>The setting the hook reads from orchestrator.db's <c>settings</c>: how many heavy processes may run at once
+    /// <summary>The setting the hook reads from the store's <c>settings</c>: how many heavy processes may run at once
     /// (<see cref="Settings.OrchestratorSettings.HeavyProcessLimit"/>; 0 turns the lease off).</summary>
     public const string LimitSetting = nameof(Settings.OrchestratorSettings.HeavyProcessLimit);
 
@@ -82,7 +82,7 @@ public static class HeavyGate
     private const string Template = """
         # The heavy-process lease (M.ORCH-T1680): one game player, engine build or long soak per machine at a time (parallel
         # ones once grew the pagefile to 43 GB). A shell command that matches a heavy pattern must hold a machine-wide lease,
-        # a heavy-N row of orchestrator.db's leases, before it runs. The row's holder is JSON: who took it (session, subagent,
+        # a heavy-N row of the store's leases (SQL Server's, M.ORCH-T5096), before it runs. The row's holder is JSON: who took it (session, subagent,
         # CLI pid), the command, and, once found, the processes running it. A lease is free once those are gone (each pid
         # checked with its start time), so a crashed holder never blocks the machine. Nothing here kills anything, and any
         # error lets the call through.
@@ -352,11 +352,10 @@ public static class HeavyGate
             if not taken:
                 return
             try:
-                import sqlite3
                 h = json.loads(taken[1])
                 h["at"] = time.time()
                 h["gate"] = None
-                db = sqlite3.connect(local_db(), timeout=2, isolation_level=None)
+                db = db_connect(2, local_db(), budget=False, isolation_level=None)
                 try:
                     db.execute("UPDATE leases SET holder = ?, taken_at = ? WHERE name = ? AND holder = ?", (json.dumps(h), h["at"], taken[0], taken[1]))
                 finally:
@@ -367,7 +366,7 @@ public static class HeavyGate
         def heavy_take(data, command, cwd, hit, limit):
             # Takes a lease for this call, or returns the refusal when every one is held by someone else.
             path = local_db()
-            if not os.path.isfile(path):
+            if not has_db(path):
                 return None
             now = time.time()
             cli = os.environ.get("MINDATTIC_CLI_PID") or cli_pid()

@@ -1,11 +1,12 @@
-using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using MindAttic.Helm.Settings;
 
 namespace MindAttic.Helm.Sessions;
 
 /// <summary>
 /// Each CLI's /allocate, /allocate off and /crossrepo marks (M.ORCH-T528): rows of the orchestrator database's
-/// <c>cli_marks</c> (schema step 6), one per kind and CLI process, which the hooks write through stdlib sqlite3. While the
+/// <c>cli_marks</c> (schema step 6), one per kind and CLI process, which the hooks write too; they're SQL Server's, keyed by
+/// machine, once it is configured, else the machine-local file's (<see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T5096). While the
 /// database is held, missing or from before the table a hook writes the old <c>&lt;kind&gt;-&lt;pid&gt;</c> file instead
 /// (a removal leaves <c>&lt;kind&gt;-&lt;pid&gt;.cleared</c>); every reader takes such a file over the row, and the daemon
 /// reads them in (<see cref="ReadIn"/>), keeping each as .bak.
@@ -55,15 +56,12 @@ public static class CliMarks
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return rows;
-            using var connection = db.LocalStore.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT pid, value FROM cli_marks WHERE kind = $kind;";
-            command.Parameters.AddWithValue("$kind", kind);
-            using var r = command.ExecuteReader();
-            while (r.Read()) rows.Add(((int)r.GetInt64(0), r.GetString(1)));
+            if (db.Server is null && !File.Exists(db.Path)) return rows;
+            using var connection = db.OpenMachine();
+            rows.AddRange(Sql.Read(connection, null, $"SELECT pid, value FROM cli_marks WHERE {OrchestratorDb.Mine(connection)}kind = @kind;",
+                r => (Sql.Int(r, 0), r.GetString(1)), ("@kind", kind), OrchestratorDb.MachineParameter));
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { }
         return rows;
     }
 
@@ -76,17 +74,16 @@ public static class CliMarks
         try
         {
             var db = Db();
-            if (File.Exists(db.Path))
+            if (db.Server is not null || File.Exists(db.Path))
             {
-                using var connection = db.LocalStore.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT pid, COALESCE(since, written_at) FROM cli_marks WHERE kind = $kind;";
-                command.Parameters.AddWithValue("$kind", kind);
-                using var r = command.ExecuteReader();
-                while (r.Read()) rows[(int)r.GetInt64(0)] = DateTime.UnixEpoch.AddSeconds(r.GetDouble(1));
+                using var connection = db.OpenMachine();
+                foreach (var (pid, at) in Sql.Read(connection, null,
+                        $"SELECT pid, COALESCE(since, written_at) FROM cli_marks WHERE {OrchestratorDb.Mine(connection)}kind = @kind;",
+                        r => (Sql.Int(r, 0), Sql.Real(r, 1)), ("@kind", kind), OrchestratorDb.MachineParameter))
+                    rows[pid] = DateTime.UnixEpoch.AddSeconds(at);
             }
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { }
         var since = new Dictionary<int, DateTime>();
         foreach (var pid in Read(directory, kind).Keys)
         {
@@ -125,7 +122,7 @@ public static class CliMarks
     {
         if (!Directory.Exists(directory)) return;
         var db = Db();
-        if (!File.Exists(db.Path)) return;
+        if (db.Server is null && !File.Exists(db.Path)) return;
         foreach (var kind in Kinds)
         {
             var files = Marks(directory, kind);
@@ -148,24 +145,15 @@ public static class CliMarks
                 try
                 {
                     text = File.ReadAllText(f);
-                    db.LocalStore.Write((connection, tx) =>
+                    // A mark already there keeps when it was first written (M.ORCH-T558); a new one is from its file's time.
+                    var since = Seconds(FileTime(f) ?? DateTime.UtcNow);
+                    db.WriteMachine((connection, tx) =>
                     {
-                        using var command = connection.CreateCommand();
-                        command.Transaction = tx;
-                        // A mark already there keeps when it was first written (M.ORCH-T558); a new one is from its file's time.
-                        command.CommandText = clear ? "DELETE FROM cli_marks WHERE kind = $kind AND pid = $pid;"
-                            : "INSERT INTO cli_marks (kind, pid, value, written_at, since) VALUES ($kind, $pid, $value, $at, $since) " +
-                              "ON CONFLICT (kind, pid) DO UPDATE SET value = excluded.value, written_at = excluded.written_at, " +
-                              "since = COALESCE(cli_marks.since, cli_marks.written_at);";
-                        command.Parameters.AddWithValue("$kind", kind);
-                        command.Parameters.AddWithValue("$pid", pid);
-                        command.Parameters.AddWithValue("$value", text);
-                        command.Parameters.AddWithValue("$at", (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds);
-                        command.Parameters.AddWithValue("$since", Seconds(FileTime(f) ?? DateTime.UtcNow));
-                        command.ExecuteNonQuery();
-                    }, dump: false);
+                        if (clear) Delete(connection, tx, kind, pid);
+                        else Put(connection, tx, kind, pid, text, Seconds(DateTime.UtcNow), since);
+                    });
                 }
-                catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException) { continue; }
+                catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or AggregateException) { continue; }
                 try
                 {
                     File.Move(f, claim);
@@ -197,17 +185,17 @@ public static class CliMarks
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return 0;
-            db.LocalStore.Write((connection, tx) =>
+            if (db.Server is null && !File.Exists(db.Path)) return 0;
+            db.WriteMachine((connection, tx) =>
             {
                 foreach (var pid in on)
                 {
                     Upsert(connection, tx, NoAllocate, pid, "wind");
                     Upsert(connection, tx, Allocate, pid, null);
                 }
-            }, dump: false);
+            });
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { return 0; }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return 0; }
         return on.Count(pid => WindDownFiles(directory, pid));
     }
 
@@ -240,14 +228,14 @@ public static class CliMarks
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return false;
-            db.LocalStore.Write((connection, tx) =>
+            if (db.Server is null && !File.Exists(db.Path)) return false;
+            db.WriteMachine((connection, tx) =>
             {
                 Upsert(connection, tx, NoAllocate, pid, on is null ? "wind" : null);
                 Upsert(connection, tx, Allocate, pid, on);
-            }, dump: false);
+            });
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { return false; }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return false; }
         return on is null ? WindDownFiles(directory, pid) : TurnOnFiles(directory, pid, on);
     }
 
@@ -271,28 +259,29 @@ public static class CliMarks
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    private static void Upsert(SqliteConnection connection, SqliteTransaction tx, string kind, int pid, string? value)
+    private static void Upsert(DbConnection connection, DbTransaction tx, string kind, int pid, string? value)
     {
-        using var command = connection.CreateCommand();
-        command.Transaction = tx;
-        command.Parameters.AddWithValue("$kind", kind);
-        command.Parameters.AddWithValue("$pid", pid);
-        if (value is null)
-        {
-            command.CommandText = "DELETE FROM cli_marks WHERE kind = $kind AND pid = $pid;";
-        }
-        else
-        {
-            command.CommandText = "INSERT INTO cli_marks (kind, pid, value, written_at, since) VALUES ($kind, $pid, $value, $at, $since) " +
-                "ON CONFLICT (kind, pid) DO UPDATE SET value = excluded.value, written_at = excluded.written_at, " +
-                "since = COALESCE(cli_marks.since, cli_marks.written_at);";
-            var now = Seconds(DateTime.UtcNow);
-            command.Parameters.AddWithValue("$value", value);
-            command.Parameters.AddWithValue("$at", now);
-            command.Parameters.AddWithValue("$since", now);
-        }
-        command.ExecuteNonQuery();
+        var now = Seconds(DateTime.UtcNow);
+        if (value is null) Delete(connection, tx, kind, pid);
+        else Put(connection, tx, kind, pid, value, now, now);
     }
+
+    /// <summary>Writes <paramref name="kind"/>'s mark for <paramref name="pid"/>: a row already there keeps when it was first
+    /// written (M.ORCH-T558), a new one takes <paramref name="since"/>.</summary>
+    private static void Put(DbConnection connection, DbTransaction tx, string kind, int pid, string value, double at, double since)
+    {
+        if (Sql.Run(connection, tx,
+                $"UPDATE cli_marks SET value = @value, written_at = @at, since = COALESCE(since, written_at) WHERE {OrchestratorDb.Mine(connection)}kind = @kind AND pid = @pid;",
+                ("@value", value), ("@at", at), ("@kind", kind), ("@pid", (long)pid), OrchestratorDb.MachineParameter) > 0) return;
+        var server = Sql.IsServer(connection);
+        Sql.Run(connection, tx,
+            $"INSERT INTO cli_marks ({(server ? "machine, " : "")}kind, pid, value, written_at, since) VALUES ({(server ? "@machine, " : "")}@kind, @pid, @value, @at, @since);",
+            ("@kind", kind), ("@pid", (long)pid), ("@value", value), ("@at", at), ("@since", since), OrchestratorDb.MachineParameter);
+    }
+
+    private static void Delete(DbConnection connection, DbTransaction tx, string kind, int pid) =>
+        Sql.Run(connection, tx, $"DELETE FROM cli_marks WHERE {OrchestratorDb.Mine(connection)}kind = @kind AND pid = @pid;",
+            ("@kind", kind), ("@pid", (long)pid), OrchestratorDb.MachineParameter);
 
     /// <summary>Drops every row of a CLI process that <paramref name="alive"/> says has closed.</summary>
     public static void Prune(Func<int, bool> alive)
@@ -300,22 +289,17 @@ public static class CliMarks
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return;
+            if (db.Server is null && !File.Exists(db.Path)) return;
             var dead = Kinds.SelectMany(k => Rows(k).Select(r => r.Pid)).Distinct().Where(p => !alive(p)).ToList();
             if (dead.Count == 0) return;
-            db.LocalStore.Write((connection, tx) =>
+            db.WriteMachine((connection, tx) =>
             {
                 foreach (var pid in dead)
-                {
-                    using var command = connection.CreateCommand();
-                    command.Transaction = tx;
-                    command.CommandText = "DELETE FROM cli_marks WHERE pid = $pid;";
-                    command.Parameters.AddWithValue("$pid", pid);
-                    command.ExecuteNonQuery();
-                }
-            }, dump: false);
+                    Sql.Run(connection, tx, $"DELETE FROM cli_marks WHERE {OrchestratorDb.Mine(connection)}pid = @pid;",
+                        ("@pid", (long)pid), OrchestratorDb.MachineParameter);
+            });
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { }
     }
 
     private static bool IsPid(string text, out int pid) =>

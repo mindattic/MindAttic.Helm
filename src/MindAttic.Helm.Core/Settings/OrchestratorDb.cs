@@ -13,8 +13,8 @@ namespace MindAttic.Helm.Settings;
 /// readable dump (<see cref="Dump"/>) so its changes show up as text diffs. The schema is versioned by <c>PRAGMA user_version</c>:
 /// each step in <see cref="Migrations"/> runs once, in order, so later tables (the rest of the orchestrator's JSON state) are
 /// added as new steps.
-/// Once <see cref="OrchestratorServer"/> is configured (M.ORCH-T658), that's true only of <see cref="Mirrored"/> (what the
-/// hooks still read here): the rest of this file — <c>usage_samples</c>, <c>pace_ledger</c> among them — was cleared at the
+/// Once <see cref="OrchestratorServer"/> is configured (M.ORCH-T658), that's true of none of it, the hooks reading SQL Server
+/// too (M.ORCH-T5096): this file's tables — <c>usage_samples</c>, <c>pace_ledger</c> among them — was cleared at the
 /// cutover (<see cref="OrchestratorMigration.ToServer"/>) and stays empty from then on, the server alone keeping it current.
 /// <c>data/orchestrator.sql</c> keeps dumping the live store either way, so it (or <c>orchestrator db status</c> /
 /// <c>orchestrator ledger</c>) is where to look for the current history — not a bare read of this file, which an empty
@@ -113,25 +113,25 @@ public sealed class OrchestratorDb(string path)
     /// <summary>A scratch SQL Server database for a test's scratch file, which the live setting never reaches.</summary>
     internal OrchestratorServer? TestServer { get; init; }
 
-    /// <summary>The tables the hooks read through stdlib sqlite3 that SQL Server keeps: every change to them is copied into this
-    /// file as well (<see cref="WriteData(Action{DbConnection, DbTransaction}, bool, string[])"/>'s mirror) until the hooks read
-    /// SQL Server (M.ORCH-T5096). The saved state rows are no longer copied (M.ORCH-T5095): no hook reads one from this file.</summary>
-    public static readonly string[] Mirrored = ["settings", "assignments"];
+    /// <summary>The tables SQL Server keeps that are copied into this file as well (<see cref="SyncMirror"/>): none any more, the
+    /// hooks reading the settings and the assignments from SQL Server once it is configured (M.ORCH-T5096). The saved state rows
+    /// stopped being copied first (M.ORCH-T5095).</summary>
+    public static readonly string[] Mirrored = [];
 
     /// <summary>An open connection to the store of the orchestrator's data: SQL Server once configured, else this file.</summary>
     public DbConnection OpenData() => Server is { } server ? server.Open() : Open();
 
     /// <summary>
     /// Runs <paramref name="change"/> in one write transaction on the store of the orchestrator's data (its write lock taken at
-    /// once, so writers queue rather than fail at commit), rewrites the dump from what it committed, then copies what
-    /// <paramref name="mirror"/> names ("settings", "assignments", "state:&lt;name&gt;") into this file for the hooks.
+    /// once, so writers queue rather than fail at commit), then rewrites the dump from what it committed. Nothing is copied into
+    /// this file once SQL Server is configured: the hooks read SQL Server (M.ORCH-T5096).
     /// </summary>
-    public void WriteData(Action<DbConnection, DbTransaction> change, bool dump = true, params string[] mirror) =>
-        WriteDataIf((connection, tx) => { change(connection, tx); return dump; }, mirror);
+    public void WriteData(Action<DbConnection, DbTransaction> change, bool dump = true) =>
+        WriteDataIf((connection, tx) => { change(connection, tx); return dump; });
 
-    /// <summary><see cref="WriteData(Action{DbConnection, DbTransaction}, bool, string[])"/>, the change saying whether the dump
+    /// <summary><see cref="WriteData(Action{DbConnection, DbTransaction}, bool)"/>, the change saying whether the dump
     /// needs writing (whether it changed anything the dump holds).</summary>
-    public void WriteDataIf(Func<DbConnection, DbTransaction, bool> change, params string[] mirror)
+    public void WriteDataIf(Func<DbConnection, DbTransaction, bool> change)
     {
         var server = Server;
         if (server is null)
@@ -162,10 +162,6 @@ public sealed class OrchestratorDb(string path)
                     CommitChange(tx);
                 }
                 if (dump) WriteCommittedDump(connection, () => LockedTransaction(connection));
-                // Committed: a copy that can't be made now (the file held past its timeout) is made by the daemon's SyncMirror.
-                if (mirror.Length > 0)
-                    try { Mirror(connection, mirror); }
-                    catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException) { }
                 return dump;
             });
     }
@@ -229,7 +225,7 @@ public sealed class OrchestratorDb(string path)
     public DbConnection OpenShared() => MeshShare is { } mesh ? Mesh.MeshOrgTables.Open(mesh, this) : OpenData();
 
     /// <summary>Runs <paramref name="change"/> to the organization tables in one write transaction: on the shared mesh database
-    /// under its write lock in a mesh, else as <see cref="WriteData(Action{DbConnection, DbTransaction}, bool, string[])"/>.</summary>
+    /// under its write lock in a mesh, else as <see cref="WriteData(Action{DbConnection, DbTransaction}, bool)"/>.</summary>
     public void WriteShared(Action<DbConnection, DbTransaction> change) => WriteSharedIf((connection, tx) => { change(connection, tx); return true; });
 
     /// <summary><see cref="WriteShared"/>, the change saying whether it changed anything.</summary>
@@ -362,27 +358,17 @@ public sealed class OrchestratorDb(string path)
         }
     }
 
-    /// <summary>Copies what <paramref name="what"/> names from SQL Server (<paramref name="server"/>) into this file, replacing it.</summary>
-    private void Mirror(DbConnection server, IEnumerable<string> what) =>
-        Mirror(what.Select(w => (Name: w, Rows: w.StartsWith("state:", StringComparison.Ordinal)
-                ? Sql.Read(server, null, "SELECT name, value, written_at FROM state WHERE name = @name;", MirrorRow, ("@name", w["state:".Length..]))
-                : Sql.Read(server, null, $"SELECT * FROM {w};", MirrorRow)))
-            .ToList());
-
     private static (string Column, object? Value)[] MirrorRow(DbDataReader r) =>
         [.. Enumerable.Range(0, r.FieldCount).Select(i => (r.GetName(i), r.IsDBNull(i) ? null : r.GetValue(i)))];
 
-    /// <summary>Writes <paramref name="copies"/> (each a table, or one "state:&lt;name&gt;" row, as read from SQL Server) into this
-    /// file, replacing what it had of each.</summary>
-    private void Mirror(List<(string Name, List<(string Column, object? Value)[]> Rows)> copies)
+    /// <summary>Writes <paramref name="copies"/> (each a table as read from SQL Server) into this file, replacing what it had of each.</summary>
+    private void Mirror(List<(string Table, List<(string Column, object? Value)[]> Rows)> copies)
     {
         Write((connection, tx) =>
         {
-            foreach (var (name, rows) in copies)
+            foreach (var (table, rows) in copies)
             {
-                var table = name.StartsWith("state:", StringComparison.Ordinal) ? "state" : name;
-                if (table == "state") Sql.Run(connection, tx, "DELETE FROM state WHERE name = @name;", ("@name", name["state:".Length..]));
-                else Sql.Run(connection, tx, $"DELETE FROM {table};");
+                Sql.Run(connection, tx, $"DELETE FROM {table};");
                 foreach (var row in rows)
                     Sql.Run(connection, tx, $"INSERT INTO {table} ({string.Join(", ", row.Select(c => Sql.Quote(c.Column)))}) VALUES ({string.Join(", ", row.Select(c => "@" + c.Column))});",
                         [.. row.Select(c => ("@" + c.Column, c.Value))]);
@@ -391,12 +377,12 @@ public sealed class OrchestratorDb(string path)
     }
 
     /// <summary>Copies every mirrored table (<see cref="Mirrored"/>) from SQL Server into this file: the daemon runs it now and
-    /// then, so a copy a write couldn't make (this file held past its timeout) is made later.</summary>
+    /// then. Nothing while <see cref="Mirrored"/> is empty (M.ORCH-T5096).</summary>
     public void SyncMirror()
     {
-        if (Server is not { } server) return;
+        if (Server is not { } server || Mirrored.Length == 0) return;
         using var connection = server.Open();
-        List<(string Name, List<(string Column, object? Value)[]> Rows)> copies;
+        List<(string Table, List<(string Column, object? Value)[]> Rows)> copies;
         using (var tx = connection.BeginTransaction())
         {
             // The write lock, so this reads one snapshot: a concurrent WriteData's row can't land between these reads and be
@@ -842,20 +828,16 @@ public sealed class OrchestratorDb(string path)
     /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is this machine's own (<see cref="Local"/>).</summary>
     public static bool IsLocal(string name) => Local.Contains(name);
 
-    /// <summary>The <see cref="Local"/> rows the hooks read or write through stdlib sqlite3 (M.ORCH-T5095), and the pace gate's
-    /// import mark kept beside the <c>gate_events</c> they write: these stay in the machine-local file even with SQL Server
-    /// configured, as <see cref="LocalTables"/> do, until the hooks read SQL Server (M.ORCH-T5096). Every other <see cref="Local"/>
-    /// row is SQL Server's <c>machine_state</c>, keyed by <see cref="MachineKey"/>.</summary>
-    internal static readonly string[] HookState =
-        [Daemon.AllocateHoldsName, Daemon.StaleTicketsName, Budget.RateLimitStatusWriter.StateName, Budget.ReportedUsage.StateName,
-         Setup.AgentGate.StopLatchStateName, Setup.AgentGate.ApiKeySetAsideStateName, Billing.BillingModeFile.StateName,
-         Budget.ClaudeAccount.StateName, OrchestratorHistory.GateLogImportedName];
+    /// <summary>The <see cref="Local"/> rows kept in the machine-local file even with SQL Server configured: none, the hooks
+    /// reading and writing SQL Server too (M.ORCH-T5096), so every <see cref="Local"/> row is SQL Server's <c>machine_state</c>,
+    /// keyed by <see cref="MachineKey"/>, once it is configured.</summary>
+    internal static readonly string[] HookState = [];
 
     /// <summary>The key this machine's rows go under in SQL Server's machine-keyed tables (<see cref="OrchestratorServer.MachineTables"/>).</summary>
     public static string MachineKey => Environment.MachineName;
 
     /// <summary>Whether <paramref name="name"/>'s <c>state</c> row is in SQL Server's <c>machine_state</c> (M.ORCH-T5095): a
-    /// <see cref="Local"/> row the hooks don't use (<see cref="HookState"/>), with SQL Server configured.</summary>
+    /// <see cref="Local"/> row not in <see cref="HookState"/>, with SQL Server configured.</summary>
     private bool InMachineState(string name) => IsLocal(name) && !HookState.Contains(name) && Server is not null;
 
     /// <summary>An open connection to where <paramref name="name"/>'s <c>state</c> row is kept: SQL Server for one in

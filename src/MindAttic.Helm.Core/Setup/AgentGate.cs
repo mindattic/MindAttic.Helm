@@ -872,7 +872,7 @@ public static class AgentGate
     public const string ApiKeySetAsideName = "api-key-set-aside.json";
 
     /// <summary>The <c>state</c> rows of the orchestrator's database the hooks keep the stop latch and the key set-asides in
-    /// (M.ORCH-T528), written through stdlib sqlite3 and left out of the dump; <see cref="StopLatchName"/> and
+    /// (M.ORCH-T528), written through pyodbc into SQL Server's <c>machine_state</c> (M.ORCH-T5096) and left out of the dump; <see cref="StopLatchName"/> and
     /// <see cref="ApiKeySetAsideName"/> are read in once (kept as .bak) and written again only while the database is held,
     /// missing or older. The context gate's billing check names the set-aside row literally (its Python isn't interpolated).</summary>
     public const string StopLatchStateName = "stop-latch";
@@ -1170,21 +1170,185 @@ public static class AgentGate
         # The tables only this machine writes are kept there too (OrchestratorDb.LocalTables, M.ORCH-T3039): the leases, the
         # pace gate's events, the subagent slots and wants, the CLI marks and the session states.
         LOCAL_TABLES = {{{LocalTablesPython}}}
+        # The orchestrator's SQL Server store (M.ORCH-T5096): with database.json (or {{Settings.OrchestratorServer.EnvVar}}) naming one
+        # and no MINDATTIC_ORCHESTRATOR_DB, every row above is there, a machine's own (LOCAL_STATE, LOCAL_TABLES) under its name,
+        # read and written through pyodbc. Without pyodbc or the server the hooks run as with no database: on their files,
+        # never blocking a call, with one line saying so.
+        SQL_DB = "sqlserver:"
+        SQL_MACHINE = os.environ.get("COMPUTERNAME") or ""
+        def sql_configured():
+            if os.environ.get("{{Settings.OrchestratorDb.EnvVar}}"):
+                return None
+            text = os.environ.get("{{Settings.OrchestratorServer.EnvVar}}")
+            if text is None:
+                try:
+                    text = json.loads((ORCH_DIR / "database.json").read_text(encoding="utf-8-sig")).get("SqlServer")
+                except Exception:
+                    text = None
+            text = (text or "").strip()
+            return None if not text or text.lower() == "off" else text
+        SQL_CONNECTION = sql_configured()
+        if SQL_CONNECTION:
+            ORCH_DB = ORCH_LOCAL_DB = SQL_DB
+        _sql = {}  # "odbc": the ODBC connection string; "down": why the store can't be used in this run
+        def sql_down(why):
+            if "down" not in _sql:
+                _sql["down"] = why
+                try:
+                    import sys
+                    sys.stderr.write("orchestrator hooks: the SQL Server store is unavailable (" + why + "); the gates run on their files this call.\n")
+                except Exception:
+                    pass
+        def sql_odbc():
+            # database.json's ADO.NET string as ODBC Driver 18's (17's without it); None, said once, when it can't be.
+            if "down" in _sql or "odbc" in _sql:
+                return _sql.get("odbc") if "down" not in _sql else None
+            try:
+                import pyodbc
+            except Exception:
+                sql_down("pyodbc isn't installed: pip install --user pyodbc")
+                return None
+            parts = {}
+            for piece in SQL_CONNECTION.split(";"):
+                if "=" in piece:
+                    k, v = piece.split("=", 1)
+                    parts[k.strip().lower().replace(" ", "")] = v.strip()
+            server = parts.get("datasource") or parts.get("server") or parts.get("address")
+            database = parts.get("initialcatalog") or parts.get("database")
+            drivers = [d for d in ("ODBC Driver 18 for SQL Server", "ODBC Driver 17 for SQL Server") if d in pyodbc.drivers()]
+            if not server or not drivers:
+                sql_down("no server in database.json" if not server else "no ODBC Driver 18 for SQL Server")
+                return None
+            odbc = "DRIVER={" + drivers[0] + "};SERVER=" + server + (";DATABASE=" + database if database else "")
+            if parts.get("integratedsecurity", "").lower() in ("true", "yes", "sspi"):
+                odbc += ";Trusted_Connection=yes"
+            elif parts.get("userid") and parts.get("password"):
+                odbc += ";UID=" + parts["userid"] + ";PWD=" + parts["password"]
+            else:
+                sql_down("its login's password is sealed for the engine")
+                return None
+            odbc += ";Encrypt=" + ("yes" if parts.get("encrypt", "false").lower() in ("true", "yes", "mandatory", "strict") else "no")
+            if parts.get("trustservercertificate", "").lower() in ("true", "yes"):
+                odbc += ";TrustServerCertificate=yes"
+            odbc += ";APP=MindAttic.Orchestrator.Hooks"
+            _sql["odbc"] = odbc
+            return odbc
+        def has_db(path):
+            # Whether path (a file, or SQL_DB) is a store a hook can open now.
+            return sql_odbc() is not None if path == SQL_DB else os.path.isfile(path)
+        _SQL_KEYS = {"state": ("name",), "leases": ("name",), "cli_marks": ("kind", "pid"), "session_states": ("session_id",),
+                     "subagent_wants": ("cli", "gate_pid")}
+        def sql_statements(sql, args):
+            # A hook's SQLite statement as SQL Server's: a machine's own table (LOCAL_TABLES, LOCAL_STATE's rows in
+            # machine_state) keyed by this machine, INSERT OR REPLACE as a delete and an insert, a new id OUTPUT for lastrowid.
+            import re
+            args = list(args)
+            m = re.search(r"\b(?:FROM|INTO|UPDATE)\s+(\w+)", sql, re.I)
+            table = m.group(1) if m else ""
+            keyed = table in LOCAL_TABLES
+            target = table
+            if table == "state" and args and args[0] in LOCAL_STATE:  # each hook statement on state names its row first
+                target, keyed = "machine_state", True
+                sql = sql[:m.start(1)] + target + sql[m.end(1):]
+            if table == "gate_events":
+                sql = re.sub(r"(?<![\"\w])percent(?![\"\w])", '"percent"', sql)
+            replace = re.match(r"\s*INSERT\s+OR\s+REPLACE\s+INTO\b", sql, re.I)
+            if re.match(r"\s*INSERT\b", sql, re.I):
+                sql = re.sub(r"^\s*INSERT\s+OR\s+REPLACE\s+INTO\b", "INSERT INTO", sql, flags=re.I)
+                c = re.search(r"\(([^)]*)\)\s*VALUES\s*\(", sql, re.I)
+                cols = [x.strip() for x in c.group(1).split(",")]
+                mine = ["machine"] if keyed else []
+                out = []
+                if replace:
+                    keys = _SQL_KEYS[table]
+                    out.append(("DELETE FROM " + target + " WHERE " + " AND ".join(k + " = ?" for k in mine + list(keys)),
+                                [SQL_MACHINE] * len(mine) + [args[cols.index(k)] for k in keys]))
+                into = "(" + ", ".join(mine + cols) + ")" + (" OUTPUT INSERTED.id" if target in ("gate_events", "subagent_slots") else "")
+                out.append((sql[:c.start()] + into + " VALUES (" + "?, " * len(mine) + sql[c.end():], [SQL_MACHINE] * len(mine) + args))
+                return out
+            if not keyed:
+                return [(sql, args)]
+            w = re.search(r"\bWHERE\b", sql, re.I)
+            if w:
+                at, piece = w.end(), " machine = ? AND"
+            else:
+                o = re.search(r"\b(?:ORDER|GROUP)\s+BY\b", sql, re.I)
+                at, piece = (o.start() if o else len(sql)), " WHERE machine = ? "
+            n = sql[:at].count("?")
+            return [(sql[:at] + piece + sql[at:], args[:n] + [SQL_MACHINE] + args[n:])]
+        class SqlResult:
+            def __init__(self, rows=(), rowcount=-1, lastrowid=None):
+                self.rows, self.rowcount, self.lastrowid = list(rows), rowcount, lastrowid
+            def fetchall(self):
+                return self.rows
+            def fetchone(self):
+                return self.rows[0] if self.rows else None
+            def __iter__(self):
+                return iter(self.rows)
+        class SqlStore:
+            # A pyodbc connection that takes the hooks' SQLite statements: BEGIN IMMEDIATE takes the store's one write lock
+            # (OrchestratorServer.Lock's), as the engine's own writes do.
+            def __init__(self, timeout):
+                import pyodbc
+                self.timeout = timeout
+                self.db = pyodbc.connect(_sql["odbc"], autocommit=True, timeout=max(1, int(timeout)))
+                self.db.timeout = max(1, int(timeout)) + 2
+                self.tx = False
+            def execute(self, sql, args=()):
+                s = sql.strip().rstrip(";").strip()
+                u = s.upper()
+                if u == "BEGIN IMMEDIATE":
+                    cur = self.db.execute("SET NOCOUNT ON; BEGIN TRANSACTION; DECLARE @r int; EXEC @r = sp_getapplock @Resource = N'MindAttic.Orchestrator.write', "
+                                          "@LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = " + str(int(self.timeout * 1000)) + "; SELECT @r; SET NOCOUNT OFF;")
+                    self.tx = True
+                    if cur.fetchone()[0] < 0:
+                        self.execute("ROLLBACK")
+                        raise Exception("database is locked (held past " + str(self.timeout) + "s)")
+                    return SqlResult()
+                if u in ("COMMIT", "ROLLBACK"):
+                    if self.tx:
+                        self.tx = False
+                        self.db.execute("IF @@TRANCOUNT > 0 " + u + " TRANSACTION;")
+                    return SqlResult()
+                if u.startswith("SELECT 1 FROM") and u.endswith("LIMIT 0"):
+                    return SqlResult()
+                result = SqlResult()
+                for q, a in sql_statements(s, args):
+                    cur = self.db.execute(q, a)
+                    rows = cur.fetchall() if cur.description else []
+                    result = SqlResult(rows, cur.rowcount, rows[0][0] if rows and q.find("OUTPUT INSERTED.id") >= 0 else None)
+                return result
+            def commit(self):
+                self.execute("COMMIT")
+            def close(self):
+                try:
+                    if self.tx:
+                        self.execute("ROLLBACK")
+                finally:
+                    self.db.close()
         def local_db():
-            # The file those tables are kept in: the local one, or the database until the orchestrator has made it (its rows
-            # move over the first time it opens the local file, as a row an older hook writes there does at its next look).
-            return ORCH_LOCAL_DB if os.path.isfile(ORCH_LOCAL_DB) else ORCH_DB
+            # The store those tables are kept in: SQL Server's, else the local file, or the database until the orchestrator has
+            # made it (its rows move over the first time it opens the local file, as a row an older hook writes there does).
+            return ORCH_LOCAL_DB if ORCH_LOCAL_DB == SQL_DB or os.path.isfile(ORCH_LOCAL_DB) else ORCH_DB
         _held = {}  # "long": a read already waited and found the database held; "at": when a mark's read last did
         # One budget for every wait on the database in a hook run (M.ORCH-T653): a hook's several reads each waited out their
         # own timeout while a write held it (25s in all). The waits that found it locked add up here; once DB_BUDGET seconds
         # are spent, every access goes straight to the files without connecting.
         DB_BUDGET = 3.0
         _db_spent = [0.0]
-        def db_connect(timeout, path=None, **kw):
+        def db_connect(timeout, path=None, budget=True, **kw):
             import sqlite3
-            left = DB_BUDGET - _db_spent[0]
+            left = DB_BUDGET - _db_spent[0] if budget else timeout
             if left <= 0:
                 raise sqlite3.OperationalError("database is locked (budget spent)")
+            if (path or ORCH_DB) == SQL_DB:
+                if sql_odbc() is None:
+                    raise sqlite3.OperationalError("no such store: " + _sql.get("down", ""))
+                try:
+                    return SqlStore(max(1, min(timeout, left)))
+                except Exception as e:
+                    sql_down(type(e).__name__ + " " + (str(e.args[0]) if e.args else ""))
+                    raise
             return sqlite3.connect(path or ORCH_DB, timeout=max(0.05, min(timeout, left)), **kw)
         def db_locked(e, started):
             # Counts the time a use of the database waited when it found it locked.
@@ -1196,7 +1360,7 @@ public static class AgentGate
             try:
                 import sqlite3
                 path = path or ORCH_DB
-                if not os.path.isfile(path):
+                if not has_db(path):
                     return None
                 started = time.monotonic()
                 try:
@@ -1247,7 +1411,7 @@ public static class AgentGate
                 # before the orchestrator made the local one is replaced by a git pull or sync, taking the rows with it (the
                 # 2026-12-04 events behind M.ORCH-T2887); without the local file the event goes to the log, which the daemon reads in.
                 path = ORCH_LOCAL_DB
-                if os.path.isfile(path):
+                if has_db(path):
                     started = time.monotonic()
                     try:
                         db = db_connect(2, path)
@@ -1274,7 +1438,7 @@ public static class AgentGate
             try:
                 import sqlite3
                 path = path or ORCH_DB
-                if not os.path.isfile(path):
+                if not has_db(path):
                     return None
                 db = db_connect(timeout, path, isolation_level=None)
             except Exception:
@@ -1339,7 +1503,7 @@ public static class AgentGate
             # all a reader has, and nothing is written from a value that couldn't be read.
             import sqlite3
             path = path or ORCH_DB
-            if not os.path.isfile(path):
+            if not has_db(path):
                 return []
             def query(timeout):
                 started = time.monotonic()
@@ -1571,9 +1735,10 @@ public static class AgentGate
                         try:
                             if gone.exists():
                                 db.execute("DELETE FROM cli_marks WHERE kind = ? AND pid = ?", (kind, int(pid)))
-                            db.execute("INSERT INTO cli_marks (kind, pid, value, written_at, since) VALUES (?, ?, ?, ?, ?) "
-                                       "ON CONFLICT (kind, pid) DO UPDATE SET value = excluded.value, written_at = excluded.written_at, "
-                                       "since = MIN(COALESCE(cli_marks.since, cli_marks.written_at), excluded.since)",
+                            kept = db.execute("SELECT COALESCE(since, written_at) FROM cli_marks WHERE kind = ? AND pid = ?", (kind, int(pid))).fetchall()
+                            if kept and kept[0][0] is not None:
+                                first = min(first, float(kept[0][0]))
+                            db.execute("INSERT OR REPLACE INTO cli_marks (kind, pid, value, written_at, since) VALUES (?, ?, ?, ?, ?)",
                                        (kind, int(pid), str(value), now, first))
                         except Exception as e:
                             if "since" not in str(e):
@@ -1608,7 +1773,7 @@ public static class AgentGate
                 return False
             if value is None:
                 drop(f)
-                if os.path.isfile(local_db()):
+                if has_db(local_db()):
                     return write(gone, "")
             else:
                 if not write(f, str(value)):
@@ -1625,13 +1790,12 @@ public static class AgentGate
             if globals().get("PROFILE_DIR"):
                 return None
             try:
-                import sqlite3
                 path = local_db()
-                if not os.path.isfile(path):
+                if not has_db(path):
                     return None
                 # Not held to the run's wait budget (M.ORCH-T653): the slot claim has no file fallback that
                 # keeps the allowance, so it waits its own timeout.
-                db = sqlite3.connect(path, timeout=timeout, isolation_level=None)
+                db = db_connect(timeout, path, budget=False, isolation_level=None)
             except Exception:
                 return None
             try:
@@ -5275,6 +5439,7 @@ public static class AgentGate
             did.Add("wrote " + Path.GetFileName(path));
         }
         did.AddRange(DeleteRetiredCommands(Path.Combine(dir, "commands")));
+        if (claudeDir is null && Settings.OrchestratorServer.Configured() is not null && MachineSetup.EnsurePyodbc() is { } pyodbc) did.Add(pyodbc);
         // The version-controlled copies in other repos are never written from here (M.ORCH-T1605): see ExportSharedContextGate.
 
         var settingsPath = Path.Combine(dir, "settings.json");

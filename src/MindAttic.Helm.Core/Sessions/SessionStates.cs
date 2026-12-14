@@ -1,11 +1,12 @@
-using Microsoft.Data.Sqlite;
+using System.Data.Common;
 using MindAttic.Helm.Settings;
 
 namespace MindAttic.Helm.Sessions;
 
 /// <summary>
 /// Each session's state as the context gate keeps it (M.ORCH-T528): rows of the orchestrator database's <c>session_states</c>
-/// (schema step 7), still exported as <c>&lt;session&gt;.state.json</c>, which the Launcher's ClaudeRestartGate and
+/// (schema step 7), SQL Server's, keyed by machine, once it is configured, else the machine-local file's
+/// (<see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T5096), still exported as <c>&lt;session&gt;.state.json</c>, which the Launcher's ClaudeRestartGate and
 /// <see cref="ContextCycler"/> read. The context gate writes the row and then the file, and the file alone while the
 /// database is held, so the file is never older than the row; the daemon reads in a file whose row is missing or older
 /// (<see cref="ReadIn"/>), the first time keeping a copy as .bak.
@@ -25,14 +26,14 @@ public static class SessionStates
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return rows;
-            using var connection = db.LocalStore.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT session_id, value, written_at FROM session_states;";
-            using var r = command.ExecuteReader();
-            while (r.Read()) rows[r.GetString(0)] = (r.GetString(1), DateTime.UnixEpoch.AddTicks((long)(r.GetDouble(2) * TimeSpan.TicksPerSecond)));
+            if (db.Server is null && !File.Exists(db.Path)) return rows;
+            using var connection = db.OpenMachine();
+            foreach (var (session, value, at) in Sql.Read(connection, null,
+                    $"SELECT session_id, value, written_at FROM session_states WHERE {OrchestratorDb.Mine(connection)}1 = 1;",
+                    r => (r.GetString(0), r.GetString(1), Sql.Real(r, 2)), OrchestratorDb.MachineParameter))
+                rows[session] = (value, DateTime.UnixEpoch.AddTicks((long)(at * TimeSpan.TicksPerSecond)));
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { }
         return rows;
     }
 
@@ -42,7 +43,7 @@ public static class SessionStates
     {
         if (!Directory.Exists(directory)) return;
         var db = Db();
-        if (!File.Exists(db.Path)) return;
+        if (db.Server is null && !File.Exists(db.Path)) return;
         var rows = Rows();
         var due = new List<(string Session, string Text, DateTime At, bool First)>();
         foreach (var f in Directory.EnumerateFiles(directory, "*" + Suffix))
@@ -63,21 +64,16 @@ public static class SessionStates
         if (due.Count == 0) return;
         try
         {
-            db.LocalStore.Write((connection, tx) =>
+            db.WriteMachine((connection, tx) =>
             {
+                var server = Sql.IsServer(connection);
                 foreach (var (session, text, at, _) in due)
-                {
-                    using var command = connection.CreateCommand();
-                    command.Transaction = tx;
-                    command.CommandText = "INSERT OR REPLACE INTO session_states (session_id, value, written_at) VALUES ($id, $value, $at);";
-                    command.Parameters.AddWithValue("$id", session);
-                    command.Parameters.AddWithValue("$value", text);
-                    command.Parameters.AddWithValue("$at", (at - DateTime.UnixEpoch).TotalSeconds);
-                    command.ExecuteNonQuery();
-                }
-            }, dump: false);
+                    Sql.Upsert(connection, tx, "session_states", server ? ["machine", "session_id"] : ["session_id"],
+                        [.. server ? [("machine", (object?)OrchestratorDb.MachineKey)] : Array.Empty<(string, object?)>(),
+                         ("session_id", session), ("value", text), ("written_at", (at - DateTime.UnixEpoch).TotalSeconds)]);
+            });
         }
-        catch (System.Data.Common.DbException) { return; } // held: the next tick
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return; } // held: the next tick
         foreach (var (session, _, _, first) in due.Where(d => d.First))
         {
             var f = Path.Combine(directory, session + Suffix);
@@ -92,16 +88,11 @@ public static class SessionStates
         try
         {
             var db = Db();
-            if (!File.Exists(db.Path)) return;
-            db.LocalStore.Write((connection, tx) =>
-            {
-                using var command = connection.CreateCommand();
-                command.Transaction = tx;
-                command.CommandText = "DELETE FROM session_states WHERE written_at < $before;";
-                command.Parameters.AddWithValue("$before", (beforeUtc - DateTime.UnixEpoch).TotalSeconds);
-                command.ExecuteNonQuery();
-            }, dump: false);
+            if (db.Server is null && !File.Exists(db.Path)) return;
+            db.WriteMachine((connection, tx) => Sql.Run(connection, tx,
+                $"DELETE FROM session_states WHERE {OrchestratorDb.Mine(connection)}written_at < @before;",
+                ("@before", (beforeUtc - DateTime.UnixEpoch).TotalSeconds), OrchestratorDb.MachineParameter));
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException) { }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { }
     }
 }

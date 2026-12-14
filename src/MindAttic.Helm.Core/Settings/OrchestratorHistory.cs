@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using MindAttic.Helm.Budget;
 using System.Data.Common;
-using Microsoft.Data.Sqlite;
 
 namespace MindAttic.Helm.Settings;
 
@@ -194,37 +193,43 @@ public static class OrchestratorHistory
         ("own_share", c.OwnShare ? 1L : 0L), ("model", c.Model),
     ];
 
-    // ---- gate_events (M.ORCH-T526) ----
+    // ---- gate_events (M.ORCH-T526): this machine's, in SQL Server keyed by machine once configured, else the machine-local file (M.ORCH-T5096) ----
 
-    /// <summary>The pace gate's events since <paramref name="sinceUtc"/>, oldest first.</summary>
+    /// <summary>The pace gate's events on this machine since <paramref name="sinceUtc"/>, oldest first.</summary>
     public static List<GateEvent> LoadGateEvents(this OrchestratorDb db, DateTime sinceUtc)
     {
-        using var connection = db.LocalStore.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT at, decision, held, tool, account FROM gate_events WHERE at >= $since ORDER BY at, id;";
-        command.Parameters.AddWithValue("$since", Second(sinceUtc));
-        using var r = command.ExecuteReader();
+        using var connection = db.OpenMachine();
         var events = new List<GateEvent>();
-        while (r.Read())
+        foreach (var (text, decision, held, tool, account) in Sql.Read(connection, null,
+                $"SELECT at, decision, held, tool, account FROM gate_events WHERE {OrchestratorDb.Mine(connection)}at >= @since ORDER BY at, id;",
+                r => (r.GetString(0), r.GetString(1), Sql.Real(r, 2), Sql.OptionalText(r, 3), Sql.OptionalText(r, 4)),
+                ("@since", Second(sinceUtc)), OrchestratorDb.MachineParameter))
         {
-            if (!DateTime.TryParse(r.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ||
+            if (!DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ||
                 at < sinceUtc) continue;
-            events.Add(new GateEvent(at, r.GetString(1), r.GetDouble(2), r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetString(4)));
+            events.Add(new GateEvent(at, decision, held, tool, account));
         }
         return events;
     }
 
     /// <summary>Adds events as the hooks add them (tests, and the old log's lines as they're read in).</summary>
     public static void AddGateEvents(this OrchestratorDb db, IEnumerable<(GateEvent Event, double? Percent)> events) =>
-        db.LocalStore.Write((connection, tx) => { foreach (var (e, percent) in events) InsertEvent(connection, tx, e, percent); }, dump: false);
+        db.WriteMachine((connection, tx) => { foreach (var (e, percent) in events) InsertEvent(connection, tx, e, percent); });
 
-    /// <summary>Drops the events older than <paramref name="keepFromUtc"/> once they're counted into the ledger.</summary>
+    /// <summary>Drops this machine's events older than <paramref name="keepFromUtc"/> once they're counted into the ledger.</summary>
     public static void TrimGateEvents(this OrchestratorDb db, DateTime keepFromUtc) =>
-        db.LocalStore.Write((connection, tx) => Run(connection, tx, "DELETE FROM gate_events WHERE at < $from;", ("$from", Second(keepFromUtc))), dump: false);
+        db.WriteMachine((connection, tx) => Sql.Run(connection, tx, $"DELETE FROM gate_events WHERE {OrchestratorDb.Mine(connection)}at < @from;",
+            ("@from", Second(keepFromUtc)), OrchestratorDb.MachineParameter));
 
-    private static void InsertEvent(SqliteConnection connection, SqliteTransaction tx, GateEvent e, double? percent) =>
-        Run(connection, tx, "INSERT INTO gate_events (at, decision, held, tool, percent, account) VALUES ($at, $decision, $held, $tool, $percent, $account);",
-            ("$at", Second(e.AtUtc)), ("$decision", e.Decision), ("$held", e.HeldSeconds), ("$tool", e.Tool), ("$percent", percent), ("$account", e.Account));
+    private static void InsertEvent(DbConnection connection, DbTransaction tx, GateEvent e, double? percent)
+    {
+        var server = Sql.IsServer(connection);
+        Sql.Run(connection, tx,
+            $"INSERT INTO gate_events ({(server ? "machine, " : "")}at, decision, held, tool, {Sql.Quote("percent")}, account) " +
+            $"VALUES ({(server ? "@machine, " : "")}@at, @decision, @held, @tool, @percent, @account);",
+            ("@at", Second(e.AtUtc)), ("@decision", e.Decision), ("@held", e.HeldSeconds), ("@tool", e.Tool), ("@percent", percent), ("@account", e.Account),
+            OrchestratorDb.MachineParameter);
+    }
 
     /// <summary>A time as the hooks write it ("2026-10-15T20:00:00Z"), so the rows sort and compare as text.</summary>
     private static string Second(DateTime utc) =>
@@ -250,28 +255,17 @@ public static class OrchestratorHistory
         // found the same .importing while this one held the lock finds it gone or already in, and a file whose rows went in
         // but whose .bak append or delete failed is only finished next time, never inserted again.
         List<string>? lines = null;
-        db.LocalStore.Write((connection, tx) =>
+        db.WriteMachine((connection, tx) =>
         {
+            lines = null; // a busy retry runs this again
             if (!File.Exists(taking)) return;
             lines = File.ReadAllLines(taking).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
             var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines))));
-            using (var read = connection.CreateCommand())
-            {
-                read.Transaction = tx;
-                read.CommandText = "SELECT value FROM state WHERE name = $name;";
-                read.Parameters.AddWithValue("$name", GateLogImportedName);
-                if (read.ExecuteScalar() as string == hash) return;
-            }
+            if (OrchestratorDb.ReadState(connection, tx, GateLogImportedName)?.Value == hash) return;
             foreach (var line in lines)
                 if (ParseEvent(line) is { } e) InsertEvent(connection, tx, e.Event, e.Percent);
-            using var mark = connection.CreateCommand();
-            mark.Transaction = tx;
-            mark.CommandText = "INSERT OR REPLACE INTO state (name, value, written_at) VALUES ($name, $value, $at);";
-            mark.Parameters.AddWithValue("$name", GateLogImportedName);
-            mark.Parameters.AddWithValue("$value", hash);
-            mark.Parameters.AddWithValue("$at", (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds);
-            mark.ExecuteNonQuery();
-        }, dump: false);
+            OrchestratorDb.WriteState(connection, tx, GateLogImportedName, hash);
+        });
         if (lines is null) return;
         File.AppendAllLines(path + ".bak", lines);
         File.Delete(taking);
@@ -323,14 +317,5 @@ public static class OrchestratorHistory
             value = new T();
             return false;
         }
-    }
-
-    private static void Run(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object? Value)[] parameters)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = tx;
-        command.CommandText = sql;
-        foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
-        command.ExecuteNonQuery();
     }
 }

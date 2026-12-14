@@ -53,7 +53,8 @@ public sealed record HeavyHolder(
 /// <summary>
 /// The heavy-process lease (M.ORCH-T1680): the agent standard's "one game player, engine build or long soak per machine at a
 /// time", enforced. The pace gate takes it (<see cref="Setup.HeavyGate"/>) before a heavy shell command runs, as a
-/// <c>heavy-N</c> row of orchestrator.db's <c>leases</c> (N up to <see cref="OrchestratorSettings.HeavyProcessLimit"/>); this
+/// <c>heavy-N</c> row of <c>leases</c> (SQL Server's, keyed by machine, once it is configured, else the machine-local file's,
+/// <see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T5096; N up to <see cref="OrchestratorSettings.HeavyProcessLimit"/>); this
 /// is the orchestrator's reading of those rows, for <c>orchestrator clis</c>. Like <see cref="DispatchLease"/>, a lease is
 /// held by processes named by pid and start time, so one that exited or crashed holds nothing. Nothing here takes, frees or
 /// kills anything: the hook does the first two, and nobody the third.
@@ -81,15 +82,13 @@ public static class HeavyLease
         var rows = new List<HeavyHolder>();
         try
         {
-            using var connection = db.LocalStore.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT name, holder FROM leases WHERE name LIKE $prefix ORDER BY name;";
-            command.Parameters.AddWithValue("$prefix", Prefix + "%");
-            using var r = command.ExecuteReader();
-            while (r.Read())
-                if (Parse(r.GetString(0), r.GetString(1)) is { } holder) rows.Add(holder);
+            using var connection = db.OpenMachine();
+            foreach (var (name, holderJson) in Sql.Read(connection, null,
+                    $"SELECT name, holder FROM leases WHERE {OrchestratorDb.Mine(connection)}name LIKE @prefix ORDER BY name;",
+                    r => (r.GetString(0), r.GetString(1)), ("@prefix", Prefix + "%"), OrchestratorDb.MachineParameter))
+                if (Parse(name, holderJson) is { } holder) rows.Add(holder);
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException or AggregateException) { }
         return rows;
     }
 

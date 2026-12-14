@@ -8,10 +8,10 @@ namespace MindAttic.Helm.Settings;
 /// The orchestrator's SQL Server database (M.ORCH-T658): the store of record for its data — the account roster, Claude's
 /// meter readings, the pace ledger, the usage and ticket-cost history, the settings, the assignments and the saved state —
 /// on the full SQL Server instance beside the Prose database, in a database of its own (<see cref="DefaultDatabase"/>).
-/// What only this machine's processes share stays in <c>data/orchestrator.db</c> (SQLite): the leases, the pace gate's
-/// slots and events, each CLI's marks, the sessions' states and the volatile state rows (<see cref="OrchestratorDb.Volatile"/>),
-/// which the hooks read and write on every tool call. The settings, the assignments and the saved state are copied there too
-/// on every change (<see cref="OrchestratorDb.Mirrored"/>), as the hooks read them through stdlib sqlite3.
+/// What only this machine's processes share is here too, each row keyed by its machine (<see cref="MachineTables"/>): the
+/// leases, the pace gate's slots and events, each CLI's marks, the sessions' states and the volatile state rows
+/// (<see cref="OrchestratorDb.Volatile"/>), which the hooks read and write on every tool call through pyodbc and ODBC Driver 18
+/// (M.ORCH-T5096), as they read the settings and assignments; nothing is copied into <c>data/orchestrator.db</c> any more.
 /// Turned on by <c>orchestrator db migrate</c>, which writes <see cref="ConfigFile"/>; with no connection configured (another
 /// machine, a test's scratch database), everything stays in SQLite as before.
 /// </summary>

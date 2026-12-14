@@ -538,6 +538,23 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     private static string FirstLine(string text) =>
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
 
+    private static bool pyodbcChecked;
+
+    /// <summary>Installs pyodbc into the user's Python (<c>pip install --user pyodbc</c>) once per process when it is missing,
+    /// so the hooks reach the SQL Server store (M.ORCH-T5096). Returns what it did, or null when it was in place or there is no
+    /// Python; a failed install is said and the hooks keep running on their files.</summary>
+    public static string? EnsurePyodbc()
+    {
+        if (pyodbcChecked) return null;
+        pyodbcChecked = true;
+        var probe = Run("python", ["-c", "import pyodbc"], TimeSpan.FromSeconds(30));
+        if (probe.Code is 0 or -1) return null; // in place, or no Python to run the hooks
+
+        var install = Run("python", ["-m", "pip", "install", "--user", "--quiet", "--disable-pip-version-check", "pyodbc"], TimeSpan.FromMinutes(5));
+        return install.Code == 0 ? "installed pyodbc for the hooks' SQL Server store"
+            : "pyodbc couldn't be installed (pip install --user pyodbc), so the hooks run on their files: " + FirstLine(install.Output);
+    }
+
     internal static (int Code, string Output) Run(string file, string[] args, TimeSpan timeout)
     {
         var psi = new ProcessStartInfo(file)

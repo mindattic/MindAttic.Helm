@@ -1,13 +1,14 @@
 using System.Diagnostics;
+using System.Data.Common;
 using MindAttic.Helm.Settings;
-using Microsoft.Data.Sqlite;
 
 namespace MindAttic.Helm.Scheduling;
 
 /// <summary>
 /// Lets only one orchestrator process feed the /allocate CLIs: the logon daemon and an open dashboard would
-/// otherwise both type the same story into a CLI. It's a row of orchestrator.db's <c>leases</c> (M.ORCH-T526; it was a lock
-/// file held open with no sharing) naming the process that holds it, by pid and start time: one that exited or crashed holds
+/// otherwise both type the same story into a CLI. It's a row of <c>leases</c> (M.ORCH-T526; it was a lock file held open with
+/// no sharing), SQL Server's, keyed by machine, once it is configured, else the machine-local file's
+/// (<see cref="OrchestratorDb.OpenMachine"/>, M.ORCH-T5096), naming the process that holds it, by pid and start time: one that exited or crashed holds
 /// nothing, so the next to ask takes it over, and a reused pid isn't taken for the holder. Taken in one write transaction, so
 /// two processes asking at once can't both get it. Works from any thread.
 /// </summary>
@@ -31,7 +32,7 @@ public sealed class DispatchLease(string directory, string name = "dispatch.lock
     /// <summary>Where the lock file was: a process from before the move still holding it holds the lease.</summary>
     public string Path { get; } = System.IO.Path.Combine(directory, name);
 
-    /// <summary>The orchestrator database whose machine-local file's <c>leases</c> table holds the row (M.ORCH-T3039): the one passed in, else the state database in <c>directory</c>.</summary>
+    /// <summary>The orchestrator database whose <c>leases</c> table holds the row (M.ORCH-T3039; SQL Server's, keyed by machine, once it is configured, M.ORCH-T5096): the one passed in, else the state database in <c>directory</c>.</summary>
     public OrchestratorDb Db { get; } = db ?? new OrchestratorDb(OrchestratorDb.StatePath(directory));
 
     /// <summary>Whether this object held the lease as of its last <see cref="TryAcquire"/> (false after <see cref="Dispose"/>).</summary>
@@ -53,7 +54,7 @@ public sealed class DispatchLease(string directory, string name = "dispatch.lock
             if (!OldLockFree()) return false;
             return held = Take();
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or AggregateException)
         {
             // The database held past its timeout: a holder keeps what it has, and nobody takes it now.
             return held;
@@ -66,7 +67,7 @@ public sealed class DispatchLease(string directory, string name = "dispatch.lock
     public bool TakeOver()
     {
         try { return held = Take(force: true); }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException) { return held; }
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or AggregateException) { return held; }
     }
 
     /// <summary>Gives up the lease if held, deleting its row so the next process to ask takes it; a failed delete is ignored.</summary>
@@ -79,44 +80,41 @@ public sealed class DispatchLease(string directory, string name = "dispatch.lock
         lock (activeGate) activeHolders.Remove(holder);
         try
         {
-            Db.LocalStore.Write((connection, tx) => Run(connection, tx, "DELETE FROM leases WHERE name = $name AND holder = $holder;",
-                ("$name", Name), ("$holder", holder)), dump: false);
+            Db.WriteMachine((connection, tx) => Sql.Run(connection, tx, $"DELETE FROM leases WHERE {OrchestratorDb.Mine(connection)}name = @name AND holder = @holder;",
+                ("@name", Name), ("@holder", holder), OrchestratorDb.MachineParameter));
         }
-        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException or UnauthorizedAccessException) { } // the next to ask sees this process gone
+        catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException or AggregateException) { } // the next to ask sees this process gone
     }
 
     /// <summary>Takes the row unless a live process other than this one holds it; true when it's this one's.</summary>
     private bool Take(bool force = false)
     {
         var taken = false;
-        Db.LocalStore.Write((connection, tx) =>
+        Db.WriteMachine((connection, tx) =>
         {
-            using (var command = connection.CreateCommand())
-            {
-                command.Transaction = tx;
-                command.CommandText = "SELECT holder, pid, started FROM leases WHERE name = $name;";
-                command.Parameters.AddWithValue("$name", Name);
-                using var r = command.ExecuteReader();
-                if (!force && r.Read() && r.GetString(0) != holder && Alive(r.GetInt64(1), r.IsDBNull(2) ? null : r.GetDouble(2), r.GetString(0))) return;
-            }
-            Run(connection, tx, "INSERT OR REPLACE INTO leases (name, holder, pid, started, taken_at) VALUES ($name, $holder, $pid, $started, $at);",
-                ("$name", Name), ("$holder", holder), ("$pid", (long)Environment.ProcessId), ("$started", OwnStart),
-                ("$at", (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds));
+            taken = false; // a busy retry runs this again
+            if (!force && Holder(connection, tx) is { } row && row.Holder != holder && Alive(row.Pid, row.Started, row.Holder)) return;
+            var server = Sql.IsServer(connection);
+            Sql.Upsert(connection, tx, "leases", server ? ["machine", "name"] : ["name"],
+                [.. server ? [("machine", (object?)OrchestratorDb.MachineKey)] : Array.Empty<(string, object?)>(),
+                 ("name", Name), ("holder", holder), ("pid", (long)Environment.ProcessId), ("started", OwnStart),
+                 ("taken_at", (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds)]);
             taken = true;
-        }, dump: false);
+        });
         if (taken) lock (activeGate) activeHolders.Add(holder);
         return taken;
     }
 
     private (string Holder, long Pid, double? Started)? Holder()
     {
-        using var connection = Db.LocalStore.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT holder, pid, started FROM leases WHERE name = $name;";
-        command.Parameters.AddWithValue("$name", Name);
-        using var r = command.ExecuteReader();
-        return r.Read() ? (r.GetString(0), r.GetInt64(1), r.IsDBNull(2) ? null : r.GetDouble(2)) : null;
+        using var connection = Db.OpenMachine();
+        return Holder(connection, null);
     }
+
+    private (string Holder, long Pid, double? Started)? Holder(DbConnection connection, DbTransaction? tx) =>
+        Sql.Read(connection, tx, $"SELECT holder, pid, started FROM leases WHERE {OrchestratorDb.Mine(connection)}name = @name;",
+                r => ((string, long, double?)?)(r.GetString(0), Sql.Long(r, 1), Sql.OptionalReal(r, 2)), ("@name", Name), OrchestratorDb.MachineParameter)
+            .FirstOrDefault();
 
     /// <summary>Whether the process that took a lease still runs: its pid is live and started when the row says (within a
     /// second). This process's own pid is live: another lease object here holds it until it's disposed. <paramref name="holder"/>,
@@ -167,14 +165,5 @@ public sealed class DispatchLease(string directory, string name = "dispatch.lock
         }
         catch (IOException) { return false; }
         catch (UnauthorizedAccessException) { return false; }
-    }
-
-    private static void Run(SqliteConnection connection, SqliteTransaction tx, string sql, params (string Name, object? Value)[] parameters)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = tx;
-        command.CommandText = sql;
-        foreach (var (n, v) in parameters) command.Parameters.AddWithValue(n, v ?? DBNull.Value);
-        command.ExecuteNonQuery();
     }
 }
