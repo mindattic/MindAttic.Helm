@@ -169,7 +169,7 @@ export function SidebarTree() {
       selectedKeys={selectedKeys}
       onSelectionChange={onSelectionChange}
       renderNode={renderRow}
-      rowHeight={26}
+      rowHeight={34}
       indent={14}
       emptyText={slice ? "No machines" : "Connecting to the backend..."}
       draggableNodes

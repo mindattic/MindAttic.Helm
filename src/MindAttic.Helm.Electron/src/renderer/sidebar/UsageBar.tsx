@@ -1,6 +1,6 @@
 import { ProgressBar, Tooltip } from "@mindattic/electron-react";
 import { weeklyPaceText, type WeeklyPace } from "../pacing/pacing";
-import { barValue, bandTone, usageTip, type UsageWindow } from "./loginCards";
+import { barValue, bandTone, shortCountdown, usageTip, type UsageWindow } from "./loginCards";
 
 export interface UsageBarProps {
   /** The bar's short label: "Σ" or "λ", or "wk" or "5h" with the SymbolTabLabels setting off, as WPF's tab labels. */
@@ -15,14 +15,17 @@ export interface UsageBarProps {
   readonly pace?: WeeklyPace;
   /** Show the used percent after the bar (the login card's bars; the Flow strip writes its own line). */
   readonly percent?: boolean;
+  /** Show the time left to the window's reset after the percent (the login card's bars, M.ORCH-T5112). */
+  readonly reset?: boolean;
 }
 
 /** A bar's percent beside it: the used percent rounded, or "-" with no reading yet. */
 const usedText = (window: UsageWindow): string => (window.used === null ? "-" : `${String(Math.round(window.used))}%`);
 
 /** One of a login card's usage bars, banded on the raw used percent, its cutoff marked, its reset countdown and cutoff in the tip. */
-export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = false }: UsageBarProps) {
+export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = false, reset = false }: UsageBarProps) {
   const usage = usageTip(what, window, cutoff, nowMs);
+  const left = reset ? shortCountdown(window.resetAt, nowMs) : undefined;
   const tip = pace ? `${usage}; ${weeklyPaceText(pace)}` : usage;
   const line = pace?.linePercent ?? null;
   return (
@@ -39,6 +42,7 @@ export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = f
           )}
         </span>
         {percent && <span className="orch-sidebar-row__muted orch-usage-bar__percent">{usedText(window)}</span>}
+        {left !== undefined && <span className="orch-sidebar-row__muted orch-usage-bar__reset">{left}</span>}
       </span>
     </Tooltip>
   );

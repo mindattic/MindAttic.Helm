@@ -33,6 +33,18 @@ export function countdown(resetAt: string | null, nowMs: number): string | undef
   return parts.join(" ");
 }
 
+/** The countdown to `resetAt` at a glance, its two largest units: "2d 3h", "3h 14m", "14m"; undefined with no reset. */
+export function shortCountdown(resetAt: string | null, nowMs: number): string | undefined {
+  if (resetAt === null) return undefined;
+  const at = Date.parse(resetAt);
+  if (Number.isNaN(at)) return undefined;
+  const minutes = Math.max(0, Math.floor((at - nowMs) / 60_000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days > 0) return `${String(days)}d ${String(hours)}h`;
+  return hours > 0 ? `${String(hours)}h ${String(minutes % 60)}m` : `${String(minutes)}m`;
+}
+
 /** A bar's tip: "5-hour: 42% used, resets in 3hr 14m; cutoff 98%". The cutoff is the login's own setting, shown, never changed here. */
 export function usageTip(what: string, window: UsageWindow, cutoff: number | undefined, nowMs: number): string {
   const used = window.used === null ? "no reading yet" : `${String(Math.round(window.used))}% used`;

@@ -35,8 +35,8 @@
   align-items: center;
   gap: var(--ma-space-2);
   min-width: 0;
-  height: 14px;
-  line-height: 14px;
+  height: 16px;
+  line-height: 16px;
 }
 
 /* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
@@ -45,12 +45,13 @@
   font-size: 10px;
 }
 
+/* Readable at a glance (M.ORCH-T5112): each bar's percent and the time to its reset in 11px text on a 14px line. */
 .orch-login-card__bars {
   display: flex;
   align-items: center;
   gap: var(--ma-space-2);
   min-width: 0;
-  height: 10px;
+  height: 14px;
 }
 
 .orch-usage-bar {
@@ -85,16 +86,23 @@
   min-width: 8px;
 }
 
-/* On the login card each bar shares the bars line: up to 80px with its label and percent, the bar itself at least 20px. */
+/* On the login card the two bars share the bars line, half each, the bar itself at least 20px. */
 .orch-login-card__bars .orch-usage-bar {
-  flex: 0 1 80px;
+  flex: 1 1 0;
   gap: 3px;
 }
 
 .orch-login-card__bars .orch-usage-bar__label,
-.orch-login-card__bars .orch-usage-bar__percent {
-  font-size: 9px;
-  line-height: 10px;
+.orch-login-card__bars .orch-usage-bar__percent,
+.orch-login-card__bars .orch-usage-bar__reset {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.orch-usage-bar__reset {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .orch-login-card__bars .orch-usage-bar__bar {
@@ -132,7 +140,7 @@
 }
 
 .orch-usage-bar__bar .ma-progress__track {
-  height: 5px;
+  height: 6px;
 }
 
 .orch-login-card__more {
