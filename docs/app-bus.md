@@ -27,7 +27,7 @@ can carry a copy of it.
 
 - When an app connects, the daemon first sends the full status state (`state`), then the messages it keeps: the last
   snapshot's figures, every app's latest `app-present`, every live CLI session's latest `activity` (the activity
-  snapshot), and the latest `members`, `orgs`, `settings`, `pause` and `reminders` of its own store. After that it sends each message as it happens. A heartbeat
+  snapshot), the latest `logins`, and the latest `members`, `orgs`, `settings`, `pause` and `reminders` of its own store. After that it sends each message as it happens. A heartbeat
   arrives every 20 seconds. If the stream is silent for 65 seconds, treat it as dead and reconnect.
 - When the daemon is down, the pipe doesn't exist. Keep working without it and retry the connection with a backoff
   (1 second, doubling up to 10 seconds). Send `app-present` again after every connect, because the daemon forgets
@@ -241,6 +241,37 @@ so a late viewer is complete at once. A session whose record says `ended`, or th
 `ActivityEndedMinutes` (10 by default) while its CLI's process is gone, is sent once as `ended` and no longer kept. The
 three times are Vault settings. The contract is `ActivityPayload` in `src/MindAttic.Helm.Core/Status/AppBus.cs`.
 In .NET, read it with `bus.On<ActivityPayload>(AppBus.Activity, handler, AppBus.ActivityVersion)`.
+
+### `logins` (v1): every login on this machine (M.ORCH-T4978)
+
+The whole list each time, in the dashboard's order, so the latest replaces the last and a missed message loses nothing. Read it
+instead of scanning `.claude-accounts` yourself.
+
+```json
+{"kind":"logins","v":1,"at":"2026-12-14T12:00:00Z","pid":1234,"payload":{"atUtc":"2026-12-14T12:00:00Z","logins":[
+  {"email":"someone@example.com","displayName":"Someone","color":"#3A7BD5","signedIn":true,"locked":false,"apiKey":false,
+   "org":"MindAttic","plan":"Max","fiveHourPercent":41.5,"fiveHourResetUtc":"2026-12-14T14:00:00Z",
+   "weeklyPercent":63.2,"weeklyResetUtc":"2026-12-18T09:00:00Z"}]}}
+```
+
+| Field | Meaning |
+|---|---|
+| `email` | The login's email (the key). Empty for a global sign-in whose email isn't known yet. |
+| `displayName` | The name the dashboard shows for it. The API key's reads `API key (…4921)`. |
+| `color` | Its colour as `#RRGGBB` (the mesh's shared pick when one is set), when it has one. |
+| `signedIn` | Whether it is signed in. |
+| `locked` | Whether it is locked, so it takes no work. |
+| `apiKey` | Whether it is the API key's login. |
+| `org`, `plan` | Its org and its plan, when known. |
+| `fiveHourPercent`, `fiveHourResetUtc` | The 5-hour window's percent used (to a tenth) and when it resets. Null before any reading. |
+| `weeklyPercent`, `weeklyResetUtc` | The week's percent used (to a tenth) and when it resets. Null before any reading. |
+| `atUtc` | When the list was read. |
+
+Where it comes from: after each snapshot the daemon works every login's card out as the dashboard does (`LoginCardsFeed`)
+and publishes the list when any field differs from the last one sent (`LoginsPublisher`). A sign-in shows within a refresh; a
+lock or unlock publishes `locks`, which brings the daemon's next refresh forward at once. The daemon keeps the latest for apps
+that connect later. The contract is `LoginsPayload` in `src/MindAttic.Helm.Core/Status/AppBus.cs`. In .NET, read it with
+`bus.On<LoginsPayload>(AppBus.Logins, handler, AppBus.LoginsVersion)`.
 
 ## Fallback viewers (M.ORCH-T960)
 

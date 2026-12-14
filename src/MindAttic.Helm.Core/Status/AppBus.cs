@@ -63,6 +63,16 @@ public static class AppBus
     /// in the owner's session (or, without the viewer installed, opens the set's first media file).</summary>
     public const string ShowPreview = "show-preview";
 
+    /// <summary>Every login on this machine (<see cref="LoginsPayload"/>, M.ORCH-T4978): each one's email, display name, colour,
+    /// whether it's signed in and locked, its org, its plan and its 5-hour and weekly percent used, so another app reads them here
+    /// instead of scanning <c>.claude-accounts</c> itself. The whole list each time: the daemon publishes it as it starts and again
+    /// whenever anything in it changes, keeps the latest and hands it to each subscriber as it connects. Version
+    /// <see cref="LoginsVersion"/>.</summary>
+    public const string Logins = "logins";
+
+    /// <summary>The version of the <see cref="Logins"/> payload.</summary>
+    public const int LoginsVersion = 1;
+
     /// <summary>The version of the <see cref="Health"/> payload.</summary>
     public const int HealthVersion = 1;
 
@@ -82,7 +92,7 @@ public static class AppBus
     public const string MediaViewer = "viewer";
 
     /// <summary>Whether <paramref name="kind"/> is one of this bus's message kinds.</summary>
-    public static bool IsAppKind(string? kind) => kind is Ticket or OpenTicket or ShowWorker or Presence or Activity or AgentState or Health or ShowPreview;
+    public static bool IsAppKind(string? kind) => kind is Ticket or OpenTicket or ShowWorker or Presence or Activity or AgentState or Health or ShowPreview or Logins;
 }
 
 /// <summary>A session's state in an <see cref="AppBus.Activity"/> message: <see cref="ActivityPayload.State"/>'s values.</summary>
@@ -279,4 +289,43 @@ public sealed record AppPresence
     [JsonPropertyName("handles")] public IReadOnlyList<string> Handles { get; init; } = [];
     /// <summary>When it announced itself (UTC).</summary>
     [JsonPropertyName("atUtc")] public DateTime AtUtc { get; init; }
+}
+
+/// <summary>The <see cref="AppBus.Logins"/> payload (v1, M.ORCH-T4978): every login on this machine, in the dashboard's order, as
+/// read at <see cref="AtUtc"/>. The latest replaces the last whole.</summary>
+public sealed record LoginsPayload
+{
+    /// <summary>Every login, the API key's included.</summary>
+    [JsonPropertyName("logins")] public IReadOnlyList<LoginEntry> Logins { get; init; } = [];
+    /// <summary>When the list was read (UTC).</summary>
+    [JsonPropertyName("atUtc")] public DateTime AtUtc { get; init; }
+}
+
+/// <summary>One login in a <see cref="LoginsPayload"/>.</summary>
+public sealed record LoginEntry
+{
+    /// <summary>The login's email (the key); empty for a global sign-in whose email isn't known yet.</summary>
+    [JsonPropertyName("email")] public string Email { get; init; } = "";
+    /// <summary>The name the dashboard shows for it.</summary>
+    [JsonPropertyName("displayName")] public string DisplayName { get; init; } = "";
+    /// <summary>Its colour, <c>#RRGGBB</c>, when it has one.</summary>
+    [JsonPropertyName("color")] public string? Color { get; init; }
+    /// <summary>Whether it's signed in.</summary>
+    [JsonPropertyName("signedIn")] public bool SignedIn { get; init; }
+    /// <summary>Whether it's locked (takes no work).</summary>
+    [JsonPropertyName("locked")] public bool Locked { get; init; }
+    /// <summary>Whether it's the API key's login.</summary>
+    [JsonPropertyName("apiKey")] public bool ApiKey { get; init; }
+    /// <summary>The org it belongs to, when known.</summary>
+    [JsonPropertyName("org")] public string? Org { get; init; }
+    /// <summary>Its plan (Pro, Max, Team, ...), when known.</summary>
+    [JsonPropertyName("plan")] public string? Plan { get; init; }
+    /// <summary>The 5-hour window's percent used; null before any reading.</summary>
+    [JsonPropertyName("fiveHourPercent")] public double? FiveHourPercent { get; init; }
+    /// <summary>When the 5-hour window resets (UTC), when known.</summary>
+    [JsonPropertyName("fiveHourResetUtc")] public DateTime? FiveHourResetUtc { get; init; }
+    /// <summary>The week's percent used; null before any reading.</summary>
+    [JsonPropertyName("weeklyPercent")] public double? WeeklyPercent { get; init; }
+    /// <summary>When the week resets (UTC), when known.</summary>
+    [JsonPropertyName("weeklyResetUtc")] public DateTime? WeeklyResetUtc { get; init; }
 }

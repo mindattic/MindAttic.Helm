@@ -126,12 +126,17 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
     }
 
     /// <summary>What <paramref name="model"/>'s stores hold now, as the WPF refresh reads it. Off the UI thread.</summary>
-    public static LoginCardsRead Read(DashboardModel model, DateTime nowUtc)
+    public static LoginCardsRead Read(DashboardModel model, DateTime nowUtc) =>
+        Read(model.Aggregator, model.Store, model.Aggregator.Refresh(), model.MeshFeed.Last?.Accounts, nowUtc);
+
+    /// <summary>What <paramref name="store"/> holds now beside <paramref name="snapshot"/>, read through <paramref name="aggregator"/>'s
+    /// database and billing switch, with the mesh's account rows <paramref name="meshAccounts"/> when known: the daemon's logins kind
+    /// (<see cref="Status.AppBus.Logins"/>, M.ORCH-T4978) reads the same as the dashboard's cards.</summary>
+    public static LoginCardsRead Read(StatusAggregator aggregator, JsonStore store, Snapshot snapshot, IEnumerable<AccountRow>? meshAccounts,
+        DateTime nowUtc)
     {
-        var aggregator = model.Aggregator;
-        var snapshot = aggregator.Refresh();
         var dirs = new AccountDirs();
-        var settings = model.Store.TryLoadSettings(out var s) ? s : new OrchestratorSettings();
+        var settings = store.TryLoadSettings(out var s) ? s : new OrchestratorSettings();
         IReadOnlyList<Member> members = [];
         try { members = MemberRoster.Load(aggregator.Db); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException) { }
@@ -140,7 +145,7 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
         catch (Exception ex) when (ex is not OutOfMemoryException) { }
         var tabs = LoginScope.Tabs(snapshot, dirs, members, keyTail is not null, MemberUntil.Lapsed(settings.MemberUntil, DateTime.Now));
         IReadOnlyList<AccountRow> rows = [];
-        try { rows = AccountRoster.Load(aggregator.Db, snapshot.Account, model.MeshFeed.Last?.Accounts); }
+        try { rows = AccountRoster.Load(aggregator.Db, snapshot.Account, meshAccounts); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException) { }
         var plans = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -149,8 +154,8 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
                 if (dir.SignedInPlan is { } plan) plans[dir.Email] = plan;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        return new(snapshot, tabs, rows, settings, UsageCutoffs.Load(model.Store), WeeklyAllowances.Active(model.Store, nowUtc),
-            LoginLocks.Load(model.Store), plans, keyTail);
+        return new(snapshot, tabs, rows, settings, UsageCutoffs.Load(store), WeeklyAllowances.Active(store, nowUtc),
+            LoginLocks.Load(store), plans, keyTail);
     }
 
     /// <summary>Every tab's card and charts in <paramref name="read"/>, in its order, as of <paramref name="nowUtc"/>; each login's
