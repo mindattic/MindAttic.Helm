@@ -2067,6 +2067,26 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 100000)]
     public int LogKeepDays { get; set; } = 30;
 
+    /// <summary>Rows each batch of the hourly log prune deletes.</summary>
+    [Setting("Log prune batch (rows)", Group = "Alerts", Order = 61, Help = "Rows each batch of the log prune deletes, each its own transaction, so the log database's WAL file stays small and other writers get the lock between batches.")]
+    [SettingRange(100, 1000000)]
+    public int LogPruneBatchRows { get; set; } = 5000;
+
+    /// <summary>Seconds one log prune may spend deleting.</summary>
+    [Setting("Log prune time limit (seconds)", Group = "Alerts", Order = 61, Help = "Seconds one log prune may spend deleting old entries; what's left is deleted by the next prune.")]
+    [SettingRange(1, 3600)]
+    public double LogPruneMaxSeconds { get; set; } = 20;
+
+    /// <summary>Milliseconds the log prune waits for another writer's lock.</summary>
+    [Setting("Log database busy wait (ms)", Group = "Alerts", Order = 61, Help = "Milliseconds the log prune waits for another process's lock on the log database instead of failing with 'database is locked'.")]
+    [SettingRange(0, 600000)]
+    public int LogBusyTimeoutMs { get; set; } = 30000;
+
+    /// <summary>MB of WAL the log database keeps after a checkpoint.</summary>
+    [Setting("Log database WAL limit (MB)", Group = "Alerts", Order = 61, Help = "MB the log database's WAL file is cut back to after each checkpoint; every prune also checkpoints it with TRUNCATE.")]
+    [SettingRange(0, 4096)]
+    public int LogWalLimitMb { get; set; } = 64;
+
     /// <summary>Days a finished terminal host's own log file is kept before the daemon deletes it.</summary>
     [Setting("Keep terminal host logs (days)", Group = "Alerts", Order = 62, Help = "Days a finished terminal host's own log file is kept before the daemon deletes it. 0 keeps them for good.")]
     [SettingRange(0, 100000)]
@@ -3194,6 +3214,10 @@ public sealed class OrchestratorVaultSettings
         AuditEveryHours = s.AuditEveryHours,
         GroomAfterDays = s.GroomAfterDays,
         LogKeepDays = s.LogKeepDays,
+        LogPruneBatchRows = s.LogPruneBatchRows,
+        LogPruneMaxSeconds = s.LogPruneMaxSeconds,
+        LogBusyTimeoutMs = s.LogBusyTimeoutMs,
+        LogWalLimitMb = s.LogWalLimitMb,
         TermLogKeepDays = s.TermLogKeepDays,
         DiskCleanupLogMaxKb = s.DiskCleanupLogMaxKb,
         DiskCleanupLogKeep = s.DiskCleanupLogKeep,
@@ -3686,6 +3710,10 @@ public sealed class OrchestratorVaultSettings
         AuditEveryHours = AuditEveryHours,
         GroomAfterDays = GroomAfterDays,
         LogKeepDays = LogKeepDays,
+        LogPruneBatchRows = LogPruneBatchRows,
+        LogPruneMaxSeconds = LogPruneMaxSeconds,
+        LogBusyTimeoutMs = LogBusyTimeoutMs,
+        LogWalLimitMb = LogWalLimitMb,
         TermLogKeepDays = TermLogKeepDays,
         DiskCleanupLogMaxKb = DiskCleanupLogMaxKb,
         DiskCleanupLogKeep = DiskCleanupLogKeep,

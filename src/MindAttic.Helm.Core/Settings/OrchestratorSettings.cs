@@ -1140,6 +1140,22 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int LogKeepDays { get; init; } = 30;
 
+    /// <summary>Rows each batch of the log prune deletes, its own transaction, so the WAL stays small (M.ORCH-T5026).</summary>
+    [MeshShared]
+    public int LogPruneBatchRows { get; init; } = 5000;
+
+    /// <summary>Seconds one log prune may spend deleting; what's left waits for the next prune (M.ORCH-T5026).</summary>
+    [MeshShared]
+    public double LogPruneMaxSeconds { get; init; } = 20;
+
+    /// <summary>Milliseconds the log prune waits for another writer's lock on the log database before giving up (M.ORCH-T5026).</summary>
+    [MeshShared]
+    public int LogBusyTimeoutMs { get; init; } = 30000;
+
+    /// <summary>MB of WAL the log database keeps after a checkpoint (SQLite's <c>journal_size_limit</c>; M.ORCH-T5026).</summary>
+    [MeshShared]
+    public int LogWalLimitMb { get; init; } = 64;
+
     /// <summary>Days a finished terminal host's own log file (terms\&lt;id&gt;.log) is kept (M.ORCH-T1611). 0 keeps them for good.</summary>
     [MeshShared]
     public int TermLogKeepDays { get; init; } = 7;

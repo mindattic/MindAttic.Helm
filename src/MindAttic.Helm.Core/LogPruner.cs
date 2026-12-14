@@ -29,7 +29,7 @@ public sealed class LogPruner
         lastUtc = now;
         try
         {
-            var rows = OrchestratorLog.Prune(s.LogKeepDays, now);
+            var rows = OrchestratorLog.Prune(s.LogKeepDays, now, s);
             if (rows > 0) say($"deleted {rows} log entries older than {s.LogKeepDays} days");
             var gone = PruneTermLogs(termsDir, s.TermLogKeepDays, now);
             if (gone > 0) say($"deleted {gone} finished terminal hosts' log files older than {s.TermLogKeepDays} days");
