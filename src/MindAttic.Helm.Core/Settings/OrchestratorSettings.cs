@@ -1699,6 +1699,10 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public double LimitResetDriftMinutes { get; init; } = 15;
 
+    /// <summary>Seconds past its window's reset a hosted CLI frozen mid-work at its login's stop is sent <c>/do</c> (<see cref="Sessions.StopResumer"/>, M.ORCH-T5033).</summary>
+    [MeshShared]
+    public int ResumeAfterStopDelaySeconds { get; init; } = 60;
+
     /// <summary>Minutes past a ScheduleWakeup's due time it still counts as pending for the park check (was
     /// <see cref="Sessions.ParkCheck.WakeGrace"/>; M.ORCH-T2841).</summary>
     [MeshShared]

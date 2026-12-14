@@ -151,6 +151,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         var allocate = new Allocate(store, cycler, lease) { WaitingPath = Allocate.DefaultWaitingPath };
         var waker = new LimitWaker(cycler, store) { Queue = QueueResume };
         var pilotWaker = new AllocateWaker(cycler, store);
+        var stopResumer = new StopResumer(store) { Queue = QueueStopResume };
         // One daemon wakes the CLIs: an `orchestrator daemon` run beside the logon one would type every resume twice.
         using var wakeLease = new DispatchLease(store.Directory, LimitWaker.LeaseName, store.Db);
         using var ledgerLease = new DispatchLease(store.Directory, PaceLedgerWatch.LeaseName, store.Db);
@@ -370,6 +371,8 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                     // didn't land in time is unlocked with its old owner keeping them (M.ORCH-T637).
                     ReportMoves(snapshot.Agents, DateTime.UtcNow);
                     ReportWakes(waker.Tick(snapshot.Pace, s.ResumeAfterReset, DateTime.UtcNow, s));
+                    // A hosted CLI frozen mid-work at its login's stop is sent /do once that window resets (M.ORCH-T5033).
+                    foreach (var line in stopResumer.Tick(DateTime.UtcNow, s)) Say(LogEventLevel.Information, line);
                     // An idle /allocate CLI let stop when its next handed out nothing is sent back once next has work for it
                     // (M.ORCH-T523): keep-going acts only as a turn ends, so nothing asked it again when room opened.
                     ReportAllocateWakes(pilotWaker.Tick(plan, s, DateTime.UtcNow, snapshot));
@@ -875,6 +878,22 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
         {
             Say(LogEventLevel.Warning, $"resume after reset: couldn't queue it for the CLI (pid {pid}): {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>Queues <paramref name="text"/> on a hosted session's prompt queue unless it holds a prompt already (M.ORCH-T5033).</summary>
+    private bool QueueStopResume(string sessionId, string text)
+    {
+        try
+        {
+            if (Mesh.PromptQueue.Items(MeshUi.Replica, sessionId).Count > 0) return false;
+            Mesh.PromptQueue.Add(MeshUi.Replica, sessionId, text, "orchestrator");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Data.Common.DbException)
+        {
+            Say(LogEventLevel.Warning, $"stop resume: couldn't queue {text} for {sessionId}: {ex.Message}");
             return false;
         }
     }

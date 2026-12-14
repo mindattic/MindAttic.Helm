@@ -830,6 +830,7 @@ public sealed class OrchestratorDb(string path)
         [Daemon.AllocateHoldsName, Daemon.StaleTicketsName, "dashboard-seen", Budget.RateLimitStatusWriter.StateName, Sessions.CliRoster.StateName,
          // The hooks' own marks (M.ORCH-T528): written by every CLI's hooks, never history worth a commit.
          Setup.AgentGate.StopLatchStateName, Setup.AgentGate.ApiKeySetAsideStateName,
+         Sessions.StopResumer.StateName, // the /do resumes recorded for this machine's hosted CLIs at their login's stop (M.ORCH-T5033)
          Billing.BillingModeFile.StateName, Budget.ClaudeAccount.StateName, Budget.ReportedUsage.StateName,
          OrchestratorHistory.GateLogImportedName,
          Sessions.MoveLocks.StateName, // the account moves in flight (M.ORCH-T637)

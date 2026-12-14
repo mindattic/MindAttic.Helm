@@ -1475,6 +1475,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 1440)]
     public double LimitResetDriftMinutes { get; set; } = 15;
 
+    /// <summary>Seconds past its window's reset a hosted CLI frozen mid-work at its login's stop is sent /do (M.ORCH-T5033).</summary>
+    [Setting("Send /do after a stop's reset + (seconds)", Group = "Scheduler", Order = 99,
+        Help = "Seconds past the reset (the 5-hour one, or the weekly one for an Ultra login or a weekly stop) that each hosted CLI frozen mid-work at its login's stop is sent /do, once its login is back under its cutoffs.")]
+    [SettingRange(0, 86400)]
+    public int ResumeAfterStopDelaySeconds { get; set; } = 60;
+
     /// <summary>Minutes past a ScheduleWakeup's due time it still counts as pending for the park check.</summary>
     [Setting("Park: wake grace (min)", Group = "Scheduler", Order = 100,
         Help = "Minutes past a ScheduleWakeup's due time it still counts as pending, so an idle CLI isn't parked just before its wake's turn starts.")]
@@ -3092,6 +3098,7 @@ public sealed class OrchestratorVaultSettings
         LimitWakeForgetHours = s.LimitWakeForgetHours,
         LimitResumeDelayMinutes = s.LimitResumeDelayMinutes,
         LimitResetDriftMinutes = s.LimitResetDriftMinutes,
+        ResumeAfterStopDelaySeconds = s.ResumeAfterStopDelaySeconds,
         ParkWakeGraceMinutes = s.ParkWakeGraceMinutes,
         ParkCronLifeDays = s.ParkCronLifeDays,
         ParkUnknownWakeLifeHours = s.ParkUnknownWakeLifeHours,
@@ -3589,6 +3596,7 @@ public sealed class OrchestratorVaultSettings
         LimitWakeForgetHours = LimitWakeForgetHours,
         LimitResumeDelayMinutes = LimitResumeDelayMinutes,
         LimitResetDriftMinutes = LimitResetDriftMinutes,
+        ResumeAfterStopDelaySeconds = ResumeAfterStopDelaySeconds,
         ParkWakeGraceMinutes = ParkWakeGraceMinutes,
         ParkCronLifeDays = ParkCronLifeDays,
         ParkUnknownWakeLifeHours = ParkUnknownWakeLifeHours,
