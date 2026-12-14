@@ -9,9 +9,10 @@ status: living
 > reached (owner, 2026-11-27, MAT-T319).
 
 ## 1. What this is
-A Windows daemon, WPF dashboard and CLI that keeps Claude agents working the workspace's tickets around the clock
-(`/allocate`) and spends each 5-hour usage window to just under its limit, never over. It is for the owner and the
-org's logins on the owner's PC. `MindAttic.Helm.SIDEBAR` is a second checkout of this repo and has no charter
+A Windows daemon and CLI (the engine, which keeps the Orchestrator's runtime names: `MindAttic.Orchestrator.Daemon.exe`,
+the `orchestrator` CLI, its data folders) and a dashboard (Helm's Electron app, `MindAttic.Helm.Electron.exe`) that keep Claude agents working the workspace's tickets around the clock
+(`/allocate`) and spend each 5-hour usage window to just under its limit, never over. It is for the owner and the
+org's logins on the owner's PC. `MindAttic.Orchestrator.SIDEBAR` was a second checkout of this repo and has no charter
 of its own.
 
 Its core, planned (owner, 2026-12-04): a team's CLIs on N PCs are ONE synchronized app. Every dashboard on every mesh

@@ -73,10 +73,15 @@ The Orchestrator owns:
 
 ## 2. Processes
 
+Each part runs under its own name (M.ORCH-T4955): the dashboard is Helm's, `MindAttic.Helm.Electron.exe`; the engine
+below it keeps the Orchestrator's names for good, `MindAttic.Orchestrator.UiHost.exe`, `.ChatHost.exe`, `.TermHost.exe`,
+`.Daemon.exe`, `.Gateway.exe` and `.Rendezvous.exe`, with the Orchestrator's data folders. The source projects are all
+`src\MindAttic.Helm.*`. The Tauri, WPF shell and MAUI rows below are the archived Orchestrator's and kept its names.
+
 ```text
-+------------------ MindAttic.Orchestrator.Electron.exe ------------------+
++---------------------- MindAttic.Helm.Electron.exe ----------------------+
 | Electron main (@mindattic/electron-main)                                |
-|   windows, tray, orchestrator:// links, single instance, logs           |
+|   windows, tray, helm:// links, single instance, logs                   |
 |   starts or reuses UiHost and ChatHost; the only holder of their tokens |
 | preload (window.mindattic: typed IPC, no Node in the renderer)          |
 | renderer (React, sandboxed): shell, sidebar, panels, chat, terminals    |
@@ -108,19 +113,19 @@ The Orchestrator owns:
 
 | Process | Exe | Started by | Instances | Lifetime | Listens on |
 |---|---|---|---|---|---|
-| Electron main | `MindAttic.Orchestrator.Electron.exe` | the person (shortcut, logon autostart once default, `orchestrator://` link) | one per Windows user session (single-instance lock; a second start hands its args to the first and exits) | until Quit from the tray or menu; closing the last window hides to the tray | nothing |
+| Electron main | `MindAttic.Helm.Electron.exe`, productName `MindAttic Helm`, its own Electron profile | the person (shortcut, logon autostart once default, `helm://` link; `orchestrator://` links still open) | one per Windows user session (single-instance lock; a second start hands its args to the first and exits) | until Quit from the tray or menu; closing the last window hides to the tray | nothing |
 | Renderer | (Electron child) | Electron main, one per window | one per window | the window's; a crash is reloaded by main | nothing |
 | UiHost | `MindAttic.Orchestrator.UiHost.exe` | Electron main, detached; or reused | one per machine and Windows user | survives renderer reloads and main restarts; exits `UiHostIdleExitMinutes` (Vault setting, default 10) after its last client disconnects | `127.0.0.1:<free port>`, paths `/ui` and `/term` |
 | ChatHost | `MindAttic.Orchestrator.ChatHost.exe` (Node single-executable application) | Electron main, detached; or reused; the Gateway may also start it for a peer's chat | one per machine and Windows user | outlives the UI like TermHost: never exits while a chat is open or a turn is running; with no open chats and no clients it exits after `ChatHostIdleExitMinutes` (default 10) | `127.0.0.1:<free port>`, path `/chat` |
 | claude.exe | the login's own Claude Code | ChatHost through the SDK (`pathToClaudeCodeExecutable`) | one per open chat | the chat's; ended by `chat.close`, ChatHost exit, or an SDK error | stdio to ChatHost only |
-| TermHost, Daemon, Gateway | unchanged | as today | as today | as today; a redeploy never stops a TermHost (ORCH-LAW-8) | as today |
+| TermHost, Daemon, Gateway | `MindAttic.Orchestrator.TermHost.exe`, `.Daemon.exe`, `.Gateway.exe` | as today | as today | as today; a redeploy never stops a TermHost (ORCH-LAW-8) | as today |
 
 **Frontends.** The diagram and table show the Electron frontend. The other three take the place of the top box and attach
 to the same UiHost sockets with the same hello; nothing below the top box changes.
 
 | Frontend | Exe (installed in) | UI | Shell kit (MindAttic.Components) | Ticket |
 |---|---|---|---|---|
-| Electron | `MindAttic.Orchestrator.Electron.exe` (`Electron\`) | the React renderer | Electron kit | M.ORCH-T3575 |
+| Electron | `MindAttic.Helm.Electron.exe` (`Electron\`) | the React renderer | Electron kit | M.ORCH-T3575 |
 | Tauri 2 | `MindAttic.Orchestrator.Tauri.exe` (`Tauri\`) | the same renderer in the system's WebView2; the Rust shell relays to UiHost | Tauri kit (M.COMP-T502) | M.ORCH-T3911 |
 | WPF shell | `MindAttic.Orchestrator.WpfShell.exe` (`WpfShell\`) | the same renderer in WebView2 | WPF WebShell kit | M.ORCH-T4333, T4578 |
 | MAUI | `MindAttic.Orchestrator.Maui.exe` (`Maui\`) | the same renderer in WinUI's WebView2 | MAUI WebShell kit | M.ORCH-T3927, T4578 |
@@ -190,7 +195,7 @@ Electron main does the same for UiHost and ChatHost, through `@mindattic/electro
    main) with `--parent-pid` for logging only. Wait up to `BackendStartTimeoutSeconds` (default 15) for a new
    discovery file whose `startedAt` is after the start, then hello.
 3. Two Electron windows or the WPF app racing to start the same host: each host takes a named mutex
-   (`Local\MindAttic.Helm.UiHost`, `...ChatHost`) before binding. The loser exits 0 at once; the racing client
+   (`Local\MindAttic.Orchestrator.UiHost`, `...ChatHost`) before binding. The loser exits 0 at once; the racing client
    goes back to step 1.
 4. Health: main pings every 15 s (WebSocket ping); 30 s without a pong is a failure.
 5. On a failure or a closed socket main reconnects with jittered backoff (0.5 s doubling to 10 s). If the pid is gone it
@@ -277,7 +282,7 @@ and mobile shells answer each, is [frontends.md](frontends.md).
 - Sockets: loopback only, per-start token in a user-only file, hello within 5 s, protocol version checked, message size
   capped (1 MB text; `/term` frames 64 KB), per-connection send queue capped.
 - No secret reaches the renderer or a log. Vault stays the only key store; it is read by .NET (UiHost and Core) only.
-- `orchestrator://` links are parsed by main against a fixed route table (M.ORCH-T3750); an unknown route is logged and
+- `helm://` and `orchestrator://` links are parsed by main against a fixed route table (M.ORCH-T3750); an unknown route is logged and
   dropped, never passed to a shell.
 - Remote access is never through these sockets. A peer reaches chats and terminals on this machine only through the
   Gateway's `/sessions` and `/chats` routes with its peer key and the existing ACL and sharing rules (M.ORCH-T3711),

@@ -12,25 +12,36 @@ ticket. Helm is the Electron stack alone: the Electron app and its React rendere
 CLI, TermHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri, Blazor and the WebView bundle stayed
 behind in the archive; UI work goes into the Electron renderer.
 
-The running system is named Helm too (M.ORCH-T4935): exes and processes (`MindAttic.Helm.Daemon.exe` and the rest, the
-`helm` CLI), data folders (`HelmNames`, moved once by `HelmDataMigration`), the install folder, Electron's productName and
-`helm://`, the hooks, the keychain service and stored member credentials (an old one is read and saved under the new name
-once), the log database, SQL ApplicationName, User-Agents, ChatHost client names, alert titles, and the gateway, daemon
-and pane-broker pipe and mutex names. Names that still say Orchestrator, and why:
+## The engine keeps the Orchestrator's names; Helm is the UI (M.ORCH-T4955)
 
+The engine runs under MindAttic.Orchestrator's runtime names for good, and its data never moves (M.ORCH-T4956 undid
+M.ORCH-T4935's runtime rename and deleted its data migration). Helm is the UI that drives it. The projects are
+`src\MindAttic.Helm.*`, but each engine project builds an Orchestrator-named exe. What keeps the Orchestrator's name:
+
+- The engine's exes and processes: `MindAttic.Orchestrator.Daemon`, `.Gateway`, `.Rendezvous`, `.TermHost`, `.UiHost` and
+  `.ChatHost`, and the TermViewer.
+- The `orchestrator` CLI; `helm` is an alias of it.
+- The data folders, always: `%APPDATA%\MindAttic\MindAttic.Orchestrator`, `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator`,
+  `%LOCALAPPDATA%\MindAttic\Orchestrator` and `%ProgramData%\MindAttic\MindAttic.Orchestrator`, and the `orchestrator.db`
+  file. Nothing moves them to a `MindAttic.Helm` folder.
+- The status stream and inbox pipes (`mindattic-orchestrator-status-*`), the daemon, gateway, host and pane-broker pipes and
+  mutexes (`Local\MindAttic.Orchestrator.*`), and the TermHost-side locks (`mindattic-orchestrator-broadcast`,
+  `-member-keys`, `-peer-keys`).
+- The keychain service and the stored member credentials, the log source and log database, the hooks, and the
+  `orchestrator` and `orchestrator-desktop` app-bus and latch sources, which MindAttic.Tickets.Desktop and running
+  TermHosts share.
+- The SQL database `MindAttic.Orchestrator` and the hosts' `MindAttic.Orchestrator.<machine>` stores, the Vault settings
+  AppId `Orchestrator`, and the Scheduler job owner `Orchestrator`.
+- The live install, `R:\Apps\MindAttic.Orchestrator`.
 - The ticket repo key `MindAttic.Orchestrator` and the `M.ORCH` prefix, until M.ORCH-T4934 moves them.
-- The SQL database `MindAttic.Orchestrator` and the hosts' `MindAttic.Orchestrator.<machine>` stores: renaming a live shared
-  database needs its owner (M.ORCH-T4935's follow-up).
-- The Vault settings AppId `Orchestrator` (its display name is MindAttic.Helm): the Vault has no rename path, and a new id
-  orphans every stored setting.
-- The `orchestrator.exe` CLI alias and the `orchestrator.db` file name.
-- The status stream and inbox pipes (`mindattic-orchestrator-status-*`) and the `orchestrator-desktop` app-bus source:
-  MindAttic.Tickets.Desktop builds and compares them, and TermHosts still running from before the switch write to the inbox.
-- The TermHost-side locks (`mindattic-orchestrator-broadcast`, `-member-keys`, `-peer-keys`), the TermViewer slot mutex and
-  the `orchestrator` app-bus and latch source strings: old TermHosts, which are never stopped, share them.
-- The Scheduler job owner `Orchestrator` (BranchQueue): a new owner would leave the registered job running beside a new one.
 
-Don't rename one of those without the change its reason names.
+What says Helm:
+
+- The Electron dashboard: `MindAttic.Helm.Electron.exe`, its productName and window title `MindAttic Helm`, the `helm://`
+  links (`orchestrator://` links still open), and the UI's own Electron profile.
+- The repo, its solution `MindAttic.Helm.slnx`, its projects, folders and namespaces, and its docs.
+
+Don't give an engine part a Helm name or move its data; a new engine name takes the Orchestrator's, and only the UI takes Helm's.
 
 ## Version (M.ORCH-T1888)
 

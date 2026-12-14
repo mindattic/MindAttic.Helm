@@ -1,7 +1,7 @@
 # The app bus (M.ORCH-T879)
 
-Orchestrator.Wpf (the dashboard, `MindAttic.Orchestrator.Wpf.exe`; `MindAttic.Orchestrator.Desktop.exe` before the Electron UI) and Tickets.Desktop are separate apps that share one local message bus. The
-Orchestrator daemon is the hub. The bus is the status bus of M.ORCH-T854 and M.ORCH-T872: two named pipes, each carrying
+The dashboard (Helm's Electron app, `MindAttic.Helm.Electron.exe`; before it `MindAttic.Orchestrator.Wpf.exe` and `MindAttic.Orchestrator.Desktop.exe`) and Tickets.Desktop are separate apps that share one local message bus. The
+Orchestrator daemon (`MindAttic.Orchestrator.Daemon.exe`; the engine keeps the Orchestrator's names, M.ORCH-T4955) is the hub. The bus is the status bus of M.ORCH-T854 and M.ORCH-T872: two named pipes, each carrying
 one JSON envelope per line (NDJSON, UTF-8, no BOM). Both pipes accept only the current Windows user.
 
 | Pipe | Direction | Use |
@@ -244,11 +244,11 @@ In .NET, read it with `bus.On<ActivityPayload>(AppBus.Activity, handler, AppBus.
 
 ## Fallback viewers (M.ORCH-T960)
 
-When Orchestrator.Wpf is down, every hosted CLI appears in its own standalone window and keeps working. No new kind is
+When the dashboard is down, every hosted CLI appears in its own standalone window and keeps working. No new kind is
 needed: the daemon reads the registry, and the windows fold back on the dashboard's existing `app-present`.
 
-- **Dashboard down.** The daemon (one at a time, by the `Local\MindAttic.Helm.FallbackViewers` mutex) looks once a
-  second. The dashboard is up while both its single-instance mutex (`Local\MindAttic.Helm.Dashboard.Instance`) and its
+- **Dashboard down.** The daemon (one at a time, by the `Local\MindAttic.Orchestrator.FallbackViewers` mutex) looks once a
+  second. The dashboard is up while both its single-instance mutex (`Local\MindAttic.Orchestrator.Dashboard.Instance`) and its
   show event (`...Dashboard.Show`) exist; it is down once neither has been seen for 5 seconds in a row (`DashboardDownWatch`).
 - **Opening.** While it is down, each running session in `TermSessions.Enumerate()` without a viewer gets
   `MindAttic.Orchestrator.TermViewer.exe --session <id>`, the newest under `<install dir>\TermViewer\<version>\`
