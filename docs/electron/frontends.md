@@ -42,12 +42,12 @@ a way that shuts them out. Anything marked **proposal** is not in the code.
 
 (Drawn through the shared aligner, `MindAttic.Helpers.Ascii.Tool`.)
 
-**Backend hosts.** UiHost (`src/MindAttic.Orchestrator.UiHost`: `/ui` from `UiHostOptions.SocketPath`, `/term` from
+**Backend hosts.** UiHost (`src/MindAttic.Helm.UiHost`: `/ui` from `UiHostOptions.SocketPath`, `/term` from
 `TermSocket.Path`), ChatHost (`/chat`), the Gateway, TermHost and the Daemon over Core. They are the same for every
 shell ([architecture.md](architecture.md) sections 2 to 5). What a page may read and call is exactly the Orchestrator
-contract (`src/MindAttic.Orchestrator.Contract/src/contract.ts`, generated into `Core/Ui/Contract`); nothing else.
+contract (`src/MindAttic.Helm.Contract/src/contract.ts`, generated into `Core/Ui/Contract`); nothing else.
 
-**Renderer.** `src/MindAttic.Orchestrator.Electron/src/renderer`: a web bundle built by Vite. It reads state with the
+**Renderer.** `src/MindAttic.Helm.Electron/src/renderer`: a web bundle built by Vite. It reads state with the
 kit's host hooks typed by the contract (`host.ts`: `createHostHooks(contract)`), mounts the kit shell (`mount.tsx`:
 `mountOrchestrator({ shell, native, bridge, role, root })` registers the shell's `ShellApi` and native calls, then loads
 the app and calls `mountApp`; `main.tsx` is Electron's entry and another shell's entry calls the same function) and uses
@@ -66,7 +66,7 @@ web APIs (`fetch`, `navigator.clipboard`, `localStorage`, DOM drag and drop). Ev
 
 **Every frontend stands alone (M.ORCH-T4613).** Each of the four finds UiHost in the same order: `MINDATTIC_UIHOST_EXE`
 alone when set; else beside the app, then the installed `<app>\..\UiHost` (Electron also its packaged `resources\backend`);
-then, in a dev tree, `MindAttic.Orchestrator.UiHost\bin\{configuration}\net10.0-windows`. Electron's `createApp({ backend })`,
+then, in a dev tree, `MindAttic.Helm.UiHost\bin\{configuration}\net10.0-windows`. Electron's `createApp({ backend })`,
 Tauri's `Backend` (`src-tauri/src/lib.rs`) and the .NET frontends' `HostDiscovery.ExeCandidates` (Client) each spell that
 order. UiHost, once primary, starts the daemon when none runs (M.ORCH-T4615), so whichever frontend is opened alone also
 gets pacing, the hooks' holds and the Gateway. Each frontend is installed in its own folder beside `UiHost\`

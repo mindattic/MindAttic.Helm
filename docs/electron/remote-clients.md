@@ -30,7 +30,7 @@ list in section 6.
 
 | Piece | State | Where |
 | --- | --- | --- |
-| Gateway, HTTPS, default port 7443, default bind `127.0.0.1` | exists | `src\MindAttic.Orchestrator.Gateway\GatewayOptions.cs` (`--bind`, `--port`) |
+| Gateway, HTTPS, default port 7443, default bind `127.0.0.1` | exists | `src\MindAttic.Helm.Gateway\GatewayOptions.cs` (`--bind`, `--port`) |
 | Gateway TLS certificate: `--cert-thumbprint`, `--cert-path`, else a self-signed `dev-cert.pfx` that clients pin by SHA-256 | exists | `GatewayCertificates.cs` |
 | Bearer tokens `v1.<payload>.<signature>`, HMAC-SHA256 under `signing.key`, scopes `watch`, `interact`, `peer` | exists | `GatewayTokens.cs` |
 | `POST /auth/token` with an owner key, a member key or a peer key; throttled per address (per key for a peer) | exists | `GatewayApp.cs` |
@@ -38,7 +38,7 @@ list in section 6.
 | Mesh join with a one-time code: `POST /mesh/enrol`, `/mesh/enrol/collect`, `orchestrator mesh invite\|join\|approve` | exists, for nodes only | mesh-transport.md section 4.1 |
 | Roster, revocation, rotation | exists, for nodes only | mesh-transport.md section 5 |
 | Rendezvous service and its WebSocket link carrier (`GET /mesh/link`) | exists, node to node only | mesh-transport.md sections 6 and 8, [rendezvous-runbook.md](rendezvous-runbook.md) |
-| UiHost caller roles `electron`, `tauri`, `maui`, `chathost`, `test` and the 1006 Forbidden answer (M.ORCH-T3801) | exists | `src\MindAttic.Orchestrator.UiHost\CallerRoles.cs`, [protocol.md](protocol.md) section 2 |
+| UiHost caller roles `electron`, `tauri`, `maui`, `chathost`, `test` and the 1006 Forbidden answer (M.ORCH-T3801) | exists | `src\MindAttic.Helm.UiHost\CallerRoles.cs`, [protocol.md](protocol.md) section 2 |
 | UiHost and ChatHost sockets: loopback only, a per-start token in a user-only file in `%LOCALAPPDATA%\MindAttic\Orchestrator` (`uihost.token`, `chathost.token`), discovery files `uihost.json` and `chathost.json` | exists | [architecture.md](architecture.md) section 8 |
 
 What does **not** exist: a Gateway `/app/*` route, a browser-facing sign-in, `orchestrator mesh client ...`, device
@@ -138,12 +138,12 @@ allow-list of methods**, and everything not on it, a method added later included
 `data: { role, allowed }` and one log line naming the session and the method. Both hosts have it now; the role table and
 the exact lists are in [protocol.md](protocol.md) section 2:
 
-- **UiHost** (`CallerRoles.RemoteAllowed`, `src/MindAttic.Orchestrator.UiHost/CallerRoles.cs`): `cmd.tickets.expand`,
+- **UiHost** (`CallerRoles.RemoteAllowed`, `src/MindAttic.Helm.UiHost/CallerRoles.cs`): `cmd.tickets.expand`,
   `cmd.tickets.collapse`, `cmd.tickets.reveal`, `cmd.sidebar.setExpanded`, `cmd.sessions.page`, `cmd.notices.dismiss`,
   `cmd.notifications.markRead`, `cmd.wall.watch`. The role comes from the kit's hello. The kit's own `host.shutdown` and
   `state.*` are outside UiHost's check, so the relay must not declare the shutdown capability until M.COMP-T666 lets the
   kit refuse it by role.
-- **ChatHost** (`remoteAllowed`, `src/MindAttic.Orchestrator.ChatHost/src/roles.ts`): `chat.list`, `chat.subscribe`,
+- **ChatHost** (`remoteAllowed`, `src/MindAttic.Helm.ChatHost/src/roles.ts`): `chat.list`, `chat.subscribe`,
   `chat.unsubscribe`, `chat.history`, `chat.send`, `chat.permission.respond`, `chat.respond`, `chat.question.respond`.
   The Node bridge does not pass hello's role to a method, so a session is remote only when whatever accepts the remote
   connection calls `CallerRoles.markRemote(sessionId)` (and `forget(sessionId)` on close). Nothing does yet; the
@@ -214,10 +214,10 @@ epic brings up; until it does, outside access is Tailscale plus RDP.
 
 ## 10. Code a later ticket must read
 
-- `src\MindAttic.Orchestrator.Gateway\GatewayApp.cs`: `/auth/token`, the throttle, scopes.
-- `src\MindAttic.Orchestrator.Gateway\GatewayTokens.cs`: the token format a `remote` scope would reuse.
-- `src\MindAttic.Orchestrator.UiHost\CallerRoles.cs` and protocol.md section 2: roles and 1006.
-- `src\MindAttic.Orchestrator.ChatHost\src\paths.ts` and `main.ts`: the discovery file and the loopback listener.
+- `src\MindAttic.Helm.Gateway\GatewayApp.cs`: `/auth/token`, the throttle, scopes.
+- `src\MindAttic.Helm.Gateway\GatewayTokens.cs`: the token format a `remote` scope would reuse.
+- `src\MindAttic.Helm.UiHost\CallerRoles.cs` and protocol.md section 2: roles and 1006.
+- `src\MindAttic.Helm.ChatHost\src\paths.ts` and `main.ts`: the discovery file and the loopback listener.
 - mesh-transport.md sections 4, 5, 6 and 11; [MESH_OPERATIONS.md](../MESH_OPERATIONS.md) for the operator's view of the
   mesh.
 

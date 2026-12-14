@@ -69,7 +69,7 @@ MindAttic.Orchestrator.Rendezvous --root C:\ProgramData\MindAttic\Rendezvous\roo
 
 ### mindattic-01 (Windows service)
 
-1. `dotnet publish src\MindAttic.Orchestrator.Rendezvous -c Release -o R:\Apps\MindAttic.Orchestrator.Rendezvous` and copy the
+1. `dotnet publish src\MindAttic.Helm.Rendezvous -c Release -o R:\Apps\MindAttic.Helm.Rendezvous` and copy the
    folder to the box.
 2. Put the root, certificate and machine-sealed key under `C:\ProgramData\MindAttic\Rendezvous` (ACL: SYSTEM and
    Administrators only).

@@ -61,9 +61,9 @@ it. Anything generic it finds missing is added to the kit first, then used.
 
 The Orchestrator owns:
 
-- **ChatHost** (`src/MindAttic.Orchestrator.ChatHost`): the Claude Agent SDK engine. It speaks the kit's envelope and
+- **ChatHost** (`src/MindAttic.Helm.ChatHost`): the Claude Agent SDK engine. It speaks the kit's envelope and
   hello, but its sessions, events, transcripts and launch rules are the Orchestrator's.
-- **DashboardModel** (`src/MindAttic.Orchestrator.Core/Ui/Dashboard`): the UI-neutral model of everything the WPF
+- **DashboardModel** (`src/MindAttic.Helm.Core/Ui/Dashboard`): the UI-neutral model of everything the WPF
   dashboard shows and does, extracted from the WPF view models one area at a time (M.ORCH-T3594). WPF and UiHost both
   hold one.
 - **The Orchestrator UI contract** (`Core/Ui/Protocol` and the generated `contract.ts`): its slices, `cmd.*` methods,
@@ -190,7 +190,7 @@ Electron main does the same for UiHost and ChatHost, through `@mindattic/electro
    main) with `--parent-pid` for logging only. Wait up to `BackendStartTimeoutSeconds` (default 15) for a new
    discovery file whose `startedAt` is after the start, then hello.
 3. Two Electron windows or the WPF app racing to start the same host: each host takes a named mutex
-   (`Local\MindAttic.Orchestrator.UiHost`, `...ChatHost`) before binding. The loser exits 0 at once; the racing client
+   (`Local\MindAttic.Helm.UiHost`, `...ChatHost`) before binding. The loser exits 0 at once; the racing client
    goes back to step 1.
 4. Health: main pings every 15 s (WebSocket ping); 30 s without a pong is a failure.
 5. On a failure or a closed socket main reconnects with jittered backoff (0.5 s doubling to 10 s). If the pid is gone it

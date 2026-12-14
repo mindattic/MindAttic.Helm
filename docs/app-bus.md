@@ -20,7 +20,7 @@ Every line is an envelope:
 A subscriber skips any kind it doesn't read, and any `v` higher than the version it reads. A field added to a payload
 keeps its version; a breaking change bumps it. Payload property names are read case-insensitively.
 
-The contract is `src/MindAttic.Orchestrator.Core/Status/AppBus.cs`. It depends only on System.Text.Json, so Tickets
+The contract is `src/MindAttic.Helm.Core/Status/AppBus.cs`. It depends only on System.Text.Json, so Tickets
 can carry a copy of it.
 
 ## Behaviour on connect and reconnect
@@ -166,13 +166,13 @@ to every subscriber unchanged (it keeps none). The payload is the host's registr
 
 The host sends with a 50 ms connect timeout, off its CLI's path, and drops a message it can't send. The bus is only
 the fast path: the registry files under `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms\<id>.json` are the truth
-(`TermSessions.Enumerate()` in `src/MindAttic.Orchestrator.Term`), so a subscriber reads them on start and after a
-reconnect. The contract is `src/MindAttic.Orchestrator.Term/TermBus.cs` and `TermSessionRecord.cs`. In .NET, read it
+(`TermSessions.Enumerate()` in `src/MindAttic.Helm.Term`), so a subscriber reads them on start and after a
+reconnect. The contract is `src/MindAttic.Helm.Term/TermBus.cs` and `TermSessionRecord.cs`. In .NET, read it
 with `bus.On<TermSessionEvent>(TermBus.Kind, handler, TermBus.Version)`.
 
 ### `term-watchers` (v1): a remote viewer attached or detached (M.ORCH-T935)
 
-The team gateway (`src/MindAttic.Orchestrator.Gateway`) writes one of these to the inbox each time a remote viewer
+The team gateway (`src/MindAttic.Helm.Gateway`) writes one of these to the inbox each time a remote viewer
 attaches to a hosted session or detaches from it, and once as it starts and as it stops. The daemon relays it unchanged.
 The dashboard's Terminals tab uses it to show the owner a "being watched" banner on that CLI.
 
@@ -195,7 +195,7 @@ The dashboard's Terminals tab uses it to show the owner a "being watched" banner
 It never carries a token, a key or a byte of terminal output. The bus is only the fast path: the gateway also rewrites
 `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\gateway\watchers.json` on each change and deletes it as it stops, so a
 subscriber reads `TermWatchersBus.Current()` on start and after a reconnect. That method returns nothing unless the
-gateway runs. The contract is `src/MindAttic.Orchestrator.Term/TermWatchers.cs`. In .NET, read it with
+gateway runs. The contract is `src/MindAttic.Helm.Term/TermWatchers.cs`. In .NET, read it with
 `bus.On<TermWatchersEvent>(TermWatchersBus.Kind, handler, TermWatchersBus.Version)`.
 
 ### `activity` (v1): what one CLI session is doing now (M.ORCH-T962)
@@ -239,7 +239,7 @@ out, whatever else the record holds.
 Snapshot and end: the daemon keeps the latest message per session and hands them all to each subscriber as it connects,
 so a late viewer is complete at once. A session whose record says `ended`, or that sends nothing for
 `ActivityEndedMinutes` (10 by default) while its CLI's process is gone, is sent once as `ended` and no longer kept. The
-three times are Vault settings. The contract is `ActivityPayload` in `src/MindAttic.Orchestrator.Core/Status/AppBus.cs`.
+three times are Vault settings. The contract is `ActivityPayload` in `src/MindAttic.Helm.Core/Status/AppBus.cs`.
 In .NET, read it with `bus.On<ActivityPayload>(AppBus.Activity, handler, AppBus.ActivityVersion)`.
 
 ## Fallback viewers (M.ORCH-T960)
@@ -247,8 +247,8 @@ In .NET, read it with `bus.On<ActivityPayload>(AppBus.Activity, handler, AppBus.
 When Orchestrator.Wpf is down, every hosted CLI appears in its own standalone window and keeps working. No new kind is
 needed: the daemon reads the registry, and the windows fold back on the dashboard's existing `app-present`.
 
-- **Dashboard down.** The daemon (one at a time, by the `Local\MindAttic.Orchestrator.FallbackViewers` mutex) looks once a
-  second. The dashboard is up while both its single-instance mutex (`Local\MindAttic.Orchestrator.Dashboard.Instance`) and its
+- **Dashboard down.** The daemon (one at a time, by the `Local\MindAttic.Helm.FallbackViewers` mutex) looks once a
+  second. The dashboard is up while both its single-instance mutex (`Local\MindAttic.Helm.Dashboard.Instance`) and its
   show event (`...Dashboard.Show`) exist; it is down once neither has been seen for 5 seconds in a row (`DashboardDownWatch`).
 - **Opening.** While it is down, each running session in `TermSessions.Enumerate()` without a viewer gets
   `MindAttic.Orchestrator.TermViewer.exe --session <id>`, the newest under `<install dir>\TermViewer\<version>\`
@@ -267,7 +267,7 @@ needed: the daemon reads the registry, and the windows fold back on the dashboar
 ## The Orchestrator's own state (M.ORCH-T891)
 
 Five kinds carry what the dashboard used to learn only by rereading the store: `members`, `orgs`, `settings`, `pause`
-and `reminders`, each at v1. The contract is `src/MindAttic.Orchestrator.Core/Status/StateBus.cs`.
+and `reminders`, each at v1. The contract is `src/MindAttic.Helm.Core/Status/StateBus.cs`.
 
 Each message is the whole of its kind, read back from the store right after the change, so the latest one is the
 truth and one missed loses nothing. Numbers and times are carried at full precision. Whoever makes the change

@@ -5,8 +5,8 @@ M.ORCH-T3315, part of M.ORCH-T3312 (epic M.ORCH-T3308).
 "A branch of a repo moved on its origin." Every mesh node that holds a checkout of the repo hears it and
 fast-forwards, so no CLI starts a turn on a stale tree.
 
-- Record: `MindAttic.Orchestrator.Mesh.RepoPushedEvent` (with `RepoPushSource` and `RepoStaleMarker`),
-  `src/MindAttic.Orchestrator.Core/Mesh/RepoPushedEvent.cs`.
+- Record: `MindAttic.Helm.Mesh.RepoPushedEvent` (with `RepoPushSource` and `RepoStaleMarker`),
+  `src/MindAttic.Helm.Core/Mesh/RepoPushedEvent.cs`.
 - Schema: [`repo-pushed.schema.json`](repo-pushed.schema.json) (JSON Schema 2020-12).
 
 ## The event

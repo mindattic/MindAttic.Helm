@@ -1,6 +1,6 @@
 # Features reference (M.ORCH-T2150)
 
-Commands and options below are as `src\MindAttic.Orchestrator.Cli\Program.cs` registers them. `orchestrator <command> --help`
+Commands and options below are as `src\MindAttic.Helm.Cli\Program.cs` registers them. `orchestrator <command> --help`
 always prints the live list. Ticket IDs say where a behaviour came from.
 
 Contents: [Team gateway](#team-gateway) · [Broadcast](#broadcast) · [Milestones](#milestones) · [Branches](#branches) ·

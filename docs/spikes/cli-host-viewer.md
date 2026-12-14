@@ -58,7 +58,7 @@ connection against the exact package versions we ship (see section 2).
   `CreatePseudoConsole` and starts PowerShell, then `MindAttic.Launcher host …`, then `claude`, all inside the dashboard
   process. Every ConPTY's pipe handles belong to the dashboard. When the dashboard dies, the pipes break. Conhost then sends
   its clients a close event and the whole tree exits. That is the 2026-10-25 failure: two crashes, every CLI lost.
-- `src/MindAttic.Orchestrator.Core/Sessions/TerminalPanes.cs`: `PaneBroker` is the dashboard's per-user pipe
+- `src/MindAttic.Helm.Core/Sessions/TerminalPanes.cs`: `PaneBroker` is the dashboard's per-user pipe
   (`mindattic-orchestrator-terminals-<user>`, `PipeOptions.CurrentUserOnly`). The Launcher (M.LNCH-T77) sends a
   `PaneRequest` down it as one line of JSON. When nobody is listening, the Launcher falls back to a Windows Terminal window.
 - `MindAttic.Launcher host` (`Commands/HostAgentCommand.cs`) does **not** own a PTY. It resolves the project, sets the title
@@ -494,7 +494,7 @@ Phase 4
 ## Phase 1 interfaces
 
 What M.ORCH-T925 built for the dashboard viewer (M.ORCH-T926). `TermSessionRecord`, `TermSessions` and `TermBus` live in
-`src/MindAttic.Orchestrator.Term`, the dependency-free library the host, Core and the WPF app all reference.
+`src/MindAttic.Helm.Term`, the dependency-free library the host, Core and the WPF app all reference.
 `TermLauncher` lives in Core (`Sessions/TermLauncher.cs`).
 
 **The record.** `TermSessionRecord` has `Id`, `HostPid`, `HostStartUtc`, `Pipe`, `Title`, `Login`, `ConfigDir`, `Repo`,
@@ -595,7 +595,7 @@ The managed fallbacks were rejected:
 
 **Serializer: libghostty-vt's own VT formatter** (`Terminal.CreateFormatter(FormatterFormat.Vt)`). It is Ghostty's code
 for this exact job. It emits the text with SGR including 24-bit colour, then the modes, scrolling region, keyboard and
-charset state, and finally the cursor position and pen. `HeadlessScreen` (`src/MindAttic.Orchestrator.TermHost/Replay/`) wraps it:
+charset state, and finally the cursor position and pen. `HeadlessScreen` (`src/MindAttic.Helm.TermHost/Replay/`) wraps it:
 
 - **Soft wraps** are kept: lines are written unwrapped, so the viewer wraps them again at the same width and can still
   reflow them.
@@ -639,7 +639,7 @@ with the cursor at the prompt.
 
 ## Phase 3 gateway (M.ORCH-T933, 2026-10-26)
 
-`src/MindAttic.Orchestrator.Gateway` is an ASP.NET Core minimal API on Kestrel with TLS. It bridges each local TermHost pipe
+`src/MindAttic.Helm.Gateway` is an ASP.NET Core minimal API on Kestrel with TLS. It bridges each local TermHost pipe
 to authenticated remote viewers over a WebSocket. Like TermHost, it references only the Term library, not Core. It is
 **off by default**.
 
@@ -668,7 +668,7 @@ orchestrator gateway off
 - **Finding the exe.** The supervisor looks at `%MINDATTIC_GATEWAY%` first, then
   `R:\Apps\MindAttic.Orchestrator\Gateway\MindAttic.Orchestrator.Gateway.exe`, then the daemon's own folder. `run.ps1`
   doesn't publish it yet (a follow-up, kept out of T928's deploy work). Until then, either
-  `dotnet publish src/MindAttic.Orchestrator.Gateway -c Release -o R:\Apps\MindAttic.Orchestrator\Gateway` or point
+  `dotnet publish src/MindAttic.Helm.Gateway -c Release -o R:\Apps\MindAttic.Orchestrator\Gateway` or point
   `MINDATTIC_GATEWAY` at a build.
 - **Files.** These live in `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\gateway\`:
   - `gateway.json`: the status (pid, start time, bind, port, certificate SHA-256, arguments, version, managed);

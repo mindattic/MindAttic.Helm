@@ -1,18 +1,12 @@
 <#
 .SYNOPSIS
-    Builds one icon per frontend (M.ORCH-T4651): the MindAttic Orchestrator logo with its platform's logo, or for the .NET apps a
-    colored disc with a label, stamped in the lower right, so a shortcut says which app it opens. The
-    same recipe as SpaceGod's tools/make-icon.ps1 for its Unreal and Unity builds.
+    Builds Helm's icons from its logo, assets\logo-255x255.png (the helm wheel, owner 2026-12-13, M.ORCH-T4933).
 
 .DESCRIPTION
-    Writes assets\icons\<name>.ico (a 256 PNG frame plus 128..16 DIB frames) and assets\icons\<name>.png (the 256 master):
-      wpfshell   a blue disc, "WPF"        (MindAttic.Orchestrator.WpfShell.exe)
-      maui       a purple disc, "MAUI"     (MindAttic.Orchestrator.Maui.exe)
-      wpf        a gray disc, "OLD"        (MindAttic.Orchestrator.Wpf.exe, the frozen WPF app)
-      electron   the Electron logo         (MindAttic.Orchestrator.Electron.exe; also assets\icons\electron.icns for macOS)
-      tauri      the Tauri logo            (MindAttic.Orchestrator.Tauri.exe; also copied to src-tauri\icons\icon.ico)
-    The platform logos are committed in assets\platforms (electron.png from electron.exe, tauri.png from the
-    tauri-apps repository; dotnet.png from dotnet.exe is kept for reference). The output is committed: run this again only when the logo or a badge changes.
+    The logo is scaled onto a 256 white square (it is drawn on white, so it reads on a dark taskbar) and written as:
+      assets\logo.png, assets\logo.ico                 the daemon's and UiHost's ApplicationIcon, the installer's
+      assets\icons\electron.png, .ico, .icns           the Electron app's Linux, Windows and macOS icons (mindattic-electron.config.js)
+    Each .ico holds a 256 PNG frame plus 128..16 DIB frames. The output is committed: run this again only when the logo changes.
 #>
 param([string]$Repo = (Split-Path -Parent $PSScriptRoot))
 $ErrorActionPreference = 'Stop'
@@ -28,40 +22,6 @@ function New-Canvas([int]$s) {
     $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
     $g.Clear([Drawing.Color]::Transparent)
     $b; $g
-}
-
-# A 256 master: the logo on its white square (as assets\logo.ico has always looked, so it reads on a dark taskbar), and the
-# platform's badge on a disc in the lower right, ringed in dark so it stands off the white. A badge is either a logo image
-# (Electron, Tauri) or a colored disc with a bold label, for the .NET apps that share one platform logo: the color alone
-# tells them apart at 16 px.
-function New-Master($logo, $badge) {
-    $S = 256
-    $b, $g = New-Canvas $S
-    $g.FillRectangle([Drawing.Brushes]::White, 0, 0, $S, $S)
-    $g.DrawImage($logo, 0, 0, 200, 200)
-    $bd = 146; $bx = $S - $bd - 7; $by = $S - $bd - 7
-    $ring = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(40, 44, 52))
-    $g.FillEllipse($ring, $bx - 6, $by - 6, $bd + 12, $bd + 12)
-    if ($badge.Image) {
-        $g.FillEllipse([Drawing.Brushes]::White, $bx, $by, $bd, $bd)
-        $img = [Drawing.Bitmap]::new($badge.Image)
-        $g.DrawImage($img, $bx + 10, $by + 10, $bd - 20, $bd - 20); $img.Dispose()
-    } else {
-        $fill = New-Object Drawing.SolidBrush ([Drawing.ColorTranslator]::FromHtml($badge.Color))
-        $g.FillEllipse($fill, $bx, $by, $bd, $bd)
-        $path = New-Object Drawing.Drawing2D.GraphicsPath
-        $path.AddString($badge.Label, (New-Object Drawing.FontFamily 'Segoe UI'), [int][Drawing.FontStyle]::Bold, 80,
-            (New-Object Drawing.PointF 0, 0), [Drawing.StringFormat]::GenericTypographic)
-        $bounds = $path.GetBounds()
-        $scale = [Math]::Min(($bd * 0.78) / $bounds.Width, ($bd * 0.5) / $bounds.Height)
-        $m = New-Object Drawing.Drawing2D.Matrix
-        $m.Translate($bx + ($bd - $bounds.Width * $scale) / 2, $by + ($bd - $bounds.Height * $scale) / 2)
-        $m.Scale($scale, $scale); $m.Translate(-$bounds.X, -$bounds.Y)
-        $path.Transform($m)
-        $g.FillPath([Drawing.Brushes]::White, $path)
-    }
-    $g.Dispose()
-    $b
 }
 
 # An .ico: 256 as a PNG frame, the smaller sizes as 32-bit DIBs (what every icon loader reads).
@@ -132,23 +92,13 @@ function Save-Icns($master, [string]$file) {
     $w.Flush(); $fs.Dispose()
 }
 
-$logo = [Drawing.Bitmap]::new((Join-Path $assets 'logo.png'))
-$platforms = Join-Path $assets 'platforms'
-$icons = [ordered]@{
-    wpfshell = @{ Label = 'WPF'; Color = '#0078D4' }
-    maui     = @{ Label = 'MAUI'; Color = '#512BD4' }
-    wpf      = @{ Label = 'OLD'; Color = '#6B7280' }
-    electron = @{ Image = (Join-Path $platforms 'electron.png') }
-    tauri    = @{ Image = (Join-Path $platforms 'tauri.png') }
-}
-foreach ($name in $icons.Keys) {
-    $master = New-Master $logo $icons[$name]
-    $master.Save((Join-Path $out "$name.png"), [Drawing.Imaging.ImageFormat]::Png)
-    Save-Ico $master (Join-Path $out "$name.ico")
-    # The macOS Electron package's icon (mindattic-electron.config.js, M.ORCH-T3940).
-    if ($name -eq 'electron') { Save-Icns $master (Join-Path $out "$name.icns"); "wrote assets\icons\$name.icns" }
-    $master.Dispose()
-    "wrote assets\icons\$name.ico"
-}
-Copy-Item (Join-Path $out 'tauri.ico') (Join-Path $Repo 'src\MindAttic.Orchestrator.Tauri\src-tauri\icons\icon.ico') -Force
-'copied tauri.ico to src-tauri\icons\icon.ico'
+$logo = [Drawing.Bitmap]::new((Join-Path $assets 'logo-255x255.png'))
+$master, $g = New-Canvas 256
+$g.FillRectangle([Drawing.Brushes]::White, 0, 0, 256, 256)
+$g.DrawImage($logo, 0, 0, 256, 256); $g.Dispose(); $logo.Dispose()
+$master.Save((Join-Path $assets 'logo.png'), [Drawing.Imaging.ImageFormat]::Png); 'wrote assets\logo.png'
+Save-Ico $master (Join-Path $assets 'logo.ico'); 'wrote assets\logo.ico'
+$master.Save((Join-Path $out 'electron.png'), [Drawing.Imaging.ImageFormat]::Png); 'wrote assets\icons\electron.png'
+Save-Ico $master (Join-Path $out 'electron.ico'); 'wrote assets\icons\electron.ico'
+Save-Icns $master (Join-Path $out 'electron.icns'); 'wrote assets\icons\electron.icns'
+$master.Dispose()

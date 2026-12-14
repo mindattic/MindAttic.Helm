@@ -8,7 +8,7 @@ status: living
 > story the finished Orchestrator will have is listed here, built or not. The ticket tree mirrors this file one to
 > one: every ID below is a ticket. Nothing gets built unless it is here, and anything taken out of here is closed
 > wont-do in the tree. [`RELEASE.md`](RELEASE.md) is the active milestone; §7 is the whole sequence.
-> `MindAttic.Orchestrator.SIDEBAR` is a second checkout of this repo and has no spec of its own.
+> `MindAttic.Helm.SIDEBAR` is a second checkout of this repo and has no spec of its own.
 
 ## 1. Product definition
 **In the ecosystem** (`docs/ECOSYSTEM.md` at the workspace root): Platform: owns **agent execution** (dispatching, pacing and supervising every agent against the ticket queue).
@@ -676,15 +676,15 @@ Open tickets filed after the last spec pass, listed under their parent until the
   - M.ORCH-T2365 (task) Vault tunables: Budget and Scheduling
   - M.ORCH-T2366 (task) Vault tunables: Activity, Status, rest
 - Under **M.ORCH-T2377** Main suite stays green
-  - M.ORCH-T2369 (task) Fails on main: MindAttic.Orchestrator.Tests.BranchBuildsTests.Each_work_branch_i
-  - M.ORCH-T2371 (task) Fails on main: MindAttic.Orchestrator.Tests.LinkProbeTests.A_source_that_throws_
-  - M.ORCH-T2372 (task) Fails on main: MindAttic.Orchestrator.Tests.AgentGateTests.A_commented_gemini_fi
-  - M.ORCH-T2373 (task) Fails on main: MindAttic.Orchestrator.Tests.PlanningTests.A_reserved_ticket_star
-  - M.ORCH-T2374 (task) Fails on main: MindAttic.Orchestrator.Tests.LampSettingsTests.EverySettingHasIts
-  - M.ORCH-T2379 (task) Fails on main: MindAttic.Orchestrator.Tests.SchedulerTests.A_task_under_a_non_ep
-  - M.ORCH-T2389 (task) Fails on main: MindAttic.Orchestrator.Tests.SidebarTicketsTests.The_sidebar_has_
-  - M.ORCH-T2390 (task) Fails on main: MindAttic.Orchestrator.Tests.LampSettingsTests.The_manifest_build
-  - M.ORCH-T2391 (task) Fails on main: MindAttic.Orchestrator.Tests.SettingsModalTests.A_single_cog_open
+  - M.ORCH-T2369 (task) Fails on main: MindAttic.Helm.Tests.BranchBuildsTests.Each_work_branch_i
+  - M.ORCH-T2371 (task) Fails on main: MindAttic.Helm.Tests.LinkProbeTests.A_source_that_throws_
+  - M.ORCH-T2372 (task) Fails on main: MindAttic.Helm.Tests.AgentGateTests.A_commented_gemini_fi
+  - M.ORCH-T2373 (task) Fails on main: MindAttic.Helm.Tests.PlanningTests.A_reserved_ticket_star
+  - M.ORCH-T2374 (task) Fails on main: MindAttic.Helm.Tests.LampSettingsTests.EverySettingHasIts
+  - M.ORCH-T2379 (task) Fails on main: MindAttic.Helm.Tests.SchedulerTests.A_task_under_a_non_ep
+  - M.ORCH-T2389 (task) Fails on main: MindAttic.Helm.Tests.SidebarTicketsTests.The_sidebar_has_
+  - M.ORCH-T2390 (task) Fails on main: MindAttic.Helm.Tests.LampSettingsTests.The_manifest_build
+  - M.ORCH-T2391 (task) Fails on main: MindAttic.Helm.Tests.SettingsModalTests.A_single_cog_open
 
 ## 5. Non-functional requirements
 - Windows 11, .NET 10; the Release exe is self-contained. Python hooks run on stdlib only.

@@ -10,6 +10,6 @@
     <Copyright>Copyright (c) 2026 MindAttic</Copyright>
     <!-- HOUSE-LAW-1, M.ORCH-T1888: Helm's whole-number version is 1 + the commits since this one that touch src\ (M.ORCH-T4933);
          version.ps1 and UiHost's OrchestratorVersionFromGit count from it. -->
-    <OrchestratorVersionBase>e6f98479</OrchestratorVersionBase>
+    <OrchestratorVersionBase>779dd7271</OrchestratorVersionBase>
   </PropertyGroup>
 </Project>

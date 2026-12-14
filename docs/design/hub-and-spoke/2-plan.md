@@ -5,7 +5,7 @@ architecture.
 
 ## 1. The shape in one paragraph
 
-- **One hub.** `MindAttic.Orchestrator.Hub` is an ASP.NET Core service on an always-on machine, reachable over a
+- **One hub.** `MindAttic.Helm.Hub` is an ASP.NET Core service on an always-on machine, reachable over a
   tailnet or a public TLS name. It is the org's single source of truth for:
   - who is in the org;
   - which devices belong to whom;
@@ -43,7 +43,7 @@ architecture.
 ```mermaid
 flowchart LR
   subgraph HUB[Hub machine]
-    H[MindAttic.Orchestrator.Hub<br/>Kestrel TLS :443/7443]
+    H[MindAttic.Helm.Hub<br/>Kestrel TLS :443/7443]
     A[(MindAttic.Authentication<br/>EF DbContext)]
     T[(TicketsDb<br/>store of record)]
     O[(orchestrator hub DB<br/>members, devices, leases,<br/>policy, grants, audit, meters)]
@@ -69,9 +69,9 @@ flowchart LR
 
 New pieces:
 
-- **`MindAttic.Orchestrator.Hub`.** A new project. It references `Hub.Contracts`, `Term` and `MindAttic.Tickets`, and it
+- **`MindAttic.Helm.Hub`.** A new project. It references `Hub.Contracts`, `Term` and `MindAttic.Tickets`, and it
   hosts MindAttic.Authentication.
-- **`MindAttic.Orchestrator.Hub.Contracts`.** A new library with no dependencies, like `Term`. It holds the envelope
+- **`MindAttic.Helm.Hub.Contracts`.** A new library with no dependencies, like `Term`. It holds the envelope
   records, the lease and policy types, and the protocol version. The hub, the daemon, the gateway and the CLI all
   reference it.
 - **`HubLink`** in Core. The daemon's client: one control socket, an outbox and a heartbeat. Behind it sit the seams
