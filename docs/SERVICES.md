@@ -52,9 +52,12 @@ UiHost and Helm Electron ask through `engine.cli.start` and `engine.cli.stop`, a
 CLI running. Two checks hold it: `CliStarters.Check`, which `TermLauncher.Start` and `StartElevated` call first, refuses
 inside UiHost and the Gateway; and `tools/check-cli-starters.ps1`, which `run.ps1` runs before it builds, fails when a
 `TermLauncher` start, a `NewCli.StartHere` or `StartPane`, or a process start naming TermHost or claude sits outside its
-list of daemon-side files. Its exemptions still open: the `orchestrator` CLI's own `start`, `release-smoke` and `soak`
-(M.ORCH-T5105), `claude auth` sign-ins (not CLI sessions), ChatHost's chats until CliHost's chat mode retires it, and the
-Launcher's own tabs (M.LNCH-T265, which calls `engine.cli.start`).
+list of daemon-side files. The `orchestrator` CLI asks too (M.ORCH-T5105): `start` sends its tab request as
+`engine.cli.start`'s `pane`, `release-smoke` and `soak` start theirs undocked the same way and end them with `engine.cli.stop`,
+as `clis stop` does; with the daemon (`MindAttic.Orchestrator.Daemon.exe`) unreachable they fail saying so and start nothing.
+`claude auth` sign-ins (`AccountSwitch`, `LoginTokens`) stay outside on purpose: they open a login flow or read a token and
+end, never a working CLI session. Its exemptions still open: ChatHost's chats until CliHost's chat mode retires it, and the
+Launcher's own tabs (M.LNCH-T265 and M.LNCH-T266, which call `engine.cli.start`).
 
 | Method | Params | Result | Since |
 |---|---|---|---|

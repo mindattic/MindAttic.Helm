@@ -59,7 +59,20 @@ public static class EngineDirect
         catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
             or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or JsonException)
         {
-            return new(false, null, $"the daemon didn't start it ({ex.Message})");
+            return new(false, null, $"the daemon (MindAttic.Orchestrator.Daemon.exe) didn't start it: start the daemon and try again ({ex.Message})");
+        }
+    }
+
+    /// <summary>Asks the daemon to end CLI <paramref name="id"/> and its TermHost (engine.cli.stop, M.ORCH-T5105), waiting up to
+    /// <paramref name="wait"/> (the socket's own timeout when null); a daemon that isn't running or doesn't answer is a failed stop
+    /// saying so, never a throw.</summary>
+    public static EngineCliStopped StopCli(string id, TimeSpan? wait = null, string role = "cli")
+    {
+        try { return Task.Run(() => CallAsync<EngineCliStopped>(EngineMethodNames.CliStop, new EngineCliStopParams(id), role, timeout: wait)).GetAwaiter().GetResult(); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
+            or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or JsonException)
+        {
+            return new(false, $"the daemon (MindAttic.Orchestrator.Daemon.exe) didn't stop it: start the daemon and try again ({ex.Message})");
         }
     }
 

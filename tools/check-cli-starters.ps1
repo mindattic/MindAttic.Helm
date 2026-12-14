@@ -6,7 +6,7 @@
   Only the daemon starts or stops a CLI's TermHost: UiHost and the Electron app ask it through the Engine API's
   engine.cli.start. This scans the C# and TypeScript under src\ for every way to start one (TermLauncher.Start or
   StartElevated, NewCli.StartHere or StartPane, a process start naming TermHost or claude) and fails when one sits outside
-  the files below, each of which runs in the daemon, or in the orchestrator CLI until its own start moves to the Engine API.
+  the files below, each of which runs in the daemon (or is a claude auth sign-in, not a CLI session).
   UiHost, the Gateway and the Electron app may start none at all. TermLauncher itself also refuses to start a host inside
   UiHost or the Gateway (CliStarters.Check), so this is the build-time half of one rule. run.ps1 runs it before it builds.
 
@@ -24,15 +24,11 @@ $allowed = @(
     'MindAttic.Helm.Core\Sessions\CliStarters.cs'           # the guard
     'MindAttic.Helm.Core\Engine\EngineCliOwner.cs'          # engine.cli.start and stop, in the daemon
     'MindAttic.Helm.Core\Sessions\TermHostKill.cs'          # the one stop, called by EngineCliOwner
-    'MindAttic.Helm.Cli\CliWindowCommands.cs'              # orchestrator clis stop (the CLI), until it asks the daemon
     'MindAttic.Helm.Core\Ui\Dashboard\NewCli.cs'            # StartHere and StartPane, called by EngineCliOwner only
     'MindAttic.Helm.Core\Scheduling\Dispatcher.cs'          # /allocate dispatch, in the daemon
     'MindAttic.Helm.Core\Chats\ChatRafts.cs'                # the life rafts after a UiHost crash, in the daemon
     'MindAttic.Helm.Core\Sessions\TermRelaunch.cs'          # relaunches, in the daemon
     'MindAttic.Helm.Core\Sessions\CliLaunchSpec.cs'         # builds a spec, starts nothing
-    'MindAttic.Helm.Cli\Program.cs'                         # orchestrator start (the CLI), until it asks the daemon
-    'MindAttic.Helm.Core\Release\ReleaseSmoke.cs'           # orchestrator release-smoke (the CLI)
-    'MindAttic.Helm.Core\Soak\SoakRun.cs'                   # orchestrator soak (the CLI)
     'MindAttic.Helm.Core\Budget\AccountSwitch.cs'           # claude auth login: a sign-in, not a CLI session
     'MindAttic.Helm.Core\Sessions\LoginTokens.cs'           # claude auth status and setup-token: a sign-in, not a CLI session
 )
@@ -64,5 +60,5 @@ if ($bad.Count) {
     $bad | ForEach-Object { Write-Host $_ -ForegroundColor Red }
     exit 1
 }
-Write-Host 'CLI starters: only the daemon (and the orchestrator CLI''s own verbs) start CLIs.' -ForegroundColor Green
+Write-Host 'CLI starters: only the daemon starts CLIs.' -ForegroundColor Green
 exit 0

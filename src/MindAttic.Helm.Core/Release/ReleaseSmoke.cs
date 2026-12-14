@@ -154,7 +154,7 @@ public static class ReleaseSmoke
     }
 
     /// <summary>
-    /// A Claude CLI started under its own unlisted TermHost (no dashboard tab) on the idle login with the most room
+    /// A Claude CLI the daemon starts under its own undocked TermHost (no dashboard tab) on the idle login with the most room
     /// (<see cref="LoginPicker"/>) answers a one-line prompt on the cheapest model, with no tools or MCP servers, from a scratch
     /// folder; its host is ended and the folder removed whatever happened.
     /// </summary>
@@ -171,27 +171,25 @@ public static class ReleaseSmoke
             var scratch = Path.Combine(Path.GetTempPath(), "MindAttic", "ReleaseSmoke", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(scratch);
             var replyPath = Path.Combine(scratch, "reply.txt");
-            var environment = new Dictionary<string, string?>
-            {
-                [AccountDirs.EnvVar] = account.Directory,
-                [LoginTokens.EnvVar] = LoginTokens.Default.For(account.Email) is { } token ? LoginTokens.Reveal(token) : null,
-            };
-            foreach (var outranking in LoginTokens.Outranking) environment[outranking] = null;
-            TermSessionRecord? record = null;
+            string? id = null;
             try
             {
-                record = TermLauncher.Start(new TermLaunchSpec
-                {
-                    CommandLine = $"cmd.exe /d /s /c \"claude --model haiku --tools \"\" --strict-mcp-config -p \"{Prompt}\" > \"{replyPath}\" 2>&1\"",
-                    Directory = scratch,
-                    Title = "release smoke",
-                    Login = account.Email,
-                    Unlisted = true,
-                    Linger = TimeSpan.Zero,
-                    Environment = environment,
-                });
+                // The daemon starts it (M.ORCH-T5105), undocked so no dashboard gives it a tab; as a direct claude pane on the login's
+                // folder its shell sets that login's token and clears what outranks it.
+                var started = Engine.EngineDirect.StartCli(new(account.Email, scratch, Engine.Contract.EngineCliMode.Terminal,
+                    Pane: PaneBroker.Serialize(new PaneRequest("release smoke", scratch)
+                    {
+                        CommandLine = $"claude --model haiku --tools \"\" --strict-mcp-config -p \"{Prompt}\" > \"{replyPath}\" 2>&1",
+                        Repo = "release smoke",
+                        ConfigDir = account.Directory,
+                        Email = account.Email,
+                        DirectClaude = true,
+                        Undocked = true,
+                    })), timeout, role: "cli");
+                if (started is not { Ok: true, Id: { } startedId }) return (false, $"{account.Email}: {started.Message}");
+                id = startedId;
                 var until = DateTime.UtcNow + timeout;
-                while (TermSessions.HostStartOf(record.HostPid) is not null)
+                while (TermSessions.Get(startedId) is { Exited: false })
                 {
                     if (DateTime.UtcNow >= until) return (false, $"{account.Email}: no reply in {timeout.TotalSeconds:0} s");
                     await Task.Delay(500, ct).ConfigureAwait(false);
@@ -203,11 +201,7 @@ public static class ReleaseSmoke
             }
             finally
             {
-                if (record is not null && TermSessions.HostStartOf(record.HostPid) is not null)
-                {
-                    try { using var host = Process.GetProcessById(record.HostPid); host.Kill(entireProcessTree: true); host.WaitForExit(5000); }
-                    catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
-                }
+                if (id is not null && TermSessions.Get(id) is not null) Engine.EngineDirect.StopCli(id);
                 try { Directory.Delete(scratch, recursive: true); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }

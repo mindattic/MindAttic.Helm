@@ -207,19 +207,20 @@ internal static partial class CliWindows
         return GetForegroundWindow() == window;
     }
 
-    /// <summary>Ends <paramref name="session"/>'s CLI and its host (<see cref="TermHostKill"/>, as a tab's X does), and its window
-    /// with it. Whether the host is gone.</summary>
-    internal static bool Stop(TermSessionRecord session)
+    /// <summary>Asks the daemon to end <paramref name="session"/>'s CLI and its host (engine.cli.stop, as a tab's X does,
+    /// M.ORCH-T5105), and closes its window with it. The daemon's answer.</summary>
+    internal static MindAttic.Helm.Engine.Contract.EngineCliStopped Stop(TermSessionRecord session)
     {
         var window = StateOf(session).Pid;
-        if (!TermHostKill.Kill(session)) return false;
+        var stopped = MindAttic.Helm.Engine.EngineDirect.StopCli(session.Id);
+        if (!stopped.Ok) return stopped;
         // The attach or TermViewer ends itself once the host is gone; one still up a moment later is closed.
         if (window is { } pid)
         {
             Thread.Sleep(1000);
             Close(pid);
         }
-        return true;
+        return stopped;
     }
 
     /// <summary><c>clis --json</c>: the roster as before, each CLI with its TermHost session (or null, one outside a TermHost) and
@@ -342,5 +343,5 @@ internal sealed class ClisFocusCommand : CliWindowCommand
 internal sealed class ClisStopCommand : CliWindowCommand
 {
     protected override (bool Ok, string Line) Act(TermSessionRecord session) =>
-        CliWindows.Stop(session) ? (true, "the CLI and its host are ended") : (false, "its host still runs and couldn't be ended (the Terminals log says why)");
+        CliWindows.Stop(session) is { Ok: false } refused ? (false, refused.Message) : (true, "the CLI and its host are ended");
 }

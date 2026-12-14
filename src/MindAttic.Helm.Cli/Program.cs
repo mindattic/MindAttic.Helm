@@ -636,14 +636,15 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
                 AnsiConsole.MarkupLine($"[grey]ChatHost didn't open it as a chat ({Markup.Escape(ex.Message)}); starting a terminal.[/]");
             }
         }
+        // The daemon starts the TermHost (M.ORCH-T5105): engine.cli.start with this tab request, started exactly as given.
         TermSessionRecord started;
-        // The tab file goes beside the host's record before it starts (as the dashboard and dispatcher do), so the CLI parks, resumes and keeps its agent id.
-        var sessionId = MindAttic.Helm.Term.TermProtocol.NewSessionId();
-        MindAttic.Helm.Sessions.TermPaneFile.Write(sessionId, request);
-        try { started = TermLauncher.Start(TermLaunchSpec.From(request) with { Id = sessionId }); }
+        try
+        {
+            var sessionId = MindAttic.Helm.Ui.Dashboard.NewCli.StartPaneThroughEngine(Ctx.Store(), request);
+            started = TermSessions.Get(sessionId) ?? throw new InvalidOperationException($"The daemon started {sessionId}, but its TermHost isn't registered.");
+        }
         catch (InvalidOperationException ex)
         {
-            MindAttic.Helm.Sessions.TermPaneFile.Delete(sessionId);
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(ex.Message)}[/]");
             return 1;
         }

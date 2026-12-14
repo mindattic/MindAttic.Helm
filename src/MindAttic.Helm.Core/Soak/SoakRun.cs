@@ -21,8 +21,8 @@ public sealed record SoakOptions
 }
 
 /// <summary>
-/// The soak itself (M.ORCH-T3152): keeps <see cref="SoakOptions.Agents"/> cheap stub processes running, each under its own unlisted
-/// TermHost (<see cref="TermLauncher"/>) and each started only when <see cref="NodeAdmission"/> admits one more, exactly as a real CLI
+/// The soak itself (M.ORCH-T3152): keeps <see cref="SoakOptions.Agents"/> cheap stub processes running, each under its own undocked
+/// TermHost the daemon starts (engine.cli.start) and each started only when <see cref="NodeAdmission"/> admits one more, exactly as a real CLI
 /// start is judged; each stub allocates its MB, writes a line every few seconds and exits after its life, and the slot is started
 /// again. Every <see cref="SoakOptions.SampleEvery"/> it appends the node's level, free RAM, commit and handles and each long-running
 /// MindAttic process's private MB and handles to the CSV. At the emergency line it ends every stub at once and stops. Spends no LLM
@@ -36,6 +36,7 @@ public sealed class SoakRun(SoakOptions options, OrchestratorSettings settings, 
     private sealed class Slot
     {
         public Process? Host;
+        public string? Id;
         public DateTime StartedUtc;
         public TimeSpan Life;
     }
@@ -83,11 +84,13 @@ public sealed class SoakRun(SoakOptions options, OrchestratorSettings settings, 
             {
                 if (!Exited(host))
                 {
-                    if (now - slot.StartedUtc > slot.Life + TimeSpan.FromMinutes(2)) Kill(host);
+                    // The daemon's TermHost lingers after its stub exits: ended as soon as the stub has, or once it outlived its life by two minutes.
+                    if (StubExited(slot) || now - slot.StartedUtc > slot.Life + TimeSpan.FromMinutes(2)) Stop(slot);
                     else continue;
                 }
                 host.Dispose();
                 slot.Host = null;
+                slot.Id = null;
             }
 
             var verdict = NodeAdmission.Admit(settings, now) ?? NodeAdmission.Now(settings);
@@ -107,13 +110,17 @@ public sealed class SoakRun(SoakOptions options, OrchestratorSettings settings, 
         var life = TimeSpan.FromSeconds(options.AgentLife.TotalSeconds * (0.75 + random.NextDouble() * 0.5));
         try
         {
-            var record = TermLauncher.Start(new TermLaunchSpec
-            {
-                CommandLine = options.StubCommandLine(options.MbPerAgent, life.TotalMinutes),
-                Title = "soak stub",
-                Unlisted = true,
-                Linger = TimeSpan.Zero,
-            });
+            // The daemon starts it (M.ORCH-T5105), undocked so no dashboard gives it a tab.
+            var started = Engine.EngineDirect.StartCli(new("", Environment.CurrentDirectory, Engine.Contract.EngineCliMode.Terminal,
+                Pane: PaneBroker.Serialize(new PaneRequest("soak stub", Environment.CurrentDirectory)
+                {
+                    CommandLine = options.StubCommandLine(options.MbPerAgent, life.TotalMinutes),
+                    Repo = "soak stub",
+                    Undocked = true,
+                })), TimeSpan.FromSeconds(settings.EngineCliStartWaitSeconds), role: "cli");
+            if (started is not { Ok: true, Id: { } id }) throw new InvalidOperationException(started.Message);
+            var record = MindAttic.Helm.Term.TermSessions.Get(id) ?? throw new InvalidOperationException($"the daemon started {id}, but its TermHost isn't registered");
+            slot.Id = id;
             slot.Host = Process.GetProcessById(record.HostPid);
             slot.StartedUtc = now;
             slot.Life = life;
@@ -180,22 +187,28 @@ public sealed class SoakRun(SoakOptions options, OrchestratorSettings settings, 
         foreach (var slot in slots)
             if (slot.Host is { } host)
             {
-                Kill(host);
+                Stop(slot);
                 host.Dispose();
                 slot.Host = null;
+                slot.Id = null;
             }
+    }
+
+    /// <summary>Whether <paramref name="slot"/>'s stub has exited, its TermHost perhaps still lingering.</summary>
+    private static bool StubExited(Slot slot) =>
+        slot.Id is not { } id || MindAttic.Helm.Term.TermSessions.Get(id) is not { } record || record.Exited;
+
+    /// <summary>Asks the daemon to end <paramref name="slot"/>'s TermHost (engine.cli.stop): only the daemon stops a CLI.</summary>
+    private void Stop(Slot slot)
+    {
+        if (slot.Id is not { } id) return;
+        if (Engine.EngineDirect.StopCli(id) is { Ok: false } refused) say($"A stub didn't stop: {refused.Message}");
     }
 
     private static bool Exited(Process p)
     {
         try { return p.HasExited; }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return true; }
-    }
-
-    private static void Kill(Process p)
-    {
-        try { if (!p.HasExited) p.Kill(entireProcessTree: true); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException or NotSupportedException) { }
     }
 
     /// <summary>The stub's body (the CLI's hidden <c>soak-stub</c>): holds <paramref name="mb"/> MB, every page touched so it is
