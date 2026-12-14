@@ -5,6 +5,10 @@
 
         irm https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main/setup-node.ps1 | iex
 
+    or, to set up and join the mesh in one pasted line (the dashboard's Add machine hands out this form, M.ORCH-T5017):
+
+        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main/setup-node.ps1))) -JoinCode <code> -Via <machine>
+
 .DESCRIPTION
     Every step checks first and does only what is missing, so it is safe to run again, and safe on a machine that already
     runs everything (it skips what is there and never stops the daemon, the CLIs or the dashboard).
@@ -51,7 +55,8 @@
          `tailscale ssh` when this build needs it, and a login made before M.ORCH-T2604 taken down from db_owner.
       8. The agent standard's hooks (install-hooks.ps1).
       9. The gateway on, bound to this machine's Tailscale address (and loopback), never every network.
-     10. The dashboard started (it runs the daemon), the mesh joined when this build has `orchestrator mesh join`.
+     10. The dashboard started (it runs the daemon), the mesh joined when this build has `orchestrator mesh join`: with
+         -JoinCode, by that code through -Via's issuer, waiting there for its approval (M.ORCH-T5017).
      11. The Claude logins: you sign each one in by hand on this machine. Credentials never leave it.
 
     The log is <Temp and Cache folder>\MindAttic\Setup\setup-node.log (R:\MindAttic\Setup on the rig; C:\MindAttic-Setup until
@@ -121,6 +126,13 @@
     The QUIC port the rules open, without reading it (default: the running gateway's --mesh-quic-port, else 7445).
 .PARAMETER MeshPunchPort
     The punch port the rules open, without reading it (default: the running gateway's --mesh-punch-port, else 7448).
+.PARAMETER JoinCode
+    A one-time join code from another node's `orchestrator mesh invite` (or the dashboard's Add machine): the last step joins
+    the mesh with it, as `orchestrator mesh join <code> --via <Via>`, by the installed CLI's full path, so a brand-new PC
+    needs no orchestrator on PATH in the same session (M.ORCH-T5017). The join waits until the issuer approves it.
+.PARAMETER Via
+    With -JoinCode: the issuer's host name or address (its gateway), optionally with :port. Without it the join goes through
+    MeshRendezvous when that is set.
 #>
 [CmdletBinding()]
 param(
@@ -152,6 +164,8 @@ param(
     [int]$MeshQuicPort,
     [ValidateRange(0, 65535)]
     [int]$MeshPunchPort,
+    [string]$JoinCode,
+    [string]$Via,
     # How long one `tailscale ssh` to the shared server may take before it is stopped (the package feed copy is the longest).
     [int]$TailscaleSshTimeoutSeconds = 1800,
     # Internal: the elevated half this script starts for itself.
@@ -171,12 +185,19 @@ $RawBase ='https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main'
 $LogDir = 'C:\MindAttic-Setup'
 $null = New-Item -ItemType Directory -Force -Path $LogDir
 
-# Run through `irm | iex` there is no file: save this script and its shared functions, then run the saved copy.
+# Run through `irm | iex` (or a [scriptblock] of it) there is no file: save this script and its shared functions, then run the
+# saved copy with the options given here (-JoinCode and -Via among them, M.ORCH-T5017).
 if (-not $PSCommandPath) {
     $dir = Join-Path $LogDir 'node'
     $null = New-Item -ItemType Directory -Force -Path $dir
     foreach ($f in 'setup-node.ps1', 'setup-common.ps1') { Invoke-WebRequest "$RawBase/$f" -OutFile (Join-Path $dir $f) -UseBasicParsing }
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'setup-node.ps1')
+    $forward = @()
+    foreach ($p in $PSBoundParameters.GetEnumerator()) {
+        if ($p.Value -is [switch]) { if ($p.Value.IsPresent) { $forward += "-$($p.Key)" } }
+        elseif ($p.Value -is [array]) { $forward += "-$($p.Key)"; $forward += ($p.Value -join ',') }
+        else { $forward += "-$($p.Key)"; $forward += "$($p.Value)" }
+    }
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'setup-node.ps1') @forward
     return
 }
 $common = Join-Path $PSScriptRoot 'setup-common.ps1'
@@ -997,6 +1018,18 @@ function Ensure-Mesh {
     Step 'Mesh'
     Get-NativeOutput { & $OrchestratorCli mesh join --help } | Out-Null
     if ($LASTEXITCODE -ne 0) { Done 'Mesh: this build has no `orchestrator mesh join` yet; this machine is registered by its daemon and joins once it does (run this again after updating).'; return }
+    if ($JoinCode) {
+        # The invite's one pasted line (M.ORCH-T5017): join by the CLI's full path, which a fresh session's PATH doesn't hold yet.
+        Say "  joining with the code through $(if ($Via) { $Via } else { 'the rendezvous' }); approve it on that machine when it asks"
+        $joinArgs = @('mesh', 'join', $JoinCode.Trim())
+        if ($Via) { $joinArgs += @('--via', $Via.Trim()) }
+        # Shown as well as logged: the join waits for the approval and says what it is waiting on.
+        $ErrorActionPreference = 'Continue'
+        & $OrchestratorCli @joinArgs 2>&1 | ForEach-Object { Say "  $_" }
+        $ErrorActionPreference = 'Stop'
+        if ($LASTEXITCODE -ne 0) { Say "mesh join with the code failed (exit $LASTEXITCODE); see $Log. Ask for a new code and run: & `"$OrchestratorCli`" mesh join <code> --via <machine>" 'Yellow' } else { Done "Mesh: joined with the join code$(if ($Via) { " through $Via" })." }
+        return
+    }
     Invoke-Logged { & $OrchestratorCli mesh join }
     if ($LASTEXITCODE -ne 0) { Say "mesh join failed (exit $LASTEXITCODE); see $Log. Run this again to retry." 'Yellow' } else { Done 'Mesh: joined; every peer''s Team Wall shows this machine.' }
 }

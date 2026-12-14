@@ -63,16 +63,22 @@ public static class MeshJoinCommands
             if (found && EnrolIssuer.BecomeNode(issuer, TimeSpan.FromDays(settings.MeshNodeCertDays), now) is { } became)
                 message = became + " Restart the Gateway for it to link up as this node. ";
         var code = new JoinCodes(JoinCodes.DefaultFile).Issue(now, TimeSpan.FromMinutes(settings.MeshJoinCodeMinutes), settings.MeshJoinCodeAttempts);
-        var join = JoinLine(code.Text, machine);
         return new(true, message + $"Good for one machine until {code.Expires.ToLocalTime():HH:mm}; approve it here once it asks.",
-            code.Text, code.Expires.UtcDateTime.ToString("o"), machine, join, SetupLine(join));
+            code.Text, code.Expires.UtcDateTime.ToString("o"), machine, JoinLine(code.Text, machine), SetupLine(code.Text, machine));
     }
 
     /// <summary>What the new PC runs to join through <paramref name="machine"/> with <paramref name="code"/>.</summary>
     public static string JoinLine(string code, string machine) => $"orchestrator mesh join {code} --via {machine}";
 
-    /// <summary>The one line pasted into PowerShell on the new PC: its setup, then the join.</summary>
-    public static string SetupLine(string join) => $"irm {SetupUrl} | iex; {join}";
+    /// <summary>The one line pasted into PowerShell on the new PC (M.ORCH-T5017): setup-node.ps1 run with <c>-JoinCode</c> and
+    /// <c>-Via</c>, so its last step joins by the installed CLI's full path; a fresh PC's session has no orchestrator on PATH yet,
+    /// so a trailing <c>orchestrator mesh join</c> would not be found. <c>irm | iex</c> takes no options, so the script runs as a
+    /// script block.</summary>
+    public static string SetupLine(string code, string machine) =>
+        $"& ([scriptblock]::Create((irm {SetupUrl}))) -JoinCode {Quote(code)} -Via {Quote(machine)}";
+
+    /// <summary><paramref name="value"/> as a single-quoted PowerShell string.</summary>
+    private static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
 
     /// <summary>Approves or refuses the waiting join <paramref name="key"/> as <c>orchestrator mesh approve</c> does, then reads the
     /// waiting joins again.</summary>
