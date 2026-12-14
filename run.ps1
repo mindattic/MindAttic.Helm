@@ -88,6 +88,13 @@
     Only (re)write the shortcuts' launcher, <Release folder>\MindAttic.Orchestrator\run.bat, and exit: nothing is fetched, built,
     stopped or installed. Every other run rewrites it too.
 
+.PARAMETER CliOnly
+    Install only the helm CLI, beside the running Orchestrator (M.ORCH-T4949): it is published into
+    <Release folder>\MindAttic.Helm\Cli without its orchestrator.exe alias, and that folder is added to the user PATH after the
+    Orchestrator's Cli entry, so `orchestrator` stays the Orchestrator's and `helm` runs against its daemon. Nothing is stopped,
+    retired or migrated, and no launcher, shortcut, firewall rule, logon start, daemon or other part is written or started. It
+    builds origin/main as Redeploy does, or this folder with -FromHere.
+
 .PARAMETER IgnoreBusyClis
     Install even while other Claude CLIs are still working; they lose their state.
 
@@ -135,6 +142,7 @@
     .\run.ps1 -Redeploy -UiOnly -WaitForIdle
     .\run.ps1 -Redeploy -DryRun            print what would be built and launched, do nothing
     .\run.ps1 -LauncherOnly
+    .\run.ps1 -CliOnly                     helm on PATH beside the running Orchestrator
 #>
 param(
     [switch]$Redeploy,
@@ -150,6 +158,7 @@ param(
     [ValidatePattern('^[0-9A-Fa-f]{7,40}$')][string]$Commit,
     [string]$Staged,
     [switch]$LauncherOnly,
+    [switch]$CliOnly,
     [switch]$UiOnly,
     [ValidateRange(0, 20)][int]$KeepPreviousBuilds = 2,
     [ValidateRange(0, 1440)][int]$ChatHostDrainMinutes = 10,
@@ -286,7 +295,7 @@ function Write-Launcher {
     } catch { }
 }
 
-Write-Launcher
+if (-not $CliOnly) { Write-Launcher }
 if ($LauncherOnly) { exit 0 }
 
 # Moves the deploy worktree to origin/main (M.ORCH-T1067), once per run: the checkout this script runs from may be stale,
@@ -666,6 +675,58 @@ function Install-StagedCli {
         Write-Host "Deployed $cliExe" -ForegroundColor Green
     }
 }
+
+# ── -CliOnly: helm beside the running Orchestrator (M.ORCH-T4949) ─────────────
+# Only the CLI is published into <install>\Cli, without its orchestrator.exe alias, and that folder goes on the user PATH after
+# the Orchestrator's Cli entry, so orchestrator stays the Orchestrator's and helm runs against its daemon. Nothing is stopped,
+# retired, migrated or registered: no launcher, shortcuts, firewall rule, logon start, daemon, UiHost or version sidecar.
+function Install-CliOnly {
+    Initialize-BuildTree
+    if (Test-Path $cliStage) { Remove-Item -Recurse -Force $cliStage }
+    Write-Host "Publishing the CLI -> $cliStage" -ForegroundColor Cyan
+    $workspace = Split-Path -Parent $mainCheckout
+    dotnet publish (Join-Path $cliDir 'MindAttic.Helm.Cli.csproj') --configuration Release --framework $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }) --output $cliStage "-p:MindAtticRoot=$workspace" | Out-Host
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $cliStage "helm$exeSuffix"))) {
+        Remove-Item -Recurse -Force $cliStage -ErrorAction SilentlyContinue
+        Write-Host 'Publishing the CLI FAILED.' -ForegroundColor Red
+        return $false
+    }
+    # Copy-Published leaves Cli\ the new build alone, so an alias an earlier full install left there goes too.
+    Remove-Item -LiteralPath (Join-Path $cliStage "orchestrator$exeSuffix") -Force -ErrorAction SilentlyContinue
+    $script:cliStaged = $true
+    Install-StagedCli
+    if ($script:failed) { return $false }
+    if ($onWindows) { Add-CliToUserPath }
+    return $true
+}
+
+# Adds Cli\ to the user PATH right after the Orchestrator's Cli entry (at the end when it has none), keeping the raw REG_EXPAND_SZ
+# value (M.ORCH-T2297), and tells running programs the environment changed, as MachineSetup.WriteUserPath does.
+function Add-CliToUserPath {
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    try {
+        $raw = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $parts = New-Object System.Collections.Generic.List[string]
+        foreach ($p in ($raw -split ';')) { if ($p) { $parts.Add($p) } }
+        $want = $cliOut.TrimEnd('\')
+        if ($parts | Where-Object { $_.TrimEnd('\') -ieq $want }) { Write-Host "User PATH already has $cliOut" -ForegroundColor DarkGray; return }
+        $at = $parts.Count
+        for ($i = 0; $i -lt $parts.Count; $i++) { if ($parts[$i].TrimEnd('\') -like '*\MindAttic.Orchestrator\Cli') { $at = $i + 1 } }
+        $parts.Insert($at, $want)
+        $key.SetValue('Path', ($parts -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString)
+    } finally { $key.Dispose() }
+    if (-not ('MindAttic.EnvironmentBroadcast' -as [type])) {
+        Add-Type -Namespace MindAttic -Name EnvironmentBroadcast -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern System.IntPtr SendMessageTimeout(System.IntPtr window, uint message, System.IntPtr wParam, string lParam, uint flags, uint timeoutMs, out System.IntPtr result);
+'@
+    }
+    $result = [IntPtr]::Zero
+    [void][MindAttic.EnvironmentBroadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [IntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
+    Write-Host "User PATH: added $cliOut after the Orchestrator's Cli (new terminals pick it up)." -ForegroundColor Green
+}
+
+if ($CliOnly) { if (Install-CliOnly) { exit 0 } else { exit 1 } }
 
 # UiHost goes into <install>\UiHost\, where every frontend looks beside its own folder (BackendOptions.InstallFolder, the kit's
 # installFolder). A running UiHost holds its files, so Copy-Published renames them aside, and Restart-UiHost then moves it onto
