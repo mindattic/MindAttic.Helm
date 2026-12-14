@@ -15,8 +15,8 @@ checkout is still fast-forwarded, and run.ps1's busy gate and everything after i
 app whose run.ps1 has no -Staged, builds the commit as before.
 
 `orchestrator node update <node> --app <repo> --commit <sha>` copies this script to a node and runs it over SSH; with no node,
-or this machine's name, it runs it here. run.ps1 -Redeploy stops Helm's dashboard and daemon by their exact paths,
-never a powershell.exe, so this script outlives Helm updating itself.
+or this machine's name, it runs it here. run.ps1 -Redeploy stops the dashboard and the Orchestrator's daemon by their exact
+paths, never a powershell.exe, so this script outlives Helm's deploy updating them.
 
 The log is <Temp and Cache folder>\MindAttic\Setup\update-<app>.log unless -Log names another.
 
@@ -101,7 +101,7 @@ else {
         $changed = Get-Git @('diff', '--name-only', 'HEAD', $sha, '--', $path)
         if (-not $changed) { continue }
         if ($path -eq $LiveDatabase) {
-            $holders = @(Get-Process -Name 'MindAttic.Helm.Daemon', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop' -ErrorAction SilentlyContinue)
+            $holders = @(Get-Process -Name 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop' -ErrorAction SilentlyContinue)
             foreach ($p in $holders) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; [void]$p.WaitForExit(5000) } catch { } }
             if ($holders.Count -gt 0) { $stoppedForLive = $true; Say "  stopped the daemon and dashboard ($($holders.Count)), which hold $path open" }
             $live = Join-Path $checkout $path

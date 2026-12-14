@@ -10,7 +10,7 @@
     Like every app, the Orchestrator has one deployed copy, its Release build in <Release folder>\MindAttic.Orchestrator
     (R:\Apps on the rig, MAT-T550, M.ORCH-T2669):
       1) Release  builds the dashboard and its headless daemon Release (self-contained single files,
-                  MindAttic.Orchestrator.Wpf.exe and MindAttic.Helm.Daemon.exe) into a stage in the Temp
+                  MindAttic.Orchestrator.Wpf.exe and MindAttic.Orchestrator.Daemon.exe) into a stage in the Temp
                   folder, <Temp folder>\MindAttic\Stage\MindAttic.Helm, then installs them to <Release folder>\
                   MindAttic.Orchestrator as a double-click would (below); the menu names that install folder
       2) Run      opens the installed build
@@ -37,9 +37,10 @@
         <install>\Maui\ beside UiHost\ (M.ORCH-T4191), only when its sources or the bundle changed;
       - builds the Tauri app (npm run app:release, where Rust's cargo is installed) and copies its one exe into <install>\Tauri\
         beside UiHost\ (M.ORCH-T4192), only when its sources or the shared renderer changed;
-      - copies the packaged Electron app (check-electron.ps1's artifacts\Release\MindAttic.Helm.Electron) into
-        <install>\Electron\, where it finds the installed UiHost in ..\UiHost, and ChatHost's one exe into <install>\ChatHost\
-        (M.ORCH-T3713); each only when it differs from the installed copy, and a running one keeps its files (renamed aside);
+      - copies Helm's packaged Electron app (check-electron.ps1's artifacts\Release\MindAttic.Helm.Electron) into
+        <Release folder>\MindAttic.Helm\Electron\, where M.ORCH-T4950 puts it (it finds the Orchestrator's UiHost in
+        ..\..\MindAttic.Orchestrator\UiHost), and ChatHost's one exe into <install>\ChatHost\ (M.ORCH-T3713); each only when
+        it differs from the installed copy, and a running one keeps its files (renamed aside);
       - runs `MindAttic.Orchestrator.Wpf.exe --install` from the Release folder: it stops the running dashboard and daemon
         by their exact paths and the daemon restarts from the new build;
       - writes the MindAttic Vault settings manifest (--write-settings-manifest, M.ORCH-T1308);
@@ -89,19 +90,19 @@
     stopped or installed. Every other run rewrites it too.
 
 .PARAMETER CliOnly
-    Install only the helm CLI, beside the running Orchestrator (M.ORCH-T4949): it is published into
-    <Release folder>\MindAttic.Helm\Cli without its orchestrator.exe alias, and that folder is added to the user PATH after the
-    Orchestrator's Cli entry, so `orchestrator` stays the Orchestrator's and `helm` runs against its daemon. Nothing is stopped,
-    retired or migrated, and no launcher, shortcut, firewall rule, logon start, daemon or other part is written or started. It
-    builds origin/main as Redeploy does, or this folder with -FromHere.
+    Install only the CLI (M.ORCH-T4949, M.ORCH-T4972): orchestrator.exe with its helm.exe alias beside it is published into
+    <Release folder>\MindAttic.Orchestrator\Cli, the engine's own Cli folder, swapped in file by file as a full deploy does, and
+    that folder is added to the user PATH when it isn't there. Nothing is stopped, retired or migrated, and no launcher, shortcut,
+    firewall rule, logon start, daemon or other part is written or started. It builds origin/main as Redeploy does, or this
+    folder with -FromHere.
 
 .PARAMETER DashboardOnly
     Install only Helm's Electron dashboard, beside the running Orchestrator (M.ORCH-T4950): the Electron stack is checked and
     packaged, and the app goes into <Release folder>\MindAttic.Helm\Electron with one Start menu shortcut, 'MindAttic Helm (side by
-    side)'. Until the switch it is one more window on the Orchestrator's UiHost and ChatHost (the running ones, or the Orchestrator's
-    installed exes when none runs), so neither Helm's UiHost nor its ChatHost is installed. Nothing is stopped but a Helm dashboard
-    running from that folder, and nothing is retired, migrated or registered: no launcher, desktop shortcut, logon start, firewall
-    rule or daemon. It builds origin/main as Redeploy does, or this folder with -FromHere.
+    side)'. It is one more window on the Orchestrator's UiHost and ChatHost (the running ones, or the ones installed in
+    <Release folder>\MindAttic.Orchestrator when none runs), so no UiHost or ChatHost is installed. Nothing is stopped but a Helm
+    dashboard running from that folder, and nothing is retired, migrated or registered: no launcher, desktop shortcut, logon start,
+    firewall rule or daemon. It builds origin/main as Redeploy does, or this folder with -FromHere.
 
 .PARAMETER IgnoreBusyClis
     Install even while other Claude CLIs are still working; they lose their state.
@@ -150,7 +151,7 @@
     .\run.ps1 -Redeploy -UiOnly -WaitForIdle
     .\run.ps1 -Redeploy -DryRun            print what would be built and launched, do nothing
     .\run.ps1 -LauncherOnly
-    .\run.ps1 -CliOnly                     helm on PATH beside the running Orchestrator
+    .\run.ps1 -CliOnly                     orchestrator (and its helm alias) on PATH, nothing else installed
     .\run.ps1 -DashboardOnly               Helm's dashboard beside the running Orchestrator, on its daemon and UiHost
 #>
 param(
@@ -237,21 +238,24 @@ function Get-AppsRoot {
 }
 
 $mainCheckout = Get-MainCheckout
-# The one install (M.ORCH-T2669): <Release folder>\MindAttic.Helm. The Release build is staged in the Temp folder
-# (deploy-lib's deploy folder for it), never under the Release folder, so there is no second copy of the app.
-$appDir       = Join-Path (Get-AppsRoot) 'MindAttic.Helm'
+# The one install (M.ORCH-T2669): <Release folder>\MindAttic.Orchestrator, the engine under its own names (M.ORCH-T4972, epic
+# M.ORCH-T4955). The Release build is staged in the Temp folder (deploy-lib's deploy folder for it), never under the Release
+# folder, so there is no second copy of the app. Helm is only the UI: its Electron app goes in <Release folder>\MindAttic.Helm\
+# Electron, where M.ORCH-T4950 puts it.
+$appDir       = Join-Path (Get-AppsRoot) 'MindAttic.Orchestrator'
+$helmDir      = Join-Path (Get-AppsRoot) 'MindAttic.Helm'
 $stageRoot    = Join-Path (Get-MindAtticTemp) 'MindAttic\Stage'
 $oldAppDir    = 'C:\Apps\MindAttic.Orchestrator'
 $cliOut       = Join-Path $appDir 'Cli'
-$cliExe       = Join-Path $cliOut "helm$exeSuffix"
+$cliExe       = Join-Path $cliOut "orchestrator$exeSuffix"
 $cliStage     = Join-Path $appDir 'Cli.staging'
 $uiHostOut    = Join-Path $appDir 'UiHost'
-$uiHostExe    = Join-Path $uiHostOut "MindAttic.Helm.UiHost$exeSuffix"
+$uiHostExe    = Join-Path $uiHostOut "MindAttic.Orchestrator.UiHost$exeSuffix"
 $uiHostStage  = Join-Path $appDir 'UiHost.staging'
-$electronOut  = Join-Path $appDir 'Electron'
+$electronOut  = Join-Path $helmDir 'Electron'
 $electronExe  = "MindAttic.Helm.Electron$exeSuffix"
 $chatHostOut  = Join-Path $appDir 'ChatHost'
-$chatHostExe  = "MindAttic.Helm.ChatHost$exeSuffix"
+$chatHostExe  = "MindAttic.Orchestrator.ChatHost$exeSuffix"
 $previousRoot = Join-Path $appDir 'Previous'
 if (-not $PSBoundParameters.ContainsKey('KeepPreviousBuilds')) {
     $saved = try { Get-Content (Join-Path $localData 'MindAttic\Orchestrator\settings.json') -Raw -EA Stop | ConvertFrom-Json } catch { $null }
@@ -278,7 +282,7 @@ $treeReady    = $false
 # (Installer.ShortcutTarget): deploy-lib's standard run.bat, carrying the main checkout's run.ps1 by full path, so a
 # double-click opens this menu. Rewritten only when it differs (cmd reads a running batch file by offset).
 function Write-Launcher {
-    $launcher = Write-RunBat -Repo $mainCheckout -Path (Join-Path $appDir 'run.bat') -RunScript (Join-Path $mainCheckout 'run.ps1') -Title 'MindAttic Helm'
+    $launcher = Write-RunBat -Repo $mainCheckout -Path (Join-Path $appDir 'run.bat') -RunScript (Join-Path $mainCheckout 'run.ps1') -Title 'MindAttic Orchestrator'
     # The launcher was deploy.bat until MAT-T68: remove it, and move any shortcut still pointing at it onto run.bat (in a
     # normal window: the menu needs answering). The app's own shortcut repair (Installer.EnsureShortcuts) does the same.
     $stale = Join-Path $appDir 'deploy.bat'
@@ -289,8 +293,8 @@ function Write-Launcher {
     if (-not $onWindows) { return }
     try {
         $shell = New-Object -ComObject WScript.Shell
-        foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'MindAttic\MindAttic Helm.lnk'),
-                           (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'MindAttic Helm.lnk'))) {
+        foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'MindAttic\MindAttic Orchestrator.lnk'),
+                           (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'MindAttic Orchestrator.lnk'))) {
             if (-not (Test-Path -LiteralPath $lnk)) { continue }
             $link = $shell.CreateShortcut($lnk)
             if ($link.TargetPath -ieq $stale) {
@@ -375,7 +379,7 @@ function Test-StagedBuild {
         if (-not $named.ContainsKey($relative)) { throw "The staged build holds $relative, which its manifest doesn't name; nothing was installed." }
     }
     # The daemon installs itself (M.ORCH-T4904); the WPF dashboard is paused and no longer shipped.
-    if (-not $named.ContainsKey('MindAttic.Helm.Daemon.exe')) { throw "The staged build has no MindAttic.Helm.Daemon.exe; nothing was installed." }
+    if (-not $named.ContainsKey('MindAttic.Orchestrator.Daemon.exe')) { throw "The staged build has no MindAttic.Orchestrator.Daemon.exe; nothing was installed." }
     Write-Host "Installing the staged build of $built (v$($manifest.version), $($named.Count) files checked against $manifestFile)" -ForegroundColor Cyan
 }
 
@@ -395,7 +399,7 @@ function Test-Stale([string]$output, [string[]]$dirs) {
     return $false
 }
 
-# Matches the process name exactly (never a wildcard), so MindAttic.Helm.TermHost is never caught: running CLIs keep their
+# Matches the process name exactly (never a wildcard), so MindAttic.Orchestrator.TermHost is never caught: running CLIs keep their
 # host across a redeploy (M.ORCH-T932). Callers pass only the dashboard and CLI names; never a TermHost.
 function Stop-From([string]$name, [string]$dir) {
     foreach ($p in @(Get-Process -Name $name -ErrorAction SilentlyContinue |
@@ -515,8 +519,8 @@ function Find-Installed {
     # The older names after: MindAttic.Orchestrator.Desktop (before M.ORCH-T3635), then the pre-M.ORCH-T844 one; an install still
     # holding only one of those is upgraded by the --install below.
     # The daemon first (M.ORCH-T4905): it installs itself; an install still holding only the dashboard is upgraded by its --install.
-    @((Join-Path $appDir 'MindAttic.Helm.Daemon.exe'),
-      (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Helm\MindAttic.Helm.Daemon.exe'),
+    @((Join-Path $appDir 'MindAttic.Orchestrator.Daemon.exe'),
+      (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Orchestrator\MindAttic.Orchestrator.Daemon.exe'),
       (Join-Path $appDir 'MindAttic.Orchestrator.Wpf.exe'),
       (Join-Path $env:LOCALAPPDATA 'Programs\MindAttic.Orchestrator\MindAttic.Orchestrator.Wpf.exe'),
       (Join-Path $appDir 'MindAttic.Orchestrator.Desktop.exe'),
@@ -613,14 +617,14 @@ function Grant-GatewayFirewall([string]$Root, [string]$Exe) {
     try {
         $under = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
         foreach ($f in @(Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object {
-                $_.Program -and $_.Program.StartsWith($under, [StringComparison]::OrdinalIgnoreCase) -and $_.Program -like '*\MindAttic.Helm.Gateway.exe' })) {
+                $_.Program -and $_.Program.StartsWith($under, [StringComparison]::OrdinalIgnoreCase) -and $_.Program -like '*\MindAttic.Orchestrator.Gateway.exe' })) {
             $rule = $f | Get-NetFirewallRule
             if ($rule.Direction -eq 'Inbound' -and $rule.Action -eq 'Block') {
                 Remove-NetFirewallRule -Name $rule.Name
                 Write-Host "  Firewall: removed a Block rule for $($f.Program)." -ForegroundColor Cyan
             }
         }
-        New-NetFirewallRule -DisplayName "MindAttic.Helm.Gateway ($(Split-Path (Split-Path $Exe) -Leaf))" -Direction Inbound -Action Allow `
+        New-NetFirewallRule -DisplayName "MindAttic.Orchestrator.Gateway ($(Split-Path (Split-Path $Exe) -Leaf))" -Direction Inbound -Action Allow `
             -Program $Exe -Profile Private, Domain | Out-Null
         Write-Host "  Firewall: inbound allowed for the new Gateway on Private and Domain networks." -ForegroundColor Cyan
     } catch { Write-Host "  Firewall: couldn't allow the new Gateway: $($_.Exception.Message)" -ForegroundColor DarkYellow }
@@ -662,7 +666,7 @@ function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName
                 # Moved into place whole, so a start never sees a half-copied version.
                 Move-Item -LiteralPath $stage -Destination $target -ErrorAction Stop
                 Write-Host "Installed $Name $folder" -ForegroundColor Green
-                if ($ExeName -eq 'MindAttic.Helm.Gateway.exe') { Grant-GatewayFirewall $root (Join-Path $target $ExeName) }
+                if ($ExeName -eq 'MindAttic.Orchestrator.Gateway.exe') { Grant-GatewayFirewall $root (Join-Path $target $ExeName) }
             } catch { Write-Host "Installing $Name failed: $($_.Exception.Message)" -ForegroundColor Red; $script:failed = $true }
         }
     }
@@ -684,23 +688,22 @@ function Install-StagedCli {
     }
 }
 
-# ── -CliOnly: helm beside the running Orchestrator (M.ORCH-T4949) ─────────────
-# Only the CLI is published into <install>\Cli, without its orchestrator.exe alias, and that folder goes on the user PATH after
-# the Orchestrator's Cli entry, so orchestrator stays the Orchestrator's and helm runs against its daemon. Nothing is stopped,
-# retired, migrated or registered: no launcher, shortcuts, firewall rule, logon start, daemon, UiHost or version sidecar.
+# ── -CliOnly: the CLI alone (M.ORCH-T4949, M.ORCH-T4972) ─────────────────────
+# Only the CLI is published into <install>\Cli: orchestrator.exe, the engine's command, with its helm.exe alias beside it (the
+# Cli project's CopyHelmCliAlias), and that folder goes on the user PATH when it isn't there. Nothing is stopped, retired,
+# migrated or registered: no launcher, shortcuts, firewall rule, logon start, daemon, UiHost or version sidecar.
 function Install-CliOnly {
     Initialize-BuildTree
     if (Test-Path $cliStage) { Remove-Item -Recurse -Force $cliStage }
     Write-Host "Publishing the CLI -> $cliStage" -ForegroundColor Cyan
     $workspace = Split-Path -Parent $mainCheckout
     dotnet publish (Join-Path $cliDir 'MindAttic.Helm.Cli.csproj') --configuration Release --framework $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }) --output $cliStage "-p:MindAtticRoot=$workspace" | Out-Host
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $cliStage "helm$exeSuffix"))) {
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $cliStage "orchestrator$exeSuffix"))) {
         Remove-Item -Recurse -Force $cliStage -ErrorAction SilentlyContinue
         Write-Host 'Publishing the CLI FAILED.' -ForegroundColor Red
         return $false
     }
-    # Copy-Published leaves Cli\ the new build alone, so an alias an earlier full install left there goes too.
-    Remove-Item -LiteralPath (Join-Path $cliStage "orchestrator$exeSuffix") -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path (Join-Path $cliStage "helm$exeSuffix"))) { Write-Host "The published CLI has no helm$exeSuffix alias beside orchestrator$exeSuffix." -ForegroundColor DarkYellow }
     $script:cliStaged = $true
     Install-StagedCli
     if ($script:failed) { return $false }
@@ -708,8 +711,8 @@ function Install-CliOnly {
     return $true
 }
 
-# Adds Cli\ to the user PATH right after the Orchestrator's Cli entry (at the end when it has none), keeping the raw REG_EXPAND_SZ
-# value (M.ORCH-T2297), and tells running programs the environment changed, as MachineSetup.WriteUserPath does.
+# Adds Cli\ (the Orchestrator's own Cli folder) to the end of the user PATH when it isn't there, keeping the raw REG_EXPAND_SZ value
+# (M.ORCH-T2297), and tells running programs the environment changed, as MachineSetup.WriteUserPath does.
 function Add-CliToUserPath {
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
     try {
@@ -718,9 +721,7 @@ function Add-CliToUserPath {
         foreach ($p in ($raw -split ';')) { if ($p) { $parts.Add($p) } }
         $want = $cliOut.TrimEnd('\')
         if ($parts | Where-Object { $_.TrimEnd('\') -ieq $want }) { Write-Host "User PATH already has $cliOut" -ForegroundColor DarkGray; return }
-        $at = $parts.Count
-        for ($i = 0; $i -lt $parts.Count; $i++) { if ($parts[$i].TrimEnd('\') -like '*\MindAttic.Orchestrator\Cli') { $at = $i + 1 } }
-        $parts.Insert($at, $want)
+        $parts.Add($want)
         $key.SetValue('Path', ($parts -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString)
     } finally { $key.Dispose() }
     if (-not ('MindAttic.EnvironmentBroadcast' -as [type])) {
@@ -731,7 +732,7 @@ public static extern System.IntPtr SendMessageTimeout(System.IntPtr window, uint
     }
     $result = [IntPtr]::Zero
     [void][MindAttic.EnvironmentBroadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [IntPtr]::Zero, 'Environment', 0x0002, 5000, [ref]$result)
-    Write-Host "User PATH: added $cliOut after the Orchestrator's Cli (new terminals pick it up)." -ForegroundColor Green
+    Write-Host "User PATH: added $cliOut (new terminals pick it up)." -ForegroundColor Green
 }
 
 if ($CliOnly) { if (Install-CliOnly) { exit 0 } else { exit 1 } }
@@ -760,7 +761,7 @@ function Install-StagedUiHost {
 # folder's UiHost is touched, never a TermHost. The token is never logged.
 # M.ORCH-T4819: full paths, since a frontend may start it as <install>\Tauri\..\UiHost\..., which a plain StartsWith misses.
 function Restart-UiHost {
-    $running = @(Get-Process -Name 'MindAttic.Helm.UiHost*' -ErrorAction SilentlyContinue |
+    $running = @(Get-Process -Name 'MindAttic.Orchestrator.UiHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($uiHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     $discoveryDir = Get-DiscoveryDir
     $discovery = Join-Path $discoveryDir 'uihost.json'
@@ -894,7 +895,7 @@ function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Ex
 # build starts when it next exits, since UiHost starts a missing ChatHost. -ForceChatHost stops it then with host.shutdown,
 # forced after 10 seconds. Only that folder's ChatHost is touched. The token is never logged.
 function Restart-ChatHost {
-    $running = @(Get-Process -Name 'MindAttic.Helm.ChatHost*' -ErrorAction SilentlyContinue |
+    $running = @(Get-Process -Name 'MindAttic.Orchestrator.ChatHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($chatHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     if (-not $running.Count) { return }
     $discoveryDir = Get-DiscoveryDir
@@ -977,13 +978,12 @@ function Restart-ChatHost {
 }
 
 # ── -DashboardOnly: Helm's dashboard beside the running Orchestrator (M.ORCH-T4950) ──
-# Only the Electron app is checked, packaged and installed into <install>\Electron. Before the switch it reuses the Orchestrator's
-# running UiHost and ChatHost from the discovery files they share, or starts the Orchestrator's installed ones, so Helm's are not
-# installed. Nothing else is stopped, retired, migrated, registered or started; its one shortcut is in the Start menu.
+# Only the Electron app is checked, packaged and installed into <Release folder>\MindAttic.Helm\Electron. It reuses the
+# Orchestrator's running UiHost and ChatHost from the discovery files they share, or starts the ones installed in <install>, so
+# none is installed here. Nothing else is stopped, retired, migrated, registered or started; its one shortcut is in the Start menu.
 function Install-DashboardOnly {
     if (-not $onWindows) { Write-Host '-DashboardOnly is for Windows, where the Orchestrator runs.' -ForegroundColor Red; return $false }
-    if ((Get-DiscoveryDir) -ne (Join-Path $localData 'MindAttic\Orchestrator')) { Write-Host 'The switch has moved the Orchestrator''s data to Helm: run a full deploy instead.' -ForegroundColor Red; return $false }
-    if (-not (Test-Path -LiteralPath (Join-Path (Get-AppsRoot) 'MindAttic.Orchestrator\UiHost\MindAttic.Orchestrator.UiHost.exe'))) {
+    if (-not (Test-Path -LiteralPath $uiHostExe)) {
         Write-Host 'The Orchestrator''s UiHost isn''t installed, so there is nothing for the dashboard to run beside.' -ForegroundColor Red; return $false
     }
     Initialize-BuildTree
@@ -1076,9 +1076,10 @@ function Move-OldInstallPointers {
     Write-Host "The old $oldAppDir is left as it is (TermHosts started from it keep running); delete it once the new install is verified." -ForegroundColor DarkYellow
 }
 
-# One desktop shortcut 'MindAttic.Helm v{N}' opening the installed dashboard (M.ORCH-T2744), N the installed exe's version,
-# the same vN version.ps1 prints and the window title shows. Every older 'MindAttic.Helm v*' shortcut (and the Orchestrator's 'MindAttic.Orchestrator v*', M.ORCH-T4938), on this user's
-# desktop or the Public one, goes first, so the desktop tells at a glance which version is installed.
+# One desktop shortcut 'MindAttic.Helm v{N}' opening Helm's installed dashboard (M.ORCH-T2744), N the installed exe's version,
+# the same vN version.ps1 prints and the window title shows. Every older 'MindAttic.Helm v*' shortcut, on this user's
+# desktop or the Public one, goes first, so the desktop tells at a glance which version is installed; never the Orchestrator's own
+# 'MindAttic.Orchestrator v*', which nothing here retires (M.ORCH-T4972).
 # The Electron app and the WPF shell get theirs the same way (M.ORCH-T4564): -Label ' (Electron)' makes
 # 'MindAttic.Helm (Electron) v{N}', replacing only older shortcuts with that label, plus a Start menu shortcut
 # 'MindAttic Helm (Electron)' in Programs\MindAttic beside the dashboard's (Installer.ShortcutPaths).
@@ -1089,16 +1090,13 @@ function Write-VersionShortcut([string]$exe, [string]$Label = '') {
     if ($n -le 0) { return }
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
     foreach ($dir in @($desktop, [Environment]::GetFolderPath('CommonDesktopDirectory')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }) {
-        foreach ($old in @(foreach ($name in 'MindAttic.Helm', 'MindAttic.Orchestrator') { Get-ChildItem -LiteralPath $dir -Filter "$name$Label v*.lnk" -File -ErrorAction SilentlyContinue })) {
+        foreach ($old in @(Get-ChildItem -LiteralPath $dir -Filter "MindAttic.Helm$Label v*.lnk" -File -ErrorAction SilentlyContinue)) {
             try { Remove-Item -LiteralPath $old.FullName -Force -ErrorAction Stop }
             catch { Write-Host "Couldn't remove $($old.FullName): $($_.Exception.Message)" -ForegroundColor Yellow }
         }
     }
     $paths = @(Join-Path $desktop "MindAttic.Helm$Label v$n.lnk")
-    if ($Label) {
-        $paths += Join-Path ([Environment]::GetFolderPath('Programs')) "MindAttic\MindAttic Helm$Label.lnk"
-        Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath('Programs')) "MindAttic\MindAttic Orchestrator$Label.lnk") -Force -ErrorAction SilentlyContinue
-    }
+    if ($Label) { $paths += Join-Path ([Environment]::GetFolderPath('Programs')) "MindAttic\MindAttic Helm$Label.lnk" }
     foreach ($path in $paths) {
         try {
             New-Item -ItemType Directory -Force (Split-Path -Parent $path) | Out-Null
@@ -1189,7 +1187,7 @@ function Remove-UnixInstall {
             Get-ChildItem -LiteralPath $unitDir -File -ErrorAction SilentlyContinue |
                 Where-Object { $_.Name -like 'mindattic.orchestrator.*.service' -or $_.Name -like 'mindattic.orchestrator.*.timer' } | ForEach-Object { $_.FullName }
         })
-    $paths = @($appDir) + $(if ($osName -eq 'osx') { @($launchAgentPlist) } else { @($desktopEntry, $autostartEntry) }) + $hostStarts
+    $paths = @($appDir, $helmDir) + $(if ($osName -eq 'osx') { @($launchAgentPlist) } else { @($desktopEntry, $autostartEntry) }) + $hostStarts
     if ($DryRun) { foreach ($p in $paths) { Write-Host "  would remove $p" -ForegroundColor Yellow }; return }
     if ($osName -eq 'osx' -and (Test-Path -LiteralPath $launchAgentPlist)) { & launchctl bootout "gui/$(& id -u)/$launchAgentLabel" 2>$null }
     foreach ($s in $hostStarts) {
@@ -1197,8 +1195,8 @@ function Remove-UnixInstall {
         if ($osName -eq 'osx') { & launchctl bootout "gui/$(& id -u)/$([IO.Path]::GetFileNameWithoutExtension($name))" 2>$null }
         elseif (Get-Command systemctl -ErrorAction SilentlyContinue) { & systemctl --user disable --now $name 2>$null }
     }
-    $inside = $appDir.TrimEnd($sep) + $sep
-    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($inside, [System.StringComparison]::Ordinal) })) {
+    $inside = @($appDir, $helmDir | ForEach-Object { $_.TrimEnd($sep) + $sep })
+    foreach ($p in @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $path = $_.Path; $path -and @($inside | Where-Object { $path.StartsWith($_, [System.StringComparison]::Ordinal) }).Count })) {
         try { Stop-Process -Id $p.Id -Force -ErrorAction Stop; [void]$p.WaitForExit(3000) } catch { }
     }
     foreach ($p in $paths) {
@@ -1219,11 +1217,11 @@ function Remove-UnixInstall {
 #
 # To bring one back by hand: close the dashboard and wait until no CLI is working, then
 #   robocopy "<install>\Previous\<kept>\Cli" "<install>\Cli" /MIR
-#   & "<install>\Previous\<kept>\MindAttic.Helm.Daemon.exe" --install --force   (MindAttic.Orchestrator.Wpf.exe --install in a build kept before M.ORCH-T4905)
+#   & "<install>\Previous\<kept>\MindAttic.Orchestrator.Daemon.exe" --install --force   (MindAttic.Orchestrator.Wpf.exe --install in a build kept before M.ORCH-T4905)
 # which installs that daemon as the deploy does, and restarts it from there. Shared
 # databases are never rolled back; their schema changes are expand-then-contract, so an older build still runs against them.
 function Save-PreviousBuild([string]$Root = $previousRoot, [string]$From = $appDir) {
-    $desktop = Join-Path $From 'MindAttic.Helm.Daemon.exe'
+    $desktop = Join-Path $From 'MindAttic.Orchestrator.Daemon.exe'
     if (-not (Test-Path -LiteralPath $desktop)) { $desktop = Join-Path $From 'MindAttic.Orchestrator.Wpf.exe' }
     $cli = Join-Path $From 'Cli\orchestrator.exe'
     $stamps = @(@($desktop, $cli) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { (Get-Item -LiteralPath $_).LastWriteTimeUtc.Ticks })
@@ -1300,7 +1298,7 @@ function Invoke-PreBuild([string]$Config, [string]$Out) {
     $running = @(Get-Process -ErrorAction SilentlyContinue |
         Where-Object { try { $_.Path -and $_.Path.StartsWith($target + $sep, [StringComparison]::OrdinalIgnoreCase) } catch { $false } })
     if ($running.Count -and -not (Test-ClisIdle)) { Exit-Refused }
-    $installedDaemon = Join-Path $appDir 'MindAttic.Helm.Daemon.exe'
+    $installedDaemon = Join-Path $appDir 'MindAttic.Orchestrator.Daemon.exe'
     if ($UiOnly -and $Config -eq 'Release' -and (Test-Path $installedDaemon)) { Copy-Item -LiteralPath $installedDaemon -Destination $Out -Force }
 }
 
@@ -1325,7 +1323,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     if ($Staged -and (Test-Path -LiteralPath (Join-Path $Staged '.publish.json'))) { Copy-Item -LiteralPath (Join-Path $Staged '.publish.json') -Destination $Out -Force }
     if ($Config -ne 'Release') { return }
     # The daemon is the artifact that installs (M.ORCH-T4905): --install on it does what the paused WPF dashboard's did.
-    $artifact = Join-Path $Out 'MindAttic.Helm.Daemon.exe'
+    $artifact = Join-Path $Out 'MindAttic.Orchestrator.Daemon.exe'
     $daemonArtifact = $artifact
 
     # ── The CLI ─────────────────────────────────────────────────────────────
@@ -1361,7 +1359,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     if (Test-Path $uiHostStage) { Remove-Item -Recurse -Force $uiHostStage }
     if ($UiOnly) { Write-Host '-UiOnly: UiHost is left as installed.' -ForegroundColor DarkGray }
     elseif ($Staged) {
-        if (Test-Path -LiteralPath (Join-Path $Staged 'UiHost\MindAttic.Helm.UiHost.exe')) {
+        if (Test-Path -LiteralPath (Join-Path $Staged 'UiHost\MindAttic.Orchestrator.UiHost.exe')) {
             Write-Host "Staging the delivered UiHost -> $uiHostStage" -ForegroundColor Cyan
             Copy-Item -LiteralPath (Join-Path $Staged 'UiHost') -Destination $uiHostStage -Recurse
             $script:uiHostStaged = $true
@@ -1371,7 +1369,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         Write-Host "Publishing UiHost (self-contained) -> $uiHostStage" -ForegroundColor Cyan
         dotnet publish (Join-Path $uiHostDir 'MindAttic.Helm.UiHost.csproj') --configuration Release --runtime $rid --self-contained true `
             --output $uiHostStage "-p:MindAtticRoot=$(Split-Path -Parent $mainCheckout)" | Out-Host
-        if ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $uiHostStage "MindAttic.Helm.UiHost$exeSuffix"))) { $script:uiHostStaged = $true }
+        if ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $uiHostStage "MindAttic.Orchestrator.UiHost$exeSuffix"))) { $script:uiHostStaged = $true }
         else {
             Remove-Item -Recurse -Force $uiHostStage -ErrorAction SilentlyContinue
             Write-Host 'Publishing UiHost FAILED.' -ForegroundColor Red; $script:failed = $true
@@ -1387,12 +1385,12 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     # A daemon-only change (Program.cs, say) still installs: the dashboard exe is copied over unchanged and the daemon exe takes the new
     # build (M.ORCH-T1944). As is an install that has no daemon exe yet, or one that isn't this build.
     if ($step -eq 'current' -and -not $UiOnly -and (Test-Path $daemonArtifact)) {
-        $installedDaemon = Join-Path (Split-Path $installed) 'MindAttic.Helm.Daemon.exe'
+        $installedDaemon = Join-Path (Split-Path $installed) 'MindAttic.Orchestrator.Daemon.exe'
         if (-not (Test-Path $installedDaemon) -or
             (Get-FileHash $daemonArtifact).Hash -ne (Get-FileHash $installedDaemon).Hash) { $step = 'install' }
     }
     if ($step -eq 'install') {
-        $busyExe = if ($script:cliStaged) { Join-Path $cliStage "helm$exeSuffix" } else { $cliExe }
+        $busyExe = if ($script:cliStaged) { Join-Path $cliStage "orchestrator$exeSuffix" } else { $cliExe }
         if (-not (Test-ClisIdle $busyExe)) {
             Remove-Item -Recurse -Force $cliStage, $uiHostStage -ErrorAction SilentlyContinue
             Exit-Refused
@@ -1400,19 +1398,11 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     }
     $replacing = $step -eq 'install' -or $script:cliStaged
     if ($replacing) { Save-PreviousBuild }
-    # The Orchestrator's install (M.ORCH-T4938): its UiHost, ChatHost, Electron app and gateway hold the pipes Helm's take, so they
-    # stop before Helm's start; its daemon's install (--install, Installer.RetireOrchestrator) stops the rest and removes its logon
-    # start and shortcuts. Never its TermHosts, and never its files: <Release folder>\MindAttic.Orchestrator is left for the owner.
-    $legacyAppDir = Join-Path (Get-AppsRoot) 'MindAttic.Orchestrator'
-    if ($replacing -and (Test-Path -LiteralPath $legacyAppDir)) {
-        foreach ($name in 'MindAttic.Orchestrator.UiHost', 'MindAttic.Orchestrator.ChatHost', 'MindAttic.Orchestrator.Electron', 'MindAttic.Orchestrator.Gateway') {
-            Stop-From $name "$legacyAppDir$sep"
-        }
-    }
     Install-StagedCli
     Install-StagedUiHost
     if (-not $UiOnly) {
-        # check-electron.ps1 -Package's output in the build tree (M.ORCH-T3712), or a staged build's Electron\ and ChatHost\
+        # check-electron.ps1 -Package's output in the build tree (M.ORCH-T3712), or a staged build's Electron\ and ChatHost\. Helm's
+        # Electron app goes in <Release folder>\MindAttic.Helm\Electron (M.ORCH-T4950), ChatHost in the Orchestrator's install.
         $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron' }
         $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Helm.ChatHost\dist' }
         Install-Packaged 'The Electron app' $electronBuilt $electronOut $electronExe
@@ -1425,8 +1415,8 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     else {
         # Each part's list holds every project it references, directly or through another (M.ORCH-T4834): the Gateway takes Core,
         # and Core and Term take Platform, so a change there that only those dirs held never republished it.
-        Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Helm.TermHost.exe' @($termHostDir, $termDir, $platformDir)
-        Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Helm.Gateway.exe' @($gatewayDir, $termDir, $coreDir, $platformDir)
+        Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Orchestrator.TermHost.exe' @($termHostDir, $termDir, $platformDir)
+        Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe' @($gatewayDir, $termDir, $coreDir, $platformDir)
     }
 
     # ── Install, as a double-click would ────────────────────────────────────
@@ -1495,7 +1485,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     if (-not $script:failed -and (Test-SessionZero) -and (Find-Installed)) { Repair-InteractiveApps (Split-Path -Parent (Find-Installed)) }
 
     if (-not $script:failed) {
-        # 'MindAttic.Orchestrator v{N}' opens Electron, the one frontend (M.ORCH-T4906); the old per-frontend shortcuts go.
+        # 'MindAttic.Helm v{N}' opens Helm's Electron, the one frontend (M.ORCH-T4906); the old per-frontend shortcuts go.
         Write-VersionShortcut (Join-Path $electronOut $electronExe)
         Remove-PausedShortcuts
         # The install folder names the build it now holds, so the next deploy's kept copy is labelled with its commit and the daemon
@@ -1536,7 +1526,7 @@ $plan = if ($Staged) { @{ Kind = 'outscript'; Param = 'Out'; Script = { param($O
         else { @{ Kind = 'dotnet'; Projects = $projects } }
 $Override = @{
     # The daemon is the app's exe (M.ORCH-T4905); Run starts it with --open-ui, which opens the installed Electron app and exits.
-    Exe       = if ($onWindows) { 'MindAttic.Helm.Daemon.exe' } else { "MindAttic.Helm.UiHost$exeSuffix" }
+    Exe       = if ($onWindows) { 'MindAttic.Orchestrator.Daemon.exe' } else { "MindAttic.Orchestrator.UiHost$exeSuffix" }
     ReleaseArgs = if ($onWindows) { @('--open-ui') } else { @() }
     InstallFolder = $appDir   # the menu names the real install, not the Temp stage it installs from (M.ORCH-T2706)
     Plan      = $plan
@@ -1549,7 +1539,7 @@ if ($Uninstall) { Remove-UnixInstall; return }
 if ($DryRun -and $Redeploy -and -not $UiOnly) {
     if (-not $Staged) { Write-Host "  would check and package the Electron app and ChatHost (tools\check-electron.ps1 -Package) in $repo" -ForegroundColor Yellow }
     Write-Host "  would publish UiHost self-contained -> $uiHostOut" -ForegroundColor Yellow
-    Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds UiHost in ..\UiHost)" -ForegroundColor Yellow
+    Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds the Orchestrator's UiHost in $uiHostOut)" -ForegroundColor Yellow
     Write-Host "  would install ChatHost -> $(Join-Path $chatHostOut $chatHostExe)" -ForegroundColor Yellow
     Write-Host "  would write the shortcut 'MindAttic.Helm v{N}' on the desktop and in the Start menu's MindAttic folder, opening Electron" -ForegroundColor Yellow
     if ($osName -eq 'osx') { Write-Host "  would install into $appDir and write the login start $launchAgentPlist (RunAtLoad, opens the Electron app)" -ForegroundColor Yellow }

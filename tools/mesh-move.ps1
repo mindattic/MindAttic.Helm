@@ -122,7 +122,7 @@ $orchestrator = (Get-Command orchestrator -ErrorAction SilentlyContinue).Source
 if (-not $orchestrator) {
     $paths = Join-Path $PSScriptRoot '..\..\mindattic-agent-standard\shared\paths.ps1'
     $release = if (Test-Path $paths) { . $paths; Get-MindAtticRelease } elseif ($env:MINDATTIC_RELEASE) { $env:MINDATTIC_RELEASE } else { 'R:\Apps' }
-    $orchestrator = Join-Path $release 'MindAttic.Helm\Cli\helm.exe'
+    $orchestrator = Join-Path $release 'MindAttic.Orchestrator\Cli\orchestrator.exe'
 }
 $tickets = Join-Path $env:USERPROFILE '.dotnet\tools\tickets.exe'
 

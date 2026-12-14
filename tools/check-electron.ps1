@@ -9,7 +9,7 @@
       the Contract     npm ci (the Electron app links it and builds its generated code from it)
       the Electron app npm ci, typecheck, lint; with -Package `npm run release` (the kit's flat Release folder,
                        <Repo>\artifacts\Release\MindAttic.Helm.Electron, versioned by version.ps1)
-      ChatHost         npm ci, typecheck, lint; with -Package `npm run package` (dist\MindAttic.Helm.ChatHost.exe)
+      ChatHost         npm ci, typecheck, lint; with -Package `npm run package` (dist\MindAttic.Orchestrator.ChatHost.exe)
     Every npm ci is --offline: packages come from the npm cache and the kit's tgz files, never the network.
     No test suite runs (vitest, node --test, Playwright): the owner rules out tests until the frontends' Epic milestones.
     run.ps1 calls it with -Package before a Release build installs anything.

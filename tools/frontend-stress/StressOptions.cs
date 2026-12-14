@@ -61,9 +61,9 @@ public sealed class StressOptions
 
     public List<HostOptions> Hosts { get; set; } =
     [
-        new() { Name = "uihost", Image = "MindAttic.Helm.UiHost.exe" },
-        new() { Name = "chathost", Image = "MindAttic.Helm.ChatHost.exe" },
-        new() { Name = "termhost", Image = "MindAttic.Helm.TermHost.exe" },
+        new() { Name = "uihost", Image = "MindAttic.Orchestrator.UiHost.exe" },
+        new() { Name = "chathost", Image = "MindAttic.Orchestrator.ChatHost.exe" },
+        new() { Name = "termhost", Image = "MindAttic.Orchestrator.TermHost.exe" },
     ];
 
     public List<int> CliCounts { get; set; } = [4, 16, 32];
@@ -89,7 +89,7 @@ public sealed class StressOptions
     public double ChatTurnsPerMinute { get; set; } = 6;
 
     /// <summary>The ChatHost exe load starts with --fake. %VAR% is expanded.</summary>
-    public string ChatHostExe { get; set; } = @"%MINDATTIC_RELEASE%MindAttic.Helm\ChatHost\MindAttic.Helm.ChatHost.exe";
+    public string ChatHostExe { get; set; } = @"%MINDATTIC_RELEASE%MindAttic.Orchestrator\ChatHost\MindAttic.Orchestrator.ChatHost.exe";
 
     /// <summary>The fake ChatHost's discovery file, in the stress folder and never the real ChatHost's. %VAR% is expanded.</summary>
     public string ChatHostFile { get; set; } = @"%LOCALAPPDATA%\MindAttic\Orchestrator\stress\chathost.json";

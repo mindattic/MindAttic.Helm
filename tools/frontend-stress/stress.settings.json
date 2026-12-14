@@ -27,7 +27,7 @@
   // fake engine streams a delta every fakeChatDeltaMs of fakeChatChunkChars characters.
   "chats": 0,
   "chatTurnsPerMinute": 6,
-  "chatHostExe": "%MINDATTIC_RELEASE%MindAttic.Helm\\ChatHost\\MindAttic.Helm.ChatHost.exe",
+  "chatHostExe": "%MINDATTIC_RELEASE%MindAttic.Orchestrator\\ChatHost\\MindAttic.Orchestrator.ChatHost.exe",
   "chatHostFile": "%LOCALAPPDATA%\\MindAttic\\Orchestrator\\stress\\chathost.json",
   "fakeChatDeltaMs": 30,
   "fakeChatChunkChars": 24,
@@ -36,9 +36,9 @@
   // another program's exe also names a part of its command line: { "name": "chathost", "image": "node.exe", "commandLine": "ChatHost" }.
   // A frontend may name its WebView2 "userDataFolder", so its WebView2 processes are found by it too.
   "hosts": [
-    { "name": "uihost", "image": "MindAttic.Helm.UiHost.exe" },
-    { "name": "chathost", "image": "MindAttic.Helm.ChatHost.exe" },
-    { "name": "termhost", "image": "MindAttic.Helm.TermHost.exe" }
+    { "name": "uihost", "image": "MindAttic.Orchestrator.UiHost.exe" },
+    { "name": "chathost", "image": "MindAttic.Orchestrator.ChatHost.exe" },
+    { "name": "termhost", "image": "MindAttic.Orchestrator.TermHost.exe" }
   ],
 
   // Fake CLIs streaming at once, one run per count.

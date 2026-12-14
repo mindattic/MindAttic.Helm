@@ -338,9 +338,9 @@ function Invoke-AdminPhase {
         Say 'Remote Desktop on (to see the full dashboard: mstsc /v:<this machine>).'
     }
     catch { Say "Remote Desktop couldn't be turned on (Windows 11 Home has none): $($_.Exception.Message)" 'Yellow' }
-    # The Orchestrator's rule goes when Helm's is added (MachineSetup.LegacyFirewallRule).
-    Remove-NetFirewallRule -DisplayName 'MindAttic Orchestrator Gateway' -ErrorAction SilentlyContinue
-    $rule = 'MindAttic Helm Gateway'
+    # The engine's gateway keeps the Orchestrator's rule (M.ORCH-T4972); the Helm-named one an earlier setup added goes.
+    Remove-NetFirewallRule -DisplayName 'MindAttic Helm Gateway' -ErrorAction SilentlyContinue
+    $rule = 'MindAttic Orchestrator Gateway'
     if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $GatewayPort | Out-Null
     }
@@ -450,7 +450,7 @@ function Ensure-Apps {
     # After Helm: Scheduler's Orchestrator.Daemon job starts the installed daemon at once (and at every sign-in from now on).
     Install-App 'MindAttic.Scheduler' 'install.ps1'
     Update-PathFromRegistry
-    if (-not (Test-Path $OrchestratorCli)) { Fail "Helm's CLI isn't at $OrchestratorCli after its run.ps1." }
+    if (-not (Test-Path $OrchestratorCli)) { Fail "The Orchestrator CLI isn't at $OrchestratorCli after Helm's run.ps1." }
 
     Step 'Agent standard'
     $standard = Join-Path $Workspace 'mindattic-agent-standard'
@@ -551,8 +551,9 @@ if (Test-Admin) {
 }
 
 Resolve-SetupFolders -ChooseFolders:$ChooseFolders
-# Helm installs into the Release folder, like every app (M.ORCH-T2669); its dashboard is the Electron app (M.ORCH-T4939).
-$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Helm\Cli\helm.exe'
+# The engine installs into the Release folder, like every app (M.ORCH-T2669), as MindAttic.Orchestrator (M.ORCH-T4972); Helm's
+# dashboard, the Electron app, goes beside it in MindAttic.Helm\Electron (M.ORCH-T4939, M.ORCH-T4950).
+$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\Cli\orchestrator.exe'
 $OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Helm\Electron\MindAttic.Helm.Electron.exe'
 
 # Any restart from here on (setup's own, or yours) carries on at the next sign-in, until setup is done.

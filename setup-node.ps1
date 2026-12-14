@@ -227,9 +227,9 @@ function Invoke-AdminPhase {
     Install-Package 'Python.Python.3.13' 'Python 3' '/quiet InstallAllUsers=1 PrependPath=1 Include_launcher=1' -tool 'python'
     $null = New-Item -ItemType Directory -Force -Path $Feed
     if ($ForUser) { & icacls $Feed /grant "${ForUser}:(OI)(CI)M" /T /C /Q | Out-Null }
-    # The Orchestrator's rule goes when Helm's is added.
-    Remove-NetFirewallRule -DisplayName 'MindAttic Orchestrator gateway (Tailscale)' -ErrorAction SilentlyContinue
-    $rule = 'MindAttic Helm gateway (Tailscale)'
+    # The engine's gateway keeps the Orchestrator's rule (M.ORCH-T4972); the Helm-named one an earlier setup added goes.
+    Remove-NetFirewallRule -DisplayName 'MindAttic Helm gateway (Tailscale)' -ErrorAction SilentlyContinue
+    $rule = 'MindAttic Orchestrator gateway (Tailscale)'
     if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $GatewayPort -InterfaceAlias 'Tailscale' | Out-Null
         Say "Firewall: inbound TCP $GatewayPort allowed on the Tailscale interface only."
@@ -290,8 +290,8 @@ function Test-AdminWork {
     if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' -Name LongPathsEnabled -ErrorAction SilentlyContinue).LongPathsEnabled -ne 1) { return $true }
     foreach ($c in 'git', 'gh', 'dotnet', 'node', 'python') { if (-not (Test-Tool $c)) { return $true } }
     if (-not (Test-Path $Feed)) { return $true }
-    if (-not (Get-NetFirewallRule -DisplayName 'MindAttic Helm gateway (Tailscale)' -ErrorAction SilentlyContinue)) { return $true }
-    if (Get-NetFirewallRule -DisplayName 'MindAttic Orchestrator gateway (Tailscale)' -ErrorAction SilentlyContinue) { return $true }
+    if (-not (Get-NetFirewallRule -DisplayName 'MindAttic Orchestrator gateway (Tailscale)' -ErrorAction SilentlyContinue)) { return $true }
+    if (Get-NetFirewallRule -DisplayName 'MindAttic Helm gateway (Tailscale)' -ErrorAction SilentlyContinue) { return $true }
     if (-not (Test-MeshTransportFirewall $MeshQuicPort $MeshPunchPort)) { return $true }
     return $false
 }
@@ -842,7 +842,7 @@ function Ensure-NodeApps {
         else { @(@('MindAttic.Vault') | Where-Object { $vaultMissing }) + @(@('MindAttic.Scheduler') | Where-Object { $schedulerMissing }) }
     foreach ($repo in $apps) { Install-App $repo }
     Update-PathFromRegistry
-    if (-not (Test-Path $OrchestratorCli)) { Fail "Helm's CLI isn't at $OrchestratorCli after its run.ps1." }
+    if (-not (Test-Path $OrchestratorCli)) { Fail "The Orchestrator CLI isn't at $OrchestratorCli after Helm's run.ps1." }
     # M.ORCH-T2676 (M.SCHD-T150): every node runs the Scheduler's jobs; each job's scope in jobs.json decides whether it runs
     # here (machine), only on its pin (pinned) or on one node per firing (mesh, through the shared mesh database).
     if ($apps -contains 'MindAttic.Scheduler') { Install-App 'MindAttic.Scheduler' 'install.ps1' }
@@ -981,7 +981,7 @@ function Ensure-Dashboard {
     if (Get-Process -Name 'MindAttic.Helm.Electron', 'MindAttic.Orchestrator.Electron' -ErrorAction SilentlyContinue) { Done 'Dashboard: running.'; return }
     if ($NonInteractive) {
         # Over SSH a process started here has no desktop and ends with the session: start it in this user's signed-in session.
-        $task = 'MindAttic Helm dashboard (node install)'
+        $task = 'MindAttic Orchestrator dashboard (node install)'
         $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive
         Register-ScheduledTask -TaskName $task -Action (New-ScheduledTaskAction -Execute $OrchestratorExe) -Principal $principal -Force | Out-Null
         Start-ScheduledTask -TaskName $task
@@ -1005,8 +1005,9 @@ if ($SqlHostAdmin) { Ensure-Tailscale; Invoke-SqlHostAdmin; return }
 Say "MindAttic mesh node setup on $env:COMPUTERNAME as $env:USERDOMAIN\$env:USERNAME" 'Cyan'
 Ensure-Tailscale
 Resolve-SetupFolders -ChooseFolders:$ChooseFolders
-# Helm installs into the Release folder, like every app (M.ORCH-T2669); its dashboard is the Electron app (M.ORCH-T4939).
-$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Helm\Cli\helm.exe'
+# The engine installs into the Release folder, like every app (M.ORCH-T2669), as MindAttic.Orchestrator (M.ORCH-T4972); Helm's
+# dashboard, the Electron app, goes beside it in MindAttic.Helm\Electron (M.ORCH-T4939, M.ORCH-T4950).
+$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\Cli\orchestrator.exe'
 $OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Helm\Electron\MindAttic.Helm.Electron.exe'
 Resolve-SetupSource
 Invoke-AdminPart
