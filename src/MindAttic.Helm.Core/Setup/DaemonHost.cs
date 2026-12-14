@@ -32,6 +32,11 @@ public sealed class DaemonHost : IDisposable
             log.Information("This machine is a client of {Host:l}; the host runs the daemon, so this one exits", MachineRole.Current.Host ?? "its host");
             return null;
         }
+        if (Installer.OrchestratorDaemonRunning())
+        {
+            log.Information("Not starting: {Why:l}", Installer.OrchestratorDaemonDefers);
+            return null;
+        }
         var mutex = new Mutex(initiallyOwned: true, Installer.DaemonMutex, out var first);
         if (!first)
         {

@@ -275,6 +275,11 @@ internal sealed class DaemonCommand : Command<DaemonCommand.Settings>
 
     public override int Execute(CommandContext context, Settings settings)
     {
+        if (MindAttic.Helm.Setup.Installer.OrchestratorDaemonRunning())
+        {
+            AnsiConsole.MarkupLine($"[yellow]Not starting: {Markup.Escape(MindAttic.Helm.Setup.Installer.OrchestratorDaemonDefers)}.[/]");
+            return 1;
+        }
         // Handed off to the installed headless daemon exe when it is there (M.ORCH-T1943), so the one daemon always runs from the
         // same exe whoever started it; --here (or an install from before M.ORCH-T1942) runs it in this console as before.
         if (!settings.Here && new MindAttic.Helm.Setup.Installer().InstalledDaemonExe is var exe && File.Exists(exe))

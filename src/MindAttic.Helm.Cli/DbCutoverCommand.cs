@@ -159,6 +159,7 @@ internal sealed class DbCutoverCommand : Command<DbCutoverCommand.Settings>
             var installer = new Installer();
             var did = new List<string>();
             if (Installer.DaemonRunning()) did.Add("the daemon was already running");
+            else if (Installer.OrchestratorDaemonRunning()) did.Add(Installer.OrchestratorDaemonDefers);
             else if (File.Exists(installer.InstalledDaemonExe))
                 did.Add($"started the daemon (pid {Breakaway.Start(Installer.DaemonStartInfo(installer.InstalledDaemonExe)).Pid})");
             else throw new InvalidOperationException($"no installed daemon at {installer.InstalledDaemonExe} to start");

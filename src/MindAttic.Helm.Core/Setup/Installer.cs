@@ -159,6 +159,25 @@ public sealed class Installer
 
     private static bool Dispose(IDisposable d) { d.Dispose(); return true; }
 
+    /// <summary>The Orchestrator's daemon mutex, the one its build still running beside Helm's holds.</summary>
+    public const string LegacyDaemonMutex = @"Local\MindAttic.Orchestrator.Daemon";
+
+    /// <summary>Why Helm starts no daemon while <see cref="OrchestratorDaemonRunning"/>.</summary>
+    public const string OrchestratorDaemonDefers =
+        "the Orchestrator's daemon is running here; Helm's daemon starts at the switchover (helm switchover, M.ORCH-T4951)";
+
+    /// <summary>True when the Orchestrator's daemon runs on this machine (M.ORCH-T4954): its mutex is held, or a process runs under
+    /// its daemon exe's name. Side by side, Helm starts no daemon of its own beside it; the switchover stops it first.</summary>
+    public static bool OrchestratorDaemonRunning()
+    {
+        try { if (Mutex.TryOpenExisting(LegacyDaemonMutex, out var m)) return Dispose(m); }
+        catch (UnauthorizedAccessException) { return true; }
+        catch (Exception ex) when (ex is PlatformNotSupportedException or IOException) { }
+        var running = Process.GetProcessesByName(HelmNames.LegacyDaemon);
+        foreach (var p in running) p.Dispose();
+        return running.Length > 0;
+    }
+
     /// <summary>
     /// Copies <paramref name="runningExe"/> over the installed copy. An installed daemon or dashboard
     /// holds that file open, so they're stopped first (it's an upgrade; the daemon restarts after).
@@ -176,7 +195,7 @@ public sealed class Installer
             // Stopped for nothing (the old exe still locked, say by an elevated dashboard): the old install's daemon runs
             // again, or pacing and the hooks' holds stay off until the next logon (M.ORCH-T353).
             // The copy's failure is what's reported: a daemon that can't start too (no old exe there) mustn't replace it.
-            try { if (!DaemonRunning() && File.Exists(old)) StartDaemon(old); }
+            try { if (!DaemonRunning() && !OrchestratorDaemonRunning() && File.Exists(old)) StartDaemon(old); }
             catch (InvalidOperationException startEx) { OrchestratorLog.For("Installer").Warning(startEx, "Restarting the old daemon after a failed copy failed; contained"); }
             throw;
         }
@@ -416,6 +435,7 @@ public sealed class Installer
     {
         // The host runs it (M.ORCH-T1473).
         if (DaemonRunning() || !MachineTopology.Current.RunsDaemon) return null;
+        if (OrchestratorDaemonRunning()) return OrchestratorDaemonDefers;
         StartDaemon(exe);
         return "started the daemon";
     }
