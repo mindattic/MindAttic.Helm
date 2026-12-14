@@ -14,7 +14,7 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandOption("--json")]
-        [Description("Write the roster as JSON.")]
+        [Description("Write the roster as JSON: each CLI with its TermHost session and its own window (Shown, Pid, WindowPid), then every TermHost session with its window (M.ORCH-T4982).")]
         public bool Json { get; init; }
     }
 
@@ -27,7 +27,7 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
             : new CliRosterFile(now, CliRoster.Build(cycler, new BillingSwitch(cycler.Directory), new HostSessionScanner(OrchestratorOptions.Load()).Scan(), now));
         if (settings.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(roster, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine(CliWindows.RosterJson(roster));
             return 0;
         }
         if (roster.Clis.Count == 0)
@@ -36,7 +36,8 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
             HeavyLeaseLines(now);
             return 0;
         }
-        var table = new Table().Border(TableBorder.Rounded).AddColumns("Repo", "Pid", "Allocate", "Bills", "Where", "State", "Last turn");
+        var table = new Table().Border(TableBorder.Rounded).AddColumns("Repo", "Pid", "Allocate", "Bills", "Where", "Window", "State", "Last turn");
+        var window = CliWindows.WindowCells();
         foreach (var c in roster.Clis.OrderByDescending(c => c.Allocate).ThenBy(c => c.Repo, StringComparer.OrdinalIgnoreCase))
             table.AddRow(
                 Markup.Escape(c.Repo),
@@ -44,6 +45,7 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
                 c.Allocate ? $"[green]on[/] {Markup.Escape(string.Join(", ", c.AllocateRepos))}" : "[grey]off[/]",
                 c.Bills is null ? "" : Markup.Escape(BillingModes.Name(c.Bills)),
                 c.InLauncher ? "Launcher tab" : "terminal",
+                window(c.Pid),
                 c.Idle ? "[yellow]waiting[/]" : "[green]working[/]",
                 Format.Ago(c.LastTurnUtc, roster.WrittenUtc));
         AnsiConsole.Write(table);

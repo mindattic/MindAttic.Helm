@@ -117,7 +117,7 @@ internal static class CliApp
             config.SetHelpProvider(new AliasNoteHelpProvider(config.Settings));
             config.AddCommand<StatusCommand>("status").WithDescription("Every repo: state, live sessions, open tickets, tokens today.");
             config.AddCommand<DoctorCommand>("doctor").WithDescription("Check this machine's own setup (M.ORCH-T4756): where secrets are kept (DPAPI, the macOS Keychain, the Linux Secret Service, or a warning for Linux's user-only key file with no keyring), proven by sealing and unsealing a throwaway value; never prints a secret. Exit 0 ok or warn, 2 fail; --json. Mesh links: orchestrator mesh doctor.");
-            config.AddCommand<StartCommand>("start").WithDescription("Open an agent tab for a repo through the Launcher; --account <email> runs its Claude CLI on that per-CLI login's token pool; --resume <session> reopens a Claude conversation (e.g. one cut off by a crash).");
+            config.AddCommand<StartCommand>("start").WithDescription("Start a CLI for a repo; --account <email> runs its Claude CLI on that per-CLI login's token pool; --resume <session> reopens a Claude conversation (e.g. one cut off by a crash); --window runs it under its own TermHost and opens its window (a tab in the login's Windows Terminal window, M.ORCH-T4982).");
             config.AddCommand<DockCommand>("dock").WithDescription("Give a hosted CLI (its id, else this CLI's own) its dashboard tab back now, never restarting it (M.ORCH-T1448).");
             config.AddCommand<AttachCommand>("attach").WithDescription("Make this console window a hosted CLI's own terminal (M.ORCH-T4980): attach <session> joins its TermHost session as a viewer, shows its output, sends keys and the window's size, and holds its viewer slot so no other window opens for it; ends when the CLI does, and closing the window leaves the CLI running.");
             config.AddCommand<QuickLoadAllCommand>("quickload-all").WithDescription("Ask the running dashboard to run Quick Load All (every CLI resumes its repo's latest quicksave) and print what it resumed (M.ORCH-T2070, /quickload all).");
@@ -293,6 +293,11 @@ internal static class CliApp
             {
                 c.SetDescription("Every open Claude CLI and whether /allocate is on in it (the roster the daemon keeps in orchestrator.db).");
                 c.SetDefaultCommand<ClisCommand>();
+                // A running CLI's own window (M.ORCH-T4982): the one contract Helm, the Launcher and scripts use.
+                c.AddCommand<ClisShowCommand>("show").WithDescription("Open a running CLI's own window (show <session|repo|pid>): a tab in its login's Windows Terminal window running orchestrator attach, through UiHost when it runs. Exit 1 no such CLI, 2 it couldn't open.");
+                c.AddCommand<ClisHideCommand>("hide").WithDescription("Close a running CLI's own window (hide <session|repo|pid>); the CLI runs on headless.");
+                c.AddCommand<ClisFocusCommand>("focus").WithDescription("Bring a running CLI's own window forward (focus <session|repo|pid>), opening it when it has none.");
+                c.AddCommand<ClisStopCommand>("stop").WithDescription("End a running CLI and its TermHost (stop <session|repo|pid>), as its tab's X does; its window closes with it.");
                 c.AddCommand<SendKeysCommand>("send-keys").WithDescription("Type TEXT then Enter into an open CLI's input from outside it (TARGET: a pid or repo, orchestrator clis lists both, or machine\\who\\repo or a session or agent id on any mesh machine, M.ORCH-T2809); M.ORCH-T2262. Idle with an empty queue, it types straight in; busy, asking, unknown or with prompts already queued, the text waits in that CLI's prompt queue (prints queued #n, M.ORCH-T3163); --now types it at once regardless.");
                 c.AddBranch("queue", q =>
                 {
@@ -519,6 +524,10 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         [Description("Open a new CLI even when its login is at the CLIs-per-login limit (settings MaxClisPerLogin).")]
         public bool New { get; init; }
 
+        [CommandOption("--window")]
+        [Description("Run the CLI under its own TermHost (never as a ChatHost chat) and open its window: a tab in its login's Windows Terminal window running orchestrator attach (M.ORCH-T4982). orchestrator clis show|hide|focus|stop act on it after.")]
+        public bool Window { get; init; }
+
         [CommandOption("--peer <MACHINE>")]
         [Description("The mesh machine that asked for this start through the gateway (M.ORCH-T2616): never signs a login in here, refuses a repo pinned elsewhere, clones a roster repo not on this machine yet, and opens its own CLI even at the CLIs-per-login limit.")]
         public string? Peer { get; init; }
@@ -606,7 +615,8 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         if (request.Problem() is { } problem) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(problem)}[/]"); return 1; }
         // A local Claude start opens as a chat in ChatHost when it runs (M.ORCH-T4864): headless, shown formatted in every window.
         // Another machine's start (its gateway reads the TermHost line below), an elevated one, or ChatHost down starts a terminal.
-        if (provider == "Claude" && settings.Peer is null && !request.Elevated && request.CommandLine is null)
+        // --window (M.ORCH-T4982) always starts a terminal: a chat has no console to show.
+        if (provider == "Claude" && settings.Peer is null && !settings.Window && !request.Elevated && request.CommandLine is null)
         {
             try
             {
@@ -639,6 +649,12 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         AnsiConsole.MarkupLine($"{(settings.Resume is null ? "Started" : "Resumed")} [bold]{provider}[/] in {Markup.Escape(repo.Name)}" +
             (email is null ? "" : $" on {Markup.Escape(email)}'s own login") + $" as agent {Markup.Escape(started.AgentId ?? "?")}.");
         Console.Out.WriteLine(TermStartedLine.For(started));
+        // Its own window (M.ORCH-T4982), through UiHost once its tab shows up there, else opened here. The CLI runs on either way.
+        if (settings.Window)
+        {
+            var (shown, how) = CliWindows.Show(started, tabWait: TimeSpan.FromSeconds(5));
+            AnsiConsole.MarkupLine(shown ? $"[grey]{Markup.Escape(how)}.[/]" : $"[yellow]Its window didn't open: {Markup.Escape(how)}. orchestrator clis show {Markup.Escape(started.Id)} tries again.[/]");
+        }
         return 0;
     }
 
