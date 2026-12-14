@@ -41,12 +41,27 @@ export function migrated(on: PathEnvironment = current()): boolean {
  */
 export function dataFolder(on: PathEnvironment = current()): string {
   if (migrated(on)) return helmDataFolder(on);
-  return on.platform === "linux" ? dataFolderNamed(on, "mindattic", "orchestrator") : dataFolderNamed(on, "MindAttic", legacyName);
+  return on.platform === "linux"
+    ? dataFolderNamed(on, "mindattic", "orchestrator")
+    : dataFolderNamed(on, "MindAttic", legacyName);
 }
 
 /** The app name UiHost's discovery file is under (UiHostOptions.AppName): legacyName until migrated, then productName. */
 export function discoveryAppName(on: PathEnvironment = current()): string {
   return migrated(on) ? productName : legacyName;
+}
+
+/** The Orchestrator's install folder's name under the Release folder, and its exes' prefix (M.ORCH-T4950). */
+export const legacyProduct = "MindAttic.Orchestrator";
+
+/**
+ * The Orchestrator's installed `part` exe beside Helm's install (M.ORCH-T4950): <Release folder>\MindAttic.Orchestrator\<part>\
+ * MindAttic.Orchestrator.<part>[.exe], found from `appFolder`, the folder of Helm's installed Electron exe
+ * (<Release folder>\MindAttic.Helm\Electron).
+ */
+export function orchestratorExe(appFolder: string, part: string, platform = process.platform): string {
+  const exe = `${legacyProduct}.${part}${platform === "win32" ? ".exe" : ""}`;
+  return path.join(appFolder, "..", "..", legacyProduct, part, exe);
 }
 
 function dataFolderNamed(on: PathEnvironment, vendor: string, name: string): string {

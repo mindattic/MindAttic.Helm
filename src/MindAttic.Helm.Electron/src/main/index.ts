@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, renameSync, statSync } from "node:fs";
-import { join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
 import { app as electronApp, ipcMain, shell } from "electron";
 import { ADMIN_SHELL_CHANNEL, adminShellCommand } from "../shared/adminShell";
@@ -12,7 +12,7 @@ import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
 import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
-import { dataFolder, discoveryAppName, migrated } from "./dataFolder";
+import { dataFolder, discoveryAppName, migrated, orchestratorExe } from "./dataFolder";
 import { installTray } from "./tray";
 
 // M.ORCH-T4810: a "*" folder in a path stands for each folder there, the most recently written first, as the Tauri kit's
@@ -52,6 +52,13 @@ if (!migrated()) {
   }
 }
 
+// M.ORCH-T4950: side by side, before the switch, this dashboard is one more window on the Orchestrator's UiHost and ChatHost: the
+// running ones are reused from the discovery files they share, and when none runs the Orchestrator's installed exes are started
+// first, not Helm's, so two UiHosts never restore the same tabs, claim viewer slots, mark UiHostAlive or link ChatHost twice.
+const besideOrchestrator = !migrated();
+const orchestratorPart = (part: string): string[] =>
+  besideOrchestrator && electronApp.isPackaged ? [orchestratorExe(dirname(process.execPath), part)] : [];
+
 void createApp({
   name: "helm",
   title: "MindAttic Helm",
@@ -81,13 +88,15 @@ void createApp({
         ? "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost.exe"
         : "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost",
     locate: (candidates: readonly string[]) =>
-      (process.platform === "win32"
-        ? candidates
-        : [
-            ...candidates.filter((c) => c.startsWith(process.resourcesPath)),
-            ...candidates.filter((c) => !c.startsWith(process.resourcesPath)),
-          ]
-      ).flatMap(expandWildcard),
+      [
+        ...orchestratorPart("UiHost"),
+        ...(process.platform === "win32"
+          ? candidates
+          : [
+              ...candidates.filter((c) => c.startsWith(process.resourcesPath)),
+              ...candidates.filter((c) => !c.startsWith(process.resourcesPath)),
+            ]),
+      ].flatMap(expandWildcard),
     outlivesUi: true,
     // M.ORCH-T4635: the first start after an install took 19 s, and the kit's 20 s default then gave up for good (it does
     // not retry a failed first start), so Electron started alone never connected.
@@ -98,7 +107,7 @@ void createApp({
   // M.ORCH-T4680: ChatHost, found from its chathost.json beside uihost.json or started detached; the renderer reaches it
   // with bridgeFor("chat").
   // M.ORCH-T4001: chathost.json is in ChatHost's data folder, which on Linux is lower case unlike UiHost's.
-  backends: { chat: { endpoint: chatHostEndpoint(dataFolder()) } },
+  backends: { chat: { endpoint: chatHostEndpoint(dataFolder(), orchestratorPart("ChatHost")) } },
   // M.ORCH-T4042: each terminal page's /term socket, opened by Main with the launch token (the kit's stream relay).
   // M.ORCH-T4785: a peer's chat page, UiHost's /peer-chat relay opened the same way with the machine and chat in the first frame.
   streams: {

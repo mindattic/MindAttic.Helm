@@ -95,6 +95,14 @@
     retired or migrated, and no launcher, shortcut, firewall rule, logon start, daemon or other part is written or started. It
     builds origin/main as Redeploy does, or this folder with -FromHere.
 
+.PARAMETER DashboardOnly
+    Install only Helm's Electron dashboard, beside the running Orchestrator (M.ORCH-T4950): the Electron stack is checked and
+    packaged, and the app goes into <Release folder>\MindAttic.Helm\Electron with one Start menu shortcut, 'MindAttic Helm (side by
+    side)'. Until the switch it is one more window on the Orchestrator's UiHost and ChatHost (the running ones, or the Orchestrator's
+    installed exes when none runs), so neither Helm's UiHost nor its ChatHost is installed. Nothing is stopped but a Helm dashboard
+    running from that folder, and nothing is retired, migrated or registered: no launcher, desktop shortcut, logon start, firewall
+    rule or daemon. It builds origin/main as Redeploy does, or this folder with -FromHere.
+
 .PARAMETER IgnoreBusyClis
     Install even while other Claude CLIs are still working; they lose their state.
 
@@ -143,6 +151,7 @@
     .\run.ps1 -Redeploy -DryRun            print what would be built and launched, do nothing
     .\run.ps1 -LauncherOnly
     .\run.ps1 -CliOnly                     helm on PATH beside the running Orchestrator
+    .\run.ps1 -DashboardOnly               Helm's dashboard beside the running Orchestrator, on its daemon and UiHost
 #>
 param(
     [switch]$Redeploy,
@@ -159,6 +168,7 @@ param(
     [string]$Staged,
     [switch]$LauncherOnly,
     [switch]$CliOnly,
+    [switch]$DashboardOnly,
     [switch]$UiOnly,
     [ValidateRange(0, 20)][int]$KeepPreviousBuilds = 2,
     [ValidateRange(0, 1440)][int]$ChatHostDrainMinutes = 10,
@@ -295,7 +305,7 @@ function Write-Launcher {
     } catch { }
 }
 
-if (-not $CliOnly) { Write-Launcher }
+if (-not ($CliOnly -or $DashboardOnly)) { Write-Launcher }
 if ($LauncherOnly) { exit 0 }
 
 # Moves the deploy worktree to origin/main (M.ORCH-T1067), once per run: the checkout this script runs from may be stale,
@@ -967,6 +977,38 @@ function Restart-ChatHost {
     }
     Write-Host "Started $installed $(if ($said -match '\(pid \d+\)') { $Matches[0] }); it restores the open chats, each resuming its session." -ForegroundColor Green
 }
+
+# ── -DashboardOnly: Helm's dashboard beside the running Orchestrator (M.ORCH-T4950) ──
+# Only the Electron app is checked, packaged and installed into <install>\Electron. Before the switch it reuses the Orchestrator's
+# running UiHost and ChatHost from the discovery files they share, or starts the Orchestrator's installed ones, so Helm's are not
+# installed. Nothing else is stopped, retired, migrated, registered or started; its one shortcut is in the Start menu.
+function Install-DashboardOnly {
+    if (-not $onWindows) { Write-Host '-DashboardOnly is for Windows, where the Orchestrator runs.' -ForegroundColor Red; return $false }
+    if ((Get-DiscoveryDir) -ne (Join-Path $localData 'MindAttic\Orchestrator')) { Write-Host 'The switch has moved the Orchestrator''s data to Helm: run a full deploy instead.' -ForegroundColor Red; return $false }
+    if (-not (Test-Path -LiteralPath (Join-Path (Get-AppsRoot) 'MindAttic.Orchestrator\UiHost\MindAttic.Orchestrator.UiHost.exe'))) {
+        Write-Host 'The Orchestrator''s UiHost isn''t installed, so there is nothing for the dashboard to run beside.' -ForegroundColor Red; return $false
+    }
+    Initialize-BuildTree
+    & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package
+    if ($LASTEXITCODE -ne 0) { Write-Host 'The Electron stack check failed.' -ForegroundColor Red; return $false }
+    Install-Packaged 'The Electron app' (Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron') $electronOut $electronExe
+    if ($script:failed) { return $false }
+    $exe = Join-Path $electronOut $electronExe
+    $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'MindAttic\MindAttic Helm (side by side).lnk'
+    try {
+        New-Item -ItemType Directory -Force (Split-Path -Parent $lnk) | Out-Null
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+        $link.TargetPath = $exe
+        $link.WorkingDirectory = $electronOut
+        $link.IconLocation = "$exe,0"
+        $link.Description = "MindAttic Helm v$((Get-Item -LiteralPath $exe).VersionInfo.FileMajorPart), beside the Orchestrator"
+        $link.Save()
+        Write-Host "Shortcut: $lnk" -ForegroundColor Green
+    } catch { Write-Host "Couldn't write the shortcut $lnk : $($_.Exception.Message)" -ForegroundColor Yellow }
+    return $true
+}
+
+if ($DashboardOnly) { if (Install-DashboardOnly) { exit 0 } else { exit 1 } }
 
 # ── Moving off the old install, C:\Apps\MindAttic.Orchestrator (M.ORCH-T2669) ─
 # Stops the dashboard, daemon and gateway that run from the old folder, so the daemon (single-instance) and the gateway start

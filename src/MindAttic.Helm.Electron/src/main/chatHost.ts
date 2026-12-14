@@ -48,17 +48,23 @@ async function findChatHost(folder: string): Promise<ChatHostTarget | undefined>
   return liveChatHost(discovery, await readText(join(folder, CHATHOST_TOKEN_FILE)), checks);
 }
 
-/** Starts ChatHost detached so it outlives this app; ChatHost makes its own token, and its lock makes a second start exit. */
-function startChatHost(): void {
-  const launches = chatHostLaunches({
-    exeEnv: process.env[CHATHOST_EXE_ENV],
-    appFolder: dirname(process.execPath),
-    appPath: app.getAppPath(),
-    isPackaged: app.isPackaged,
-    resolve,
-    platform: process.platform,
-    resourcesPath: process.resourcesPath,
-  });
+/**
+ * Starts ChatHost detached so it outlives this app; ChatHost makes its own token, and its lock makes a second start exit.
+ * `first` are exes tried before Helm's own (the Orchestrator's, side by side: M.ORCH-T4950).
+ */
+function startChatHost(first: readonly string[]): void {
+  const launches = [
+    ...first.map((file) => ({ file, command: file, args: [] })),
+    ...chatHostLaunches({
+      exeEnv: process.env[CHATHOST_EXE_ENV],
+      appFolder: dirname(process.execPath),
+      appPath: app.getAppPath(),
+      isPackaged: app.isPackaged,
+      resolve,
+      platform: process.platform,
+      resourcesPath: process.resourcesPath,
+    }),
+  ];
   const launch = pickChatHostLaunch(launches, existsSync);
   if (!launch) throw new Error(`ChatHost was not found. Searched: ${launches.map((l) => l.file).join("; ")}`);
   spawn(launch.command, [...launch.args], {
@@ -85,15 +91,15 @@ async function waitForChatHost(folder: string): Promise<ChatHostTarget> {
 /**
  * The `backends.chat` endpoint (M.ORCH-T4680): per connect, a live ChatHost from chathost.json and chathost.token in
  * `folder`, else one started and waited for; its socket's `session.hello` gets the token here, so it never leaves Main.
- * ChatHost isn't stopped on quit: endpoint backends aren't supervised.
+ * ChatHost isn't stopped on quit: endpoint backends aren't supervised. `first` are exes started before Helm's own.
  */
-export function chatHostEndpoint(folder: string): TransportFactory {
+export function chatHostEndpoint(folder: string, first: readonly string[] = []): TransportFactory {
   let starting: Promise<ChatHostTarget> | undefined;
   const target = async (): Promise<ChatHostTarget> => {
     const live = await findChatHost(folder);
     if (live) return live;
     starting ??= (async () => {
-      startChatHost();
+      startChatHost(first);
       return waitForChatHost(folder);
     })().finally(() => {
       starting = undefined;
