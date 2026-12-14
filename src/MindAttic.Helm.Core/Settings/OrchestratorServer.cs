@@ -352,20 +352,60 @@ public sealed class OrchestratorServer(string connectionString)
             state nvarchar(16) NOT NULL, heartbeat_utc nvarchar(64) NULL, unit nvarchar(128) NULL, created_utc nvarchar(64) NOT NULL,
             state_utc nvarchar(64) NOT NULL
             """, "CREATE INDEX agents_owner ON agents (owner); CREATE INDEX agents_role ON agents (role);"),
-        // The agent mailbox (M.ORCH-T1745).
+    ];
+
+    /// <summary>
+    /// The tables of what one machine's processes share (M.ORCH-T5094), each row keyed by the <c>machine</c> it is on: SQLite's
+    /// machine-local file's tables (<see cref="OrchestratorDb.LocalTables"/>) and the agent mailbox with a <c>machine</c> column,
+    /// and <c>machine_state</c> for its <see cref="OrchestratorDb.Local"/> state rows. Neither copied by <c>orchestrator db
+    /// migrate</c> nor dumped: each machine writes only its own. <c>OrchestratorServerTests</c> holds each alike to its SQLite
+    /// table (<see cref="SqliteTable"/>) but for the <c>machine</c> column.
+    /// </summary>
+    internal static readonly (string Table, string Columns, string? Index)[] MachineTables =
+    [
+        ("leases", """
+            machine nvarchar(64) NOT NULL, name nvarchar(386) NOT NULL, holder nvarchar(max) NOT NULL, pid bigint NOT NULL, started float NULL,
+            taken_at float NOT NULL
+            """, "ALTER TABLE leases ADD CONSTRAINT leases_key PRIMARY KEY (machine, name);"),
+        ("gate_events", """
+            machine nvarchar(64) NOT NULL, id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY, at nvarchar(64) NOT NULL, decision nvarchar(64) NOT NULL,
+            held float NOT NULL, tool nvarchar(max) NULL, "percent" float NULL, account nvarchar(450) NULL
+            """, "CREATE INDEX gate_events_at ON gate_events (machine, at);"),
+        ("subagent_slots", """
+            machine nvarchar(64) NOT NULL, id bigint IDENTITY(1,1) NOT NULL PRIMARY KEY, cli nvarchar(128) NOT NULL, gate_pid bigint NOT NULL,
+            taken_ns bigint NOT NULL, touched_at float NOT NULL
+            """, "CREATE INDEX subagent_slots_cli ON subagent_slots (machine, cli);"),
+        ("subagent_wants", """
+            machine nvarchar(64) NOT NULL, cli nvarchar(128) NOT NULL, gate_pid bigint NOT NULL, touched_at float NOT NULL
+            """, "ALTER TABLE subagent_wants ADD CONSTRAINT subagent_wants_key PRIMARY KEY (machine, cli, gate_pid);"),
+        ("cli_marks", """
+            machine nvarchar(64) NOT NULL, kind nvarchar(64) NOT NULL, pid bigint NOT NULL, value nvarchar(max) NOT NULL, written_at float NOT NULL,
+            since float NULL
+            """, "ALTER TABLE cli_marks ADD CONSTRAINT cli_marks_key PRIMARY KEY (machine, kind, pid);"),
+        ("session_states", """
+            machine nvarchar(64) NOT NULL, session_id nvarchar(386) NOT NULL, value nvarchar(max) NOT NULL, written_at float NOT NULL
+            """, "ALTER TABLE session_states ADD CONSTRAINT session_states_key PRIMARY KEY (machine, session_id);"),
+        ("machine_state", """
+            machine nvarchar(64) NOT NULL, name nvarchar(386) NOT NULL, value nvarchar(max) NOT NULL, written_at float NOT NULL
+            """, "ALTER TABLE machine_state ADD CONSTRAINT machine_state_key PRIMARY KEY (machine, name);"),
+        // The agent mailbox (M.ORCH-T1745), each message the machine its agent's CLI runs on (M.ORCH-T5094).
         ("agent_messages", """
             id nvarchar(64) NOT NULL PRIMARY KEY, to_agent nvarchar(64) NOT NULL, from_agent nvarchar(256) NOT NULL, unit nvarchar(128) NULL,
-            body nvarchar(max) NOT NULL, sent_utc nvarchar(64) NOT NULL, read_utc nvarchar(64) NULL
-            """, "CREATE INDEX agent_messages_to ON agent_messages (to_agent, read_utc);"),
+            body nvarchar(max) NOT NULL, sent_utc nvarchar(64) NOT NULL, read_utc nvarchar(64) NULL, machine nvarchar(64) NOT NULL
+            """, "CREATE INDEX agent_messages_to ON agent_messages (machine, to_agent, read_utc);"),
     ];
+
+    /// <summary>The SQLite table <paramref name="table"/> (one of <see cref="MachineTables"/>) keeps the same rows as.</summary>
+    internal static string SqliteTable(string table) => table == "machine_state" ? "state" : table;
 
     /// <summary>The schema's version: 1, the tables of SQLite's first ten steps; 2, <c>members</c> (M.ORCH-T670); 3,
     /// <c>assignments.account</c> (M.ORCH-T668); 4, <c>organizations</c> and <c>org_members</c> (M.ORCH-T655); 5, <c>term_grants</c>
     /// and <c>term_audit</c> (M.ORCH-T934); 6, <c>resources</c> (M.ORCH-T1676); 7, <c>reminders</c> (M.ORCH-T1932); 8, <c>roles</c> and
     /// <c>agents</c> (M.ORCH-T1742); 9, <c>assignments.agent</c> (M.ORCH-T1743); 10, <c>assignments.role</c> (M.ORCH-T1746);
     /// 11, <c>agent_messages</c> (M.ORCH-T1745); 12, <c>members.alias</c> (M.ORCH-T2221); 13, <c>usage_samples.account</c>, each
-    /// reading keyed by its time and its login (M.ORCH-T3112).</summary>
-    public const int SchemaVersion = 13;
+    /// reading keyed by its time and its login (M.ORCH-T3112); 14, the machine-keyed tables (<see cref="MachineTables"/>) and
+    /// <c>agent_messages.machine</c> (M.ORCH-T5094).</summary>
+    public const int SchemaVersion = 14;
 
     /// <summary>The changes to tables already there, one step per version past 1, as SQLite's migrations add them: a column
     /// added to a table there is one more step here (an <c>ALTER TABLE ... ADD</c>, also added to its <see cref="Tables"/> row so
@@ -393,6 +433,16 @@ public sealed class OrchestratorServer(string connectionString)
                 IF @pk IS NOT NULL EXEC (@drop);
                 ALTER TABLE usage_samples ADD account nvarchar(386) NULL;
                 EXEC (N'CREATE INDEX usage_samples_key ON usage_samples (at, account);');
+            END
+            """),
+        // 14: the machine-keyed tables, new (created with the rest below), and the machine each mailed message is for
+        // (M.ORCH-T5094): a message already there is no machine's (''), the mailbox having been each machine's SQLite file.
+        ("agent_messages", """
+            IF COL_LENGTH(N'agent_messages', N'machine') IS NULL
+            BEGIN
+                ALTER TABLE agent_messages ADD machine nvarchar(64) NOT NULL CONSTRAINT agent_messages_machine DEFAULT N'';
+                DROP INDEX agent_messages_to ON agent_messages;
+                EXEC (N'CREATE INDEX agent_messages_to ON agent_messages (machine, to_agent, read_utc);');
             END
             """),
     ];
@@ -426,7 +476,7 @@ public sealed class OrchestratorServer(string connectionString)
         // A database already at 1 or later has its tables' older columns: only the steps past its version alter them.
         // Created now, a table has every column its row lists, so no step runs on it.
         var created = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (table, columns, index) in Tables)
+        foreach (var (table, columns, index) in Tables.Concat(MachineTables))
         {
             if (Sql.Scalar(connection, tx, $"SELECT OBJECT_ID(N'{table}');") is not (null or DBNull)) continue;
             Sql.Run(connection, tx, $"CREATE TABLE {table} ({columns});");

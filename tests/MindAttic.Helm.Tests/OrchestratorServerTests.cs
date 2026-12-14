@@ -40,6 +40,14 @@ public sealed class OrchestratorServerTests
             var server = columns.Split(',').Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
             Assert.That(server, Is.EqualTo(sqlite), table);
         }
+        // A machine-keyed table (M.ORCH-T5094) is its SQLite table's columns in order, with the machine it is on.
+        foreach (var (table, columns, _) in OrchestratorServer.MachineTables)
+        {
+            var sqlite = Sql.Read(c, null, $"PRAGMA table_info({OrchestratorServer.SqliteTable(table)});", r => r.GetString(1));
+            var server = columns.Split(',').Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
+            Assert.That(server, Does.Contain("machine"), table);
+            Assert.That(server.Where(n => n != "machine"), Is.EqualTo(sqlite), table);
+        }
         // Every table the dump lists is one the server keeps (M.ORCH-T670: members among them), so either store dumps it.
         var dumped = OrchestratorDb.Dump(c).Split('\n').Skip(1).Where(l => l.StartsWith("-- ", StringComparison.Ordinal)).Select(l => l[3..]).ToList();
         Assert.That(dumped, Does.Contain("members"));
