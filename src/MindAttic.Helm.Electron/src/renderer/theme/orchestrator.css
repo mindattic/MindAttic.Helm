@@ -294,6 +294,34 @@ body {
   opacity: 1;
 }
 
+/* A terminal CLI's × (M.ORCH-T5116): asks to stop the CLI. Faint until the row is hovered, red under the pointer. */
+.orch-sidebar-leaf__stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ma-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+.orch-sidebar-row:hover .orch-sidebar-leaf__stop,
+.orch-sidebar-leaf__stop:focus-visible {
+  opacity: 1;
+}
+
+.orch-sidebar-leaf__stop:hover {
+  background: rgba(220, 60, 60, 0.85);
+  color: #fff;
+}
+
 /* The spine: a tee for every child but the last, whose "L" stops at its own branch (WPF's LoginTreeChildRow). */
 .orch-elbow {
   position: relative;

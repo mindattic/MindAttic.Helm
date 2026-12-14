@@ -55,6 +55,9 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         await console.WriteAsync(System.Text.Encoding.UTF8.GetBytes(TermAttach.ResetModes + "\r\n")).ConfigureAwait(false);
         raw.Dispose();
         AnsiConsole.MarkupLine($"[grey]{Markup.Escape(ended.Message)}[/]");
-        return ended.ExitCode is null ? 2 : 0;
+        // A CLI that was stopped (Helm's ×, orchestrator clis stop) takes its host and session record with it: exit clean then,
+        // so Windows Terminal closes the tab instead of leaving "[process exited with code 2]" (M.ORCH-T5116). A host that
+        // went away while its session is still listed is a lost link, and the tab stays to say so.
+        return ended.ExitCode is not null || TermSessions.Get(session.Id) is null ? 0 : 2;
     }
 }

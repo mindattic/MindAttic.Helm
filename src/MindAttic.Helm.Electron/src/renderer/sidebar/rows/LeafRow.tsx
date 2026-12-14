@@ -1,5 +1,5 @@
 import { Badge, ContextMenu, confirm, toast, type ContextMenuProps, type MenuItem } from "@mindattic/electron-react";
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { renameCli } from "../../app/keymap";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
@@ -108,10 +108,43 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
  * open, else Show window (cmd.cli.visible), Rename and Stop (cmd.tab.close, after a confirm). A click on the row opens its
  * Virtual CLI here (M.ORCH-T5103); the CLI's keyboard stays its own window's.
  */
-function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
+/** Stop for this machine's CLI (cmd.tab.close after a confirm): the row's × and its menu's Stop (M.ORCH-T5116). */
+function useStopCli(cli: SidebarCli): () => Promise<void> {
+  const close = host.useHostCall("cmd.tab.close");
+  return async () => {
+    const ok = await confirm({ title: "Stop CLI", message: `Stop ${cli.title}? Its CLI ends and its window closes.`, confirmLabel: "Stop" });
+    if (ok && (await close.call({ tabId: cli.tabId })) === false)
+      toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
+  };
+}
+
+/** A CLI row's ×: asks to stop the CLI. Its press never reaches the row, so it doesn't also bring the window forward. */
+function StopButton({ cli, stop }: { readonly cli: SidebarCli; readonly stop: () => Promise<void> }) {
+  const hold = (event: MouseEvent | PointerEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+  return (
+    <button
+      type="button"
+      className="orch-sidebar-leaf__stop"
+      title={`Stop ${cli.title}`}
+      aria-label={`Stop ${cli.title}`}
+      onMouseDown={hold}
+      onPointerDown={hold}
+      onKeyDown={hold}
+      onClick={(event) => {
+        event.stopPropagation();
+        void stop();
+      }}
+    >
+      {"×"}
+    </button>
+  );
+}
+
+function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<void>): MenuItem[] {
   const visible = host.useHostCall("cmd.cli.visible");
   const focusWindow = host.useHostCall("cmd.cli.focus");
-  const close = host.useHostCall("cmd.tab.close");
   const focus = async () => {
     if ((await focusWindow.call({ tabId: cli.tabId })) !== true)
       toast({ kind: "warning", title: "Window not shown", message: `${cli.title}'s own window couldn't open; the log says why.` });
@@ -120,11 +153,6 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
     const now = await visible.call({ tabId: cli.tabId, visible: show });
     if (show && now !== true)
       toast({ kind: "warning", title: "Window not opened", message: `${cli.title}'s own window couldn't open; the log says why.` });
-  };
-  const stop = async () => {
-    const ok = await confirm({ title: "Stop CLI", message: `Stop ${cli.title}? Its CLI ends and its window closes.`, confirmLabel: "Stop" });
-    if (ok && (await close.call({ tabId: cli.tabId })) === false)
-      toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
   };
   return [
     ...(shown
@@ -143,7 +171,8 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean): MenuItem[] {
 function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "cli" }>; readonly icon: ReactNode }) {
   const tabs = host.useHostState("tabs");
   const shown = windowShownOf(tabs, row.cli.tabId);
-  const menu = useTerminalMenu(row.cli, shown);
+  const stop = useStopCli(row.cli);
+  const menu = useTerminalMenu(row.cli, shown, stop);
   return (
     <Leaf
       elbow={row.elbow}
@@ -160,6 +189,7 @@ function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kin
         <span className="orch-sidebar-leaf__trail">
           <CliMarks tabId={row.cli.tabId} />
           <WindowMark shown={shown} title={row.cli.title} />
+          <StopButton cli={row.cli} stop={stop} />
         </span>
       }
       menu={menu}
