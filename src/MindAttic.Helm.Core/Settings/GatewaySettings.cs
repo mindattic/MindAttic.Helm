@@ -147,7 +147,8 @@ public sealed record GatewaySettings
             static string N(double n) => ((long)n).ToString(System.Globalization.CultureInfo.InvariantCulture);
             args.AddRange(["--mesh-quic-port", N(l.QuicPort), "--mesh-link-idle-seconds", N(l.IdleTimeout.TotalSeconds),
                 "--mesh-link-keepalive-seconds", N(l.KeepAlive.TotalSeconds), "--mesh-link-handshake-seconds", N(l.Handshake.TotalSeconds),
-                "--mesh-link-retry-min-ms", N(l.RetryMin.TotalMilliseconds), "--mesh-link-retry-max-seconds", N(l.RetryMax.TotalSeconds)]);
+                "--mesh-link-retry-min-ms", N(l.RetryMin.TotalMilliseconds), "--mesh-link-retry-max-seconds", N(l.RetryMax.TotalSeconds),
+                "--mesh-link-dial-retry-min-seconds", N(l.DialRetryMin.TotalSeconds), "--mesh-link-dial-retry-max-minutes", N(l.DialRetryMax.TotalMinutes)]);
         }
         if (MeshTraversal is { } t && t != Mesh.Transport.MeshTraversalOptions.Default)
         {

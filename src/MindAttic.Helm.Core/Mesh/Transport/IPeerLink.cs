@@ -66,6 +66,13 @@ public sealed record PeerLinkOptions(int QuicPort, TimeSpan IdleTimeout, TimeSpa
     /// <summary>The credit window, in bytes, each stream of the WebSocket carrier grants its sender (M.ORCH-T3702).</summary>
     public int ChannelWindow { get; init; } = ChannelOptions.Default.Window;
 
+    /// <summary>The wait after a dial that failed, doubling per failure in a row up to <see cref="DialRetryMax"/> (M.ORCH-T5025): a
+    /// peer that is off is dialled ever less often, while a link that dropped is redialled from <see cref="RetryMin"/>.</summary>
+    public TimeSpan DialRetryMin { get; init; } = RetryMin;
+
+    /// <summary>The longest wait between dials of a peer that keeps failing (M.ORCH-T5025).</summary>
+    public TimeSpan DialRetryMax { get; init; } = RetryMax;
+
     public static PeerLinkOptions From(OrchestratorSettings s) => new(
         s.MeshQuicPort,
         TimeSpan.FromSeconds(s.MeshLinkIdleSeconds),
@@ -75,6 +82,8 @@ public sealed record PeerLinkOptions(int QuicPort, TimeSpan IdleTimeout, TimeSpa
         TimeSpan.FromSeconds(Math.Max(s.MeshLinkRetryMaxSeconds, s.MeshLinkRetryMinMs / 1000.0)))
     {
         ChannelWindow = ChannelOptions.From(s).Window,
+        DialRetryMin = TimeSpan.FromSeconds(s.MeshLinkDialRetryMinSeconds),
+        DialRetryMax = TimeSpan.FromMinutes(Math.Max(s.MeshLinkDialRetryMaxMinutes, s.MeshLinkDialRetryMinSeconds / 60.0)),
     };
 
     public static PeerLinkOptions Default { get; } = From(new OrchestratorSettings());

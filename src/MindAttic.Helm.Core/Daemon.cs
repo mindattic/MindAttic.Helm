@@ -341,15 +341,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                 // trouble is contained here: it only ever costs remote viewers, never a tick or a TermHost.
                 try { gateway.Tick(s.Gateway with { MeshLinks = Mesh.Transport.PeerLinkOptions.From(s), MeshTraversal = Mesh.Transport.MeshTraversalOptions.From(s), MeshChannels = Mesh.Transport.ChannelOptions.From(s), MeshUiSync = Mesh.Transport.UiSyncOptions.From(s), MeshDeploy = Mesh.Transport.DeployOptions.From(s) }, DateTime.UtcNow); }
                 catch (Exception ex) { Say(LogEventLevel.Warning, $"team gateway: {ex.Message}"); }
-                // Its viewing ACL (M.ORCH-T934): the members, orgs and grants it decides from, as a snapshot it reads, and its
-                // spooled audit records into orchestrator.db's term_audit (also after it's turned off, so none is left behind).
-                try
-                {
-                    // With the hub phase 2 policy on the host (M.ORCH-T1641); null, so unchanged, everywhere it's off.
-                    if (s.Gateway.Enabled) TermGrants.Publish(store.Db, DateTime.UtcNow, hub: Setup.HubPolicy.Current(s));
-                    TermGrants.ImportAudit(store.Db);
-                }
-                catch (Exception ex) { Say(LogEventLevel.Warning, $"team gateway ACL and audit: {ex.Message}"); }
+                PublishGatewayAcl(s);
                 tick.Lap("team gateway");
 
                 cycler.PruneMarks();
@@ -1555,6 +1547,29 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         store.Save(Health.HealthLearning.StoreName, book);
         foreach (var m in moves)
             Say(LogEventLevel.Information, $"health line {m.Check}: {m.FromDegraded:0.##}/{m.FromUnhealthy:0.##} -> {m.ToDegraded:0.##}/{m.ToUnhealthy:0.##} ({m.Reason})");
+    }
+
+    private Task gatewayAcl = Task.CompletedTask;
+
+    /// <summary>
+    /// The team gateway's viewing ACL (M.ORCH-T934): the members, orgs and grants it decides from, as a snapshot it reads, and its
+    /// spooled audit records into orchestrator.db's term_audit (also after it's turned off, so none is left behind). Off the tick's
+    /// thread, one run at a time (M.ORCH-T5025): the tick's "team gateway" step measured 38-89 s while a mesh peer was down, and a
+    /// tick that finds the last run still going leaves it be.
+    /// </summary>
+    private void PublishGatewayAcl(OrchestratorSettings s)
+    {
+        if (!gatewayAcl.IsCompleted) return;
+        gatewayAcl = Task.Run(() =>
+        {
+            try
+            {
+                // With the hub phase 2 policy on the host (M.ORCH-T1641); null, so unchanged, everywhere it's off.
+                if (s.Gateway.Enabled) TermGrants.Publish(store.Db, DateTime.UtcNow, hub: Setup.HubPolicy.Current(s));
+                TermGrants.ImportAudit(store.Db);
+            }
+            catch (Exception ex) { Say(LogEventLevel.Warning, $"team gateway ACL and audit: {ex.Message}"); }
+        }, CancellationToken.None);
     }
 
     private DateTime linksProbedUtc;

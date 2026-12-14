@@ -4,7 +4,9 @@ namespace MindAttic.Helm.Mesh.Transport;
 /// Keeps one link per peer (M.ORCH-T3700, docs/electron/mesh-transport.md section 8). Every link, dialled or accepted, goes
 /// through <see cref="Adopt"/>: a peer the roster refuses is closed, and when both sides dialled at once the link dialled by the
 /// lower NodeId is kept and the other closed. <see cref="Keep"/> holds a peer's link up, redialling after a failure or a drop
-/// with jittered exponential backoff between <see cref="PeerLinkOptions.RetryMin"/> and <see cref="PeerLinkOptions.RetryMax"/>.
+/// with jittered exponential backoff between <see cref="PeerLinkOptions.RetryMin"/> and <see cref="PeerLinkOptions.RetryMax"/>,
+/// and after dials that fail between <see cref="PeerLinkOptions.DialRetryMin"/> and <see cref="PeerLinkOptions.DialRetryMax"/>
+/// (M.ORCH-T5025), started over by <see cref="Nudge"/>.
 /// Which candidates to dial and in what order is the caller's (NAT traversal, M.ORCH-T3701); what runs over a link is the
 /// channel layer's (M.ORCH-T3702): every link kept is served by <see cref="Channels"/> from the moment it is adopted
 /// (M.ORCH-T3795), so that registry is the only thing accepting a link's streams.
@@ -83,6 +85,7 @@ public sealed class PeerConnectionManager(PeerLinkSecurity self, PeerLinkOptions
             log?.Invoke($"mesh link up to {Short(peer)} via {link.Metrics.Path} ({link.Metrics.Carrier})");
             _ = WatchAsync(link);
             _ = Channels.ServeAsync(link);
+            Nudge(peer);
             LinkUp?.Invoke(link);
         }
         return held;
@@ -175,22 +178,46 @@ public sealed class PeerConnectionManager(PeerLinkSecurity self, PeerLinkOptions
         return TimeSpan.FromMilliseconds(Math.Max(min.TotalMilliseconds, ceiling * (0.5 + Math.Clamp(unit, 0, 1) / 2)));
     }
 
+    /// <summary>Cuts short the wait before the peer's next dial and starts its failure backoff over (M.ORCH-T5025): a newer roster,
+    /// or a link the peer dialled itself, says it may be back.</summary>
+    public void Nudge(string peerNodeId)
+    {
+        CancellationTokenSource? wait;
+        lock (gate) waits.Remove(peerNodeId, out wait);
+        try { wait?.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
+
+    private readonly Dictionary<string, CancellationTokenSource> waits = new(StringComparer.Ordinal);
+
     private async Task KeepAsync(string peer, Func<CancellationToken, Task<IPeerLink>> dial, CancellationToken stop)
     {
         var attempt = 0;
+        var failures = 0;
         while (!stop.IsCancellationRequested)
         {
+            TimeSpan delay;
             try
             {
                 var link = Link(peer) ?? Adopt(await dial(stop));
+                failures = 0;
                 var up = DateTimeOffset.UtcNow;
                 await link.Closed.WaitAsync(stop);
                 if (DateTimeOffset.UtcNow - up >= options.RetryMax) attempt = 0;
+                delay = Backoff(attempt++, options.RetryMin, options.RetryMax, Random.Shared.NextDouble());
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception e) { log?.Invoke($"mesh link to {Short(peer)} failed: {e.Message}"); }
-            try { await Task.Delay(Backoff(attempt++, options.RetryMin, options.RetryMax, Random.Shared.NextDouble()), stop); }
-            catch (OperationCanceledException) { return; }
+            catch (Exception e)
+            {
+                delay = Backoff(failures++, options.DialRetryMin, options.DialRetryMax, Random.Shared.NextDouble());
+                log?.Invoke($"mesh link to {Short(peer)} failed (dialling again in {delay.TotalSeconds:0} s): {e.Message}");
+            }
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            lock (gate) waits[peer] = wait;
+            try { await Task.Delay(delay, wait.Token); }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+            catch (OperationCanceledException) { failures = 0; }
+            finally { lock (gate) if (waits.TryGetValue(peer, out var held) && ReferenceEquals(held, wait)) waits.Remove(peer); }
         }
     }
 

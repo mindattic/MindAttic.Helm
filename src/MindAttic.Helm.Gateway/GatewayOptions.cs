@@ -97,11 +97,18 @@ internal sealed record GatewayOptions
     public int MeshLinkHandshakeSeconds { get; init; } = 10;
     public int MeshLinkRetryMinMs { get; init; } = 500;
     public int MeshLinkRetryMaxSeconds { get; init; } = 30;
+    public int MeshLinkDialRetryMinSeconds { get; init; } = 8;
+    public int MeshLinkDialRetryMaxMinutes { get; init; } = 10;
 
     /// <summary>The link options these make.</summary>
     public MindAttic.Helm.Mesh.Transport.PeerLinkOptions MeshLinks => new(MeshQuicPort, TimeSpan.FromSeconds(MeshLinkIdleSeconds),
         TimeSpan.FromSeconds(MeshLinkKeepAliveSeconds), TimeSpan.FromSeconds(MeshLinkHandshakeSeconds), TimeSpan.FromMilliseconds(MeshLinkRetryMinMs),
-        TimeSpan.FromSeconds(Math.Max(MeshLinkRetryMaxSeconds, MeshLinkRetryMinMs / 1000.0))) { ChannelWindow = MeshChannels.Window };
+        TimeSpan.FromSeconds(Math.Max(MeshLinkRetryMaxSeconds, MeshLinkRetryMinMs / 1000.0)))
+    {
+        ChannelWindow = MeshChannels.Window,
+        DialRetryMin = TimeSpan.FromSeconds(MeshLinkDialRetryMinSeconds),
+        DialRetryMax = TimeSpan.FromMinutes(Math.Max(MeshLinkDialRetryMaxMinutes, MeshLinkDialRetryMinSeconds / 60.0)),
+    };
 
     /// <summary>The channel numbers of the link manager's registry (M.ORCH-T3796), the daemon's <c>MeshChannel*</c> settings.</summary>
     public int MeshChannelWindowKb { get; init; } = 256;
@@ -274,6 +281,8 @@ internal sealed record GatewayOptions
                 case "--mesh-link-handshake-seconds" when int.TryParse(value, out var lh) && lh is >= 2 and <= 120: o = o with { MeshLinkHandshakeSeconds = lh }; break;
                 case "--mesh-link-retry-min-ms" when int.TryParse(value, out var rn) && rn is >= 50 and <= 60000: o = o with { MeshLinkRetryMinMs = rn }; break;
                 case "--mesh-link-retry-max-seconds" when int.TryParse(value, out var rx) && rx is >= 1 and <= 3600: o = o with { MeshLinkRetryMaxSeconds = rx }; break;
+                case "--mesh-link-dial-retry-min-seconds" when int.TryParse(value, out var dn) && dn is >= 1 and <= 3600: o = o with { MeshLinkDialRetryMinSeconds = dn }; break;
+                case "--mesh-link-dial-retry-max-minutes" when int.TryParse(value, out var dx) && dx is >= 1 and <= 1440: o = o with { MeshLinkDialRetryMaxMinutes = dx }; break;
                 case "--mesh-channel-window-kb" when int.TryParse(value, out var cw) && cw is >= 16 and <= 16384: o = o with { MeshChannelWindowKb = cw }; break;
                 case "--mesh-channel-message-kb" when int.TryParse(value, out var cm) && cm is >= 64 and <= 65536: o = o with { MeshChannelMessageKb = cm }; break;
                 case "--mesh-channel-open-seconds" when int.TryParse(value, out var co) && co is >= 1 and <= 120: o = o with { MeshChannelOpenSeconds = co }; break;

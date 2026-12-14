@@ -638,6 +638,18 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 3600)]
     public int MeshLinkRetryMaxSeconds { get; set; } = 30;
 
+    /// <summary>Seconds before a mesh peer is dialled again after a dial to it failed (M.ORCH-T5025).</summary>
+    [Setting("Mesh dead-peer first retry (seconds)", Group = "Scheduler", Order = 11,
+        Help = "Seconds before a mesh machine that couldn't be reached is dialled again. Each failure in a row doubles the wait, with some randomness, up to the longest dead-peer retry; it starts over when a link to the machine comes up or the roster changes.")]
+    [SettingRange(1, 3600)]
+    public int MeshLinkDialRetryMinSeconds { get; set; } = 8;
+
+    /// <summary>Longest wait, in minutes, between dials of a mesh peer that keeps failing (M.ORCH-T5025).</summary>
+    [Setting("Mesh dead-peer longest retry (minutes)", Group = "Scheduler", Order = 11,
+        Help = "The longest wait, in minutes, between attempts to dial a mesh machine that keeps failing, such as one that is switched off.")]
+    [SettingRange(1, 1440)]
+    public int MeshLinkDialRetryMaxMinutes { get; set; } = 10;
+
     /// <summary>Seconds the direct and punched paths to a mesh peer get before the link falls back to the relay (M.ORCH-T3701).</summary>
     [Setting("Mesh hole-punch timeout (seconds)", Group = "Scheduler", Order = 11,
         Help = "Seconds a new link to another mesh machine tries its local, public and hole-punched addresses before it goes through the rendezvous's relay instead.")]
@@ -2911,6 +2923,8 @@ public sealed class OrchestratorVaultSettings
         MeshLinkHandshakeSeconds = s.MeshLinkHandshakeSeconds,
         MeshLinkRetryMinMs = s.MeshLinkRetryMinMs,
         MeshLinkRetryMaxSeconds = s.MeshLinkRetryMaxSeconds,
+        MeshLinkDialRetryMinSeconds = s.MeshLinkDialRetryMinSeconds,
+        MeshLinkDialRetryMaxMinutes = s.MeshLinkDialRetryMaxMinutes,
         MeshPunchTimeoutSeconds = s.MeshPunchTimeoutSeconds,
         MeshDirectRetrySeconds = s.MeshDirectRetrySeconds,
         MeshPunchPort = s.MeshPunchPort,
@@ -3403,6 +3417,8 @@ public sealed class OrchestratorVaultSettings
         MeshLinkHandshakeSeconds = MeshLinkHandshakeSeconds,
         MeshLinkRetryMinMs = MeshLinkRetryMinMs,
         MeshLinkRetryMaxSeconds = MeshLinkRetryMaxSeconds,
+        MeshLinkDialRetryMinSeconds = MeshLinkDialRetryMinSeconds,
+        MeshLinkDialRetryMaxMinutes = MeshLinkDialRetryMaxMinutes,
         MeshPunchTimeoutSeconds = MeshPunchTimeoutSeconds,
         MeshDirectRetrySeconds = MeshDirectRetrySeconds,
         MeshPunchPort = MeshPunchPort,

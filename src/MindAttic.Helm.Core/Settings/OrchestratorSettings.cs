@@ -623,6 +623,15 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int MeshLinkRetryMaxSeconds { get; init; } = 30;
 
+    /// <summary>Seconds before a mesh peer is dialled again after a dial to it failed; doubles per failure in a row, reset when a
+    /// link to it comes up or a newer roster is applied (M.ORCH-T5025).</summary>
+    [MeshShared]
+    public int MeshLinkDialRetryMinSeconds { get; init; } = 8;
+
+    /// <summary>Longest wait, in minutes, between dials of a mesh peer that keeps failing (M.ORCH-T5025).</summary>
+    [MeshShared]
+    public int MeshLinkDialRetryMaxMinutes { get; init; } = 10;
+
     /// <summary>Seconds the direct and punched paths to a mesh peer get before the link falls back to the relay (M.ORCH-T3701).</summary>
     [MeshShared]
     public int MeshPunchTimeoutSeconds { get; init; } = 8;

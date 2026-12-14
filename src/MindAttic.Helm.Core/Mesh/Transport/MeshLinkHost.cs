@@ -183,8 +183,9 @@ public sealed class MeshLinkHost : IAsyncDisposable
                 kept.Remove(gone);
                 await manager.ForgetAsync(gone, "no longer in the roster").ConfigureAwait(false);
             }
-            foreach (var member in wanted.Values.Where(m => kept.Add(m.NodeId)))
-                manager.Keep(member.NodeId, cancel => dial(member, cancel));
+            foreach (var member in wanted.Values)
+                if (kept.Add(member.NodeId)) manager.Keep(member.NodeId, cancel => dial(member, cancel));
+                else manager.Nudge(member.NodeId);
             await manager.CloseRefusedAsync().ConfigureAwait(false);
             log($"mesh links: roster v{body.Version}, keeping {kept.Count} peer link(s)");
         }
