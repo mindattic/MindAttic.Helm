@@ -69,12 +69,20 @@ void test("cards and charts are found by email, any case", () => {
 
 void test("the login menu is WPF's items; Open Project, User Settings and Change Color run here, and only signed in", () => {
   const entries = loginMenuEntries(card);
-  assert.deepEqual(entries.map((e) => e.label), ["Open Project…", "Refresh projects", "Discover projects…", "User Settings…", "Change Color"]);
-  assert.deepEqual(entries.filter((e) => e.enabled).map((e) => e.id), ["login.openProject", "login.refreshProjects", "login.discoverProjects", "login.userSettings", "login.changeColor"]);
+  assert.deepEqual(entries.map((e) => e.label), ["Open Project…", "Refresh projects", "Discover projects…", "User Settings…", "Change Color", "Lock"]);
+  assert.deepEqual(entries.filter((e) => e.enabled).map((e) => e.id), ["login.openProject", "login.refreshProjects", "login.discoverProjects", "login.userSettings", "login.changeColor", "login.lock"]);
   assert.equal(loginMenuEntries({ signedIn: true, locked: true }).find((e) => e.id === "login.openProject")?.enabled, false);
   assert.ok(entries.filter((e) => !e.enabled).every((e) => e.toolTip));
-  assert.equal(loginMenuEntries({ signedIn: false, locked: false }).some((e) => e.enabled), false);
-  assert.equal(loginMenuEntries(undefined).some((e) => e.enabled), false);
+  assert.deepEqual(loginMenuEntries({ signedIn: false, locked: false }).filter((e) => e.enabled).map((e) => e.id), ["login.lock"]);
+  assert.deepEqual(loginMenuEntries(undefined).filter((e) => e.enabled).map((e) => e.id), ["login.lock"]);
+});
+
+void test("the login menu ends with Lock, or Unlock while locked, signed in or not; the API key has neither (M.ORCH-T4946)", () => {
+  assert.equal(loginMenuEntries({ signedIn: true, locked: true }).at(-1)?.id, "login.unlock");
+  assert.equal(loginMenuEntries({ signedIn: false, locked: true }).at(-1)?.enabled, true);
+  const apiKey = loginMenuEntries(card, "api-key@mindattic.vault").map((e) => e.id);
+  assert.equal(apiKey.includes("login.lock") || apiKey.includes("login.unlock"), false);
+  assert.equal(apiKey.length, 5);
 });
 
 void test("Change Color offers every swatch, the one in force checked, then the login's own colour", () => {
