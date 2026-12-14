@@ -318,6 +318,11 @@ export default defineContract({
       t.boolean(),
       "A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.",
     ),
+    'cmd.cli.focus': command(
+      t.object({ tabId: t.string() }),
+      t.boolean(),
+      "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
+    ),
     'cmd.tab.undock': command(t.object({ tabId: t.string() }), done, "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked."),
     'cmd.tab.dock': command(t.object({ tabId: t.string() }), done, "Dock sessions: an undocked CLI's tab comes back; true when marked."),
     'cmd.tab.undocked': command(
@@ -723,6 +728,8 @@ export default defineContract({
                 node: t.nullable(t.string()),
                 provider: t.nullable(t.string()),
                 repo: t.nullable(t.string()),
+                windowShown: t.optional(t.boolean().describe("Whether this machine's terminal CLI has its own window shown (M.ORCH-T4983).")),
+                windowPid: t.optional(t.nullable(t.integer().describe("That window's process id; null when it wasn't opened here or isn't shown."))),
               }).named('TabEntry'),
             ),
           }).named('LoginTabs'),

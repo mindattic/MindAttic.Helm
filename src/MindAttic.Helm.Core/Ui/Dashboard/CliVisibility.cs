@@ -39,7 +39,13 @@ public static class CliVisibility
     {
         commands.Handle<CliVisibleCommand, bool>(CliVisibleCommand.Name, p => Set(model, p.TabId, p.Visible));
         commands.Handle<SetLoginCliWindowsCommand, bool>(SetLoginCliWindowsCommand.Name, p => SetLoginDefault(model, p.Login, p.Show));
+        CliWindows.Add(commands, model);
     }
+
+    /// <summary>Tab <paramref name="tabId"/>'s own window as of now: whether it is shown, and the window opened here (null when
+    /// none is, or another viewer holds its slot) (M.ORCH-T4983).</summary>
+    internal static (bool Shown, Process? Window) WindowOf(string tabId) =>
+        (IsShown(tabId), Shown.TryGetValue(tabId, out var window) && !Exited(window) ? window : null);
 
     /// <summary>Saves <paramref name="login"/>'s own choice (null: follow the global setting) into the settings' per-login map,
     /// one entry per login whatever the casing, and publishes the preferences again; false for a blank login.</summary>

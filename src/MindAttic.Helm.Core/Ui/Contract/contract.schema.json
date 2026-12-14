@@ -1513,6 +1513,24 @@
         "type": "boolean"
       }
     },
+    "cmd.cli.focus": {
+      "description": "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tabId"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "boolean"
+      }
+    },
     "cmd.tab.undock": {
       "description": "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.",
       "params": {
@@ -3292,6 +3310,21 @@
                       "anyOf": [
                         {
                           "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "windowShown": {
+                      "type": "boolean",
+                      "description": "Whether this machine's terminal CLI has its own window shown (M.ORCH-T4983)."
+                    },
+                    "windowPid": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "description": "That window's process id; null when it wasn't opened here or isn't shown."
                         },
                         {
                           "type": "null"

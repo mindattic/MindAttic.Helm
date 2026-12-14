@@ -223,6 +223,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliVisible)]
     Task<bool> CmdCliVisibleAsync(CmdCliVisibleParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliFocus)]
+    Task<bool> CmdCliFocusAsync(CmdCliFocusParams parameters, CancellationToken cancellationToken);
+
     /// <summary>A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked.</summary>
     [HostMethod(OrchestratorMethodNames.CmdTabUndock)]
     Task<bool> CmdTabUndockAsync(CmdTabUndockParams parameters, CancellationToken cancellationToken);

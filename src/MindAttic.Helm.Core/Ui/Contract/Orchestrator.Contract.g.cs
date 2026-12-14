@@ -299,6 +299,9 @@ public sealed record CmdCliVisibleParams(
     [property: JsonPropertyName("tabId")] string TabId,
     [property: JsonPropertyName("visible"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Visible = null);
 
+public sealed record CmdCliFocusParams(
+    [property: JsonPropertyName("tabId")] string TabId);
+
 public sealed record CmdTabUndockParams(
     [property: JsonPropertyName("tabId")] string TabId);
 
@@ -703,7 +706,9 @@ public sealed record TabEntry(
     [property: JsonPropertyName("order")] string Order,
     [property: JsonPropertyName("node")] string? Node,
     [property: JsonPropertyName("provider")] string? Provider,
-    [property: JsonPropertyName("repo")] string? Repo);
+    [property: JsonPropertyName("repo")] string? Repo,
+    [property: JsonPropertyName("windowShown"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? WindowShown = null,
+    [property: JsonPropertyName("windowPid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? WindowPid = null);
 
 public sealed record LoginTabs(
     [property: JsonPropertyName("login")] string Login,
@@ -1722,6 +1727,7 @@ public static class OrchestratorMethodNames
     public const string CmdCliToChat = "cmd.cli.toChat";
     public const string CmdTermPasteImage = "cmd.term.pasteImage";
     public const string CmdCliVisible = "cmd.cli.visible";
+    public const string CmdCliFocus = "cmd.cli.focus";
     public const string CmdTabUndock = "cmd.tab.undock";
     public const string CmdTabDock = "cmd.tab.dock";
     public const string CmdTabUndocked = "cmd.tab.undocked";

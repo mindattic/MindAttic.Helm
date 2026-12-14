@@ -161,7 +161,7 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
         try
         {
             if (readTabs(cards, nowUtc) is not { } tabs) return;
-            lock (mirroring) model.Tabs.Mirror(Arranged([.. tabs.Select(Kept), .. model.Tabs.Peers.Alive(model.MeshFeed.Last?.Sources)]));
+            lock (mirroring) model.Tabs.Mirror(Arranged([.. tabs.Select(Kept).Select(CliWindows.Laid), .. model.Tabs.Peers.Alive(model.MeshFeed.Last?.Sources)]));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

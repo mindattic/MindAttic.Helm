@@ -69,6 +69,9 @@ public sealed class TabsModel(PendingMoveSet? moves = null) : IUiSliceSource
     /// <summary>Sets tab <paramref name="tabId"/>'s status.</summary>
     public bool SetStatus(string tabId, TabState status) => Change(tabId, t => t with { Status = status });
 
+    /// <summary>Sets whether tab <paramref name="tabId"/>'s own window is shown and its process id (M.ORCH-T4983).</summary>
+    public bool SetWindow(string tabId, bool shown, int? pid) => Change(tabId, t => t with { WindowShown = shown, WindowPid = shown ? pid : null });
+
     /// <summary>Moves tab <paramref name="tabId"/> to <paramref name="toLogin"/>'s tabs, between the tabs
     /// <paramref name="afterTabId"/> and <paramref name="beforeTabId"/> there (either null: that end of the list; both null:
     /// last). The same login reorders it. False when there is no such tab or a neighbour isn't on that login.</summary>

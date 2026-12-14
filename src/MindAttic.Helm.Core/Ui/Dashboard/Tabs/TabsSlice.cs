@@ -21,7 +21,8 @@ public enum TabState
 }
 
 /// <summary>One tab in the tabs slice (M.ORCH-T3680): its id, what it hosts, its title, status, colour ("#RRGGBB", null for
-/// its login's), its order key (<see cref="Mesh.FractionalIndex"/>), the node it runs on, its provider and its repo.</summary>
+/// its login's), its order key (<see cref="Mesh.FractionalIndex"/>), the node it runs on, its provider and its repo; and, for a
+/// terminal CLI on this machine, whether its own window is shown and that window's process id when known (M.ORCH-T4983).</summary>
 public sealed record TabEntry(
     string Id,
     TabKind Kind,
@@ -31,7 +32,9 @@ public sealed record TabEntry(
     string Order,
     string? Node = null,
     string? Provider = null,
-    string? Repo = null);
+    string? Repo = null,
+    bool WindowShown = false,
+    int? WindowPid = null);
 
 /// <summary>One login's tabs, in order.</summary>
 public sealed record LoginTabs(string Login, IReadOnlyList<TabEntry> Tabs);
