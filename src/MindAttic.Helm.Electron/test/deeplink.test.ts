@@ -1,4 +1,4 @@
-// The route parser shared by hash routes and orchestrator:// links (M.ORCH-T3721). Run only when the owner asks: npm test.
+// The route parser shared by hash routes and helm:// links (M.ORCH-T3721). Run only when the owner asks: npm test.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -24,10 +24,10 @@ const routes: OrchestratorRoute[] = [
 void test("each route kind parses from a path, a hash and a deep link", () => {
   assert.deepEqual(parseRoute("/code/login/someone@example.com"), routes[0]);
   assert.deepEqual(parseRoute("#/code/cli/a1b2-c3"), routes[1]);
-  assert.deepEqual(parseRoute("orchestrator://code/panel/inbox"), routes[2]);
+  assert.deepEqual(parseRoute("helm://code/panel/inbox"), routes[2]);
   assert.deepEqual(parseRoute("code/cli/a1b2-c3"), routes[1]);
   assert.deepEqual(parseRoute("#/tickets"), routes[3]);
-  assert.deepEqual(parseRoute("orchestrator://tickets/m.orch-t3869"), routes[4]);
+  assert.deepEqual(parseRoute("helm://tickets/m.orch-t3869"), routes[4]);
   assert.deepEqual(parseRoute("/flow"), routes[5]);
 });
 
@@ -35,8 +35,14 @@ void test("the Code area's routes are under /code; a link from before the areas 
   assert.equal(routePath({ kind: "cli", tabId: "a1b2-c3" }), "/code/cli/a1b2-c3");
   assert.equal(routePath({ kind: "tickets", id: "M.ORCH-T3869" }), "/tickets/M.ORCH-T3869");
   assert.equal(routePath({ kind: "flow" }), "/flow");
-  assert.deepEqual(parseRoute("orchestrator://cli/a1b2-c3"), routes[1]);
+  assert.deepEqual(parseRoute("helm://cli/a1b2-c3"), routes[1]);
   assert.deepEqual(parseRoute("/panel/inbox"), routes[2]);
+});
+
+void test("helm:// is the scheme, and a link under the Orchestrator's orchestrator:// still opens its page (M.ORCH-T4938)", () => {
+  assert.equal(deepLinkUrl(routes[1]), "helm://code/cli/a1b2-c3");
+  assert.deepEqual(parseRoute("orchestrator://code/cli/a1b2-c3"), routes[1]);
+  assert.deepEqual(parseRoute("ORCHESTRATOR://tickets/m.orch-t3869"), routes[4]);
 });
 
 void test("each route opens its area, and each area's path is its route's first segment", () => {
@@ -73,9 +79,9 @@ void test("values are encoded and decoded", () => {
 });
 
 void test("the scheme and kind ignore case; a query, fragment and trailing slash are dropped", () => {
-  assert.deepEqual(parseRoute("ORCHESTRATOR://CLI/a1b2-c3/"), routes[1]);
+  assert.deepEqual(parseRoute("HELM://CLI/a1b2-c3/"), routes[1]);
   assert.deepEqual(parseRoute("/panel/inbox?x=1"), routes[2]);
-  assert.deepEqual(parseRoute("orchestrator://panel/inbox#top"), routes[2]);
+  assert.deepEqual(parseRoute("helm://panel/inbox#top"), routes[2]);
 });
 
 void test("anything else names no route", () => {
@@ -99,7 +105,7 @@ void test("anything else names no route", () => {
   }
 });
 
-void test("OS registration of orchestrator:// is off unless Electron is the default UI (M.ORCH-T4033)", () => {
+void test("OS registration of helm:// is off unless Electron is the default UI (M.ORCH-T4033)", () => {
   for (const value of ["1", "true", "YES", " on "]) assert.equal(isElectronDefaultUi(value), true, value);
   for (const value of [undefined, "", "0", "false", "off", "electron"]) assert.equal(isElectronDefaultUi(value), false);
 });

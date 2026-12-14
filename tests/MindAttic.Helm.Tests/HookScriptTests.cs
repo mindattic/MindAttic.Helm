@@ -66,7 +66,7 @@ public sealed class HookScriptTests
         psi.Environment.Remove("MINDATTIC_TICKETS_DB");
         psi.Environment.Remove("MINDATTIC_WORKFLOW_DB");
         // Keep-going never asks this machine's orchestrator what `next` would hand out: none is found unless a test sets one.
-        psi.Environment["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "no-orchestrator.exe");
+        psi.Environment["MINDATTIC_HELM"] = Path.Combine(dir, "no-helm.exe");
         // Inside claude.exe on its /login, whatever the machine running the tests is signed in with.
         foreach (var auth in AuthVariables) psi.Environment.Remove(auth);
         // On the global login unless a test puts the CLI on one of its own (M.ORCH-T559), whatever runs the tests.
@@ -180,7 +180,7 @@ public sealed class HookScriptTests
         return [.. lines];
     }
 
-    private void Status(object fields, DateTime? at = null, string source = "MindAttic.Orchestrator")
+    private void Status(object fields, DateTime? at = null, string source = "MindAttic.Helm")
     {
         var body = JsonSerializer.SerializeToNode(fields)!.AsObject();
         body["source"] = source;
@@ -2547,7 +2547,7 @@ public sealed class HookScriptTests
     private static void StatusRow(object fields, DateTime? at = null)
     {
         var body = JsonSerializer.SerializeToNode(fields)!.AsObject();
-        body["source"] = "MindAttic.Orchestrator";
+        body["source"] = "MindAttic.Helm";
         body["timestamp"] = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ssZ");
         OrchDb.SaveState(MindAttic.Helm.Budget.RateLimitStatusWriter.StateName, body.ToJsonString());
     }
@@ -2755,7 +2755,7 @@ public sealed class HookScriptTests
     private static void OwnStatus(string folder, object fields)
     {
         var body = JsonSerializer.SerializeToNode(fields)!.AsObject();
-        body["source"] = "MindAttic.Orchestrator";
+        body["source"] = "MindAttic.Helm";
         body["timestamp"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
         File.WriteAllText(Path.Combine(folder, "rl-status.json"), body.ToJsonString());
     }
@@ -2771,7 +2771,7 @@ public sealed class HookScriptTests
         return new() { ["CLAUDE_CONFIG_DIR"] = folder };
     }
 
-    private string Store => Path.Combine(dir, "MindAttic", "MindAttic.Orchestrator");
+    private string Store => Path.Combine(dir, "MindAttic", "MindAttic.Helm");
 
     private string ApiLedger => Path.Combine(Store, Billing.ApiSpendLedger.FileName);
 

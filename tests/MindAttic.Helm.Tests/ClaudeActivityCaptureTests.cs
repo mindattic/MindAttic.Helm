@@ -195,7 +195,7 @@ public sealed class ClaudeActivityCaptureTests
         psi.Environment["LOCALAPPDATA"] = dir;
         psi.Environment["MINDATTIC_CLI_PID"] = "4242";
         psi.Environment["MINDATTIC_WORKSPACE"] = Path.Combine(dir, "ws");
-        psi.Environment["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "no-orchestrator.exe");
+        psi.Environment["MINDATTIC_HELM"] = Path.Combine(dir, "no-helm.exe");
         psi.Environment["MINDATTIC_FAKE_FREE_RAM_GB"] = "64";
         psi.Environment.Remove("MINDATTIC_TICKETS_DB");
         psi.Environment.Remove("MINDATTIC_WORKFLOW_DB");

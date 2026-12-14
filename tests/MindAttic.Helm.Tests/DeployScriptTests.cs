@@ -148,9 +148,9 @@ public sealed class DeployScriptTests
         Directory.CreateDirectory(to);
         File.WriteAllText(Path.Combine(from, "new.txt"), "new");
         File.WriteAllText(Path.Combine(from, "sub", "lib.txt"), "lib");
-        var running = Path.Combine(to, "orchestrator.exe");
+        var running = Path.Combine(to, "helm.exe");
         File.Copy(Path.Combine(Environment.SystemDirectory, "ping.exe"), running);
-        File.WriteAllText(Path.Combine(from, "orchestrator.exe"), "replacement");
+        File.WriteAllText(Path.Combine(from, "helm.exe"), "replacement");
         File.WriteAllText(Path.Combine(to, "stale.dll.old-0123abcd"), "left by an earlier deploy");
         string Q(string s) => "'" + s.Replace("'", "''") + "'";
 
@@ -165,7 +165,7 @@ public sealed class DeployScriptTests
             Assert.That(File.ReadAllText(Path.Combine(to, "new.txt")), Is.EqualTo("new"));
             Assert.That(File.ReadAllText(Path.Combine(to, "sub", "lib.txt")), Is.EqualTo("lib"));
             Assert.That(File.Exists(Path.Combine(to, "stale.dll.old-0123abcd")), Is.False, "an earlier deploy's aside copy is cleaned up");
-            Assert.That(Directory.GetFiles(to, "orchestrator.exe.old-*"), Has.Length.EqualTo(1), "the running exe was moved aside");
+            Assert.That(Directory.GetFiles(to, "helm.exe.old-*"), Has.Length.EqualTo(1), "the running exe was moved aside");
         }
         finally { try { held.Kill(); held.WaitForExit(5000); } catch (Exception) { } }
 
@@ -195,10 +195,10 @@ public sealed class DeployScriptTests
     {
         // MAT-T298: run.ps1 is deploy-lib.ps1's Invoke-AppRun (1 Redeploy, 2 Run Debug, 3 Run Release); the install, its busy gate and
         // the side-by-side parts live in the Release PostBuild. M.ORCH-T2669: the Release build is staged in the Temp folder and
-        // installed into <Release folder>\MindAttic.Orchestrator, the one copy.
+        // installed into <Release folder>\MindAttic.Helm, the one copy (M.ORCH-T4938).
         var script = File.ReadAllText(DeployScript());
         Assert.That(script, Does.Contain("Invoke-AppRun -Repo $mainCheckout -RepoName 'MindAttic.Helm' -AppsRoot $stageRoot"));
-        Assert.That(script, Does.Contain("$appDir       = Join-Path (Get-MindAtticRelease) 'MindAttic.Orchestrator'"));
+        Assert.That(script, Does.Contain("$appDir       = Join-Path (Get-AppsRoot) 'MindAttic.Helm'"));
         Assert.That(script, Does.Not.Contain("$appDir       = 'C:\\Apps"), "no install under C:\\Apps");
         Assert.That(script, Does.Contain("PostBuild = { param($Config, $Out) Invoke-PostBuild $Config $Out }"));
         Assert.That(script, Does.Contain("Write-RunBat -Repo $mainCheckout -Path (Join-Path $appDir 'run.bat')"), "the shortcuts' launcher is the standard run.bat");
@@ -240,7 +240,7 @@ public sealed class DeployScriptTests
         var read = MindAttic.Helm.Mesh.MeshBuildReport.ReadSidecar(dir);
         Assert.That(read?.Commit, Is.EqualTo("224b0ba34e1f19da0b6d09c5b47845431a46fc06"));
         Assert.That(read?.Version, Is.EqualTo("v538"));
-        Assert.That(File.ReadAllText(sidecar), Does.Contain("\"MindAttic.Orchestrator\"").And.Not.Contain("\"deploy\""));
+        Assert.That(File.ReadAllText(sidecar), Does.Contain("\"MindAttic.Helm\"").And.Not.Contain("\"deploy\""));
 
         File.WriteAllText(Path.Combine(tree, "version.ps1"), "throw 'git rev-list failed.'");
         RunFunction("Set-SidecarIdentity", $"Set-SidecarIdentity {Q(sidecar)} {Q(tree)}");

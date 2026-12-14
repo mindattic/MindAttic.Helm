@@ -87,7 +87,7 @@ public sealed class ElevatedTermHostTests
     [Test]
     public void The_elevated_start_is_a_runas_shell_execute_of_the_launch_respawn()
     {
-        var psi = TermLauncher.ElevatedStartInfo(@"C:\Hosts\MindAttic.Orchestrator.TermHost.exe", Spec(), "elev123");
+        var psi = TermLauncher.ElevatedStartInfo(@"C:\Hosts\MindAttic.Helm.TermHost.exe", Spec(), "elev123");
 
         Assert.That(psi.UseShellExecute, Is.True);
         Assert.That(psi.Verb, Is.EqualTo("runas"));

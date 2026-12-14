@@ -330,10 +330,10 @@ public sealed class LeaseTests
     {
         var file = Path.Combine(dir, "rl-status.json");
         var writer = new RateLimitStatusWriter(file) { Db = Db };
-        Db.SaveState(RateLimitStatusWriter.StateName, "{\"source\":\"MindAttic.Orchestrator\",\"timestamp\":\"2026-10-20T10:00:05Z\",\"pace_delay_seconds\":9}");
-        File.WriteAllText(file, "{\"source\":\"MindAttic.Orchestrator\",\"timestamp\":\"2026-10-20T10:00:00Z\",\"pace_delay_seconds\":1}");
+        Db.SaveState(RateLimitStatusWriter.StateName, "{\"source\":\"MindAttic.Helm\",\"timestamp\":\"2026-10-20T10:00:05Z\",\"pace_delay_seconds\":9}");
+        File.WriteAllText(file, "{\"source\":\"MindAttic.Helm\",\"timestamp\":\"2026-10-20T10:00:00Z\",\"pace_delay_seconds\":1}");
         Assert.That(writer.ReadLatest(), Does.Contain("\"pace_delay_seconds\":9"), "the row is newer");
-        File.WriteAllText(file, "{\"source\":\"MindAttic.Orchestrator\",\"timestamp\":\"2026-10-20T10:00:09Z\",\"pace_delay_seconds\":1}");
+        File.WriteAllText(file, "{\"source\":\"MindAttic.Helm\",\"timestamp\":\"2026-10-20T10:00:09Z\",\"pace_delay_seconds\":1}");
         Assert.That(writer.ReadLatest(), Does.Contain("\"pace_delay_seconds\":1"), "a daemon from before the move wrote the file later");
         Assert.That(new RateLimitStatusWriter(file).ReadLatest(), Does.Contain("10:00:09"), "a writer with no database reads the file");
     }

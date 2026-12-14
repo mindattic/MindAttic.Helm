@@ -34,16 +34,16 @@ void test("GitHub tables parse into a table", () => {
   assert.equal(table.tag, "table");
 });
 
-void test("orchestrator:// links open in the app", () => {
+void test("helm:// links open in the app, and the Orchestrator's orchestrator:// ones too", () => {
   assert.deepEqual(linkDestination("orchestrator://ticket/m.orch-t3666"), {
     kind: "app",
     action: { kind: "ticket", id: "M.ORCH-T3666" },
   });
-  assert.deepEqual(linkDestination("orchestrator://tickets"), {
+  assert.deepEqual(linkDestination("helm://tickets"), {
     kind: "app",
     action: { kind: "route", route: { kind: "tickets" } },
   });
-  assert.deepEqual(linkDestination("orchestrator://nowhere/x"), { kind: "inert" });
+  assert.deepEqual(linkDestination("helm://nowhere/x"), { kind: "inert" });
 });
 
 void test("http(s) links go to the browser", () => {

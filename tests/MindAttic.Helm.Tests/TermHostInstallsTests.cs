@@ -83,7 +83,7 @@ public sealed class TermHostInstallsTests
     public void Cleanup_keeps_a_version_a_process_runs_from()
     {
         var all = new[] { V("1.0.0-20261001000000"), V("1.0.0-20261002000000"), V("1.0.0-20261003000000") };
-        var running = new[] { @"c:\apps\x\termhost\1.0.0-20261001000000\MindAttic.Orchestrator.TermHost.exe" };
+        var running = new[] { @"c:\apps\x\termhost\1.0.0-20261001000000\MindAttic.Helm.TermHost.exe" };
         Assert.That(TermHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261002000000" }));
     }
 
@@ -92,7 +92,7 @@ public sealed class TermHostInstallsTests
     {
         // 1.0.0 is a name prefix of 1.0.0-2026...; the folder boundary must be respected.
         var all = new[] { V("1.0.0"), V("1.0.0-20261002000000"), V("2.0.0") };
-        var running = new[] { @"C:\Apps\X\TermHost\1.0.0-20261002000000\MindAttic.Orchestrator.TermHost.exe" };
+        var running = new[] { @"C:\Apps\X\TermHost\1.0.0-20261002000000\MindAttic.Helm.TermHost.exe" };
         Assert.That(TermHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0" }));
     }
 

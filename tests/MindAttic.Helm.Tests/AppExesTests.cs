@@ -3,18 +3,26 @@ using NUnit.Framework;
 
 namespace MindAttic.Helm.Tests;
 
-/// <summary>Which process names are a dashboard (M.ORCH-T3635): the WPF one under its new and old names, and the Electron one.</summary>
+/// <summary>Which process names are a dashboard (M.ORCH-T3635): the WPF one under its new and old names, and the Electron one
+/// under its Helm name and the Orchestrator's (M.ORCH-T4938).</summary>
 public sealed class AppExesTests
 {
     [TestCase("MindAttic.Orchestrator.Wpf")]
     [TestCase("MindAttic.Orchestrator.Wpf.exe")]
     [TestCase("MindAttic.Orchestrator.Desktop")]
     [TestCase("MindAttic.Orchestrator.Desktop.exe")]
+    [TestCase("MindAttic.Helm.Electron")]
+    [TestCase("MindAttic.Helm.Electron.exe")]
     [TestCase("MindAttic.Orchestrator.Electron")]
     [TestCase("MindAttic.Orchestrator.Electron.exe")]
     [TestCase("mindattic.orchestrator.wpf.EXE")]
     public void A_dashboard_process_is_recognised(string name) => Assert.That(AppExes.IsDashboardProcess(name), Is.True);
 
+    [TestCase("MindAttic.Helm.Daemon")]
+    [TestCase("MindAttic.Helm.TermHost.exe")]
+    [TestCase("MindAttic.Helm.UiHost")]
+    [TestCase("MindAttic.Helm.ChatHost")]
+    [TestCase("MindAttic.Helm")]
     [TestCase("MindAttic.Orchestrator.Daemon")]
     [TestCase("MindAttic.Orchestrator.TermHost.exe")]
     [TestCase("MindAttic.Orchestrator.UiHost")]

@@ -418,7 +418,7 @@ public sealed class GatewayMemberHostsTests
         Func<string, string, string?>? prepareTemp = null)
     {
         tempRoot ??= Directory.CreateDirectory(Path.Combine(root, "temp")).FullName;
-        var exe = Path.Combine(root, "TermHost", "MindAttic.Orchestrator.TermHost.exe");
+        var exe = Path.Combine(root, "TermHost", "MindAttic.Helm.TermHost.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
         File.WriteAllText(exe, "");
         var workspace = Path.Combine(root, "workspace");

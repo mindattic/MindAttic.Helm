@@ -45,7 +45,7 @@ public sealed partial class GatewayTests
     public async Task Store_status_runs_bare_db_for_a_peer_and_the_owner()
     {
         var reads = 0;
-        await using var gateway = await StartStoreGateway(_ => throw new AssertionException("no cutover"), () => { reads++; return (0, "SQL Server: mindattic-01/MindAttic.Helm.omni"); });
+        await using var gateway = await StartStoreGateway(_ => throw new AssertionException("no cutover"), () => { reads++; return (0, "SQL Server: mindattic-01/MindAttic.Orchestrator.omni"); });
         foreach (var scope in new[] { GatewayScopes.Peer, GatewayScopes.Interact })
         {
             using var http = MirrorCheckHttp(gateway, Owner, scope, scope == GatewayScopes.Peer ? Omni : null);
@@ -178,7 +178,7 @@ public sealed class StoreCutoverTests
         public StoreSnapshot Snapshot()
         {
             Calls.Add("snapshot");
-            return snapshots++ == 0 ? new("SQL Server: localhost/MindAttic.Orchestrator", "Server=localhost", "{}", before) : new("SQL Server: mindattic-01/MindAttic.Helm.omni", "x", "{}", after);
+            return snapshots++ == 0 ? new("SQL Server: localhost/MindAttic.Orchestrator", "Server=localhost", "{}", before) : new("SQL Server: mindattic-01/MindAttic.Orchestrator.omni", "x", "{}", after);
         }
         public string Backup(StoreSnapshot b) { Calls.Add("backup"); return @"R:\Backups\Databases\MindAttic.Orchestrator_Local_omni_20261206.bak"; }
         public bool Stop() { Calls.Add("stop"); return true; }

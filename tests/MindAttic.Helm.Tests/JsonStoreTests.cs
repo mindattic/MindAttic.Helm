@@ -245,22 +245,25 @@ public sealed class JsonStoreTests
     [Test]
     public void A_worktree_process_uses_the_main_checkouts_database()
     {
-        // Agents work in worktrees of MindAttic.Orchestrator: theirs would be a stale copy, so neither the store nor the hooks
+        // Agents work in worktrees of MindAttic.Helm: theirs would be a stale copy, so neither the store nor the hooks
         // ever look in the working folder. Only paths are worked out here: the real database is never opened.
         var scratch = Environment.GetEnvironmentVariable(OrchestratorDb.EnvVar);
-        var worktree = Path.Combine(Path.GetDirectoryName(dir)!, "MindAttic.worktrees", "MindAttic.Orchestrator", "M.ORCH-T1");
+        var worktree = Path.Combine(Path.GetDirectoryName(dir)!, "MindAttic.worktrees", "MindAttic.Helm", "M.ORCH-T1");
         Directory.CreateDirectory(Path.Combine(worktree, "data"));
-        var main = Path.Combine(MindAttic.Tickets.Workspace.DefaultRoot, "MindAttic.Orchestrator");
-        var expected = Directory.Exists(main) ? Path.Combine(main, "data", "orchestrator.db") : Path.Combine(dir, "orchestrator.db");
+        // The Helm checkout's, or the Orchestrator one's while Helm's has no database (M.ORCH-T4939).
+        var root = MindAttic.Tickets.Workspace.DefaultRoot;
+        var checkout = Directory.Exists(Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Product))
+            || Directory.Exists(Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Legacy));
         var before = Environment.CurrentDirectory;
         try
         {
             Environment.SetEnvironmentVariable(OrchestratorDb.EnvVar, null);
+            var expected = checkout ? OrchestratorDb.DefaultPath(root) : Path.Combine(dir, "orchestrator.db");
             Environment.CurrentDirectory = worktree;
             Assert.That(OrchestratorDb.StatePath(dir), Is.EqualTo(expected));
             Assert.That(new JsonStore(dir).Db.Path, Is.EqualTo(Path.GetFullPath(expected)));
             Assert.That(Path.GetFullPath(Hook("print(ORCH_DB)", new Dictionary<string, string?> { [OrchestratorDb.EnvVar] = null, ["APPDATA"] = Path.GetDirectoryName(dir) }, worktree)),
-                Is.EqualTo(Directory.Exists(main) ? Path.GetFullPath(expected) : Path.Combine(Path.GetDirectoryName(dir)!, "MindAttic", "MindAttic.Orchestrator", "orchestrator.db")),
+                Is.EqualTo(checkout ? Path.GetFullPath(expected) : Path.Combine(Path.GetDirectoryName(dir)!, "MindAttic", MindAttic.Helm.Platform.HelmNames.Product, "orchestrator.db")),
                 "the hooks find the same one");
         }
         finally

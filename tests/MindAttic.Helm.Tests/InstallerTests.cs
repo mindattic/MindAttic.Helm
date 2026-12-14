@@ -164,9 +164,9 @@ public sealed class InstallerTests
     public void The_headless_daemon_exe_is_installed_beside_the_dashboard_exe()
     {
         // M.ORCH-T1943: InstalledDaemonExe is where every --daemon launch hands off to.
-        var installer = new Installer(@"R:\Apps\MindAttic.Orchestrator");
+        var installer = new Installer(@"R:\Apps\MindAttic.Helm");
         Assert.That(Installer.DaemonExeName, Is.EqualTo("MindAttic.Helm.Daemon.exe"));
-        Assert.That(installer.InstalledDaemonExe, Is.EqualTo(@"R:\Apps\MindAttic.Orchestrator\MindAttic.Helm.Daemon.exe"));
+        Assert.That(installer.InstalledDaemonExe, Is.EqualTo(@"R:\Apps\MindAttic.Helm\MindAttic.Helm.Daemon.exe"));
         Assert.That(Path.GetDirectoryName(installer.InstalledDaemonExe), Is.EqualTo(Path.GetDirectoryName(installer.InstalledExe)));
     }
 
@@ -286,7 +286,7 @@ public sealed class InstallerTests
             var termHost = Path.Combine(installer.InstallDir, "TermHost", "1.0.0");
             Directory.CreateDirectory(termHost);
             Directory.CreateDirectory(publish);
-            File.WriteAllText(Path.Combine(termHost, "MindAttic.Orchestrator.TermHost.exe"), "termhost");
+            File.WriteAllText(Path.Combine(termHost, "MindAttic.Helm.TermHost.exe"), "termhost");
             foreach (var name in LegacyExeMigration.OldFileNames) File.WriteAllText(Path.Combine(installer.InstallDir, name), "old");
             File.WriteAllText(Path.Combine(publish, Installer.ExeName), "wpf v2");
 
@@ -294,7 +294,7 @@ public sealed class InstallerTests
 
             Assert.That(File.ReadAllText(installer.InstalledExe), Is.EqualTo("wpf v2"));
             Assert.That(LegacyExeMigration.OldFileNames.Where(n => File.Exists(Path.Combine(installer.InstallDir, n))), Is.Empty);
-            Assert.That(File.Exists(Path.Combine(termHost, "MindAttic.Orchestrator.TermHost.exe")), Is.True, "a TermHost is never touched");
+            Assert.That(File.Exists(Path.Combine(termHost, "MindAttic.Helm.TermHost.exe")), Is.True, "a TermHost is never touched");
         }
         finally { Directory.Delete(root, recursive: true); }
     }

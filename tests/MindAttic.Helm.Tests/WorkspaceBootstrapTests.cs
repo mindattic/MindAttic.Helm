@@ -123,6 +123,7 @@ public sealed class WorkspaceBootstrapTests
         {
             ("Good", "Set-Content -Path installed.txt -Value ok"),
             ("Bad", "Write-Error 'no SDK'; exit 1"),
+            ("MindAttic.Helm", "Set-Content -Path should-not-run.txt -Value x"),
             ("MindAttic.Orchestrator", "Set-Content -Path should-not-run.txt -Value x"),
         })
         {
@@ -136,6 +137,7 @@ public sealed class WorkspaceBootstrapTests
 
         Assert.That(File.Exists(Path.Combine(ws, "Good", "installed.txt")));
         Assert.That(failed.Single(), Does.StartWith("Bad:"));
+        Assert.That(File.Exists(Path.Combine(ws, "MindAttic.Helm", "should-not-run.txt")), Is.False);
         Assert.That(File.Exists(Path.Combine(ws, "MindAttic.Orchestrator", "should-not-run.txt")), Is.False);
     }
 

@@ -171,7 +171,7 @@ public sealed class MemberRosterTests
             var noLogins = () => new AccountDirs(Path.Combine(temps.New(), "none"), Path.Combine(temps.New(), ".claude"), Path.Combine(temps.New(), ".claude.json")); // never the real ~/.claude-accounts
             LoginCommand.DirsOverride = noLogins;
             var db = new OrchestratorDb(OrchestratorDb.LivePath);
-            Assert.That(db.Path, Does.Not.Contain(Path.Combine("MindAttic.Orchestrator", "data")), "a scratch database");
+            Assert.That(db.Path, Does.Not.Contain(Path.Combine("MindAttic.Helm", "data")), "a scratch database");
             using (var c = db.Open())
                 Sql.Run(c, null, "INSERT INTO accounts (id, email, signed_in_at) VALUES ('acct', 'Signed@Example.com', 1761200000);");
 
