@@ -10,7 +10,6 @@ import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
-import { openPeerAddDialog } from "./PeerAddDialog";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import {
@@ -91,7 +90,7 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
 /**
  * The left tree: machines > logins > CLIs from the sidebar slice. Machine and login expansion is the mesh's (sent with
  * cmd.sidebar.setExpanded, drawn from the slice); the selection follows the routed CLI and is this machine's own. "+ Add"
- * opens Open Project for this machine's login, or the remote Add (cmd.mesh.startOnPeer) for another machine's. Another
+ * opens Open Project for this machine's login; another machine's is off (a CLI starts from its own UI). Another
  * machine's CLI row opens that CLI as a tab here (cmd.mesh.openPeerTab) and routes to it. A chat row (this machine's chats
  * slice) routes to cli/{chatId}. This machine's terminal CLI row brings its own window forward (cmd.cli.focus, M.ORCH-T4984),
  * opening it when none is, and never takes its keyboard; its menu's Watch opens its read-only page. A CLI row drags onto
@@ -165,10 +164,7 @@ export function SidebarTree() {
       else void openPeer(row.machine, row.cli);
     }
     if (row?.kind === "chat") openRoute({ kind: "cli", tabId: row.chat.chatId });
-    if (row?.kind === "add" && row.login.canAdd) {
-      if (row.machine.isThis) openOpenProjectDialog(row.login.email);
-      else openPeerAddDialog(row.machine, row.login);
-    }
+    if (row?.kind === "add" && row.login.canAdd && row.machine.isThis) openOpenProjectDialog(row.login.email);
   };
 
   return (

@@ -15,7 +15,6 @@ import { PresenceReporter } from "../shell/PresenceReporter";
 import { TimelapseRecorder } from "../shell/TimelapseRecorder";
 import { DesktopPinner } from "../shell/DesktopPinner";
 import { TrayDaemon } from "../shell/TrayDaemon";
-import { PeerAddDialogHost } from "../sidebar/PeerAddDialog";
 
 export const statusItems: readonly StatusItemContribution[] = [
   { id: "notice-badges", align: "end", order: 5, component: NoticeBadgesStatus },
@@ -35,8 +34,6 @@ export const statusItems: readonly StatusItemContribution[] = [
   { id: "tray-daemon", order: 1011, component: TrayDaemon },
   // Captures this window for the dashboard timelapse on Core's schedule (cmd.timelapse.due, cmd.timelapse.frame); renders nothing.
   { id: "timelapse-recorder", order: 1006, component: TimelapseRecorder },
-  // Another mesh machine's "+ Add" (cmd.mesh.startOnPeer): renders nothing until a peer login's Add leaf opens it.
-  { id: "peer-add-dialog", order: 1005, component: PeerAddDialogHost },
   // The menu bar's Roadmap, Open Tickets and admin shells, and About's version (host.info); renders nothing.
   { id: "main-menu-host", order: 1007, component: MainMenuHost },
   // Applies the dashboard font and sends a font or theme change to Core (cmd.settings.set); renders nothing.

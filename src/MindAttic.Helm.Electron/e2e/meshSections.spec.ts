@@ -73,7 +73,7 @@ test.use({
   appName: "Orchestrator",
   fakeHostOptions: {
     state: { sidebar, presence, repos },
-    methods: { "cmd.mesh.stopOnPeer": () => true, "cmd.mesh.startOnPeer": () => true },
+    methods: { "cmd.mesh.stopOnPeer": () => true },
   },
 });
 
@@ -96,17 +96,7 @@ test("a peer CLI's Stop confirms and sends cmd.mesh.stopOnPeer", async ({ window
   expect(call.params).toEqual({ gateway: "pc2", sessionId: "s1" });
 });
 
-test("a peer's + Add starts the ticked repo there through cmd.mesh.startOnPeer", async ({ window, fakeHost }) => {
+test("a peer's + Add is off: a CLI starts from that machine's own UI", async ({ window }) => {
   const adds = window.getByRole("treeitem", { name: "Add" });
-  await expect(adds.nth(2)).toHaveAttribute("aria-disabled", "true");
-  await adds.nth(1).click();
-  const dialog = window.getByRole("dialog", { name: "Start on PC2" });
-  await dialog
-    .getByRole("tree", { name: "Projects" })
-    .getByRole("treeitem", { name: /Web/ })
-    .getByRole("checkbox")
-    .check();
-  await dialog.getByRole("button", { name: "Add" }).click();
-  const call = await fakeHost.calls.waitFor("cmd.mesh.startOnPeer");
-  expect(call.params).toEqual({ machine: "pc2", login: "someone@example.com", repo: "MindAttic.Web" });
+  await expect(adds.nth(1)).toHaveAttribute("aria-disabled", "true");
 });

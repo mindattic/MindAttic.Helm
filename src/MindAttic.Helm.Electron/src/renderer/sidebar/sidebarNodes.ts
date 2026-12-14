@@ -159,7 +159,8 @@ function loginNode(
     {
       key: sidebarKeys.add(machine, login),
       label: "Add",
-      disabled: !login.canAdd,
+      // Another machine's Add is off: a CLI starts from that machine's own UI (2026-12-12).
+      disabled: !login.canAdd || !machine.isThis,
       row: (elbow: Elbow): SidebarRow => ({ kind: "add", machine, login, elbow }),
     },
   ];
@@ -287,21 +288,6 @@ export function peerTabId(machine: SidebarMachine, cli: SidebarCli): string {
   const { gateway, sessionId } = peerCliParams(machine, cli);
   return `${gateway}/${sessionId}`;
 }
-
-/** cmd.mesh.startOnPeer's params for another machine's "+ Add" of `repo` on `login`. */
-export const startOnPeerParams = (
-  machine: SidebarMachine,
-  login: SidebarLogin,
-  repo: string,
-): { machine: string; login: string; repo: string } => ({
-  machine: machine.nodeId,
-  login: login.email,
-  repo,
-});
-
-/** Another machine's "+ Add" hint, as WPF's remote Add window says it. */
-export const peerAddHint = (machine: SidebarMachine, login: SidebarLogin): string =>
-  `Tick the repos to start a CLI in on ${login.email} on ${machine.name}, then Add. ${machine.name} clones any it doesn't have.`;
 
 /** Whether this machine's terminal CLI `tabId` has its own window open (the tabs slice's windowShown, M.ORCH-T4983); false when
  * the tab or its window state isn't known. */
