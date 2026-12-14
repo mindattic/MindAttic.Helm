@@ -116,6 +116,7 @@ public static class NewCli
         if (p.Machine is not null) return No($"{p.Machine} is another machine, whose gateway starts it");
         if (p.Kind == Chat) return No("a chat page opens through ChatHost (OpenChatAsync)");
         if (Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
+        if (EnsureCheckoutAsync(p.Repo, target, CancellationToken.None).GetAwaiter().GetResult() is { } unusable) return No(unusable);
         var raw = p.CommandLine is not null;
         if (!raw && !ApiKeyPerson.Is(p.Login) && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(model.Store), email))
             return No($"{p.Login} is locked");
@@ -190,6 +191,7 @@ public static class NewCli
         }
         if (!ChatOpeners.TryGetValue(model, out var open)) return No("this process has no link to ChatHost");
         if (Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
+        if (await EnsureCheckoutAsync(p.Repo, target, ct).ConfigureAwait(false) is { } unusable) return No(unusable);
         // The API key's person opens on its own login, whose launch bills the Vault key (ClaudeLaunchEnv.BillsApiKey), never on
         // the global login, which would bill that login's seat (M.ORCH-T4880).
         var apiKey = ApiKeyPerson.Is(p.Login);
@@ -298,6 +300,17 @@ public static class NewCli
         public Task<PeerStart> StartAsync(string repo, string login, string? prompt, CancellationToken ct) => client.StartOnPeerAsync(repo, login, prompt, ct);
 
         public void Dispose() => client.Dispose();
+    }
+
+    /// <summary>A roster repo's checkout, cloned when its folder is missing and fast-forwarded when clean, as orchestrator start and the
+    /// WPF pane did (M.ORCH-T3524, M.ORCH-T5013); a dirty or diverged one is left as it is and the CLI starts in it all the same. A
+    /// folder given by its full path is used as it is. Null when the folder is usable, else why it isn't.</summary>
+    private static async Task<string?> EnsureCheckoutAsync(string repo, (string Title, string Path) target, CancellationToken ct)
+    {
+        if (System.IO.Path.IsPathFullyQualified(repo.Trim())) return null;
+        var result = await MindAttic.Helm.Sessions.RepoCheckout.EnsureLatestAsync(target.Title, target.Path, MindAttic.Helm.Sessions.RepoCheckout.RemoteFor(target.Title), ct: ct).ConfigureAwait(false);
+        OrchestratorLog.For("Dashboard").Information("New CLI: {Summary:l}", result.Summary);
+        return result.Usable && System.IO.Directory.Exists(target.Path) ? null : $"couldn't clone {target.Title}: {result.Reason ?? "unknown reason"}";
     }
 
     /// <summary>Where <paramref name="repo"/> runs: an existing folder's full path as itself, else the roster repo of that name.</summary>
