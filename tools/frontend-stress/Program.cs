@@ -1,6 +1,6 @@
-using MindAttic.Orchestrator.FrontendStress;
-using MindAttic.Orchestrator.FrontendStress.Load;
-using MindAttic.Orchestrator.FrontendStress.Verbs;
+using MindAttic.Helm.FrontendStress;
+using MindAttic.Helm.FrontendStress.Load;
+using MindAttic.Helm.FrontendStress.Verbs;
 
 // Each verb is its own file under Verbs/; a task that builds one fills that file and leaves this one alone (M.ORCH-T4180).
 IVerb[] verbs =

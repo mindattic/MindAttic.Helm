@@ -820,7 +820,7 @@ function Ensure-NodeLogin {
     $cs = { param($db, $app) "Data Source=tcp:$address,1433;Initial Catalog=$db;User ID=$login;Connect Timeout=30;Encrypt=True;Trust Server Certificate=True;Application Name=$app" }
     $written = @()
     if (-not $mesh) {
-        Write-ConnectionFile $meshFile ([ordered]@{ SqlServer = (& $cs 'MindAttic.Mesh' 'MindAttic.Orchestrator.Mesh'); Machine = $Machine; Server = $Server; ServerAddress = $address })
+        Write-ConnectionFile $meshFile ([ordered]@{ SqlServer = (& $cs 'MindAttic.Mesh' 'MindAttic.Helm.Mesh'); Machine = $Machine; Server = $Server; ServerAddress = $address })
         $written += $meshFile
     }
     if (-not $tickets) {

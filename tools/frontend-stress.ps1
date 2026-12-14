@@ -25,7 +25,7 @@ param(
     [string[]]$Rest
 )
 
-$project = Join-Path $PSScriptRoot 'frontend-stress\MindAttic.Orchestrator.FrontendStress.csproj'
+$project = Join-Path $PSScriptRoot 'frontend-stress\MindAttic.Helm.FrontendStress.csproj'
 $harnessArgs = @(if ($Plan) { 'plan' }) + @($Rest | Where-Object { $_ })
 
 dotnet build $project --configuration $Configuration --nologo --verbosity quiet -clp:NoSummary | Out-Host

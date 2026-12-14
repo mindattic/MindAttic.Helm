@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Orchestrator.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Drive;
 
-namespace MindAttic.Orchestrator.FrontendStress;
+namespace MindAttic.Helm.FrontendStress;
 
 public sealed class FrontendOptions
 {

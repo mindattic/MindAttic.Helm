@@ -28,12 +28,12 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          for p in Core Platform Term TermHost Gateway Daemon Rendezvous UiHost Client Blazor; do
-            dotnet build "src/MindAttic.Orchestrator.$p/MindAttic.Orchestrator.$p.csproj" -c Release
+          for p in Core Platform Term TermHost Gateway Daemon Rendezvous UiHost; do
+            dotnet build "src/MindAttic.Helm.$p/MindAttic.Helm.$p.csproj" -c Release
           done
 
       # M.ORCH-T3999: the owner has paused test runs until the Electron, Tauri and MAUI Epic milestones, so this step is off.
       # Enabling it is a separate ticket.
       - name: Platform tests
         if: false
-        run: dotnet test tests/MindAttic.Orchestrator.Platform.Tests/MindAttic.Orchestrator.Platform.Tests.csproj -c Release
+        run: dotnet test tests/MindAttic.Helm.Platform.Tests/MindAttic.Helm.Platform.Tests.csproj -c Release

@@ -1,0 +1,221 @@
+using MindAttic.Helm.Budget;
+using MindAttic.Helm.Mesh;
+using MindAttic.Helm.Sessions;
+using MindAttic.Helm.Term;
+using MindAttic.Helm.Ui.Dashboard.Logins;
+
+namespace MindAttic.Helm.Ui.Dashboard.Tabs;
+
+/// <summary>
+/// The tabs slice worked out in Core (M.ORCH-T4046), so UiHost publishes it with no WPF: after each pass of
+/// <see cref="DashboardModel.LoginsFeed"/>, every CLI this machine hosts (<see cref="TermSessions.Enumerate()"/>) is mirrored into
+/// <see cref="DashboardModel.Tabs"/> under its login, in the order it started, with its badge (<see cref="TermActivity.Read"/>) as
+/// its status and a locked login's tabs locked, as WPF's tab strip mirrors its panes; the other machines' CLIs opened here (<see cref="TabsModel.Peers"/>) follow them.
+/// UiHost runs one over its model. In a mesh each login's tabs are laid out by the shared order (<see cref="TabOrder.Arrange"/> over
+/// each tab's <c>tab/{gateway|id}/order</c> row of the shared UI state, M.ORCH-T4100), again whenever such a row changes, and a
+/// reorder here writes those rows (<see cref="ShareOrder"/>), so every node lists a login's tabs alike. A tab's own colour is
+/// shared the same way (M.ORCH-T4103): its <c>tab/{gateway|id}/color</c> row (<see cref="SharedColors"/>) is laid over the
+/// tab's colour, a cleared row giving its login's again, and <see cref="ShareColor"/> writes it.
+/// <para>In a mesh or not, a tab here keeps its own place and colour in its session's <see cref="TermPaneFile"/>, where WPF's
+/// strip keeps them (M.ORCH-T4227): a reorder stamps <see cref="PaneRequest.Order"/> on each of the login's tabs and a recolour
+/// sets <see cref="PaneRequest.CustomColor"/>, and every pass lays the tabs out and paints them from those files
+/// (<see cref="Kept"/>) before the shared rows, so neither is undone by the next pass or a restart of the host.</para>
+/// </summary>
+public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime, IReadOnlyList<LoginTabs>?> readTabs) : IDisposable
+{
+    private readonly object mirroring = new();
+    private int started;
+
+    /// <summary>The gateway name the mesh knows this machine's sessions by (<see cref="TeamWall.KeyOf"/>), as WPF's tab strip
+    /// names them.</summary>
+    public Func<string> HereGateway { get; set; } = () => Environment.MachineName;
+
+    /// <summary>The pane file of the session a tab here shows (<see cref="TermPaneFile.Read"/>); null for none.</summary>
+    public Func<string, PaneRequest?> ReadPane { get; set; } = id => TermPaneFile.Read(id);
+
+    /// <summary>Saves a change to the pane file of the session a tab here shows (<see cref="SavePaneFile"/>); false when it
+    /// has no session or the file couldn't be written.</summary>
+    public Func<string, Func<PaneRequest, PaneRequest>, bool> SavePane { get; set; } = (id, change) => SavePaneFile(id, change);
+
+    /// <summary>Session <paramref name="id"/>'s pane file with <paramref name="change"/> made to it, built from the session's
+    /// record when it has none (<see cref="TermPaneFile.FromRecord"/>); false for no such session or a file that couldn't be
+    /// written.</summary>
+    public static bool SavePaneFile(string id, Func<PaneRequest, PaneRequest> change, string? directory = null)
+    {
+        var request = TermPaneFile.Read(id, directory) ?? (TermSessions.Get(id, directory) is { } session ? TermPaneFile.FromRecord(session) : null);
+        return request is not null && TermPaneFile.Write(id, change(request), directory);
+    }
+
+    /// <summary><paramref name="login"/>'s tabs of this machine as their pane files have them (M.ORCH-T4227): by the place each
+    /// was last moved to (<see cref="PaneRequest.Order"/>, as WPF's strip sorts them), one with none after those in the order
+    /// given, and each in the colour picked for it (<see cref="PaneRequest.CustomColor"/>).</summary>
+    public LoginTabs Kept(LoginTabs login)
+    {
+        var panes = login.Tabs.Select(t => (Tab: t, Pane: t.Node is null ? ReadPane(t.Id) : null)).ToList();
+        if (panes.All(p => p.Pane is null)) return login;
+        return login with
+        {
+            Tabs = [.. panes.OrderBy(p => p.Pane?.Order ?? long.MaxValue)
+                .Select(p => LoginLook.CleanColor(p.Pane?.CustomColor) is { } hex ? p.Tab with { Color = hex } : p.Tab)],
+        };
+    }
+
+    /// <summary>Mirrors the tabs after every login cards pass from now on, and lays them out again whenever a tab's shared order
+    /// or colour row changes.</summary>
+    public void Start()
+    {
+        if (Interlocked.Exchange(ref started, 1) == 1) return;
+        model.LoginsFeed.Passed += Pass;
+        model.MeshUi.Replica.Changed += OnRowChanged;
+        model.MeshFeed.Passed += MirrorPeers;
+    }
+
+    /// <summary>After each mesh read, every peer CLI it lists is opened as a tab here while the setting asks for it
+    /// (<see cref="PeerCommands.Mirror"/>, M.ORCH-T4181). Never throws.</summary>
+    private void MirrorPeers(Sidebar.MeshDashboardRead read)
+    {
+        try
+        {
+            lock (mirroring) PeerCommands.Mirror(model, read);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "The mesh peers' CLIs couldn't be mirrored as tabs");
+        }
+    }
+
+    private void OnRowChanged(object? sender, MeshUiReplica.Change change)
+    {
+        if (!TabOrder.IsSharedKey(change.Key) && !SharedColors.IsTabKey(change.Key)) return;
+        try
+        {
+            lock (mirroring) model.Tabs.Mirror(Arranged(model.Tabs.Slice().Logins));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "A tab's shared order or colour couldn't be laid over the tabs");
+        }
+    }
+
+    /// <summary>The session key (<c>gateway/id</c>) the mesh knows <paramref name="tab"/> by: its id for another machine's CLI,
+    /// which is one already.</summary>
+    public string SessionKeyOf(TabEntry tab) => tab.Node is null ? TeamWall.KeyOf(HereGateway(), tab.Id) : tab.Id;
+
+    /// <summary><paramref name="all"/> with each login's tabs laid out by the shared order (<see cref="TabOrder.Arrange"/>): the
+    /// tabs with an order row sort among themselves, the rest keep their slots. A tab with a shared colour row is in that
+    /// colour, its login's (null) for a cleared row. As given outside a mesh, where <see cref="Kept"/> alone lays them out.</summary>
+    public IReadOnlyList<LoginTabs> Arranged(IReadOnlyList<LoginTabs> all)
+    {
+        if (model.MeshFeed.Last is null) return all;
+        return [.. all.GroupBy(l => l.Login, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new LoginTabs(g.Key, TabOrder.Arrange<TabEntry>([.. g.SelectMany(l => l.Tabs).Select(Coloured)], SessionKeyOf, SharedOrder)))];
+    }
+
+    private TabEntry Coloured(TabEntry tab) =>
+        SharedColors.From(model.MeshUi.Replica.Get(SharedColors.TabKey(SessionKeyOf(tab)))) is (true, var hex) ? tab with { Color = hex } : tab;
+
+    /// <summary>Tab <paramref name="tabId"/> was moved among its login's tabs here: its new place goes to the shared UI state
+    /// (the rows <see cref="TabOrder.Moved"/> picks), so every node lays the tab out there; outside a mesh only this machine
+    /// keeps it (<see cref="KeepOrder"/>).</summary>
+    public void ShareOrder(string tabId)
+    {
+        if (model.Tabs.Get(tabId) is not { } tab || model.Tabs.LoginOf(tabId) is not { } login) return;
+        KeepOrder(login);
+        if (model.MeshFeed.Last is null) return;
+        foreach (var (key, order) in TabOrder.Moved([.. model.Tabs.TabsFor(login).Select(SessionKeyOf)], SessionKeyOf(tab), SharedOrder))
+            model.MeshUi.Replica.Edit(TabOrder.SharedKey(key), TabOrder.ValueOf(order));
+        model.MeshUi.Tick();
+    }
+
+    /// <summary>Tab <paramref name="tabId"/> was given a colour of its own here, or its login's again: that goes to the shared UI
+    /// state under its session key, so every node paints the tab alike; outside a mesh only this machine keeps it, in the
+    /// tab's pane file.</summary>
+    public void ShareColor(string tabId)
+    {
+        if (model.Tabs.Get(tabId) is not { } tab) return;
+        if (tab.Node is null && !SavePane(tab.Id, pane => pane with { CustomColor = tab.Color }))
+            OrchestratorLog.For("Dashboard").Warning("Couldn't save tab {Tab:l}'s colour to its tab file", tab.Id);
+        if (model.MeshFeed.Last is null) return;
+        model.MeshUi.Replica.Edit(SharedColors.TabKey(SessionKeyOf(tab)), SharedColors.ValueOf(tab.Color));
+        model.MeshUi.Tick();
+    }
+
+    /// <summary>Stamps every tab of <paramref name="login"/> that runs here with a fresh, rising place in the order they are
+    /// listed now, in each one's pane file, as WPF's strip does after a drag (M.ORCH-T1526).</summary>
+    private void KeepOrder(string login)
+    {
+        var stamp = DateTime.UtcNow.Ticks;
+        foreach (var tab in model.Tabs.TabsFor(login).Where(t => t.Node is null))
+        {
+            var order = stamp++;
+            if (!SavePane(tab.Id, pane => pane with { Order = order }))
+                OrchestratorLog.For("Dashboard").Warning("Couldn't save tab {Tab:l}'s new place to its tab file", tab.Id);
+        }
+    }
+
+    private string? SharedOrder(string sessionKey) => TabOrder.OrderFrom(model.MeshUi.Replica.Value(TabOrder.SharedKey(sessionKey)));
+
+    /// <summary>One pass over <paramref name="cards"/>. Never throws; tabs that couldn't be read keep the last strip.</summary>
+    public void Pass(LoginCardsRead cards, DateTime nowUtc)
+    {
+        try
+        {
+            if (readTabs(cards, nowUtc) is not { } tabs) return;
+            lock (mirroring) model.Tabs.Mirror(Arranged([.. tabs.Select(Kept), .. model.Tabs.Peers.Alive(model.MeshFeed.Last?.Sources)]));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "The tabs couldn't be worked out");
+        }
+    }
+
+    /// <summary>Stops following the login cards' passes.</summary>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref started, 2) != 1) return;
+        model.LoginsFeed.Passed -= Pass;
+        model.MeshUi.Replica.Changed -= OnRowChanged;
+        model.MeshFeed.Passed -= MirrorPeers;
+    }
+
+    /// <summary>This machine's hosted CLIs and their badges as of the pass, less the undocked ones (their pane file's
+    /// <see cref="PaneRequest.Undocked"/>, M.ORCH-T4870), which run on headless until docked.</summary>
+    public static Func<LoginCardsRead, DateTime, IReadOnlyList<LoginTabs>?> Reader() =>
+        (cards, nowUtc) => Build(TermSessions.Enumerate().Where(s => TermPaneFile.Read(s.Id)?.Undocked != true), TermActivity.Read(nowUtc), cards);
+
+    /// <summary>Every running session in <paramref name="sessions"/> as a tab under its login (the global login's when it names
+    /// none), by login, each login's in the order they started; its status from its badge in <paramref name="badges"/>.</summary>
+    public static IReadOnlyList<LoginTabs> Build(IEnumerable<TermSessionRecord> sessions, IReadOnlyDictionary<string, TermActivityEntry> badges,
+        LoginCardsRead cards)
+    {
+        var global = cards.Snapshot.GlobalEmail ?? "";
+        return [.. sessions.Where(s => !s.Exited && s.Id.Length > 0)
+            .OrderBy(s => s.StartedUtc)
+            .GroupBy(s => s.Login ?? global, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new LoginTabs(g.Key, [.. g.Select(s => EntryOf(s, badges.GetValueOrDefault(s.Id), Locked(cards, g.Key)))]))];
+    }
+
+    /// <summary><paramref name="session"/> as the tabs slice holds it: named for its repo, else its title, else its id; a shell's
+    /// provider <see cref="ShellProvider"/>, so every frontend shows it as text with an input line (M.ORCH-T4889).</summary>
+    public static TabEntry EntryOf(TermSessionRecord session, TermActivityEntry? badge, bool locked) =>
+        new(session.Id, TabKind.Terminal, NameOf(session), TabStatusRules.StateOf(
+                badge?.Activity is TermActivity.Busy or TermActivity.Paced ? TabActivity.Busy : TabActivity.Idle,
+                locked, asking: badge?.Activity == TermActivity.Asking),
+            null, "", Provider: IsShell(session.Id) ? ShellProvider : null, Repo: session.Repo);
+
+    /// <summary>The provider a shell's tab names: a raw command line run on no login (cmd.cli.new's commandLine, M.ORCH-T4304).</summary>
+    public const string ShellProvider = "Shell";
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Shells = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether session <paramref name="id"/> runs a raw command line, read once from its pane file.</summary>
+    private static bool IsShell(string id) => Shells.GetOrAdd(id, key => TermPaneFile.Read(key)?.CommandLine is not null);
+
+    private static string NameOf(TermSessionRecord session) =>
+        !string.IsNullOrWhiteSpace(session.Repo) ? session.Repo
+        : !string.IsNullOrWhiteSpace(session.Title) ? session.Title
+        : session.Id;
+
+    private static bool Locked(LoginCardsRead cards, string login) =>
+        AccountDirs.Normalize(login) is { } email && LoginLocks.For(cards.Locks, email) is not null;
+}

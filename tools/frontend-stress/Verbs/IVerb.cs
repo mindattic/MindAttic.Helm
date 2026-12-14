@@ -1,4 +1,4 @@
-namespace MindAttic.Orchestrator.FrontendStress.Verbs;
+namespace MindAttic.Helm.FrontendStress.Verbs;
 
 public interface IVerb
 {

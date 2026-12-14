@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    M.ORCH-T933: the team gateway (spike docs/spikes/cli-host-viewer.md, section 5 and "Phase 3 gateway"). An opt-in, per-user
+    ASP.NET Core process (Kestrel, TLS) that bridges each local TermHost pipe to authenticated remote viewers over a WebSocket,
+    frame for frame. Like TermHost it references only the dependency-free Term library, not Core: the daemon starts it with
+    its settings on the command line, so it never loads Core's Vault, SQL and Serilog stack, and a crash in it only drops
+    remote viewers.
+    M.ORCH-T935: it reads the MindAttic Vault itself (the package alone, not Core's stack) once at start, so its masker can hide
+    the owner's secret values on remote streams; the values stay in its memory.
+    M.ORCH-T3787: it runs the mesh link manager (docs/electron/mesh-transport.md section 2), so it references Core for its
+    Mesh.Transport types only (node identity, roster, links); the link settings still come on the command line, and nothing it
+    calls loads Core's Vault, SQL or Serilog stack.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MindAttic.Helm.Gateway</RootNamespace>
+    <AssemblyName>MindAttic.Orchestrator.Gateway</AssemblyName>
+    <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
+    <Version>1.0.0</Version>
+    <!-- M.ORCH-T4822: one user's local host, not a server: the Web SDK's Server GC kept a heap per core, and the transcript and
+         tickets reads left the large-object heap fragmented (106 MB of 181 MB seen in UiHost, which reads the same). Workstation concurrent GC with
+         ConserveMemory compacts it back, as the Daemon does (M.ORCH-T1597); DOTNET_GCConserveMemory overrides it per process. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MindAttic.Helm.Term\MindAttic.Helm.Term.csproj" />
+    <ProjectReference Include="..\MindAttic.Helm.Core\MindAttic.Helm.Core.csproj" />
+    <PackageReference Include="MindAttic.Vault" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MindAttic.Helm.Tests" />
+  </ItemGroup>
+
+</Project>

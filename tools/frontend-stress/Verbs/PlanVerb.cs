@@ -1,7 +1,7 @@
 using System.Globalization;
-using MindAttic.Orchestrator.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Drive;
 
-namespace MindAttic.Orchestrator.FrontendStress.Verbs;
+namespace MindAttic.Helm.FrontendStress.Verbs;
 
 /// <summary>Prints what a run would do and starts nothing.</summary>
 public sealed class PlanVerb : IVerb

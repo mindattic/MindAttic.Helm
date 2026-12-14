@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using MindAttic.Orchestrator.FrontendStress.Verbs;
+using MindAttic.Helm.FrontendStress.Verbs;
 
-namespace MindAttic.Orchestrator.FrontendStress.Load;
+namespace MindAttic.Helm.FrontendStress.Load;
 
 /// <summary>The harness exe as a fake CLI (M.ORCH-T4264): a terminal program that spends no Claude usage. It prints coloured
 /// lines at bytesPerSecondPerCli, each with a sequence number and the time it was written, redraws a status line at the top

@@ -1,8 +1,8 @@
 using System.Globalization;
-using MindAttic.Orchestrator.FrontendStress.Drive;
-using MindAttic.Orchestrator.FrontendStress.Verbs;
+using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Verbs;
 
-namespace MindAttic.Orchestrator.FrontendStress.Load;
+namespace MindAttic.Helm.FrontendStress.Load;
 
 /// <summary>The harness exe as the chat driver load leaves running (M.ORCH-T4777): on the fake ChatHost of chatHostFile it
 /// sends each idle fake stress-chat-N chat a turn every 60 / chatTurnsPerMinute seconds, and exits once none is listed or

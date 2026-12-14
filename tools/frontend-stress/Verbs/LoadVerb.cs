@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using MindAttic.Orchestrator.FrontendStress.Drive;
-using MindAttic.Orchestrator.FrontendStress.Load;
+using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Load;
 
-namespace MindAttic.Orchestrator.FrontendStress.Verbs;
+namespace MindAttic.Helm.FrontendStress.Verbs;
 
 /// <summary>Starts the fake CLIs of --clis through UiHost's cmd.cli.new, each a raw command line under a TermHost on no
 /// login in a tab named stress-N, and with --stop closes every such tab and nothing else, so a crashed run leaves nothing

@@ -1,0 +1,190 @@
+using MindAttic.Helm.Mesh.Transport;
+using MindAttic.Helm.Term;
+using Spectre.Console;
+using Spectre.Console.Cli;
+
+/// <summary>
+/// <c>orchestrator mesh invite [--found]</c> (M.ORCH-T3780, docs/electron/mesh-transport.md section 4): makes a one-time join code
+/// on this issuer node, live for <c>MeshJoinCodeMinutes</c> and burned after <c>MeshJoinCodeAttempts</c> wrong tries, and shows it
+/// once. A node holding the mesh root but no issuer certificate makes its own issuer first; <c>--found</c> founds a mesh here when
+/// there is neither. Exit 1 when this node can't issue.
+/// </summary>
+internal sealed class MeshInviteCommand : Command<MeshInviteCommand.Settings>
+{
+    public sealed class Settings : CommandSettings
+    {
+        [CommandOption("--found")]
+        [System.ComponentModel.Description("Found a new mesh on this machine (its root key sealed here) when it holds no issuer or root yet.")]
+        public bool Found { get; init; }
+    }
+
+    public override int Execute(CommandContext context, Settings settings)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (EnrolIssuer.Issuer(settings.Found, now, out var problem) is not { } issuer)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(problem!)}[/]");
+            return 1;
+        }
+        var s = Ctx.Settings;
+        // M.ORCH-T4557: the founding machine is a node of its mesh too, so its Gateway links up as one without joining itself.
+        using (issuer)
+            if (settings.Found && EnrolIssuer.BecomeNode(issuer, TimeSpan.FromDays(s.MeshNodeCertDays), now) is { } became)
+                AnsiConsole.MarkupLine($"[green]{Markup.Escape(became)}[/] [grey]Restart the Gateway for it to link up as this node.[/]");
+        var code = new JoinCodes(JoinCodes.DefaultFile).Issue(now, TimeSpan.FromMinutes(s.MeshJoinCodeMinutes), s.MeshJoinCodeAttempts);
+        AnsiConsole.MarkupLine("Join code (shown once, good for one machine):");
+        AnsiConsole.MarkupLine($"  [bold]{Markup.Escape(code.Text)}[/]");
+        AnsiConsole.MarkupLine($"[grey]Live until {code.Expires.ToLocalTime():HH:mm}. On the new machine run: orchestrator mesh join <code> --via {Markup.Escape(Environment.MachineName)}[/]");
+        AnsiConsole.MarkupLine("[grey]Then approve it here with orchestrator mesh approve; nothing joins until you do.[/]");
+        return 0;
+    }
+}
+
+/// <summary>
+/// <c>orchestrator mesh approve [&lt;key&gt;] [--refuse]</c> (M.ORCH-T3780): with no key, lists the machines waiting to join on this
+/// node's codes, each with its machine, Windows user, OS, address and key fingerprint; with one, signs its node certificate for
+/// <c>MeshNodeCertDays</c> (or refuses it), which the joiner then collects. Nothing is ever approved without this command.
+/// Exit 1 when this node can't issue, 2 when the join isn't waiting.
+/// </summary>
+internal sealed class MeshApproveCommand : Command<MeshApproveCommand.Settings>
+{
+    public sealed class Settings : CommandSettings
+    {
+        [CommandArgument(0, "[KEY]")]
+        [System.ComponentModel.Description("The waiting join's key: the first 8 characters of its NodeId, as the list shows it.")]
+        public string? Key { get; init; }
+
+        [CommandOption("--refuse")]
+        [System.ComponentModel.Description("Refuse the join instead.")]
+        public bool Refuse { get; init; }
+    }
+
+    public override int Execute(CommandContext context, Settings settings)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var enrolment = new Enrolment(Enrolment.DefaultFile);
+        if (string.IsNullOrWhiteSpace(settings.Key))
+        {
+            var waiting = enrolment.Waiting(now);
+            if (waiting.Count == 0) { AnsiConsole.MarkupLine("[grey]No machine is waiting to join.[/]"); return 0; }
+            foreach (var join in waiting)
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(join.Id)}[/]  {Markup.Escape(join.Describe())}, until {join.Expires.ToLocalTime():HH:mm}  [grey]NodeId {Markup.Escape(join.NodeId)}[/]");
+            AnsiConsole.MarkupLine("[grey]Check each is yours, then: orchestrator mesh approve <key> (or --refuse).[/]");
+            return 0;
+        }
+        var key = settings.Key.Trim();
+        var (exit, line) = EnrolIssuer.Answer(enrolment, key, !settings.Refuse, TimeSpan.FromDays(Ctx.Settings.MeshNodeCertDays), now);
+        if (exit != 0) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(line)}[/]"); return exit; }
+        AnsiConsole.MarkupLine(settings.Refuse ? Markup.Escape(line) : $"[green]Approved[/]{Markup.Escape(line["Approved".Length..])}");
+        return 0;
+    }
+}
+
+/// <summary>
+/// <c>orchestrator mesh enrol submit|collect|rotate --from &lt;address&gt; --chain &lt;hash&gt;</c> (M.ORCH-T3780, rotate
+/// M.ORCH-T3791): the gateway's <c>/mesh/enrol</c> and <c>/mesh/rotate</c> run it with the body on standard input; it prints one line of JSON and exits as <see cref="EnrolWire"/> says.
+/// </summary>
+internal sealed class MeshEnrolCommand : Command<MeshEnrolCommand.Settings>
+{
+    public sealed class Settings : CommandSettings
+    {
+        [CommandArgument(0, "<STEP>")]
+        public string Step { get; init; } = "";
+
+        [CommandOption("--from <ADDRESS>")]
+        public string From { get; init; } = "";
+
+        [CommandOption("--chain <HASH>")]
+        public string Chain { get; init; } = "";
+    }
+
+    public override int Execute(CommandContext context, Settings settings)
+    {
+        var body = Console.In.ReadLine() ?? "";
+        var now = DateTimeOffset.UtcNow;
+        var enrolment = new Enrolment(Enrolment.DefaultFile);
+        (int Exit, string Json) answer;
+        if (settings.Step == "collect") answer = EnrolWire.Collect(body, enrolment, now, new RosterStore(RosterStore.DefaultFile).Signed);
+        else if (settings.Step == "rotate") answer = Rotate(body, now);
+        else if (settings.Step == "submit" && settings.Chain.Length == 64 && settings.Chain.All(char.IsAsciiHexDigit))
+            answer = EnrolWire.Submit(body, Convert.FromHexString(settings.Chain), settings.From, new JoinCodes(JoinCodes.DefaultFile), enrolment, now);
+        else answer = (EnrolWire.Refused, """{"error":"bad enrol step"}""");
+        Console.WriteLine(answer.Json);
+        return answer.Exit;
+    }
+
+    /// <summary>A member's key rotation through this issuer (M.ORCH-T3791), the old key accepted for <c>MeshRotateGraceHours</c>.</summary>
+    private static (int, string) Rotate(string body, DateTimeOffset now)
+    {
+        using var issuer = MeshCa.LoadIssuer(MeshCa.IssuerKeyFile, MeshCa.IssuerCertFile);
+        if (issuer is null || !File.Exists(MeshCa.RootCertFile)) return (EnrolWire.Refused, """{"error":"this machine isn't a mesh issuer"}""");
+        using var root = System.Security.Cryptography.X509Certificates.X509CertificateLoader.LoadCertificateFromFile(MeshCa.RootCertFile);
+        var s = Ctx.Settings;
+        return EnrolWire.Rotate(body, issuer, root, new RosterStore(RosterStore.DefaultFile), TimeSpan.FromDays(s.MeshNodeCertDays),
+            TimeSpan.FromHours(s.MeshRotateGraceHours), Environment.UserName, now);
+    }
+}
+
+/// <summary>The joiner's side of <c>orchestrator mesh join &lt;code&gt; --via &lt;host&gt;</c> (M.ORCH-T3780).</summary>
+internal static class MeshEnrol
+{
+    /// <summary>Joins the mesh with <paramref name="code"/> through the issuer's gateway at <paramref name="via"/>, or through the
+    /// rendezvous's join mailbox at <paramref name="rendezvous"/> when <paramref name="via"/> is <c>rendezvous</c> (M.ORCH-T4498),
+    /// waiting up to <paramref name="patience"/> for the issuer to take each step there, and for a person to approve it. Exit 0
+    /// joined, 1 bad input, 2 refused or the issuer couldn't be trusted, 3 it didn't answer.</summary>
+    public static int Join(string code, string via, TimeSpan timeout, Uri? rendezvous = null, TimeSpan patience = default)
+    {
+        if (JoinCodes.Normalize(code) is not { } normalized) { AnsiConsole.MarkupLine("[red]That isn't a join code: it's 8 words from orchestrator mesh invite.[/]"); return 1; }
+        Uri uri;
+        var mailbox = via.Equals("rendezvous", StringComparison.OrdinalIgnoreCase);
+        if (mailbox)
+        {
+            if (rendezvous is null) { AnsiConsole.MarkupLine("[red]No mesh rendezvous is set: set MeshRendezvous, or use --via <the issuer's host name or address>.[/]"); return 1; }
+            uri = rendezvous;
+        }
+        else if (Gateway(via) is { } gateway) uri = gateway;
+        else return 1;
+        using var key = NodeKeys.LoadOrCreate(NodeKeys.NodeKeyFile);
+        using IEnrolClient client = mailbox ? new MailboxEnrolClient(uri, timeout, patience) : new EnrolClient(uri, timeout);
+        try
+        {
+            var (answer, problem) = client.SubmitAsync(normalized, key, Environment.MachineName, Environment.UserName,
+                Environment.OSVersion.VersionString, CancellationToken.None).GetAwaiter().GetResult();
+            if (answer is null) { AnsiConsole.MarkupLine($"[red]The join was refused: {Markup.Escape(problem ?? "")}[/]"); return 2; }
+            AnsiConsole.MarkupLine($"Waiting for approval on {Markup.Escape(uri.Host)}: run [bold]orchestrator mesh approve {Markup.Escape(answer.Id)}[/] there (until {answer.Expires.ToLocalTime():HH:mm}).");
+            while (true)
+            {
+                var (state, grant, trouble) = client.CollectAsync(answer.Id, key, CancellationToken.None).GetAwaiter().GetResult();
+                if (trouble is not null) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(trouble)}[/]"); return 2; }
+                if (state == PendingJoin.Approved && grant is not null)
+                {
+                    if (EnrolWire.Check(grant, key, DateTimeOffset.UtcNow) is { } bad) { AnsiConsole.MarkupLine($"[red]The certificate the issuer sent doesn't check out: {Markup.Escape(bad)}[/]"); return 2; }
+                    if (EnrolWire.Keep(grant, EnrolWire.NodeCertFile, EnrolWire.ChainFile, MeshCa.RootCertFile, EnrolWire.PeersFile,
+                        new RosterStore(RosterStore.DefaultFile)) is { } rosterProblem)
+                        AnsiConsole.MarkupLine($"[yellow]The mesh roster wasn't kept: {Markup.Escape(rosterProblem)}; it arrives from a peer once linked.[/]");
+                    AnsiConsole.MarkupLine($"[green]Joined[/] mesh {Markup.Escape(MeshCa.MeshId(grant.Root))} as {Markup.Escape(NodeKeys.NodeId(key)[..8])}, certified until {grant.Certificate.NotAfter:yyyy-MM-dd}.");
+                    return 0;
+                }
+                if (state != PendingJoin.Pending) { AnsiConsole.MarkupLine($"[red]The join was {Markup.Escape(state ?? "refused")} on {Markup.Escape(uri.Host)}.[/]"); return 2; }
+                Thread.Sleep(TimeSpan.FromSeconds(3));
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(uri.Host)} didn't answer: {Markup.Escape(ex.Message)}[/]");
+            return 3;
+        }
+    }
+
+    /// <summary>The issuer gateway <paramref name="via"/> names (a host name or address, optionally with :port); null, after saying
+    /// so, when it names none.</summary>
+    public static Uri? Gateway(string via)
+    {
+        if (!Uri.TryCreate(via.Contains("://", StringComparison.Ordinal) ? via : $"https://{via}", UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        {
+            AnsiConsole.MarkupLine("[red]--via takes the issuer's host name or address, optionally with :port.[/]");
+            return null;
+        }
+        return uri.IsDefaultPort ? new UriBuilder(uri) { Port = TermGateway.DefaultPort }.Uri : uri;
+    }
+}

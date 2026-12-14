@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Orchestrator.FrontendStress.Sampling;
+using MindAttic.Helm.FrontendStress.Sampling;
 
-namespace MindAttic.Orchestrator.FrontendStress.Verbs;
+namespace MindAttic.Helm.FrontendStress.Verbs;
 
 /// <summary>Samples the frontends that are running, and the shared hosts apart from them, for measureSeconds every
 /// sampleSeconds (M.ORCH-T4266). It starts nothing and reads from outside. A frontend's rows go to

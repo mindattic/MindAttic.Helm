@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace MindAttic.Orchestrator.FrontendStress.Load;
+namespace MindAttic.Helm.FrontendStress.Load;
 
 /// <summary>The fake CLIs of one load (M.ORCH-T4264): each one's tab name and the command line a host runs it with.</summary>
 public static class CliLoad

@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Net.WebSockets;
 using System.Text.Json;
-using MindAttic.Orchestrator.FrontendStress.Drive;
-using MindAttic.Orchestrator.FrontendStress.Load;
+using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Load;
 
-namespace MindAttic.Orchestrator.FrontendStress.Probes;
+namespace MindAttic.Helm.FrontendStress.Probes;
 
 /// <summary>One start of a frontend. Each time is milliseconds from the start of its process; null when it wasn't reached
 /// within startupTimeoutSeconds. ConnectedAtMost: the stress- tab was already in the page at the first look, so the time

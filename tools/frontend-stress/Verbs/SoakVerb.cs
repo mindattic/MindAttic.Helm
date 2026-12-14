@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Orchestrator.FrontendStress.Drive;
-using MindAttic.Orchestrator.FrontendStress.Sampling;
+using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Sampling;
 
-namespace MindAttic.Orchestrator.FrontendStress.Verbs;
+namespace MindAttic.Helm.FrontendStress.Verbs;
 
 /// <summary>
 /// One frontend under one steady load for <c>soakHours</c> (M.ORCH-T4274): the first of <c>--frontends</c> is started on a

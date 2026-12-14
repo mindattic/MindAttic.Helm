@@ -73,15 +73,15 @@ Write-Host "Version v$orchestratorVersion" -ForegroundColor Cyan
 # The headless daemon exe beside the dashboard exe, where the installer looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944, M.ORCH-T2005).
 $daemonStage = Join-Path $out 'daemon'
 if (Test-Path $daemonStage) { Remove-Item -Recurse -Force $daemonStage }
-Invoke-Publish 'MindAttic.Orchestrator.Daemon' $daemonStage @('--runtime', $rid, '--self-contained', 'true', '/p:PublishSingleFile=true',
+Invoke-Publish 'MindAttic.Helm.Daemon' $daemonStage @('--runtime', $rid, '--self-contained', 'true', '/p:PublishSingleFile=true',
     '/p:IncludeNativeLibrariesForSelfExtract=true', '/p:DebugType=None')
 $daemonExe = Join-Path $daemonStage "MindAttic.Orchestrator.Daemon$exeSuffix"
 if (-not (Test-Path $daemonExe)) { throw "Publishing the daemon produced no MindAttic.Orchestrator.Daemon$exeSuffix." }
 Copy-Item $daemonExe $app -Force
 Remove-Item -Recurse -Force $daemonStage
-Invoke-Publish 'MindAttic.Orchestrator.Cli' (Join-Path $app 'Cli') @('--framework', $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }), "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
+Invoke-Publish 'MindAttic.Helm.Cli' (Join-Path $app 'Cli') @('--framework', $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }), "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
 # UiHost in UiHost\, the backend the Electron app finds in ..\UiHost, as run.ps1 installs it (M.ORCH-T3712).
-Invoke-Publish 'MindAttic.Orchestrator.UiHost' (Join-Path $app 'UiHost') @('--runtime', $rid, '--self-contained', 'true', "-p:OrchestratorVersion=$orchestratorVersion.0.0",
+Invoke-Publish 'MindAttic.Helm.UiHost' (Join-Path $app 'UiHost') @('--runtime', $rid, '--self-contained', 'true', "-p:OrchestratorVersion=$orchestratorVersion.0.0",
     "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
 # The Electron app in Electron\, where it finds UiHost in ..\UiHost, and ChatHost's exe in ChatHost\ (M.ORCH-T3713), packaged from the
 # export by check-electron.ps1 as run.ps1 packages them. The export has no .git, so the kit writes the app into this checkout's
@@ -90,13 +90,13 @@ $env:ORCHESTRATOR_VERSION_REF = $commit
 try { & (Join-Path $PSScriptRoot (ConvertTo-OsPath 'tools\check-electron.ps1')) -Repo $source -Workspace $workspace -Package }
 finally { Remove-Item Env:ORCHESTRATOR_VERSION_REF -ErrorAction SilentlyContinue }
 if ($LASTEXITCODE -ne 0) { throw 'Packaging the Electron app and ChatHost failed.' }
-$electron = Join-Path $PSScriptRoot (ConvertTo-OsPath 'artifacts\Release\MindAttic.Orchestrator.Electron')
+$electron = Join-Path $PSScriptRoot (ConvertTo-OsPath 'artifacts\Release\MindAttic.Helm.Electron')
 if (-not (Test-Path (Join-Path $electron "MindAttic.Orchestrator.Electron$exeSuffix"))) { throw "Packaging produced no $electron\MindAttic.Orchestrator.Electron$exeSuffix." }
 Copy-Item -LiteralPath $electron -Destination (Join-Path $app 'Electron') -Recurse
 New-Item -ItemType Directory -Force (Join-Path $app 'ChatHost') | Out-Null
-Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.Orchestrator.ChatHost\dist\MindAttic.Orchestrator.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
+Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.Helm.ChatHost\dist\MindAttic.Orchestrator.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
 foreach ($part in 'TermHost', 'Gateway') {
-    $project = "MindAttic.Orchestrator.$part"
+    $project = "MindAttic.Helm.$part"
     $version = ([xml](Get-Content (Join-Path $src (ConvertTo-OsPath "$project\$project.csproj")))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
     if (-not $version) { $version = '1.0.0' }
     Invoke-Publish $project (Join-Path $app "$part\$version-$stamp") @('/p:DebugType=None')
@@ -194,7 +194,7 @@ New-Item -ItemType Directory -Force $bin | Out-Null
 Get-ChildItem $orchestrator -Recurse -File | Where-Object { $_.Name -in 'MindAttic.Orchestrator.Electron', 'MindAttic.Orchestrator.UiHost', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.ChatHost', 'orchestrator' -or $_.FullName -like '*/bin/tickets' } | ForEach-Object { chmod +x $_.FullName }
 if ($DryRun) { Write-Host "Dry run: installed into $Release; the shim and the app left alone." -ForegroundColor Green; return }
 Write-Host "Add $bin to your PATH and set MINDATTIC_RELEASE=$Release/ (shell profile)." -ForegroundColor Yellow
-$exe = Join-Path $orchestrator 'Electron/MindAttic.Orchestrator.Electron'
+$exe = Join-Path $orchestrator 'Electron/MindAttic.Helm.Electron'
 if (Test-Path $exe) { Start-Process $exe; Write-Host 'Done: the dashboard is opening on its Welcome window.' -ForegroundColor Green }
 '@ | Set-Content -Encoding UTF8 (Join-Path $stage 'install.ps1')
 "#!/bin/sh`nexec pwsh -NoProfile -File `"`$(dirname `"`$0`")/install.ps1`" `"`$@`"`n" | Set-Content -Encoding ASCII -NoNewline (Join-Path $stage 'install.sh')

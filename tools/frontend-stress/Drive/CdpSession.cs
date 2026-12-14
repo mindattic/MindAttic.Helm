@@ -4,7 +4,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 
-namespace MindAttic.Orchestrator.FrontendStress.Drive;
+namespace MindAttic.Helm.FrontendStress.Drive;
 
 /// <summary>One page driven over the Chromium DevTools protocol (M.ORCH-T4267): key events and evaluated script only, never
 /// a frontend's own selectors, so Electron, Tauri and MAUI are driven identically.</summary>

@@ -5,7 +5,7 @@
 # through a one-shot scheduled task for this same user with LogonType Interactive, which needs no password and runs in the user's
 # desktop session; the task is removed once the process is up. With nobody signed in, the task waits for the next logon instead.
 
-$InteractiveTaskPrefix = 'MindAttic.Orchestrator.Start.'
+$InteractiveTaskPrefix = 'MindAttic.Helm.Start.'
 
 function Test-SessionZero { [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 }
 

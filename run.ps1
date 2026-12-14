@@ -37,7 +37,7 @@
         <install>\Maui\ beside UiHost\ (M.ORCH-T4191), only when its sources or the bundle changed;
       - builds the Tauri app (npm run app:release, where Rust's cargo is installed) and copies its one exe into <install>\Tauri\
         beside UiHost\ (M.ORCH-T4192), only when its sources or the shared renderer changed;
-      - copies the packaged Electron app (check-electron.ps1's artifacts\Release\MindAttic.Orchestrator.Electron) into
+      - copies the packaged Electron app (check-electron.ps1's artifacts\Release\MindAttic.Helm.Electron) into
         <install>\Electron\, where it finds the installed UiHost in ..\UiHost, and ChatHost's one exe into <install>\ChatHost\
         (M.ORCH-T3713); each only when it differs from the installed copy, and a running one keeps its files (renamed aside);
       - runs `MindAttic.Orchestrator.Wpf.exe --install` from the Release folder: it stops the running dashboard and daemon
@@ -238,14 +238,14 @@ $deployTree   = Join-Path (Split-Path -Parent (Split-Path -Parent $mainCheckout)
 # What Redeploy builds: a clean worktree at origin/main (M.ORCH-T1067), or with -FromHere this folder as it is.
 $repo         = if ($FromHere -or $Staged) { $PSScriptRoot } else { $deployTree }
 $props        = Join-Path $repo 'Directory.Build.props'
-$coreDir      = Join-Path $repo 'src\MindAttic.Orchestrator.Core'
-$cliDir       = Join-Path $repo 'src\MindAttic.Orchestrator.Cli'
-$termDir      = Join-Path $repo 'src\MindAttic.Orchestrator.Term'
-$termHostDir  = Join-Path $repo 'src\MindAttic.Orchestrator.TermHost'
-$daemonDir    = Join-Path $repo 'src\MindAttic.Orchestrator.Daemon'
-$gatewayDir   = Join-Path $repo 'src\MindAttic.Orchestrator.Gateway'
-$platformDir  = Join-Path $repo 'src\MindAttic.Orchestrator.Platform'
-$uiHostDir    = Join-Path $repo 'src\MindAttic.Orchestrator.UiHost'
+$coreDir      = Join-Path $repo 'src\MindAttic.Helm.Core'
+$cliDir       = Join-Path $repo 'src\MindAttic.Helm.Cli'
+$termDir      = Join-Path $repo 'src\MindAttic.Helm.Term'
+$termHostDir  = Join-Path $repo 'src\MindAttic.Helm.TermHost'
+$daemonDir    = Join-Path $repo 'src\MindAttic.Helm.Daemon'
+$gatewayDir   = Join-Path $repo 'src\MindAttic.Helm.Gateway'
+$platformDir  = Join-Path $repo 'src\MindAttic.Helm.Platform'
+$uiHostDir    = Join-Path $repo 'src\MindAttic.Helm.UiHost'
 $sourceExts   = @('.cs', '.csproj', '.xaml', '.json', '.props', '.targets', '.resx', '.manifest', '.ico', '.png')
 $failed       = $false
 $treeReady    = $false
@@ -618,7 +618,7 @@ function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
     Write-Host "Publishing $Name -> $root" -ForegroundColor Cyan
     if ($from) { Copy-Item -LiteralPath $from -Destination $stage -Recurse; $global:LASTEXITCODE = 0 }
-    else { dotnet publish (Join-Path $ProjectDir "MindAttic.Orchestrator.$Name.csproj") --configuration Release --output $stage | Out-Host }
+    else { dotnet publish (Join-Path $ProjectDir "MindAttic.Helm.$Name.csproj") --configuration Release --output $stage | Out-Host }
     $stageExe = Join-Path $stage $ExeName
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $stageExe)) { Write-Host "Publishing $Name FAILED." -ForegroundColor Red; $script:failed = $true }
     else {
@@ -1237,7 +1237,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         Write-Host "Publishing the CLI -> $cliStage" -ForegroundColor Cyan
         # Sibling repos (MindAttic.Helpers) resolve against the workspace, not this deploy worktree (M.ORCH-T1313).
         $workspace = Split-Path -Parent $mainCheckout
-        dotnet publish (Join-Path $cliDir 'MindAttic.Orchestrator.Cli.csproj') --configuration Release --framework $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }) --output $cliStage "-p:MindAtticRoot=$workspace" | Out-Host
+        dotnet publish (Join-Path $cliDir 'MindAttic.Helm.Cli.csproj') --configuration Release --framework $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }) --output $cliStage "-p:MindAtticRoot=$workspace" | Out-Host
         if ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $cliStage "orchestrator$exeSuffix"))) { $script:cliStaged = $true }
         else {
             Remove-Item -Recurse -Force $cliStage -ErrorAction SilentlyContinue
@@ -1259,7 +1259,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     }
     elseif (Test-Stale $uiHostExe @($uiHostDir, $coreDir, $termDir)) {
         Write-Host "Publishing UiHost (self-contained) -> $uiHostStage" -ForegroundColor Cyan
-        dotnet publish (Join-Path $uiHostDir 'MindAttic.Orchestrator.UiHost.csproj') --configuration Release --runtime $rid --self-contained true `
+        dotnet publish (Join-Path $uiHostDir 'MindAttic.Helm.UiHost.csproj') --configuration Release --runtime $rid --self-contained true `
             --output $uiHostStage "-p:MindAtticRoot=$(Split-Path -Parent $mainCheckout)" | Out-Host
         if ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $uiHostStage "MindAttic.Orchestrator.UiHost$exeSuffix"))) { $script:uiHostStaged = $true }
         else {
@@ -1294,8 +1294,8 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     Install-StagedUiHost
     if (-not $UiOnly) {
         # check-electron.ps1 -Package's output in the build tree (M.ORCH-T3712), or a staged build's Electron\ and ChatHost\
-        $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Orchestrator.Electron' }
-        $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Orchestrator.ChatHost\dist' }
+        $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron' }
+        $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Helm.ChatHost\dist' }
         Install-Packaged 'The Electron app' $electronBuilt $electronOut $electronExe
         Install-Packaged 'ChatHost' $chatHostBuilt $chatHostOut $chatHostExe -ExeOnly
         if ($script:packagedDeployed) { Restart-ChatHost }
@@ -1411,7 +1411,7 @@ function Remove-PausedShortcuts {
 # Debug: the dashboard and daemon framework-dependent. Release: each a self-contained single file, the daemon beside the dashboard
 # where --install looks for it (Installer.InstallDaemonCopy, M.ORCH-T1944). -UiOnly builds the dashboard alone.
 # The daemon, which installs itself, is the build (M.ORCH-T4905); Electron is the one frontend (M.ORCH-T4931).
-$projects = @(Join-Path $daemonDir 'MindAttic.Orchestrator.Daemon.csproj')
+$projects = @(Join-Path $daemonDir 'MindAttic.Helm.Daemon.csproj')
 # -Staged: nothing is built; the delivered dashboard and daemon exes are the Release build (its parts install from their folders).
 $plan = if ($Staged) { @{ Kind = 'outscript'; Param = 'Out'; Script = { param($Out) Get-ChildItem -LiteralPath $script:Staged -File | Copy-Item -Destination $Out -Force } } }
         else { @{ Kind = 'dotnet'; Projects = $projects } }

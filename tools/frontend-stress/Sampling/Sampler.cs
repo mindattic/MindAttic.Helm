@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace MindAttic.Orchestrator.FrontendStress.Sampling;
+namespace MindAttic.Helm.FrontendStress.Sampling;
 
 /// <summary>One group's totals at one sample. Cpu is a share of one core: 1.0 is one core busy for the whole interval.</summary>
 public sealed record SampleRow(

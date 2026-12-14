@@ -39,7 +39,7 @@
     "title": "Build and run from source",
     "text": "With Windows and the .NET 10 SDK, the shared run menu builds and installs it.",
     "lang": "powershell",
-    "code": "git clone https://github.com/mindattic/MindAttic.Orchestrator.git\ncd MindAttic.Orchestrator\n.\\run.ps1 -Redeploy -RunRelease\norchestrator budget"
+    "code": "git clone https://github.com/mindattic/MindAttic.Helm.git\ncd MindAttic.Orchestrator\n.\\run.ps1 -Redeploy -RunRelease\norchestrator budget"
   },
   "screenshots": [
     { "src": "docs/mockups/dashboard-2026-10-25.png", "caption": "A login's tab: its live CLI on top, the 5-hour utilization chart against the 98% target, and the login's ticket queue below.", "alt": "The Orchestrator dashboard showing a hosted Claude CLI, a 5-hour utilization chart and a ticket queue" }

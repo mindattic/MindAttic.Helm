@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.RegularExpressions;
-using MindAttic.Orchestrator.FrontendStress.Drive;
-using MindAttic.Orchestrator.FrontendStress.Load;
+using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.Helm.FrontendStress.Load;
 
-namespace MindAttic.Orchestrator.FrontendStress.Probes;
+namespace MindAttic.Helm.FrontendStress.Probes;
 
 /// <summary>The echoes of one probe: how many markers were sent, how many came back, and the median, p95, p99 and worst time.</summary>
 public sealed record EchoSummary(string Probe, int Sent, int Echoed, double MedianMs, double P95Ms, double P99Ms, double WorstMs)
