@@ -97,11 +97,12 @@ void test("unpicked fields resolve to the default login, Claude and its first mo
   });
 });
 
-void test("the payload sends only what differs from the defaults", () => {
+void test("the payload sends only what differs from the defaults, and always the kind", () => {
   assert.deepEqual(newCliParams({ ...form, repo: " MindAttic.Orchestrator " }), {
     login: "ryan@example.com",
     repo: "MindAttic.Orchestrator",
     provider: "Claude",
+    kind: "terminal",
   });
   assert.deepEqual(newCliParams({ ...form, model: "claude-opus-4-8", kind: "chat", elevated: true, repo: "D:/Work" }), {
     login: "ryan@example.com",

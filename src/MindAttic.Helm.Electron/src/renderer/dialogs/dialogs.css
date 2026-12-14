@@ -5,6 +5,13 @@
   min-width: min(480px, 100%);
 }
 
+.orch-newcli__repos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ma-space-2);
+}
+
 .orch-newcli__problem {
   flex: 1;
   color: var(--ma-muted);

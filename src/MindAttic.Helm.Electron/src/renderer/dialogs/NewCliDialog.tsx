@@ -1,5 +1,5 @@
-import { Button, Checkbox, Combo, FormRow, Modal, Select, toast } from "@mindattic/electron-react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Button, Checkbox, Chip, Combo, FormRow, Modal, Select, toast } from "@mindattic/electron-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { openRoute } from "../app/routes";
 import "./dialogs.css";
 import { host } from "../host";
@@ -14,20 +14,33 @@ import {
   newChatOn,
   newChatWaitMs,
   newCliParams,
+  newTerminalsOn,
+  newTerminalsWaitMs,
   resolveForm,
+  showsCliWindow,
+  startRepos,
+  terminalIdsOn,
+  withoutRepo,
+  withRepo,
+  type CliPageKind,
   type NewCliPicks,
 } from "./newCli";
 
-let open = false;
+/** The dialog while it's open: the login it opens on, when a login's page opened it (M.ORCH-T4985). */
+interface Opening {
+  readonly login?: string;
+}
+
+let open: Opening | undefined;
 const listeners = new Set<() => void>();
-const setOpen = (value: boolean) => {
+const setOpen = (value: Opening | undefined) => {
   open = value;
   for (const listener of listeners) listener();
 };
 
-/** Shows the New CLI dialog (Dashboard > New CLI…). */
-export const openNewCliDialog = (): void => {
-  setOpen(true);
+/** Shows the New CLI dialog (Dashboard > New CLI…), on `login` when given (a login's page, M.ORCH-T4985). */
+export const openNewCliDialog = (login?: string): void => {
+  setOpen(typeof login === "string" && login ? { login } : {});
 };
 
 const subscribe = (listener: () => void) => {
@@ -35,7 +48,7 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-let chatsStarted = 0;
+let started = 0;
 
 /** A chat Start opened, waited for: which Start it was, its login and the chats open on that login before Start. */
 interface PendingChat {
@@ -44,18 +57,38 @@ interface PendingChat {
   readonly before: ReadonlySet<string>;
 }
 
+/** Terminal CLIs Start opened whose windows it opens as they dock (M.ORCH-T4985): which Start it was, their login, the terminal
+ * tabs on that login before Start, and how many started. */
+interface PendingTerminals {
+  readonly start: number;
+  readonly login: string;
+  readonly before: ReadonlySet<string>;
+  readonly count: number;
+}
+
 /**
  * Mounts the New CLI dialog while it's open; rendered once inside the shell (a status item, so it has the host's context). It
- * outlives the dialog, so it also waits for a chat Start opened and shows its page once listed (M.ORCH-T4699).
+ * outlives the dialog, so it also waits for a chat Start opened and shows its page once listed (M.ORCH-T4699), and opens each
+ * terminal CLI Start opened in its login's window once its tab docks (M.ORCH-T4985).
  */
 export function NewCliDialogHost() {
-  const isOpen = useSyncExternalStore(subscribe, () => open);
+  const opening = useSyncExternalStore(subscribe, () => open);
   const [pending, setPending] = useState<PendingChat>();
+  const [terminals, setTerminals] = useState<PendingTerminals>();
   const done = useCallback(() => { setPending(undefined); }, []);
+  const terminalsDone = useCallback(() => { setTerminals(undefined); }, []);
   return (
     <>
-      {isOpen && <NewCliDialog onClose={() => { setOpen(false); }} onChatStarted={setPending} />}
+      {opening && (
+        <NewCliDialog
+          login={opening.login}
+          onClose={() => { setOpen(undefined); }}
+          onChatStarted={setPending}
+          onTerminalsStarted={setTerminals}
+        />
+      )}
       {pending && <NewChatOpener key={pending.start} pending={pending} onDone={done} />}
+      {terminals && <TerminalWindowsOpener key={terminals.start} pending={terminals} onDone={terminalsDone} />}
     </>
   );
 }
@@ -82,31 +115,74 @@ function NewChatOpener({ pending, onDone }: { readonly pending: PendingChat; rea
   return null;
 }
 
-const noPicks: NewCliPicks = { repo: "", kind: "chat", elevated: false };
+/**
+ * Opens each terminal CLI `pending` waits for in its login's Windows Terminal window (cmd.cli.focus, which opens it as a tab
+ * there when none is shown) as its tab docks, once each; done when all have, or after newTerminalsWaitMs.
+ */
+function TerminalWindowsOpener({ pending, onDone }: { readonly pending: PendingTerminals; readonly onDone: () => void }) {
+  const logins = host.useHostState("tabs")?.logins;
+  const focus = host.useHostCall("cmd.cli.focus");
+  const opened = useRef(new Set<string>());
+  const fresh = (logins ? newTerminalsOn(logins, pending.login, pending.before) : []).join("\n");
+
+  useEffect(() => {
+    for (const tabId of fresh ? fresh.split("\n") : []) {
+      if (opened.current.has(tabId)) continue;
+      opened.current.add(tabId);
+      void focus.call({ tabId });
+    }
+    if (opened.current.size >= pending.count) onDone();
+    // The ids as one string: a new array comes with every tabs slice, and focus is the same call each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fresh, pending.count, onDone]);
+
+  useEffect(() => {
+    const timer = setTimeout(onDone, newTerminalsWaitMs);
+    return () => { clearTimeout(timer); };
+  }, [onDone]);
+
+  return null;
+}
+
+const noPicks: NewCliPicks = { repo: "", kind: "terminal", elevated: false };
+
+const kindOptions: { value: CliPageKind; label: string; description: string }[] = [
+  { value: "terminal", label: "Terminal", description: "A CLI under its own TermHost, as a tab of its login's window." },
+  { value: "chat", label: "Chat", description: "A chat page here, on one repo." },
+];
 
 /**
  * WPF's NewCliWindow on the kit: a login (never the API key unless picked), a provider and its model from the Launcher's
- * list, a repo or a folder's full path, chat or terminal for Claude, and elevation; Start runs cmd.cli.new, which starts
- * the CLI headless, and its tab docks once its host registers. It always starts on this machine: a CLI runs on the machine whose
- * UI starts it (owner, 2026-12-12, M.ORCH-T4891), so there is no machine pick. Off Windows a TermHost shell can be picked in
- * place of a provider (M.ORCH-T4663).
+ * list, one repo or folder or several (M.ORCH-T4985), terminal (the default) or chat, and elevation; Start runs cmd.cli.new once
+ * per repo, which starts each CLI headless, and its tab docks once its host registers; a terminal one opens in its login's window
+ * unless that's unticked. It always starts on this machine: a CLI runs on the machine whose UI starts it (owner, 2026-12-12,
+ * M.ORCH-T4891), so there is no machine pick. Off Windows a TermHost shell can be picked in place of a provider (M.ORCH-T4663).
  */
 export function NewCliDialog({
+  login,
   onClose,
   onChatStarted,
+  onTerminalsStarted,
 }: {
+  readonly login?: string | undefined;
   readonly onClose: () => void;
   readonly onChatStarted?: (pending: PendingChat) => void;
+  readonly onTerminalsStarted?: (pending: PendingTerminals) => void;
 }) {
   const logins = loginChoices(host.useHostState("logins")?.logins ?? []);
   const repos = host.useHostState("repos")?.repos ?? [];
   const chats = host.useHostState("chats")?.chats ?? [];
+  const tabs = host.useHostState("tabs")?.logins ?? [];
+  const preferences = host.useHostState("preferences");
   const shells = listedShells(host.useHostState("host.info"));
   const providersCall = host.useHostCall("cmd.cli.providers");
   const start = host.useHostCall("cmd.cli.new");
   const providers = providersCall.data ?? [];
-  const [picks, setPicks] = useState<NewCliPicks>(noPicks);
+  const [picks, setPicks] = useState<NewCliPicks>(() => (login ? { ...noPicks, login } : noPicks));
+  const [openWindows, setOpenWindows] = useState(true);
+  const [busy, setBusy] = useState(false);
   const form = resolveForm(picks, logins, providers);
+  const targets = startRepos(form);
 
   useEffect(() => {
     void providersCall.call({});
@@ -121,26 +197,48 @@ export function NewCliDialog({
         disabled: loginProblem(l) !== undefined,
         description: loginProblem(l),
       }));
+  const addRepo = (repo: string) => { setPicks((p) => ({ ...p, repos: withRepo(p.repos, repo), repo: "" })); };
   const submit = async () => {
-    if (problem || start.loading) return;
-    const chat = form.kind === "chat";
-    const before = chatIdsOn(chats, form.login);
-    const started = await start.call(newCliParams(form));
-    if (started && chat) {
-      onChatStarted?.({ start: ++chatsStarted, login: form.login, before });
-      onClose();
-    } else if (started) {
-      toast({
-        kind: "success",
-        message: `Starting ${form.shell?.name ?? form.provider} in ${form.repo.trim()}; its tab opens once it's up.`,
-      });
-      onClose();
-    } else if (started === false) {
-      toast({ kind: "warning", message: `${form.repo.trim()} didn't start; the log says why.` });
+    if (problem || busy) return;
+    setBusy(true);
+    try {
+      if (form.kind === "chat") {
+        const before = chatIdsOn(chats, form.login);
+        const ok = await start.call(newCliParams(form, targets[0]));
+        if (ok) {
+          onChatStarted?.({ start: ++started, login: form.login, before });
+          onClose();
+        } else if (ok === false) toast({ kind: "warning", message: `${targets[0] ?? ""} didn't start; the log says why.` });
+        return;
+      }
+      // One cmd.cli.new kind terminal per repo, each its own TermHost CLI on the login (M.ORCH-T4985).
+      const before = terminalIdsOn(tabs, form.login);
+      const failed: string[] = [];
+      for (const repo of targets) if (!(await start.call(newCliParams(form, repo)))) failed.push(repo);
+      const count = targets.length - failed.length;
+      const what = form.shell?.name ?? form.provider;
+      // The login's Show CLI windows on opens each by itself (CliVisibility); else each opens here as its tab docks.
+      if (count > 0 && openWindows && !form.shell && !showsCliWindow(preferences, form.login))
+        onTerminalsStarted?.({ start: ++started, login: form.login, before, count });
+      if (count > 0)
+        toast({
+          kind: "success",
+          message:
+            count === 1
+              ? `Starting ${what} in ${targets.find((r) => !failed.includes(r)) ?? ""}; its tab opens once it's up.`
+              : `Starting ${count.toLocaleString()} ${what} CLIs; each tab opens once it's up.`,
+        });
+      if (failed.length > 0) toast({ kind: "warning", message: `${failed.join(", ")} didn't start; the log says why.` });
+      if (failed.length === 0) onClose();
+      else setPicks((p) => ({ ...p, repos: failed, repo: "" }));
+    } finally {
+      setBusy(false);
     }
   };
 
   const models = modelsFor(providers, form.provider);
+  const loginName = logins.find((l) => l.email === form.login)?.displayName ?? form.login;
+  const typed = form.repo.trim();
   return (
     <Modal
       open
@@ -153,8 +251,8 @@ export function NewCliDialog({
             {start.error?.message ?? problem ?? ""}
           </span>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={problem !== undefined || start.loading} onClick={() => void submit()}>
-            Start
+          <Button variant="primary" disabled={problem !== undefined || busy} onClick={() => void submit()}>
+            {targets.length > 1 ? `Start ${targets.length.toLocaleString()}` : "Start"}
           </Button>
         </>
       }
@@ -193,16 +291,51 @@ export function NewCliDialog({
             onValueChange={(model) => { setPicks((p) => ({ ...p, model })); }}
           />
         </FormRow>
-        <FormRow label="Repo or folder" hint="A repo from the list, or a folder's full path.">
+        <FormRow label="Opens as">
+          <Select<CliPageKind>
+            options={kindOptions}
+            value={form.kind}
+            disabled={form.shell !== undefined}
+            onValueChange={(kind) => { setPicks((p) => ({ ...p, kind })); }}
+          />
+        </FormRow>
+        <FormRow
+          label="Repos or folders"
+          hint={form.kind === "chat" ? "A repo from the list, or a folder's full path." : "Pick several to start one CLI on each."}
+        >
           <Combo
             options={repos.map((r) => ({ value: r.name, label: r.name, description: r.path }))}
             value={form.repo}
             filter
             placeholder="Repo name or C:\path\to\folder"
             onValueChange={(repo) => { setPicks((p) => ({ ...p, repo })); }}
-            onSelectOption={(option) => { setPicks((p) => ({ ...p, repo: option.value })); }}
+            onSelectOption={(option) => {
+              if (form.kind === "chat") setPicks((p) => ({ ...p, repo: option.value }));
+              else addRepo(option.value);
+            }}
           />
         </FormRow>
+        {form.kind === "terminal" && ((form.repos?.length ?? 0) > 0 || typed !== "") && (
+          <div className="orch-newcli__repos" data-testid="new-cli-repos">
+            {form.repos?.map((repo) => (
+              <Chip key={repo} onRemove={() => { setPicks((p) => ({ ...p, repos: withoutRepo(p.repos, repo) })); }}>
+                {repo}
+              </Chip>
+            ))}
+            {typed !== "" && (
+              <Button size="sm" onClick={() => { addRepo(typed); }}>
+                Add {typed}
+              </Button>
+            )}
+          </div>
+        )}
+        {form.kind === "terminal" && !form.shell && (
+          <FormRow label="Window">
+            <Checkbox checked={openWindows} onCheckedChange={setOpenWindows}>
+              Open each in {`${loginName}'s`} window
+            </Checkbox>
+          </FormRow>
+        )}
         <FormRow label="Elevation" hint={form.elevated ? (form.kind === "chat" ? "Windows asks for consent when its first message starts it." : "An elevated CLI opens as a terminal.") : undefined}>
           <Checkbox checked={form.elevated} disabled={form.shell !== undefined} onCheckedChange={(elevated) => { setPicks((p) => ({ ...p, elevated })); }}>
             Run as administrator

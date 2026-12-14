@@ -2,6 +2,7 @@ import { Button, Combo, EmptyState, FormRow, TextArea, toast } from "@mindattic/
 import { currentLocation, formatLocation, navigateTo, type PageProps } from "@mindattic/electron-shell";
 import { useEffect, useRef, useState } from "react";
 import { parseRoute } from "../../shared/deeplink";
+import { openNewCliDialog } from "../dialogs/NewCliDialog";
 import { host } from "../host";
 import { chosenPath } from "../restore";
 import "../chat/chat.css";
@@ -24,10 +25,23 @@ export function LoginPage({ params }: PageProps) {
 
   const count = tabs?.logins.find((entry) => entry.login === email)?.tabs.length ?? 0;
   const card = host.useHostState("logins")?.logins.find((entry) => entry.email.toLowerCase() === email.toLowerCase());
+  const usable = card?.signedIn === true && !card.locked;
   return (
     <>
       <EmptyState title={email} description={count === 1 ? "1 CLI" : `${count.toLocaleString()} CLIs`} />
-      {count === 0 && card?.signedIn && !card.locked && <StartChat login={email} />}
+      {usable && (
+        <div className="orch-chat-picker__actions" data-testid="login-new-clis">
+          <Button
+            title="Pick one repo or several: a terminal CLI starts on each, as a tab of this login's window"
+            onClick={() => {
+              openNewCliDialog(card.email);
+            }}
+          >
+            New CLIs on repos…
+          </Button>
+        </div>
+      )}
+      {count === 0 && usable && <StartChat login={email} />}
     </>
   );
 }
