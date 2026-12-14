@@ -1,6 +1,7 @@
 import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
 import type { AppBuild } from "../../shared/appBuild";
+import type { TerminalScheme } from "../../shared/terminalScheme";
 
 export type HostInstruction = ResultOf<typeof contract, "cmd.plans.open">;
 
@@ -21,6 +22,8 @@ export interface OrchestratorNative {
   readonly trayDaemon?: (daemonRunning: boolean | null) => Promise<void>;
   /** The shell's own vN and build for About (M.ORCH-T4566). */
   readonly appBuild?: () => Promise<AppBuild>;
+  /** Windows Terminal's colour schemes, for a CLIProxy to draw in its repo's (M.ORCH-T5028). */
+  readonly terminalSchemes?: () => Promise<readonly TerminalScheme[]>;
   /**
    * The local paths of dropped files where the shell gives them only through a round trip (M.ORCH-T4607: WebView2 hands a
    * dropped File's path to its host alone); undefined for a file without one. Electron answers through ShellApi.pathForFile.

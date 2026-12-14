@@ -40,40 +40,23 @@
   box-shadow: inset 0 0 0 1px var(--ma-accent, #3b78ff);
 }
 
-/* The CLIProxy's screen (M.ORCH-T4928): the CLI's rows as the owner's Windows Terminal draws them, Cascadia Mono at 12pt
-   (16px) with its 1.2 line height and the Campbell scheme's colours, one row per terminal row and no reflow, since the CLI
-   is sized to exactly as many cells as fit here. */
-.orch-shell-page__output.orch-cli-screen {
-  position: relative;
-  background: #0c0c0c;
-  color: #cccccc;
-  font-family: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
-  font-size: 16px;
-  line-height: 1.2;
-  font-variant-ligatures: none;
-  white-space: pre;
-  overflow-wrap: normal;
-  tab-size: 8;
+/* The CLIProxy's screen (M.ORCH-T4928, M.ORCH-T5028): xterm drawn as Windows Terminal draws a CLI, inside its 8px padding
+   in the scheme's background (set inline); the screen fills what's left, and the page sizes the CLI to it. */
+.orch-cli-term {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  overflow: hidden;
 }
 
-.orch-cli-screen__row {
-  min-height: 1.2em;
+.orch-cli-term__screen {
+  width: 100%;
+  height: 100%;
 }
 
-.orch-cli-screen__measure {
-  position: absolute;
-  visibility: hidden;
-  white-space: pre;
-  pointer-events: none;
-}
-
-.orch-cli-screen a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 2px;
-}
-
-.orch-cli-screen a:hover {
-  text-decoration-style: solid;
+/* The box the keyboard is in: it keeps nothing, every key goes to the CLI as it's pressed. */
+.orch-cli-term__input {
+  resize: none;
+  overflow: hidden;
+  font-family: "Cascadia Mono", Consolas, monospace;
 }

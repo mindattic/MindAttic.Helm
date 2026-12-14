@@ -77,6 +77,86 @@ export function isKeptChord(e: KeyChord): boolean {
   return ctrlOnly(e) && e.key.toLowerCase() === "j";
 }
 
+/** The final byte of a cursor key's sequence, as an xterm sends it. */
+const CURSOR_KEYS: Readonly<Record<string, string>> = {
+  ArrowUp: "A",
+  ArrowDown: "B",
+  ArrowRight: "C",
+  ArrowLeft: "D",
+  Home: "H",
+  End: "F",
+};
+
+/** The number in an editing or function key's `CSI n ~` sequence. */
+const TILDE_KEYS: Readonly<Record<string, number>> = {
+  Insert: 2,
+  Delete: 3,
+  PageUp: 5,
+  PageDown: 6,
+  F5: 15,
+  F6: 17,
+  F7: 18,
+  F8: 19,
+  F9: 20,
+  F10: 21,
+  F11: 23,
+  F12: 24,
+};
+
+const SS3_KEYS: Readonly<Record<string, string>> = { F1: "P", F2: "Q", F3: "R", F4: "S" };
+
+/** Ctrl with a punctuation key, as a terminal sends it. */
+const CTRL_PUNCTUATION: Readonly<Record<string, string>> = {
+  " ": "\u0000",
+  "@": "\u0000",
+  "2": "\u0000",
+  "[": "\u001b",
+  "\\": "\u001c",
+  "]": "\u001d",
+  "^": "\u001e",
+  "6": "\u001e",
+  "_": "\u001f",
+  "-": "\u001f",
+  "/": "\u001f",
+};
+
+/**
+ * The bytes a key sends the CLI, as Windows Terminal sends them (M.ORCH-T5028), for a key typed into the CLIProxy's input
+ * box: cursor keys (in application mode when the CLI asked for it) and editing and function keys, each with its xterm
+ * modifier code when Shift, Alt or Ctrl is held; Enter, Shift+Enter as Esc+Enter (a newline in Claude Code's prompt), Tab
+ * and Shift+Tab, Esc, Backspace (Ctrl+Backspace as BS); Ctrl with a letter or a punctuation key as its control character;
+ * Alt with a key as Esc before it; a printable key as itself. Undefined for a key that sends nothing by itself (a bare
+ * modifier, a dead key, an IME's) and for AltGr's characters, which arrive as typed text.
+ */
+export function keyBytes(e: KeyChord, applicationCursor: boolean, altGraph = false): string | undefined {
+  const modifier = 1 + (e.shiftKey ? 1 : 0) + (e.altKey ? 2 : 0) + (e.ctrlKey ? 4 : 0);
+  const cursor = CURSOR_KEYS[e.key];
+  if (cursor) return modifier > 1 ? `\u001b[1;${String(modifier)}${cursor}` : `${applicationCursor ? "\u001bO" : "\u001b["}${cursor}`;
+  const tilde = TILDE_KEYS[e.key];
+  if (tilde) return `\u001b[${String(tilde)}${modifier > 1 ? `;${String(modifier)}` : ""}~`;
+  const ss3 = SS3_KEYS[e.key];
+  if (ss3) return modifier > 1 ? `\u001b[1;${String(modifier)}${ss3}` : `\u001bO${ss3}`;
+  const alt = e.altKey ? "\u001b" : "";
+  switch (e.key) {
+    case "Enter":
+      return e.shiftKey ? "\u001b\r" : `${alt}\r`;
+    case "Tab":
+      return e.shiftKey ? "\u001b[Z" : `${alt}\t`;
+    case "Escape":
+      return `${alt}\u001b`;
+    case "Backspace":
+      return `${alt}${e.ctrlKey ? "\b" : "\u007f"}`;
+  }
+  if (altGraph || e.metaKey || !/^.$/su.test(e.key)) return undefined;
+  if (e.ctrlKey) {
+    const lower = e.key.toLowerCase();
+    if (lower >= "a" && lower <= "z") return alt + String.fromCharCode(lower.charCodeAt(0) - 96);
+    const control = CTRL_PUNCTUATION[e.key];
+    return control === undefined ? undefined : alt + control;
+  }
+  return alt + e.key;
+}
+
 /** WPF's terminal font: Cascadia Code at 12 points. */
 export const TERMINAL_FONT_PX = 16;
 

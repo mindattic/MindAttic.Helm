@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import { ADMIN_SHELL_CHANNEL } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, type AppBuild } from "../shared/appBuild";
 import { HOST_INSTRUCTION_CHANNEL } from "../shared/hostInstruction";
+import { TERMINAL_SCHEMES_CHANNEL, type TerminalScheme } from "../shared/terminalScheme";
 import { CAPTURE_WINDOW_CHANNEL } from "../shared/timelapse";
 import { TRAY_DAEMON_CHANNEL } from "../shared/tray";
 import { WINDOW_HANDLE_CHANNEL } from "../shared/windowHandle";
@@ -21,4 +22,6 @@ contextBridge.exposeInMainWorld("orchestrator", {
   trayDaemon: (daemonRunning: boolean | null): Promise<void> => ipcRenderer.invoke(TRAY_DAEMON_CHANNEL, daemonRunning),
   // M.ORCH-T4566: this app's own vN and build for About.
   appBuild: (): Promise<AppBuild> => ipcRenderer.invoke(APP_BUILD_CHANNEL),
+  // M.ORCH-T5028: Windows Terminal's colour schemes for the CLIProxy.
+  terminalSchemes: (): Promise<TerminalScheme[]> => ipcRenderer.invoke(TERMINAL_SCHEMES_CHANNEL),
 });

@@ -142,7 +142,7 @@ another's process.
 |---|---|---|---|
 | **CLI** | the program itself (claude.exe, codex, a raw shell) on a pseudo-terminal, under its own TermHost, started detached | the work; it runs headless whether or not anything shows it, and outlives every UI | `TermLauncher.Start` (Core), `MindAttic.Orchestrator.TermHost` |
 | **bridge** | UiHost's `/term` socket, one per page, joined to the TermHost's pipe as one of its viewers | carries the CLI's console output out and typed input in, and nothing else; a peer machine's CLI comes through `PeerTabStream` | `UiHost/Term/TermSocket.cs`; Electron main relays it (`shared/termWire.ts`) |
-| **CLIProxy** | the page a frontend shows for a CLI: the output as selectable text and one input line, with the login's usage strip under it | renders what the bridge carries and sends what is typed; it never starts, hosts or owns the CLI | `renderer/terminal/BridgePage.tsx`, `termConnection.ts` |
+| **CLIProxy** | the page a frontend shows for a CLI: its screen drawn as Windows Terminal draws it (xterm on WebGL, Cascadia Mono 12pt, the repo's MindAttic-<repo> scheme, M.ORCH-T5028) and an input box under it that sends every key as it is pressed, with the login's usage strip under that | renders what the bridge carries and sends what is typed; it never starts, hosts or owns the CLI | `renderer/terminal/BridgePage.tsx`, `termConnection.ts` |
 
 When the owner says "the CLI" about what Orchestrator shows, that is the CLIProxy; the responsibilities stay as the table
 puts them. Messages typed into a CLI from outside a page (`orchestrator send`, the prompt queue) also go in through TermHost's

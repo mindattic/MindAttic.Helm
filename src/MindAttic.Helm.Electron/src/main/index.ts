@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
 import { app as electronApp, ipcMain, shell } from "electron";
@@ -9,6 +9,7 @@ import { DEEP_LINK_SCHEME, DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared
 import { carryOutInstruction, HOST_INSTRUCTION_CHANNEL, type HostActions } from "../shared/hostInstruction";
 import { PEER_CHAT_PATH, PEER_CHAT_STREAM, peerChatFirstFrame } from "../shared/peerChatWire";
 import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
+import { parseSchemes, TERMINAL_SCHEMES_CHANNEL, WT_SETTINGS_PATHS } from "../shared/terminalScheme";
 import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
@@ -151,5 +152,17 @@ void createApp({
   ipcMain.handle(APP_BUILD_CHANNEL, (event) => {
     if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
     return appBuildOf(electronApp.getVersion(), electronApp.isPackaged);
+  });
+  // M.ORCH-T5028: Windows Terminal's colour schemes, so a CLIProxy draws in its repo's MindAttic-<repo> scheme.
+  ipcMain.handle(TERMINAL_SCHEMES_CHANNEL, (event) => {
+    if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
+    const local = process.env.LOCALAPPDATA;
+    if (!local) return [];
+    const path = WT_SETTINGS_PATHS.map((parts) => join(local, ...parts)).find((candidate) => existsSync(candidate));
+    try {
+      return path ? parseSchemes(readFileSync(path, "utf8")) : [];
+    } catch {
+      return [];
+    }
   });
 });
