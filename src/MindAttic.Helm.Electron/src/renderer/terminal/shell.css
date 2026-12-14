@@ -115,6 +115,14 @@
   overflow-wrap: anywhere;
 }
 
+/* No focus ring (M.ORCH-T5099): the box and the screen are one surface, and focus shows only by the caret. Specific enough
+   to beat the kit's `.ma-kit :focus-visible` ring. */
+.orch-cli-term__composer .orch-cli-term__input:focus,
+.orch-cli-term__composer .orch-cli-term__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .orch-cli-term__input::placeholder {
   color: var(--orch-composer-dim);
   opacity: 1;
