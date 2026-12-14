@@ -21,8 +21,10 @@ public sealed record SetLoginCliWindowsCommand(string Login, bool? Show)
 
 /// <summary>
 /// A headless CLI made visible by hand (owner, 2026-12-12: "you can toggle visibility on or off if you want to see the cli";
-/// M.ORCH-T4895): on opens the CLI itself in its own TermViewer window on its TermHost session (<see cref="FallbackViewers.OpenOwn"/>,
-/// which holds the session's viewer slot), off closes the window this opened. The CLI runs on headless either way; the
+/// M.ORCH-T4895): on opens the CLI itself on its TermHost session (<see cref="FallbackViewers.OpenOwn"/>, which holds the
+/// session's viewer slot) as a tab titled "RD: Repo" in its login's own Windows Terminal window running <c>orchestrator attach</c>,
+/// one window per login in the login's colour (M.ORCH-T4981), or in a TermViewer window without Windows Terminal; off closes
+/// the tab or window this opened (it ends the attach, never the CLI). The CLI runs on headless either way; the
 /// bridge page stays. Only a TermHost CLI on this machine has one: a chat runs in ChatHost with no console to show.
 /// </summary>
 public static class CliVisibility
@@ -112,7 +114,7 @@ public static class CliVisibility
         switch (visible)
         {
             case true when !IsShown(tabId):
-                if (FallbackViewers.OpenOwn(session) is not { } window) return No("no TermViewer could start; the log says why");
+                if (FallbackViewers.OpenOwn(session) is not { } window) return No("neither a Windows Terminal tab nor a TermViewer could start; the log says why");
                 Shown[tabId] = window;
                 var until = DateTime.UtcNow + SlotWait;
                 while (!TermViewerSlot.IsHeld(tabId) && !window.HasExited && DateTime.UtcNow < until) Thread.Sleep(50);
@@ -141,7 +143,8 @@ public static class CliVisibility
             try
             {
                 if (window.HasExited) return;
-                // Asked to close first, as its own close button would; ended when it doesn't. The CLI's host is untouched.
+                // Asked to close first, as its own close button would; ended when it doesn't (an attach in a Windows Terminal
+                // tab has no window of its own, so it is ended, and its tab closes). The CLI's host is untouched.
                 if (!window.CloseMainWindow() || !window.WaitForExit(2000)) window.Kill();
                 log.Information("Show CLI {Tab:l}: its own window is closed; the CLI runs on headless", tabId);
             }

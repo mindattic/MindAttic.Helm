@@ -481,17 +481,117 @@ public sealed class FallbackViewers
         return StartOutliving(psi);
     }
 
-    /// <summary>The CLI's own window on <paramref name="session"/> (M.ORCH-T3329): <c>TermViewer --session &lt;id&gt; --own</c>,
-    /// shown beside the dashboard and holding the session's slot, so a second one exits at once. Never throws; returns null
-    /// (and says why) when no TermViewer is installed or it couldn't start.</summary>
+    /// <summary>The CLI's own window on <paramref name="session"/> (M.ORCH-T3329, M.ORCH-T4981): a tab in its login's Windows
+    /// Terminal window running <c>orchestrator attach &lt;id&gt;</c> (<see cref="OpenInTerminal"/>), one window per login as the
+    /// Launcher's login windows are; without <c>wt.exe</c> or the CLI, or when the tab's attach never shows up, the installed
+    /// <c>TermViewer --session &lt;id&gt; --own</c>. Either holds the session's viewer slot, so a second one exits at once. The
+    /// process returned is the window's own (the attach, or the TermViewer): ending it closes the window, the CLI running on.
+    /// Never throws; returns null (and says why) when neither could start.</summary>
     public static Process? OpenOwn(TermSessionRecord session)
     {
-        try { return DefaultExe() is { } exe ? StartViewer(exe, session, own: true) : null; }
+        try
+        {
+            if (OpenInTerminal(session) is { } tab) return tab;
+            return DefaultExe() is { } exe ? StartViewer(exe, session, own: true) : null;
+        }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             OrchestratorLog.For("FallbackViewers").Error(ex, "Opening {Id:l}'s own window failed; contained", session.Id);
             return null;
         }
+    }
+
+    /// <summary>How long a Windows Terminal tab has to start its <c>attach</c> before the TermViewer opens instead.</summary>
+    private static readonly TimeSpan AttachWait = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// <paramref name="session"/> as a tab in its login's Windows Terminal window (M.ORCH-T4981): <c>wt -w &lt;login&gt; new-tab
+    /// --title "RD: Repo" --tabColor &lt;login's colour&gt; -- orchestrator attach &lt;id&gt;</c>, the window named and the tab
+    /// coloured and badged by the login's <see cref="LoginLook"/>, as the Launcher opens a login's tabs (M.LNCH-T55). Returns the
+    /// tab's attach process once it is running; null, having started nothing that stays, when <c>wt.exe</c> or the CLI isn't
+    /// installed or the attach didn't appear within <see cref="AttachWait"/>.
+    /// </summary>
+    public static Process? OpenInTerminal(TermSessionRecord session)
+    {
+        var log = OrchestratorLog.For("FallbackViewers");
+        if (WindowsTerminalExe() is not { } wt) return null;
+        if (Scheduling.BranchQueue.OrchestratorExe() is not { } cli)
+        {
+            log.Warning("Opening {Id:l} in Windows Terminal: no orchestrator CLI is installed; the TermViewer opens it instead", session.Id);
+            return null;
+        }
+        var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
+        var processes = MindAttic.Helm.Platform.Processes.ProcessPlatform.Current;
+        var before = processes.Snapshot().Keys.ToHashSet();
+        var psi = new ProcessStartInfo(wt) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var a in AttachTabArgs(look, TabTitle(look, session), cli, session.Id)) psi.ArgumentList.Add(a);
+        // wt forks the tab into the login's window (starting Windows Terminal when it isn't up) and exits; it starts outside the
+        // caller's job, so the window outlives the host that opened it, as a TermViewer does.
+        Breakaway.Start(psi);
+        var exe = Path.GetFileName(cli);
+        var until = DateTime.UtcNow + AttachWait;
+        do
+        {
+            Thread.Sleep(100);
+            foreach (var (pid, entry) in processes.Snapshot())
+            {
+                if (before.Contains(pid) || !IsCli(entry.Name, exe)) continue;
+                if (processes.CommandLine(pid) is not { } line || !IsAttachOf(line, session.Id)) continue;
+                if (Breakaway.TryOpen(pid) is { } attach)
+                {
+                    log.Information("{Id:l} opened in {Login:l}'s Windows Terminal window (attach pid {Pid})", session.Id, look.Window, pid);
+                    return attach;
+                }
+            }
+        }
+        while (DateTime.UtcNow < until);
+        log.Warning("Opening {Id:l} in Windows Terminal: its attach didn't start within {Wait}; the TermViewer opens it instead", session.Id, AttachWait);
+        return null;
+    }
+
+    /// <summary>The <c>wt</c> arguments for <paramref name="sessionId"/>'s tab in <paramref name="look"/>'s window, titled
+    /// <paramref name="title"/>, running <paramref name="cli"/> <c>attach &lt;id&gt;</c>.</summary>
+    public static IReadOnlyList<string> AttachTabArgs(LoginLook look, string title, string cli, string sessionId) =>
+        ["-w", look.Window, "new-tab", "--title", title, "--suppressApplicationTitle", "--tabColor", look.TabColor, "--", cli, "attach", sessionId];
+
+    /// <summary>A CLI's tab title, as the Launcher's: the login's initials, then its repo ("RD: MindAttic.Helm"); the session's
+    /// title without a repo. <c>;</c>, which <c>wt</c> reads as its next command, becomes a comma.</summary>
+    public static string TabTitle(LoginLook look, TermSessionRecord session)
+    {
+        var name = !string.IsNullOrWhiteSpace(session.Repo) ? session.Repo! : !string.IsNullOrWhiteSpace(session.Title) ? session.Title! : session.Id;
+        return $"{look.Initials}: {name}".Replace(';', ',');
+    }
+
+    private static bool IsCli(string processName, string exe) =>
+        processName.Equals(exe, StringComparison.OrdinalIgnoreCase)
+        || Path.GetFileNameWithoutExtension(processName) is var n
+           && (n.Equals(MindAttic.Helm.Platform.HelmNames.Cli, StringComparison.OrdinalIgnoreCase) || n.Equals(MindAttic.Helm.Platform.HelmNames.LegacyCli, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether <paramref name="commandLine"/> is <c>… attach &lt;sessionId&gt;</c>.</summary>
+    internal static bool IsAttachOf(string commandLine, string sessionId)
+    {
+        var args = HostSessionScanner.SplitCommandLine(commandLine);
+        for (var i = 1; i + 1 < args.Count; i++)
+            if (args[i].Equals("attach", StringComparison.OrdinalIgnoreCase) && args[i + 1].Equals(sessionId, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>Windows Terminal's <c>wt.exe</c>: on PATH, else its app alias under <c>%LOCALAPPDATA%\Microsoft\WindowsApps</c>;
+    /// null when it isn't installed (or off Windows).</summary>
+    public static string? WindowsTerminalExe()
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try
+        {
+            foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var path = Path.Combine(dir, "wt.exe");
+                if (File.Exists(path)) return path;
+            }
+            var alias = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "wt.exe");
+            return File.Exists(alias) ? alias : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>A viewer window is the person's, not its starter's: it starts outside the caller's job (M.ORCH-T1691), so one
