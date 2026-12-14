@@ -682,9 +682,11 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
     /// <summary>Whether <see cref="Run"/> serves the status stream (M.ORCH-T854); a test's daemon doesn't.</summary>
     internal bool ServeStatus { get; init; } = true;
 
-    /// <summary>Opens a standalone TermViewer for each hosted CLI while the Orchestrator is crashed (M.ORCH-T960, M.ORCH-T4893);
-    /// off in tests.</summary>
-    internal bool ShowFallbackViewers { get; init; } = true;
+    /// <summary>Opens a standalone TermViewer for each hosted CLI while the Orchestrator is crashed (M.ORCH-T960, M.ORCH-T4893).
+    /// Off since the owner's choice B (M.ORCH-T5116): every CLI already runs standalone and opens in its own Windows Terminal
+    /// window from Helm's sidebar, so a deploy's forced UiHost stop no longer floods the screen with one raft per CLI (28 on
+    /// 2026-12-14, 3.3 GB).</summary>
+    internal bool ShowFallbackViewers { get; init; }
 
     /// <summary>Whether an Orchestrator UI is up for the life rafts (M.ORCH-T4893): the old WPF dashboard, or any frontend's
     /// UiHost unless it crashed. With no UI ever started, or every one closed cleanly, it counts as up: rafts are for a crash.</summary>
