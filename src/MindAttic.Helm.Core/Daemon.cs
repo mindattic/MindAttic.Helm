@@ -188,6 +188,13 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         // more, and rl-status.json (the meter the 5-hour stop reads) went that long unrefreshed while subagents spent. One
         // refresh at a time, the tick's and the one beside it, so the two never write the status files at once.
         var refresher = new OffTickRefresh(interval);
+        // Every login on this machine on the bus (M.ORCH-T4978): worked out beside each snapshot as the dashboard's cards are, and
+        // sent when it changed (a sign-in, a lock, a reading), the latest kept for apps that connect, so none scans .claude-accounts.
+        var logins = hub is null ? null : new Status.LoginsPublisher(() => aggregator, store,
+            p => hub.Take(Status.StatusEnvelope.Of(Status.AppBus.Logins, p, Status.AppBus.LoginsVersion)))
+        {
+            Shared = email => SharedColors.From(MeshUi.Replica.Get(SharedColors.LoginKey(email))),
+        };
         Snapshot RefreshNow()
         {
             var snapshot = aggregator.Refresh();
@@ -195,6 +202,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
             // the published file only when the rest of it moved.
             if (!aggregator.LastWasShared) status?.PublishFigures(snapshot);
             ReportStatusFile(statusFile);
+            logins?.Offer(snapshot, DateTime.UtcNow);
             return snapshot;
         }
         // The team gateway is also kept in step beside a long tick (M.ORCH-T2614): a tick runs minutes (main-line tests, db syncs),
