@@ -57,7 +57,7 @@ public sealed class TermMemberHosts
     public const string RegistryRootVariable = "MINDATTIC_MEMBER_TERMS";
 
     /// <summary>Where members' TermHosts write their registry files, one folder per account (made and ACL'd by an admin once,
-    /// docs/REMOTE_HOST.md): <c>%ProgramData%\MindAttic\MindAttic.Helm\member-terms</c>, or <see cref="RegistryRootVariable"/>.</summary>
+    /// docs/REMOTE_HOST.md): <c>%ProgramData%\MindAttic\MindAttic.Orchestrator\member-terms</c>, or <see cref="RegistryRootVariable"/>.</summary>
     public static string DefaultRegistryRoot =>
         Environment.GetEnvironmentVariable(RegistryRootVariable) is { Length: > 0 } set
             ? set

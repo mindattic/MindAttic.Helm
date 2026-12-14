@@ -190,11 +190,9 @@ $cpuName = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchit
 $rid = "$osName-$cpuName"
 $exeSuffix = if ($onWindows) { '.exe' } else { '' }
 $localData = if ($onWindows) { $env:LOCALAPPDATA } elseif ($osName -eq 'osx') { Join-Path $HOME 'Library/Application Support' } elseif ($env:XDG_DATA_HOME) { $env:XDG_DATA_HOME } else { Join-Path $HOME '.local/share' }
-# M.ORCH-T4948: UiHost's and ChatHost's discovery folder, HelmNames.LocalShortData: the Orchestrator's until the switch has moved
-# its data to Helm's (the migration marker in Helm's folder), Helm's after. Asked each time, since a deploy's install may switch.
+# UiHost's and ChatHost's discovery folder, HelmNames.LocalShortData: the engine's, the Orchestrator's, always (M.ORCH-T4966).
 function Get-DiscoveryDir {
-    $helm = Join-Path $localData 'MindAttic\MindAttic.Helm'
-    if (Test-Path -LiteralPath (Join-Path $helm 'migrated-from-orchestrator')) { $helm } else { Join-Path $localData 'MindAttic\Orchestrator' }
+    if ($onWindows -or $osName -eq 'osx') { Join-Path $localData 'MindAttic\Orchestrator' } else { Join-Path $localData 'mindattic/orchestrator' }
 }
 $Redeploy = [switch]($Redeploy -or $Republish)
 $RunRelease = [switch]($RunRelease -or $Launch)

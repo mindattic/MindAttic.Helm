@@ -3,116 +3,108 @@ using MindAttic.Helm.Platform.Paths;
 namespace MindAttic.Helm.Platform;
 
 /// <summary>
-/// The product's names in one place (M.ORCH-T4935): <see cref="Product"/>, the name the Orchestrator had (<see cref="Legacy"/>),
-/// and the folders Helm keeps its data in. Everything that builds one of these names or folders takes it from here.
+/// The product's names in one place (M.ORCH-T4935), in two kinds (M.ORCH-T4966, epic M.ORCH-T4955): the engine's, which stay the
+/// Orchestrator's for good (its exes, the <c>orchestrator</c> CLI, the status bus's pipes and every data folder, so Helm and a
+/// running Orchestrator are one engine on one set of data and nothing is ever migrated), and the UI's, Helm's own (the Electron
+/// dashboard <see cref="Electron"/>, <see cref="DisplayName"/>, <see cref="UrlScheme"/>). Everything that builds one of these names
+/// or folders takes it from here.
 /// </summary>
 public static class HelmNames
 {
-    /// <summary>The product's name, and its data folders' name.</summary>
+    // ---- UI names: Helm's own ----
+
+    /// <summary>The UI product's name, and the repo's: <c>MindAttic.Helm</c>. Not a data folder's name: the data is the engine's.</summary>
     public const string Product = "MindAttic.Helm";
 
-    /// <summary>The name the Orchestrator ran under before the rename (M.ORCH-T4930).</summary>
-    public const string Legacy = "MindAttic.Orchestrator";
-
-    /// <summary>The Orchestrator's short data folder's name, <c>MindAttic\Orchestrator</c> (<see cref="IPlatformPaths.LegacyDataFolder"/>),
-    /// and the app name its UiHost wrote its discovery file under.</summary>
-    public const string LegacyShort = "Orchestrator";
-
-    /// <summary>The executables' names, without <c>.exe</c> (M.ORCH-T4938). Each has a <c>Legacy…</c> twin, the name the Orchestrator's
-    /// build runs under: a node not yet upgraded still runs it, so a lookup of a running process takes both (<see cref="Both"/>).</summary>
-    public const string Daemon = Product + ".Daemon", LegacyDaemon = Legacy + ".Daemon";
-    public const string Gateway = Product + ".Gateway", LegacyGateway = Legacy + ".Gateway";
-    public const string Rendezvous = Product + ".Rendezvous", LegacyRendezvous = Legacy + ".Rendezvous";
-    public const string TermHost = Product + ".TermHost", LegacyTermHost = Legacy + ".TermHost";
-    public const string UiHost = Product + ".UiHost", LegacyUiHost = Legacy + ".UiHost";
-    public const string ChatHost = Product + ".ChatHost", LegacyChatHost = Legacy + ".ChatHost";
-    public const string Electron = Product + ".Electron", LegacyElectron = Legacy + ".Electron";
-
-    /// <summary>The CLI's command, and the one it had: the install puts a copy named <see cref="LegacyCli"/> beside it, so the
-    /// hooks, scripts and other repos that run <c>orchestrator</c> keep working.</summary>
-    public const string Cli = "helm", LegacyCli = "orchestrator";
-
-    /// <summary>The status bus's pipe for Windows user <paramref name="userName"/> (M.ORCH-T4943): the daemon's stream,
-    /// <c>mindattic-helm-status-&lt;user&gt;</c>, or with <paramref name="inbox"/> its inbox, <c>mindattic-helm-status-in-&lt;user&gt;</c>,
-    /// every character of the user name that isn't a letter or digit a dash. <paramref name="legacy"/> gives the Orchestrator's
-    /// name, <c>mindattic-orchestrator-status-…</c>: the daemon serves it too while Tickets.Desktop, the shared statusline and
-    /// TermHosts started before the rename still use it, and a client here falls back to it while the daemon is the old build.</summary>
-    public static string StatusPipe(string userName, bool inbox = false, bool legacy = false) =>
-        (legacy ? "mindattic-orchestrator-status-" : "mindattic-helm-status-") + (inbox ? "in-" : "")
-        + new string([.. userName.Select(c => char.IsLetterOrDigit(c) ? c : '-')]);
+    /// <summary>Helm's Electron dashboard's exe name, without <c>.exe</c>.</summary>
+    public const string Electron = Product + ".Electron";
 
     /// <summary>The installed app's display name: the Electron window's productName, the shortcuts', the firewall rule's.</summary>
-    public const string DisplayName = "MindAttic Helm", LegacyDisplayName = "MindAttic Orchestrator";
+    public const string DisplayName = "MindAttic Helm";
 
-    /// <summary>The Helm name of a part and its Orchestrator name (<c>MindAttic.Helm.TermHost</c>, <c>MindAttic.Orchestrator.TermHost</c>),
-    /// with <paramref name="suffix"/> (say <c>.exe</c>) appended: what a lookup of a running process by name matches.</summary>
-    public static IReadOnlyList<string> Both(string name, string suffix = "") =>
-        name.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase)
-            ? [name + suffix, Legacy + name[Product.Length..] + suffix]
-            : [name + suffix];
+    /// <summary>The deep link scheme Helm's dashboard registers, <c>helm://</c>, without its <c>://</c>.</summary>
+    public const string UrlScheme = "helm";
+
+    // ---- Engine names: the Orchestrator's, always ----
+
+    /// <summary>The engine's name: its exes' prefix, its install folder's and its data folders' name.</summary>
+    public const string Engine = "MindAttic.Orchestrator";
+
+    /// <summary>The engine's short data folder's name, <c>MindAttic\Orchestrator</c> (<see cref="IPlatformPaths.DataFolder"/>), and
+    /// the app name its UiHost writes its discovery file under.</summary>
+    public const string EngineShort = "Orchestrator";
+
+    /// <summary>The engine's display name: its shortcuts' and its firewall rule's.</summary>
+    public const string EngineDisplayName = "MindAttic Orchestrator";
+
+    /// <summary>The engine's executables' names, without <c>.exe</c> (M.ORCH-T4938): the Orchestrator's, the names the hosts'
+    /// assemblies build to. A lookup of a running process takes the Helm-named copy an interim build ran under too (<see cref="Both"/>).</summary>
+    public const string Daemon = Engine + ".Daemon";
+    public const string Gateway = Engine + ".Gateway";
+    public const string Rendezvous = Engine + ".Rendezvous";
+    public const string TermHost = Engine + ".TermHost";
+    public const string UiHost = Engine + ".UiHost";
+    public const string ChatHost = Engine + ".ChatHost";
+
+    /// <summary>The CLI's command, <c>orchestrator</c>, and its alias <c>helm</c>: the install puts a copy named
+    /// <see cref="CliAlias"/> beside it, and either name runs the same CLI.</summary>
+    public const string Cli = "orchestrator", CliAlias = "helm";
+
+    /// <summary>The status bus's pipe for Windows user <paramref name="userName"/> (M.ORCH-T4943): the daemon's stream,
+    /// <c>mindattic-orchestrator-status-&lt;user&gt;</c>, or with <paramref name="inbox"/> its inbox,
+    /// <c>mindattic-orchestrator-status-in-&lt;user&gt;</c>, every character of the user name that isn't a letter or digit a dash.
+    /// <paramref name="legacy"/> gives the name Helm's interim builds used, <c>mindattic-helm-status-…</c>, which the daemon may still
+    /// serve as a second name while such a build's clients run.</summary>
+    public static string StatusPipe(string userName, bool inbox = false, bool legacy = false) =>
+        (legacy ? "mindattic-helm-status-" : "mindattic-orchestrator-status-") + (inbox ? "in-" : "")
+        + new string([.. userName.Select(c => char.IsLetterOrDigit(c) ? c : '-')]);
+
+    /// <summary>A part's name under both prefixes, the engine's first (<c>MindAttic.Orchestrator.TermHost</c>,
+    /// <c>MindAttic.Helm.TermHost</c>), whichever was given, with <paramref name="suffix"/> (say <c>.exe</c>) appended: what a lookup
+    /// of a running process by name matches. A name under neither prefix is returned alone.</summary>
+    public static IReadOnlyList<string> Both(string name, string suffix = "")
+    {
+        if (name.StartsWith(Engine + ".", StringComparison.OrdinalIgnoreCase))
+            return [name + suffix, Product + name[Engine.Length..] + suffix];
+        if (name.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase))
+            return [Engine + name[Product.Length..] + suffix, name + suffix];
+        return [name + suffix];
+    }
 
     /// <summary>Whether <paramref name="processName"/> (with or without <c>.exe</c>) is one of this product's processes, under either name.</summary>
     public static bool IsOurs(string processName) =>
-        processName.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase) || processName.StartsWith(Legacy + ".", StringComparison.OrdinalIgnoreCase)
-        || processName.Equals(Legacy + ".exe", StringComparison.OrdinalIgnoreCase) || processName.Equals(Legacy, StringComparison.OrdinalIgnoreCase);
+        processName.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase) || processName.StartsWith(Engine + ".", StringComparison.OrdinalIgnoreCase)
+        || processName.Equals(Engine + ".exe", StringComparison.OrdinalIgnoreCase) || processName.Equals(Engine, StringComparison.OrdinalIgnoreCase);
 
-    // M.ORCH-T4948: Helm runs side by side with a live Orchestrator and shares its data until the deliberate switch moves it
-    // (HelmDataMigration.RunOnce, which leaves its marker in HelmLocalData). Until that marker exists every folder below is the
-    // Orchestrator's own; after, each is Helm's, and the Orchestrator's two local folders are one.
+    // ---- Engine data folders: the Orchestrator's, always (M.ORCH-T4966; no data migration ever) ----
 
-    /// <summary>Whether the Orchestrator's data has moved to Helm's folders: <see cref="HelmDataMigration"/>'s marker is in
-    /// <see cref="HelmLocalData"/>.</summary>
-    public static bool Migrated => MigratedOn(PlatformPaths.Current);
+    /// <summary>The per-user data that roams with the account (the store, logs, leases): <c>%APPDATA%\MindAttic\MindAttic.Orchestrator</c>.</summary>
+    public static string RoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Engine);
 
-    /// <summary><see cref="Migrated"/> for <paramref name="paths"/>.</summary>
-    public static bool MigratedOn(IPlatformPaths paths) => File.Exists(Path.Combine(paths.HelmDataFolder, HelmDataMigration.MarkerName));
-
-    /// <summary>Helm's roaming folder, <c>%APPDATA%\MindAttic\MindAttic.Helm</c>; the Orchestrator's, <c>…\MindAttic.Orchestrator</c>.</summary>
-    public static string HelmRoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Product);
-    public static string LegacyRoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Legacy);
-
-    /// <summary>Helm's local folder, <see cref="IPlatformPaths.HelmDataFolder"/>, where both <see cref="LocalData"/> and
-    /// <see cref="LocalShortData"/> are once migrated.</summary>
-    public static string HelmLocalData => PlatformPaths.Current.HelmDataFolder;
-
-    /// <summary>Helm's machine-wide folder, <c>%ProgramData%\MindAttic\MindAttic.Helm</c>; the Orchestrator's, <c>…\MindAttic.Orchestrator</c>.</summary>
-    public static string HelmMachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Product);
-    public static string LegacyMachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Legacy);
-
-    /// <summary>The per-user data that roams with the account (the store, logs, leases): <see cref="LegacyRoamingData"/> until
-    /// <see cref="Migrated"/>, then <see cref="HelmRoamingData"/>.</summary>
-    public static string RoamingData => Migrated ? HelmRoamingData : LegacyRoamingData;
-
-    /// <summary>This machine's per-user data that the Orchestrator kept in <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c>
-    /// (the gateway, the session registry, logs, caches, the roster, prompt images): <see cref="IPlatformPaths.LocalFolder"/>.</summary>
+    /// <summary>This machine's per-user data in <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c> (the gateway, the session
+    /// registry, logs, caches, the roster, prompt images): <see cref="IPlatformPaths.LocalFolder"/>.</summary>
     public static string LocalData => PlatformPaths.Current.LocalFolder;
 
-    /// <summary>This machine's per-user data that the Orchestrator kept in <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c> (UiHost's and
-    /// ChatHost's discovery files, chats, the mesh keys, memory-simulate.txt): <see cref="IPlatformPaths.DataFolder"/>.</summary>
+    /// <summary>This machine's per-user data in <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c> (UiHost's and ChatHost's discovery files,
+    /// chats, the mesh keys, memory-simulate.txt): <see cref="IPlatformPaths.DataFolder"/>.</summary>
     public static string LocalShortData => PlatformPaths.Current.DataFolder;
 
-    /// <summary>Data every account on this machine shares: <see cref="LegacyMachineData"/> until <see cref="Migrated"/>, then
-    /// <see cref="HelmMachineData"/>.</summary>
-    public static string MachineData => Migrated ? HelmMachineData : LegacyMachineData;
+    /// <summary>Data every account on this machine shares: <c>%ProgramData%\MindAttic\MindAttic.Orchestrator</c>.</summary>
+    public static string MachineData => Path.Combine(PlatformPaths.Current.MachineDataFolder, Engine);
 
-    /// <summary>Each folder the Orchestrator kept its data in and the Helm folder it moves to (<see cref="HelmDataMigration"/>).
-    /// <c>Stays</c> names the files, relative to the old folder, that are left where they are.</summary>
-    public static IReadOnlyList<(string From, string To, Func<string, bool>? Stays)> LegacyFolders()
-    {
-        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return
-        [
-            (Path.Combine(roaming, "MindAttic", Legacy), HelmRoamingData, null),
-            (Path.Combine(local, "MindAttic", Legacy), HelmLocalData, null),
-            // The Vault keeps the Orchestrator settings app's files here under its app id "Orchestrator"; they move with it.
-            (Path.Combine(local, "MindAttic", LegacyShort), HelmLocalData, VaultSettingsFile),
-            (Path.Combine(local, "mindattic", "orchestrator"), HelmLocalData, VaultSettingsFile),
-            // The machine folder's member-terms holds only live hosts' registry files, in folders the gateway makes and ACLs per
-            // account; it starts empty under MachineData, and nothing in it is carried over.
-        ];
-    }
+    // ---- Compat names (M.ORCH-T4966): the names before the split, kept so callers compile until each moves to the names above ----
 
-    private static bool VaultSettingsFile(string relative) =>
-        !relative.Contains(Path.DirectorySeparatorChar) && relative.StartsWith("settings.", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Compat: <see cref="Engine"/>.</summary>
+    public const string Legacy = Engine;
+    /// <summary>Compat: <see cref="EngineShort"/>.</summary>
+    public const string LegacyShort = EngineShort;
+    /// <summary>Compat: <see cref="EngineDisplayName"/>.</summary>
+    public const string LegacyDisplayName = EngineDisplayName;
+    /// <summary>Compat: the engine's exe names, now the same as <see cref="Daemon"/> and its siblings.</summary>
+    public const string LegacyDaemon = Daemon, LegacyGateway = Gateway, LegacyRendezvous = Rendezvous, LegacyTermHost = TermHost,
+        LegacyUiHost = UiHost, LegacyChatHost = ChatHost;
+    /// <summary>The Orchestrator's own Electron dashboard, <c>MindAttic.Orchestrator.Electron</c>, beside Helm's <see cref="Electron"/>.</summary>
+    public const string LegacyElectron = Engine + ".Electron";
+    /// <summary>Compat: <see cref="CliAlias"/>, the CLI's other name.</summary>
+    public const string LegacyCli = CliAlias;
 }

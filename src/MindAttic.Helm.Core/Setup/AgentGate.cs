@@ -1141,18 +1141,12 @@ public static class AgentGate
     /// a Python set.</summary>
     private static string LocalTablesPython => string.Join(", ", Settings.OrchestratorDb.LocalTables.Select(n => "\"" + n + "\""));
 
-    /// <summary>A Python expression, true once the Orchestrator's data has moved to Helm's folders (M.ORCH-T4948,
-    /// <see cref="Platform.HelmNames.Migrated"/>): until then the hooks read the Orchestrator's folders, as Helm itself does.</summary>
-    private static string HelmMigratedPython =>
-        $"(Path(os.environ.get(\"LOCALAPPDATA\") or \"\") / \"MindAttic\" / \"{Platform.HelmNames.Product}\" / \"{Platform.HelmDataMigration.MarkerName}\").exists()";
-
     internal static string WorkspacePython => $$"""
         # The orchestrator's database (M.ORCH-T524), found as OrchestratorDb.StatePath finds it: MINDATTIC_ORCHESTRATOR_DB when
         # set, else the main checkout's data/orchestrator.db under the default workspace (never a worktree's copy): the
         # MindAttic.Helm checkout's, or the MindAttic.Orchestrator one's while Helm's has none (M.ORCH-T4939); else the
-        # machine-local one in the store's folder under %APPDATA%: Helm's once the Orchestrator's data has moved there
-        # (M.ORCH-T4948), the Orchestrator's until then.
-        ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / ("MindAttic.Helm" if {{HelmMigratedPython}} else "MindAttic.Orchestrator")
+        # machine-local one in the store's folder under %APPDATA%, the engine's, the Orchestrator's, always (M.ORCH-T4966).
+        ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "{{Platform.HelmNames.Engine}}"
         def orchestrator_db():
             if os.environ.get("{{Settings.OrchestratorDb.EnvVar}}"):
                 return os.environ["{{Settings.OrchestratorDb.EnvVar}}"]
@@ -2705,7 +2699,7 @@ public static class AgentGate
                     pass
             try:
                 # MemoryGuard.SimulatePath stands in for a while, for trying the guard out; it lapses by itself.
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / ("MindAttic.Helm" if {{HelmMigratedPython}} else "Orchestrator") / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "{{Platform.HelmNames.EngineShort}}" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return float(sim.read_text().strip())
             except Exception:
@@ -2727,7 +2721,7 @@ public static class AgentGate
             if os.environ.get("MINDATTIC_FAKE_FREE_RAM_GB"):
                 return None
             try:
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / ("MindAttic.Helm" if {{HelmMigratedPython}} else "Orchestrator") / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "{{Platform.HelmNames.EngineShort}}" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return None
             except Exception:
@@ -2758,7 +2752,7 @@ public static class AgentGate
             if commit is not None and handles is not None:
                 return commit, handles or None
             try:
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / ("MindAttic.Helm" if {{HelmMigratedPython}} else "Orchestrator") / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "{{Platform.HelmNames.EngineShort}}" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return commit, handles or None
             except Exception:

@@ -13,9 +13,9 @@ public sealed record UiHostOptions(TimeSpan IdleExit, int SliceCoalesceMs = 33)
     /// real host (<see cref="Load"/>), off in one a test builds.</summary>
     public bool RestoreSessions { get; init; }
 
-    /// <summary>The kit's app name: the discovery file is <c>%LOCALAPPDATA%\MindAttic\&lt;AppName&gt;\uihost.json</c>, the
-    /// Orchestrator's <c>Orchestrator</c> until its data has moved to Helm's (M.ORCH-T4948), so Helm's frontends and the Orchestrator's find one UiHost.</summary>
-    public static string AppName => Platform.HelmNames.Migrated ? Platform.HelmNames.Product : Platform.HelmNames.LegacyShort;
+    /// <summary>The kit's app name: the discovery file is <c>%LOCALAPPDATA%\MindAttic\&lt;AppName&gt;\uihost.json</c>, the engine's
+    /// <c>Orchestrator</c> always (M.ORCH-T4966), so Helm's frontends and the Orchestrator's find one UiHost.</summary>
+    public static string AppName => Platform.HelmNames.EngineShort;
 
     /// <summary>The WebSocket path the dashboard's renderer talks to.</summary>
     public const string SocketPath = "/ui";

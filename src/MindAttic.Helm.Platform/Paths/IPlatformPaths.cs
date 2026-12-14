@@ -10,26 +10,13 @@ public interface IPlatformPaths
     /// <summary>The OS these paths are for.</summary>
     OsKind Os { get; }
 
-    /// <summary>Helm's own per-user data folder, which both of the Orchestrator's collapse into at the switch (M.ORCH-T4948):
-    /// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm</c>, <c>~/Library/Application Support/MindAttic/MindAttic.Helm</c>,
-    /// <c>$XDG_DATA_HOME/MindAttic/MindAttic.Helm</c>. <see cref="HelmDataMigration"/>'s marker is here.</summary>
-    string HelmDataFolder { get; }
-
-    /// <summary>The Orchestrator's short per-user data folder (discovery files, ChatHost's, the mesh keys, the pipes and locks):
-    /// <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c>, <c>~/Library/Application Support/MindAttic/Orchestrator</c>,
-    /// <c>$XDG_DATA_HOME/mindattic/orchestrator</c>.</summary>
-    string LegacyDataFolder { get; }
-
-    /// <summary>The Orchestrator's other per-user data folder, under .NET's LocalApplicationData (the gateway, the session
-    /// registry, logs, caches): <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c>.</summary>
-    string LegacyLocalFolder { get; }
-
-    /// <summary><see cref="LegacyDataFolder"/> until the Orchestrator's data has moved to Helm's (M.ORCH-T4948), so Helm and a
-    /// running Orchestrator share it; <see cref="HelmDataFolder"/> after.</summary>
+    /// <summary>The engine's short per-user data folder (discovery files, ChatHost's, the mesh keys, the pipes and locks), the
+    /// Orchestrator's always (M.ORCH-T4966): <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c>,
+    /// <c>~/Library/Application Support/MindAttic/Orchestrator</c>, <c>$XDG_DATA_HOME/mindattic/orchestrator</c>.</summary>
     string DataFolder { get; }
 
-    /// <summary><see cref="LegacyLocalFolder"/> until the Orchestrator's data has moved to Helm's (M.ORCH-T4948);
-    /// <see cref="HelmDataFolder"/> after.</summary>
+    /// <summary>The engine's other per-user data folder, under .NET's LocalApplicationData (the gateway, the session registry, logs,
+    /// caches), the Orchestrator's always: <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c>.</summary>
     string LocalFolder { get; }
 
     /// <summary>Data every account on this machine shares: <c>%ProgramData%\MindAttic</c>,
@@ -61,11 +48,8 @@ public sealed record PathEnvironment(string Home, Func<string, string?> Variable
 public sealed class WindowsPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.Windows;
-    public string HelmDataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Product);
-    public string LegacyDataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.LegacyShort);
-    public string LegacyLocalFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Legacy);
-    public string DataFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyDataFolder;
-    public string LocalFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyLocalFolder;
+    public string DataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.EngineShort);
+    public string LocalFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Engine);
     public string MachineDataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.CommonApplicationData), "MindAttic");
     public string DefaultWorkspace => @"C:\MindAttic\Projects";
     public string DefaultTempFolder => @"C:\MindAttic\";
@@ -76,11 +60,8 @@ public sealed class WindowsPaths(PathEnvironment env) : IPlatformPaths
 public sealed class MacPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.MacOs;
-    public string HelmDataFolder => UnixPaths.Join(env.Home, "Library", "Application Support", "MindAttic", HelmNames.Product);
-    public string LegacyDataFolder => UnixPaths.Join(env.Home, "Library", "Application Support", "MindAttic", HelmNames.LegacyShort);
-    public string LegacyLocalFolder => UnixPaths.Join(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Legacy);
-    public string DataFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyDataFolder;
-    public string LocalFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyLocalFolder;
+    public string DataFolder => UnixPaths.Join(env.Home, "Library", "Application Support", "MindAttic", HelmNames.EngineShort);
+    public string LocalFolder => UnixPaths.Join(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Engine);
     public string MachineDataFolder => "/Library/Application Support/MindAttic";
     public string DefaultWorkspace => UnixPaths.Join(env.Home, "MindAttic", "Projects");
     public string DefaultTempFolder => UnixPaths.Join(env.Home, "MindAttic");
@@ -92,11 +73,8 @@ public sealed class MacPaths(PathEnvironment env) : IPlatformPaths
 public sealed class LinuxPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.Linux;
-    public string HelmDataFolder => UnixPaths.Join(DataHome, "MindAttic", HelmNames.Product);
-    public string LegacyDataFolder => UnixPaths.Join(DataHome, "mindattic", "orchestrator");
-    public string LegacyLocalFolder => UnixPaths.Join(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Legacy);
-    public string DataFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyDataFolder;
-    public string LocalFolder => HelmNames.MigratedOn(this) ? HelmDataFolder : LegacyLocalFolder;
+    public string DataFolder => UnixPaths.Join(DataHome, "mindattic", "orchestrator");
+    public string LocalFolder => UnixPaths.Join(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Engine);
     public string MachineDataFolder => "/var/lib/mindattic";
     public string DefaultWorkspace => UnixPaths.Join(env.Home, "MindAttic", "Projects");
     public string DefaultTempFolder => UnixPaths.Join(env.Home, "MindAttic");

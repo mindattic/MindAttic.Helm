@@ -455,16 +455,16 @@ public sealed class Installer
 
     /// <summary>The per-user Run value that starts the daemon at logon on a PC without MindAttic.Scheduler (M.ORCH-T1558).</summary>
     public const string LogonValueName = HelmNames.Daemon;
-    /// <summary>The Run value the Orchestrator's install wrote, which <see cref="RetireOrchestrator"/> removes.</summary>
+    /// <summary>Compat (M.ORCH-T4966): the Run value the Orchestrator's install wrote, now the same as <see cref="LogonValueName"/>.</summary>
     public const string LegacyLogonValueName = HelmNames.LegacyDaemon;
 
     /// <summary>
     /// Retires the Orchestrator's install once Helm's is in (M.ORCH-T4938): stops its daemon, dashboards, UiHost, ChatHost, Electron app
     /// and gateway when they run from its folders (they hold the same pipes and mutexes Helm's take), removes its logon Run value and
     /// its shortcuts. Never a TermHost, whose CLIs keep running, and never one of its binaries, which stay for the owner to delete.
-    /// Last it is the switch (M.ORCH-T4948): <see cref="HelmDataMigration.RunOnce"/> moves the Orchestrator's data to Helm's
-    /// folders, or refuses while any of its or Helm's processes still runs and leaves both on the Orchestrator's folders for the
-    /// next switch. Returns what it did, or null when nothing of it was left.
+    /// Its data stays where it is: the engine keeps the Orchestrator's folders for good (M.ORCH-T4966), so there is nothing to move.
+    /// The logon start is the engine's own name now (<see cref="LogonValueName"/>), so it is left alone. Returns what it did, or null
+    /// when nothing of it was left.
     /// </summary>
     public static string? RetireOrchestrator()
     {
@@ -488,22 +488,10 @@ public sealed class Installer
             finally { p.Dispose(); }
         }
         if (stopped > 0) did.Add($"stopped {stopped} Orchestrator process{(stopped == 1 ? "" : "es")}");
-        if (ServiceInstaller.Available && ServiceInstaller.Current.LogonStart(LegacyLogonValueName) is not null)
-        {
-            ServiceInstaller.Current.RemoveLogonStart(LegacyLogonValueName);
-            did.Add("removed Helm's logon start");
-        }
         foreach (var path in ShortcutPaths().Select(s => Path.Combine(Path.GetDirectoryName(s)!, LegacyShortcutName)))
         {
             try { if (File.Exists(path)) { File.Delete(path); did.Add($"removed {path}"); } }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        }
-        if (!HelmNames.Migrated)
-        {
-            var unmoved = HelmDataMigration.RunOnce();
-            foreach (var problem in unmoved)
-                OrchestratorLog.For("DataMigration").Warning("The Orchestrator's data stays where it is, the next switch tries again: {Problem}", problem);
-            if (HelmNames.Migrated) did.Add("moved the Orchestrator's data to Helm's folders");
         }
         return did.Count == 0 ? null : string.Join("; ", did);
     }

@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -30,40 +29,24 @@ function localAppData(on: PathEnvironment): string {
   return xdg?.startsWith("/") ? xdg : path.posix.join(on.home, ".local", "share");
 }
 
-/** Helm's data folders' name, the .NET side's HelmNames.Product. */
-export const productName = "MindAttic.Helm";
-
-/** The marker HelmDataMigration leaves in Helm's folder once the Orchestrator's data has moved there (M.ORCH-T4948). */
-export const migratedMarker = "migrated-from-orchestrator";
-
-/** Helm's own per-user data folder, the .NET side's IPlatformPaths.HelmDataFolder; its migration marker is here. */
-export function helmDataDir(on: PathEnvironment = current()): string {
-  return pathFor(on).join(localAppData(on), "MindAttic", productName);
-}
-
-/** Whether the Orchestrator's data has moved to Helm's folder (HelmNames.Migrated). */
-export function migrated(on: PathEnvironment = current()): boolean {
-  return existsSync(pathFor(on).join(helmDataDir(on), migratedMarker));
-}
+/** The engine's name, the .NET side's HelmNames.Engine: its local data folder's name (M.ORCH-T4966). */
+export const engineName = "MindAttic.Orchestrator";
 
 /**
  * The per-user data folder where ChatHost keeps its lock, discovery files and chats; the same folder as the .NET hosts'
- * HelmNames.LocalShortData (M.ORCH-T4948): until the Orchestrator's data has moved to Helm's, the Orchestrator's own,
- * %LOCALAPPDATA%\MindAttic\Orchestrator, ~/Library/Application Support/MindAttic/Orchestrator, $XDG_DATA_HOME/mindattic/orchestrator,
- * so Helm and a running Orchestrator share one ChatHost; after, helmDataDir.
+ * HelmNames.LocalShortData, the engine's always (M.ORCH-T4966): %LOCALAPPDATA%\MindAttic\Orchestrator,
+ * ~/Library/Application Support/MindAttic/Orchestrator, $XDG_DATA_HOME/mindattic/orchestrator, so Helm and a running
+ * Orchestrator share one ChatHost.
  */
 export function dataDir(on: PathEnvironment = current()): string {
-  if (migrated(on)) return helmDataDir(on);
   return on.platform === "linux"
     ? path.posix.join(localAppData(on), "mindattic", "orchestrator")
     : pathFor(on).join(localAppData(on), "MindAttic", "Orchestrator");
 }
 
-/** Core's PromptImages.CacheDirectory: in HelmNames.LocalData, %LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator until migrated. */
+/** Core's PromptImages.CacheDirectory: in HelmNames.LocalData, %LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator. */
 export function promptImagesDir(on: PathEnvironment = current()): string {
-  return migrated(on)
-    ? pathFor(on).join(helmDataDir(on), "prompt-images")
-    : pathFor(on).join(localAppData(on), "MindAttic", "MindAttic.Orchestrator", "prompt-images");
+  return pathFor(on).join(localAppData(on), "MindAttic", engineName, "prompt-images");
 }
 
 /** Mode 0700 for a folder only this account may enter; modes are ignored on Windows, whose ACLs the folder inherits. */
