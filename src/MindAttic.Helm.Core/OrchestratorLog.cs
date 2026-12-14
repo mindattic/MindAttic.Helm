@@ -18,17 +18,17 @@ namespace MindAttic.Helm;
 public static class OrchestratorLog
 {
     /// <summary>The application name the log entries are written under and the log database is named for.</summary>
-    public const string Application = "MindAttic.Helm";
+    public const string Application = "MindAttic.Orchestrator";
 
     /// <summary>Phase 1's rolled-file directory — kept only so <see cref="Start"/> can migrate any
     /// history left there into the new standalone database.</summary>
-    public static string Directory { get; } = Path.Combine(Platform.HelmNames.LocalData, "logs");
+    public static string Directory { get; } = Path.Combine(Platform.Paths.PlatformPaths.Current.LocalFolder, "logs");
 
     /// <summary>The log database every orchestrator process writes (open it with MindAttic.Log.Reader).</summary>
     public static string DbPath => VaultPaths.LoggingDbPath(Application);
 
     /// <summary>Points the static <see cref="Serilog.Log"/> at MindAttic.Log, tagging entries with <paramref name="component"/>, after moving any Phase 1 rolled files into the database. Call once, at the entry point.
-    /// It never moves the Orchestrator's data folders: only the switch does (M.ORCH-T4948, <see cref="Platform.HelmDataMigration"/>).</summary>
+    /// Its entries go under the Orchestrator's name, the engine's for good (M.ORCH-T4969).</summary>
     public static void Start(string component)
     {
         var dbPath = DbPath;

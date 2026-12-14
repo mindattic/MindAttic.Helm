@@ -17,9 +17,9 @@ public sealed record FlowProcesses(IReadOnlyList<string> Nodes, IReadOnlyList<Fl
 {
     public static FlowProcesses None { get; } = new([], []);
 
-    /// <summary><see cref="Platform.HelmNames.LocalShortData"/>, where UiHost writes its discovery file (docs/electron/architecture.md
+    /// <summary>The Orchestrator's <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c> (<see cref="Platform.Paths.IPlatformPaths.DataFolder"/>), where UiHost writes its discovery file (docs/electron/architecture.md
     /// section 3); ChatHost's is in <see cref="ChatHostLaunches.DiscoveryFolder"/>, the same folder.</summary>
-    public static string DiscoveryDirectory { get; } = Platform.HelmNames.LocalShortData;
+    public static string DiscoveryDirectory { get; } = Platform.Paths.PlatformPaths.Current.DataFolder;
 
     /// <summary>What runs on this machine now, under <paramref name="selfNodeId"/>.</summary>
     public static FlowProcesses Local(string selfNodeId) =>

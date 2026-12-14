@@ -1,5 +1,4 @@
 using System.IO.Pipes;
-using System.Runtime.CompilerServices;
 using System.Text;
 using MindAttic.Helm.Flow;
 using System.Text.Json;
@@ -22,6 +21,7 @@ public sealed class StatusInbox : IDisposable
     private readonly Dictionary<string, Action<StatusEnvelope>> handlers = new(StringComparer.OrdinalIgnoreCase);
     private readonly CancellationTokenSource stop = new();
     private readonly object creating = new();
+    private int instances;
 
     /// <summary>A writer said a turn or a subagent ended: its tokens are in its transcript, so recount now.</summary>
     public const string Poke = "poke";
@@ -31,10 +31,6 @@ public sealed class StatusInbox : IDisposable
 
     /// <summary>The pipe served; <see cref="StatusStream.InboxPipeName"/> by default.</summary>
     public string PipeName { get; init; } = StatusStream.InboxPipeName;
-
-    /// <summary>A second name listened on the same (M.ORCH-T4943: the daemon's <see cref="StatusStream.LegacyInboxPipeName"/>); null
-    /// listens on none.</summary>
-    public string? LegacyPipeName { get; init; }
 
     /// <summary>How many connections are waited for at once.</summary>
     public int Listeners { get; init; } = 4;
@@ -60,11 +56,7 @@ public sealed class StatusInbox : IDisposable
     /// <summary>Starts listening on the thread pool until disposed.</summary>
     public void Start()
     {
-        foreach (var name in LegacyPipeName is { } legacy ? [PipeName, legacy] : new[] { PipeName })
-        {
-            var instances = new StrongBox<int>();
-            for (var i = 0; i < Math.Max(1, Listeners); i++) _ = Task.Run(() => ListenAsync(name, instances, stop.Token));
-        }
+        for (var i = 0; i < Math.Max(1, Listeners); i++) _ = Task.Run(() => ListenAsync(stop.Token));
     }
 
     /// <summary>Hands one line to its handler or the relay. Never throws.</summary>
@@ -81,7 +73,7 @@ public sealed class StatusInbox : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException) { log.Warning(ex, "Acting on an inbox message failed"); }
     }
 
-    private async Task ListenAsync(string name, StrongBox<int> instances, CancellationToken ct)
+    private async Task ListenAsync(CancellationToken ct)
     {
         var warned = false;
         while (!ct.IsCancellationRequested)
@@ -95,10 +87,10 @@ public sealed class StatusInbox : IDisposable
                 // Created one at a time, so no listener of this inbox joins another process's pipe while its first is being made.
                 lock (creating)
                 {
-                    var first = instances.Value == 0 ? PipeOptions.FirstPipeInstance : PipeOptions.None;
-                    pipe = new NamedPipeServerStream(IpcPipes.Name(name), PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
+                    var first = instances == 0 ? PipeOptions.FirstPipeInstance : PipeOptions.None;
+                    pipe = new NamedPipeServerStream(IpcPipes.Name(PipeName), PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances,
                         PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | first);
-                    instances.Value++;
+                    instances++;
                     counted = true;
                 }
                 await pipe.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -137,7 +129,7 @@ public sealed class StatusInbox : IDisposable
                 pipe = null;
                 if (!counted) return;
                 counted = false;
-                lock (creating) instances.Value--;
+                lock (creating) instances--;
             }
         }
     }
@@ -147,18 +139,12 @@ public sealed class StatusInbox : IDisposable
     /// line themselves). No daemon, every listener busy, or a write that fails returns false at once; nothing is thrown.
     /// Counted on <paramref name="flow"/>, this process's bus edge (<see cref="AppBusFlow.Counter"/>) when null.
     /// </summary>
-    public static bool TrySend(StatusEnvelope envelope, string? pipeName = null, int timeoutMs = 100, FlowCounter? flow = null) =>
-        pipeName is null
-            // The Helm name first, the Orchestrator's while the daemon is still the old build (M.ORCH-T4943).
-            ? Send(envelope, StatusStream.InboxPipeName, timeoutMs, flow ?? AppBusFlow.Counter, last: false)
-              || Send(envelope, StatusStream.LegacyInboxPipeName, timeoutMs, flow ?? AppBusFlow.Counter, last: true)
-            : Send(envelope, pipeName, timeoutMs, flow ?? AppBusFlow.Counter, last: true);
-
-    private static bool Send(StatusEnvelope envelope, string pipeName, int timeoutMs, FlowCounter? flow, bool last)
+    public static bool TrySend(StatusEnvelope envelope, string? pipeName = null, int timeoutMs = 100, FlowCounter? flow = null)
     {
+        flow ??= AppBusFlow.Counter;
         try
         {
-            using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName), PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", IpcPipes.Name(pipeName ?? StatusStream.InboxPipeName), PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(timeoutMs);
             var bytes = Encoding.UTF8.GetBytes(StatusStream.Serialize(envelope) + "\n");
             pipe.Write(bytes);
@@ -168,7 +154,7 @@ public sealed class StatusInbox : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (last) flow?.Failed();
+            flow?.Failed();
             return false;
         }
     }
