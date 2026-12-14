@@ -23,7 +23,7 @@ in [app-bus.md](app-bus.md), the mesh in [MESH_ARCHITECTURE.md](MESH_ARCHITECTUR
 
 | Service | Process | Owns | Contract | Who subscribes |
 |---|---|---|---|---|
-| Daemon | `MindAttic.Orchestrator.Daemon.exe` (`Core/Setup/DaemonHost.cs`, loop in `Core/Daemon*.cs`); one per machine user, `Local\...Daemon` mutex; a client machine's daemon exits and its host's runs (M.ORCH-T1473) | pacing and limits (`StatusAggregator`, `AccountPacer`, `LimitWaker`, `AllocateWaker`, rebalance, login locks), the app bus hub, `/allocate` claims on this machine, mesh leases and the prompt queue pump, plus the chores listed in section 3 | the status pipe and its inbox (`mindattic-orchestrator-status-<user>`, `...-status-in-<user>`, [app-bus.md](app-bus.md)); `data/orchestrator.db` state rows (`rl-status`, `claims`, `login-locks`, `account-moves`, `api-failovers`, `stop-latch`, `stop-resumes`, `claude-usage`); `~/.claude/rl-status.json` | the hooks (`pace-gate.py`, AgentGate) read `rl-status`; UiHost, the CLI and the statusline read the rows; Tickets Desktop and Media.Viewer read the bus |
+| Daemon | `MindAttic.Orchestrator.Daemon.exe` (`Core/Setup/DaemonHost.cs`, loop in `Core/Daemon*.cs`); one per machine user, `Local\...Daemon` mutex; a client machine's daemon exits and its host's runs (M.ORCH-T1473) | pacing and limits (`StatusAggregator`, `AccountPacer`, `LimitWaker`, `AllocateWaker`, rebalance, login locks), the app bus hub, `/allocate` claims on this machine, mesh leases and the prompt queue pump, plus the chores listed in section 3 | the status pipe and its inbox (`mindattic-orchestrator-status-<user>`, `...-status-in-<user>`, [app-bus.md](app-bus.md)); `data/orchestrator.db` state rows (`rl-status`, `claims`, `login-locks`, `account-moves`, `api-failovers`, `stop-latch`, `stop-resumes`, `claude-usage`); `~/.claude/rl-status.json`; the Engine API (section 1a) | the hooks (`pace-gate.py`, AgentGate) read `rl-status`; UiHost, the CLI and the statusline read the rows; Tickets Desktop and Media.Viewer read the bus; UiHost, the CLI and the Launcher call the Engine API |
 | Gateway | `MindAttic.Orchestrator.Gateway.exe` (`src/MindAttic.Helm.Gateway`); one per machine user, started and restarted by the daemon's `GatewaySupervisor` | this machine's face to its peers and members: tokens, grants, ACLs, peer links | HTTPS on 7443: `/health`, `/auth/token`, `/sessions` (list, start, tab, restart, move), `/chats`, `/consents`, `/tickets`, `/branches`, `/mesh/*` (join, enrol, link, poke, ui-live, store, db-credential) | peer gateways, UiHost (`PeerTabStream`, remote chats), `orchestrator gateway` and `mesh` verbs |
 | TermHost | `MindAttic.Orchestrator.TermHost.exe` (`src/MindAttic.Helm.TermHost`); one per running CLI, started detached by `TermLauncher.Start`, never stopped by a redeploy (ORCH-LAW-8) | one CLI on a pseudo-terminal: its process, scrollback and viewers | its pipe `mindattic-term-<user>-<sessionId>` (`Term/TermProtocol.cs`); its registry files `terms\<id>.*` (`.pane`, `.relaunch`, `.log`); a `term-session` message to the daemon's inbox when it starts, changes or ends | UiHost's `/term` bridge, fallback viewers and TermViewer, the gateway's `TermBridge`, `orchestrator send` and the prompt queue (`TermSendKeys`) |
 | UiHost | `MindAttic.Orchestrator.UiHost.exe` (`src/MindAttic.Helm.UiHost`); one per machine user, started or reused by a frontend | the `DashboardModel` and the state slices built from it, the mesh UI replica (`MeshUiReplica`), each window's selected CLI and open modal | `ws://127.0.0.1:<port>/ui` (`state.*`, `cmd.*`, `event.*`, `log.write`) and `/term`; discovery `uihost.json` and its token ([protocol.md](electron/protocol.md)) | Helm Electron main (and the paused Tauri, WPF shell and MAUI frontends) |
@@ -35,6 +35,21 @@ in [app-bus.md](app-bus.md), the mesh in [MESH_ARCHITECTURE.md](MESH_ARCHITECTUR
 | Tickets Desktop | `MindAttic.Tickets.Desktop.exe` (MindAttic.Tickets repo) | the ticket UI; tickets themselves are the Tickets library's (`Tickets.db`, SQL `MindAttic.Tickets`) | sends `open-ticket` and `show-worker` and reads `ticket`, `term-session` and `activity` on the app bus (source `tickets-desktop`) | Helm (the `show-worker` request) |
 | Scheduler | MindAttic.Scheduler's scheduled tasks | starting jobs at logon and on a timer | the `Orchestrator.Daemon` job (at logon, kept running) and the `Orchestrator`-owned BranchQueue job; jobs are removed in Scheduler, never by the engine (M.ORCH-T475) | the daemon (it is started by it) |
 | Vault | MindAttic.Vault (library and Vault.Desktop) | settings and secrets | the settings AppId `Orchestrator` (`%LOCALAPPDATA%\MindAttic\Orchestrator\settings.json`, overlaid on the database's `settings` table); the keyring `%APPDATA%\MindAttic\LLM\providers.json`; login tokens `%APPDATA%\MindAttic\ClaudeLogins\tokens.json` (DPAPI) | the daemon (`store.WatchVault`, a change applies live), UiHost, the CLI, the gateway (`VaultSecrets`), ChatHost through `chat.launchEnv`, the Launcher's credentials rows |
+
+## 1a. The Engine API
+
+The one way into the engine (M.ORCH-T5041, Orchestrator's `docs/plans/ENGINE-UI-PLAN.md`). The daemon serves it, and only
+the daemon holding its mutex: JSON-RPC 2.0 on the shared `MindAttic.Components.Electron.Host` kit at
+`ws://127.0.0.1:<port>/engine`, loopback only. Its discovery file and user-only token are the kit's `uihost.json` and
+`uihost.token` under `%LOCALAPPDATA%\MindAttic\Orchestrator.Engine`; a caller says `session.hello` with that token, as a
+frontend does to UiHost's `/ui`. The contract is `src/MindAttic.Helm.Contract/src/engine.ts`; `npm run build` there
+generates `Core/Engine/Contract/Engine.Contract.g.cs` and its `contract.schema.json`, and the daemon's
+`Contract/Engine.Methods.g.cs`. `EngineEndpoint.ApiVersion`, answered by `engine.ping`, goes up when a method's shape
+changes. In-process callers use `EngineDirect` (Core); from a shell, `orchestrator engine <method> [params-json]`.
+
+| Method | Params | Result | Since |
+|---|---|---|---|
+| `engine.ping` | none | `apiVersion`, `version`, `pid`, `startedAt`, `machine` | M.ORCH-T5042 |
 
 ## 2. One owner per fact
 

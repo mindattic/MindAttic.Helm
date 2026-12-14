@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mindattic:contract:Engine",
+  "title": "Engine contract",
+  "methods": {
+    "engine.ping": {
+      "description": "Whether the daemon answers, and which build it is.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "object",
+        "properties": {
+          "apiVersion": {
+            "type": "integer",
+            "description": "The Engine API version this daemon serves."
+          },
+          "version": {
+            "type": "string",
+            "description": "The daemon build's version."
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "ISO 8601 UTC time the daemon started."
+          },
+          "machine": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "apiVersion",
+          "version",
+          "pid",
+          "startedAt",
+          "machine"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "state": {},
+  "events": {}
+}

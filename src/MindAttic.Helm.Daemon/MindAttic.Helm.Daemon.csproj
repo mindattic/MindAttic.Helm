@@ -23,6 +23,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MindAttic.Helm.Core\MindAttic.Helm.Core.csproj" />
+    <!-- M.ORCH-T5042: the Engine API (EngineApi.cs) on the kit's loopback host, as UiHost's /ui is. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MindAttic.Components.Electron.Host" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup>
