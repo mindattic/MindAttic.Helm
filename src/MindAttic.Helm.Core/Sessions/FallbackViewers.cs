@@ -481,9 +481,8 @@ public sealed class FallbackViewers
         return StartOutliving(psi);
     }
 
-    /// <summary>The CLI's own window on <paramref name="session"/> (M.ORCH-T3329, M.ORCH-T4981): a tab in its login's Windows
-    /// Terminal window running <c>orchestrator attach &lt;id&gt;</c> (<see cref="OpenInTerminal"/>), one window per login as the
-    /// Launcher's login windows are; without <c>wt.exe</c> or the CLI, or when the tab's attach never shows up, the installed
+    /// <summary>The CLI's own window on <paramref name="session"/> (M.ORCH-T3329, M.ORCH-T4981): its own Windows Terminal window
+    /// running <c>orchestrator attach &lt;id&gt;</c> (<see cref="OpenInTerminal"/>), one window per CLI (M.ORCH-T5111); without <c>wt.exe</c> or the CLI, or when the tab's attach never shows up, the installed
     /// <c>TermViewer --session &lt;id&gt; --own</c>. Either holds the session's viewer slot, so a second one exits at once. The
     /// process returned is the window's own (the attach, or the TermViewer): ending it closes the window, the CLI running on.
     /// Never throws; returns null (and says why) when neither could start.</summary>
@@ -505,9 +504,9 @@ public sealed class FallbackViewers
     private static readonly TimeSpan AttachWait = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// <paramref name="session"/> as a tab in its login's Windows Terminal window (M.ORCH-T4981): <c>wt -w &lt;login&gt; new-tab
-    /// --title "RD: Repo" --tabColor &lt;login's colour&gt; -- orchestrator attach &lt;id&gt;</c>, the window named and the tab
-    /// coloured and badged by the login's <see cref="LoginLook"/>, as the Launcher opens a login's tabs (M.LNCH-T55). Returns the
+    /// <paramref name="session"/> in its own Windows Terminal window (M.ORCH-T4981, one per CLI since M.ORCH-T5111): <c>wt -w
+    /// cli-&lt;id&gt; new-tab --title "RD: Repo" --tabColor &lt;login's colour&gt; -- orchestrator attach &lt;id&gt;</c>, the tab
+    /// coloured and badged by the login's <see cref="LoginLook"/>. Returns the
     /// tab's attach process once it is running; null, having started nothing that stays, when <c>wt.exe</c> or the CLI isn't
     /// installed or the attach didn't appear within <see cref="AttachWait"/>.
     /// </summary>
@@ -539,7 +538,7 @@ public sealed class FallbackViewers
                 if (processes.CommandLine(pid) is not { } line || !IsAttachOf(line, session.Id)) continue;
                 if (Breakaway.TryOpen(pid) is { } attach)
                 {
-                    log.Information("{Id:l} opened in {Login:l}'s Windows Terminal window (attach pid {Pid})", session.Id, look.Window, pid);
+                    log.Information("{Id:l} opened in its own Windows Terminal window {Window:l} (attach pid {Pid})", session.Id, WindowName(session.Id), pid);
                     return attach;
                 }
             }
@@ -549,10 +548,14 @@ public sealed class FallbackViewers
         return null;
     }
 
-    /// <summary>The <c>wt</c> arguments for <paramref name="sessionId"/>'s tab in <paramref name="look"/>'s window, titled
-    /// <paramref name="title"/>, running <paramref name="cli"/> <c>attach &lt;id&gt;</c>.</summary>
+    /// <summary>The <c>wt</c> arguments for <paramref name="sessionId"/>'s own Windows Terminal window (<see cref="WindowName"/>),
+    /// titled <paramref name="title"/> and coloured by <paramref name="look"/>, running <paramref name="cli"/> <c>attach &lt;id&gt;</c>.</summary>
     public static IReadOnlyList<string> AttachTabArgs(LoginLook look, string title, string cli, string sessionId) =>
-        ["-w", look.Window, "new-tab", "--title", title, "--suppressApplicationTitle", "--tabColor", look.TabColor, "--", cli, "attach", sessionId];
+        ["-w", WindowName(sessionId), "new-tab", "--title", title, "--suppressApplicationTitle", "--tabColor", look.TabColor, "--", cli, "attach", sessionId];
+
+    /// <summary>The Windows Terminal window name of <paramref name="sessionId"/>'s CLI: one window per CLI, not per login, so bringing
+    /// it forward always shows that CLI (owner's choice B, M.ORCH-T5111).</summary>
+    public static string WindowName(string sessionId) => $"cli-{sessionId}";
 
     /// <summary>A CLI's tab title, as the Launcher's: the login's initials, then its repo ("RD: MindAttic.Helm"); the session's
     /// title without a repo. <c>;</c>, which <c>wt</c> reads as its next command, becomes a comma.</summary>

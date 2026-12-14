@@ -63,7 +63,7 @@ public static partial class CliWindows
             opened = true;
         }
         var (_, window) = CliVisibility.WindowOf(tabId);
-        var raised = Raise(tabId, window);
+        var raised = Raise(tabId, window, opened);
         log.Information("Focus CLI {Tab:l}: {What:l}", tabId,
             opened ? "its own window opened" : raised ? "its own window came forward" : "its window is shown but couldn't be brought forward");
         return Publish(model, tabId);
@@ -77,7 +77,7 @@ public static partial class CliWindows
         return shown;
     }
 
-    private static bool Raise(string tabId, Process? window)
+    private static bool Raise(string tabId, Process? window, bool justOpened)
     {
         if (!OperatingSystem.IsWindows()) return false;
         try
@@ -87,16 +87,34 @@ public static partial class CliWindows
                 window.Refresh();
                 if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return Forward(window.MainWindowHandle);
             }
-            // No window of its own: the CLI's attach runs as a tab of its login's Windows Terminal window.
+            // No window of its own: the CLI's attach runs in its own Windows Terminal window (FallbackViewers.WindowName).
             if (TermSessions.Get(tabId) is not { } session) return false;
             var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
-            if (TerminalWindowTitled(FallbackViewers.TabTitle(look, session)) is { } front && Forward(front)) return true;
+            var title = FallbackViewers.TabTitle(look, session);
+            if (TerminalWindowTitled(title) is var front && front != IntPtr.Zero) return Forward(front);
+            // A window opened a moment ago is still drawing: wait for it, since summoning a name wt doesn't know yet would open a
+            // second, empty window.
+            if (justOpened)
+            {
+                for (var i = 0; i < 20; i++)
+                {
+                    Thread.Sleep(150);
+                    if (TerminalWindowTitled(title) is var fresh && fresh != IntPtr.Zero) return Forward(fresh);
+                }
+                return false;
+            }
             if (FallbackViewers.WindowsTerminalExe() is not { } wt) return false;
-            // A command sent to the login's named window summons it; focus-pane on its only pane changes nothing else.
+            // A command sent to the CLI's named window summons it; focus-pane on its only pane changes nothing else.
             var psi = new ProcessStartInfo(wt) { UseShellExecute = false, CreateNoWindow = true };
-            foreach (var a in new[] { "-w", look.Window, "focus-pane", "--target", "0" }) psi.ArgumentList.Add(a);
-            using var started = Process.Start(psi);
-            return started is not null;
+            foreach (var a in new[] { "-w", FallbackViewers.WindowName(session.Id), "focus-pane", "--target", "0" }) psi.ArgumentList.Add(a);
+            using (Process.Start(psi)) { }
+            // Once summoned it is found by its title and placed like any other.
+            for (var i = 0; i < 10; i++)
+            {
+                Thread.Sleep(150);
+                if (TerminalWindowTitled(title) is var summoned && summoned != IntPtr.Zero) return Forward(summoned);
+            }
+            return false;
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
         {
@@ -112,12 +130,79 @@ public static partial class CliWindows
         return hwnd != IntPtr.Zero && IsWindowVisible(hwnd) ? hwnd : IntPtr.Zero;
     }
 
-    /// <summary>Restores <paramref name="hwnd"/> when it is minimised and puts it in front.</summary>
+    /// <summary>Puts <paramref name="hwnd"/> front and center (M.ORCH-T5111): restored when minimised or maximised, laid over the
+    /// screen beside Helm's window (<see cref="BesideHelm"/>), and brought to the front; UiHost runs in the background, so when
+    /// Windows' foreground lock refuses <c>SetForegroundWindow</c>, <c>SwitchToThisWindow</c> (Alt+Tab's way) does it.</summary>
     private static bool Forward(IntPtr hwnd)
     {
-        if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-        return SetForegroundWindow(hwnd);
+        if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+        if (BesideHelm() is { } area)
+            SetWindowPos(hwnd, IntPtr.Zero, area.Left, area.Top, area.Right - area.Left, area.Bottom - area.Top, 0x0040 /* SWP_SHOWWINDOW */);
+        if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
+        SwitchToThisWindow(hwnd, true);
+        Thread.Sleep(100);
+        return GetForegroundWindow() == hwnd;
     }
+
+    /// <summary>The part of Helm's monitor's work area right of Helm's window, when Helm sits at that work area's left edge (docked
+    /// or placed there) and leaves at least half of it; null otherwise, and the CLI's window keeps its own place and size.</summary>
+    private static Rect? BesideHelm()
+    {
+        foreach (var helm in Process.GetProcessesByName("MindAttic.Helm.Electron"))
+        {
+            using (helm)
+            {
+                var hwnd = helm.MainWindowHandle;
+                if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetWindowRect(hwnd, out var bounds)) continue;
+                var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+                if (!GetMonitorInfoW(MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) continue;
+                var work = info.Work;
+                // A window's frame reaches a few pixels past its visible edge, so "at the left edge" allows a little slack.
+                var atLeft = Math.Abs(bounds.Left - work.Left) <= 16;
+                var right = Math.Max(bounds.Right - 8, work.Left);
+                if (!atLeft || work.Right - right < (work.Right - work.Left) / 2) continue;
+                return new Rect(right, work.Top, work.Right, work.Bottom);
+            }
+        }
+        return null;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Rect(int Left, int Top, int Right, int Bottom);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor;
+        public Rect Work;
+        public int Flags;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, int flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsZoomed(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial void SwitchToThisWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool altTab);
 
     [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial IntPtr FindWindowExW(IntPtr parent, IntPtr after, string className, string title);

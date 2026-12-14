@@ -102,6 +102,7 @@ export function SidebarTree() {
   const chats = host.useHostState("chats");
   const setExpanded = host.useHostCall("cmd.sidebar.setExpanded");
   const openPeerTab = host.useHostCall("cmd.mesh.openPeerTab");
+  const focusWindow = host.useHostCall("cmd.cli.focus");
   const [localOpen, setLocalOpen] = useState<ReadonlySet<string>>(new Set());
   const route = useRoute();
   const runDrop = useRunDrop();
@@ -146,7 +147,10 @@ export function SidebarTree() {
     const [key] = keys;
     const row = key === undefined ? undefined : rowOfKey(nodes, key);
     if (row?.kind === "cli") {
-      if (row.machine.isThis) openRoute({ kind: "cli", tabId: row.cli.tabId });
+      // This machine's terminal CLI is a real window of its own (owner's choice B, M.ORCH-T5111): a click brings it front and
+      // center, opening it when none is; Helm draws no copy of it. A chat has no window and still opens here.
+      if (row.machine.isThis && row.cli.kind !== "chat") void focusWindow.call({ tabId: row.cli.tabId });
+      else if (row.machine.isThis) openRoute({ kind: "cli", tabId: row.cli.tabId });
       // Another machine's chat opens through UiHost's peer-chat relay (M.ORCH-T4785), a terminal as a peer tab.
       else if (row.cli.kind === "chat") openPeerChatRoute(row.machine, row.cli);
       else void openPeer(row.machine, row.cli);
