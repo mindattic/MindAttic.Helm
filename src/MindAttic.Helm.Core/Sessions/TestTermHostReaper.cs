@@ -18,8 +18,8 @@ public static class TestTermHostReaper
     /// <summary>The name a test's temp folder starts with (the tests' TempDirs).</summary>
     public const string TestFolderPrefix = "orch-test-";
 
-    /// <summary>The host's process name, as WMI lists it.</summary>
-    private const string HostProcessName = "MindAttic.Orchestrator.TermHost.exe";
+    /// <summary>The host's process names, Helm's and the Orchestrator's, as WMI lists them.</summary>
+    private static readonly string HostProcessNames = string.Join(" OR ", MindAttic.Helm.Platform.HelmNames.Both(MindAttic.Helm.Platform.HelmNames.TermHost, ".exe").Select(n => $"Name = '{n}'"));
 
     /// <summary>A running TermHost: its process id, start time (UTC) and command line (null when it can't be read).</summary>
     public sealed record HostInfo(int Pid, DateTime StartUtc, string? CommandLine);
@@ -123,7 +123,7 @@ public static class TestTermHostReaper
         try
         {
             using var searcher = new ManagementObjectSearcher(
-                $"SELECT ProcessId, CreationDate, CommandLine FROM Win32_Process WHERE Name = '{HostProcessName}'");
+                $"SELECT ProcessId, CreationDate, CommandLine FROM Win32_Process WHERE {HostProcessNames}");
             using var found = searcher.Get();
             foreach (var o in found)
                 using (o)

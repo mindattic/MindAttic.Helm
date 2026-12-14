@@ -6,11 +6,11 @@
 export const CHATHOST_EXE_ENV = "MINDATTIC_CHATHOST_EXE";
 export const CHATHOST_DISCOVERY_FILE = "chathost.json";
 export const CHATHOST_TOKEN_FILE = "chathost.token";
-export const CHATHOST_EXE = "MindAttic.Orchestrator.ChatHost.exe";
+export const CHATHOST_EXE = "MindAttic.Helm.ChatHost.exe";
 
 /** ChatHost's single executable on `platform`: no `.exe` off Windows (M.ORCH-T4001). */
 export const chatHostExe = (platform = "win32"): string =>
-  platform === "win32" ? CHATHOST_EXE : "MindAttic.Orchestrator.ChatHost";
+  platform === "win32" ? CHATHOST_EXE : "MindAttic.Helm.ChatHost";
 
 /** One way to start ChatHost: `file` must exist; `command` is run with `args`. */
 export interface ChatHostLaunch {

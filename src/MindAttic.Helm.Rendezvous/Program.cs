@@ -55,7 +55,7 @@ if (options.Snapshot is not null) registry.Load(options.Snapshot);
 var relay = new RelayHub(new RelayLimits(options.RelayMbps, options.RelayGbPerDay, options.RelaySessions, TimeSpan.FromSeconds(options.RelayPairSeconds)));
 
 var builder = WebApplication.CreateBuilder();
-builder.Host.UseWindowsService(s => s.ServiceName = "MindAttic.Orchestrator.Rendezvous");
+builder.Host.UseWindowsService(s => s.ServiceName = MindAttic.Helm.Platform.HelmNames.Rendezvous);
 builder.Services.AddSingleton(registry);
 builder.Services.AddHostedService(sp => new ReflexiveEchoService(options.Bind, options.EchoPort, echoKey, sp.GetRequiredService<ILogger<ReflexiveEchoService>>()));
 if (options.Snapshot is not null) builder.Services.AddHostedService(_ => new RendezvousSnapshotService(registry, options.Snapshot));

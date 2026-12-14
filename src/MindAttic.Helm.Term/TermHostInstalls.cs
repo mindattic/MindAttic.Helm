@@ -16,7 +16,7 @@ public static class TermHostInstalls
     /// <summary>The folder under the install dir that holds the TermHost versions.</summary>
     public const string FolderName = "TermHost";
     /// <summary>The TermHost executable's file name, in each version folder.</summary>
-    public const string ExeName = "MindAttic.Orchestrator.TermHost.exe";
+    public const string ExeName = MindAttic.Helm.Platform.HelmNames.TermHost + ".exe";
     /// <summary>The format of the build-time stamp (UTC) in a version folder's name.</summary>
     public const string StampFormat = "yyyyMMddHHmmss";
 
@@ -97,12 +97,12 @@ public static class TermHostInstalls
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path.TrimEnd('\\'); }
     }
 
-    /// <summary>The main-module paths of every running TermHost. Null when one can't be read (access denied): nothing may then
+    /// <summary>The main-module paths of every running TermHost, under its Helm name or its Orchestrator one. Null when one can't be read (access denied): nothing may then
     /// be deleted, since that process could be running from any folder.</summary>
     public static IReadOnlyList<string>? RunningExePaths(string exeFile = ExeName)
     {
         var paths = new List<string>();
-        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exeFile));
+        var processes = MindAttic.Helm.Platform.HelmNames.Both(Path.GetFileNameWithoutExtension(exeFile)).SelectMany(Process.GetProcessesByName).ToArray();
         try
         {
             foreach (var p in processes)

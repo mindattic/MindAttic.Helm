@@ -157,7 +157,7 @@ public sealed class SoakRun(SoakOptions options, OrchestratorSettings settings, 
         {
             Setup.Installer.ExeName, Setup.Installer.LegacyExeName, Setup.Installer.DaemonExeName,
             GatewaySupervisor.ProcessName, TermLauncher.HostExeName,
-        }.Select(Path.GetFileNameWithoutExtension).Distinct(StringComparer.OrdinalIgnoreCase);
+        }.SelectMany(n => MindAttic.Helm.Platform.HelmNames.Both(Path.GetFileNameWithoutExtension(n))).Distinct(StringComparer.OrdinalIgnoreCase);
         var rows = new List<SoakRow>();
         var processes = names.SelectMany(n => Process.GetProcessesByName(n!)).Append(Process.GetCurrentProcess());
         foreach (var p in processes)

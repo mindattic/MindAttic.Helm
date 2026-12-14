@@ -50,13 +50,13 @@ internal static class TicketsRunner
     }
 
     /// <summary>The orchestrator CLI here (M.ORCH-T1635): <c>MINDATTIC_ORCHESTRATOR</c>, else the installed one, else the first
-    /// <c>orchestrator.exe</c> on PATH.</summary>
+    /// <c>helm.exe</c> (or <c>orchestrator.exe</c>) on PATH.</summary>
     public static string? OrchestratorExe()
     {
         if (Environment.GetEnvironmentVariable("MINDATTIC_ORCHESTRATOR") is { Length: > 0 } set && File.Exists(set)) return set;
         var installed = Term.SetupConfig.Current.OrchestratorCli;
         if (File.Exists(installed)) return installed;
-        return OnPath("orchestrator.exe");
+        return OnPath(Term.AppExes.FileName(MindAttic.Helm.Platform.HelmNames.Cli)) ?? OnPath(Term.AppExes.FileName(MindAttic.Helm.Platform.HelmNames.LegacyCli));
     }
 
     private static string? OnPath(string name)

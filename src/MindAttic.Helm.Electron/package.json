@@ -1,6 +1,6 @@
 {
   "name": "mindattic.orchestrator.electron",
-  "productName": "MindAttic Orchestrator",
+  "productName": "MindAttic Helm",
   "version": "1.0.0",
   "private": true,
   "type": "module",

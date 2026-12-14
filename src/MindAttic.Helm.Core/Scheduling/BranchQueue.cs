@@ -135,7 +135,9 @@ public static class BranchQueue
     {
         var installed = Term.SetupConfig.Current.OrchestratorCli;
         if (File.Exists(installed)) return installed;
-        return Environment.ProcessPath is { } self && Path.GetFileName(self).Equals("orchestrator.exe", StringComparison.OrdinalIgnoreCase) ? self : null;
+        return Environment.ProcessPath is { } self && Path.GetFileNameWithoutExtension(self) is { } name
+            && (name.Equals(MindAttic.Helm.Platform.HelmNames.Cli, StringComparison.OrdinalIgnoreCase) || name.Equals(MindAttic.Helm.Platform.HelmNames.LegacyCli, StringComparison.OrdinalIgnoreCase))
+            ? self : null;
     }
 
     /// <summary>MindAttic.Scheduler's <c>scheduler.ps1</c> in the workspace; null when it isn't there.</summary>

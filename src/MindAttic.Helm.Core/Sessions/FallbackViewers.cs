@@ -285,7 +285,7 @@ public sealed class FallbackViewers
         finally { foreach (var h in handles.Skip(1)) h.Dispose(); }
     }
 
-    private const string UiHostProcessName = "MindAttic.Orchestrator.UiHost";
+    private static readonly IReadOnlyList<string> UiHostProcessNames = MindAttic.Helm.Platform.HelmNames.Both(AppExes.UiHost);
 
     private void FindDashboards()
     {
@@ -295,7 +295,7 @@ public sealed class FallbackViewers
             using var me = Process.GetCurrentProcess();
             var session = me.SessionId;
             // UiHost too (M.ORCH-T4893): every frontend goes through it, so its exit is the Orchestrator's crash to wake for.
-            foreach (var p in AppExes.WpfNames.Append(UiHostProcessName).SelectMany(Process.GetProcessesByName))
+            foreach (var p in AppExes.WpfNames.Concat(UiHostProcessNames).SelectMany(Process.GetProcessesByName))
             {
                 // The dashboard's mutex is Local\: only this session's copy is the one DashboardUp sees.
                 try { if (p.SessionId == session && !p.HasExited) { dashboards.Add(p); continue; } }

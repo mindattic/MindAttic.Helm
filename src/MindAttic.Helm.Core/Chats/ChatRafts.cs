@@ -103,7 +103,7 @@ public static class ChatRafts
 
     private static bool ChatHostRunning()
     {
-        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ChatHostLaunches.ExeName));
+        var processes = MindAttic.Helm.Platform.HelmNames.Both(Path.GetFileNameWithoutExtension(ChatHostLaunches.ExeName)).SelectMany(Process.GetProcessesByName).ToArray();
         foreach (var p in processes) p.Dispose();
         return processes.Length > 0;
     }

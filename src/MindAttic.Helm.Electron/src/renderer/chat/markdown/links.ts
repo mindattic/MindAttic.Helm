@@ -1,4 +1,4 @@
-import { DEEP_LINK_SCHEME, parseDeepLink, type DeepLinkAction } from "../../../shared/deeplink";
+import { DEEP_LINK_SCHEME, LEGACY_DEEP_LINK_SCHEME, parseDeepLink, type DeepLinkAction } from "../../../shared/deeplink";
 import type { TurnBlock } from "../model/transcript";
 
 /**
@@ -15,7 +15,7 @@ const INERT: LinkDestination = { kind: "inert" };
 export function linkDestination(href: string): LinkDestination {
   const text = href.trim();
   const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(text)?.[1]?.toLowerCase();
-  if (scheme === DEEP_LINK_SCHEME) {
+  if (scheme === DEEP_LINK_SCHEME || scheme === LEGACY_DEEP_LINK_SCHEME) {
     const action = parseDeepLink(text);
     return action ? { kind: "app", action } : INERT;
   }

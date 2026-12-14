@@ -8,8 +8,8 @@ namespace MindAttic.Helm.Rendezvous;
 internal sealed record RendezvousOptions
 {
     public const string Usage = """
-        MindAttic.Orchestrator.Rendezvous [options]   run the mesh rendezvous
-        MindAttic.Orchestrator.Rendezvous keygen --key <file> --csr <file> [--key-scope user|machine]
+        MindAttic.Helm.Rendezvous [options]   run the mesh rendezvous
+        MindAttic.Helm.Rendezvous keygen --key <file> --csr <file> [--key-scope user|machine]
                                                       make its sealed key and a certificate request for an issuer's
                                                       orchestrator mesh rendezvous issue
 

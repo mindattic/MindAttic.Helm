@@ -95,8 +95,8 @@ public sealed class DeployScriptTests
         // TermHost (its own Gateway\<version>\ folder); TermViewer (M.ORCH-T960) reuses the same parameterized step.
         var script = System.IO.File.ReadAllText(DeployScript());
         Assert.That(script, Does.Contain("function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs)"));
-        Assert.That(script, Does.Contain("Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe'"));
-        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Orchestrator.TermHost.exe'"));
+        Assert.That(script, Does.Contain("Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Helm.Gateway.exe'"));
+        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Helm.TermHost.exe'"));
         // Stop-Process only ever matches exact names (never a wildcard, never TermHost).
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(script, @"Stop-From\s+'([^']+)'"))
             Assert.That(m.Groups[1].Value, Does.Not.Contain("TermHost").And.Not.Contain("*"));

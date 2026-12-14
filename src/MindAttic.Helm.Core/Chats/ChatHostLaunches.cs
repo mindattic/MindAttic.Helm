@@ -16,7 +16,7 @@ public static class ChatHostLaunches
     public static string DiscoveryFolder => PlatformPaths.Current.DataFolder;
     public const string ExeEnvVar = "MINDATTIC_CHATHOST_EXE";
     /// <summary>ChatHost's single executable; no <c>.exe</c> off Windows (M.ORCH-T4001).</summary>
-    public static readonly string ExeName = OperatingSystem.IsWindows() ? "MindAttic.Orchestrator.ChatHost.exe" : "MindAttic.Orchestrator.ChatHost";
+    public static readonly string ExeName = OperatingSystem.IsWindows() ? MindAttic.Helm.Platform.HelmNames.ChatHost + ".exe" : MindAttic.Helm.Platform.HelmNames.ChatHost;
     public const string InstallFolder = "ChatHost";
     public const string DevProject = "MindAttic.Helm.ChatHost";
     public const string DevScript = "chathost.cjs";

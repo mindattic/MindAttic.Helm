@@ -8,7 +8,7 @@
     A fresh PC can't build MindAttic from source (the MindAttic.* packages live only in this PC's C:\LocalNuGet), so the zip
     carries built apps:
 
-      MindAttic.Orchestrator\   the headless MindAttic.Orchestrator.Daemon.exe (it installs itself), Cli\, TermHost\ and
+      MindAttic.Helm\   the headless MindAttic.Helm.Daemon.exe (it installs itself), Cli\, TermHost\ and
                                 Gateway\ each in its <version>-<yyyyMMddHHmmss>\ folder, published from this checkout as run.ps1
                                 publishes them, the self-contained UiHost\, and the packaged Electron app in Electron\ with
                                 ChatHost's exe in ChatHost\ (M.ORCH-T3713)
@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Extracting the source failed.' }
 Remove-Item -Force $tarball
 Write-Host "Building origin/main ($($commit.Substring(0, 8)))" -ForegroundColor Cyan
 $src = Join-Path $source 'src'
-$app = Join-Path $stage 'MindAttic.Orchestrator'
+$app = Join-Path $stage 'MindAttic.Helm'
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $app | Out-Null
 $workspace = Split-Path -Parent $PSScriptRoot
@@ -75,8 +75,8 @@ $daemonStage = Join-Path $out 'daemon'
 if (Test-Path $daemonStage) { Remove-Item -Recurse -Force $daemonStage }
 Invoke-Publish 'MindAttic.Helm.Daemon' $daemonStage @('--runtime', $rid, '--self-contained', 'true', '/p:PublishSingleFile=true',
     '/p:IncludeNativeLibrariesForSelfExtract=true', '/p:DebugType=None')
-$daemonExe = Join-Path $daemonStage "MindAttic.Orchestrator.Daemon$exeSuffix"
-if (-not (Test-Path $daemonExe)) { throw "Publishing the daemon produced no MindAttic.Orchestrator.Daemon$exeSuffix." }
+$daemonExe = Join-Path $daemonStage "MindAttic.Helm.Daemon$exeSuffix"
+if (-not (Test-Path $daemonExe)) { throw "Publishing the daemon produced no MindAttic.Helm.Daemon$exeSuffix." }
 Copy-Item $daemonExe $app -Force
 Remove-Item -Recurse -Force $daemonStage
 Invoke-Publish 'MindAttic.Helm.Cli' (Join-Path $app 'Cli') @('--framework', $(if ($onWindows) { 'net10.0-windows' } else { 'net10.0' }), "-p:MindAtticRoot=$workspace", '/p:DebugType=None')
@@ -91,10 +91,10 @@ try { & (Join-Path $PSScriptRoot (ConvertTo-OsPath 'tools\check-electron.ps1')) 
 finally { Remove-Item Env:ORCHESTRATOR_VERSION_REF -ErrorAction SilentlyContinue }
 if ($LASTEXITCODE -ne 0) { throw 'Packaging the Electron app and ChatHost failed.' }
 $electron = Join-Path $PSScriptRoot (ConvertTo-OsPath 'artifacts\Release\MindAttic.Helm.Electron')
-if (-not (Test-Path (Join-Path $electron "MindAttic.Orchestrator.Electron$exeSuffix"))) { throw "Packaging produced no $electron\MindAttic.Orchestrator.Electron$exeSuffix." }
+if (-not (Test-Path (Join-Path $electron "MindAttic.Helm.Electron$exeSuffix"))) { throw "Packaging produced no $electron\MindAttic.Helm.Electron$exeSuffix." }
 Copy-Item -LiteralPath $electron -Destination (Join-Path $app 'Electron') -Recurse
 New-Item -ItemType Directory -Force (Join-Path $app 'ChatHost') | Out-Null
-Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.Helm.ChatHost\dist\MindAttic.Orchestrator.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
+Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.Helm.ChatHost\dist\MindAttic.Helm.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
 foreach ($part in 'TermHost', 'Gateway') {
     $project = "MindAttic.Helm.$part"
     $version = ([xml](Get-Content (Join-Path $src (ConvertTo-OsPath "$project\$project.csproj")))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -124,7 +124,7 @@ if ($onWindows) {
 } else { Write-Host "Skipping Vault.Desktop: Windows only." -ForegroundColor DarkYellow }
 
 # The installer a new user runs. Every app has one deployed copy in the Release folder (MAT-T550): the Orchestrator in
-# <Release folder>\MindAttic.Orchestrator (where its Desktop exe installs itself, Core's Installer). The Release folder is
+# <Release folder>\MindAttic.Helm (where its Desktop exe installs itself, Core's Installer). The Release folder is
 # MINDATTIC_RELEASE, else setup.json's ReleaseFolder, else R:\Apps on a PC with an R: drive, else C:\Apps, else per-user
 # Programs; it is kept in MINDATTIC_RELEASE so the Orchestrator finds it. The tickets tool goes beside the Orchestrator with a shim on the user's
 # PATH. Then the dashboard opens on its Welcome window.
@@ -143,13 +143,14 @@ if (-not $Release) { $Release = if (Test-Path 'R:\') { 'R:\Apps' } else { 'C:\Ap
 try { New-Item -ItemType Directory -Force $Release | Out-Null; $probe = Join-Path $Release '.write-test'; [IO.File]::WriteAllText($probe, ''); Remove-Item $probe }
 catch { $Release = Join-Path $env:LOCALAPPDATA 'Programs'; Write-Host "The Release folder isn't writable: installing under $Release." -ForegroundColor Yellow }
 $Release = $Release.TrimEnd('\')
-$orchestrator = Join-Path $Release 'MindAttic.Orchestrator'
-Get-Process 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.WpfShell', 'MindAttic.Orchestrator.UiHost',
+$orchestrator = Join-Path $Release 'MindAttic.Helm'
+Get-Process 'MindAttic.Helm.Daemon', 'MindAttic.Helm.UiHost', 'MindAttic.Helm.Electron', 'MindAttic.Helm.ChatHost',
+    'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.WpfShell', 'MindAttic.Orchestrator.UiHost',
     'MindAttic.Orchestrator.Electron', 'MindAttic.Orchestrator.ChatHost' -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -like "$orchestrator\*" } | Stop-Process -Force
-Write-Host "Installing MindAttic.Orchestrator into $orchestrator" -ForegroundColor Cyan
-robocopy (Join-Path $here 'MindAttic.Orchestrator') $orchestrator /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw 'Copying MindAttic.Orchestrator failed.' }
+Write-Host "Installing MindAttic.Helm into $orchestrator" -ForegroundColor Cyan
+robocopy (Join-Path $here 'MindAttic.Helm') $orchestrator /E /R:2 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
+if ($LASTEXITCODE -ge 8) { throw 'Copying MindAttic.Helm failed.' }
 $vaultDir = if ($DryRun) { Join-Path $Release 'Vault.Desktop' } else { Join-Path $env:LOCALAPPDATA 'MindAttic\Vault.Desktop' }
 Get-Process 'MindAttic.Vault.Desktop.Wpf' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$vaultDir\*" } | Stop-Process -Force
 Write-Host "Installing Vault.Desktop (settings) into $vaultDir" -ForegroundColor Cyan
@@ -167,7 +168,7 @@ if ($DryRun) { Write-Host "Dry run: installed into $Release; PATH and the dashbo
 $env:MINDATTIC_RELEASE = "$Release\"
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $bin) { [Environment]::SetEnvironmentVariable('Path', ($bin + ';' + $userPath).TrimEnd(';'), 'User') }
-Start-Process (Join-Path $orchestrator 'Electron\MindAttic.Orchestrator.Electron.exe')
+Start-Process (Join-Path $orchestrator 'Electron\MindAttic.Helm.Electron.exe')
 Write-Host 'Done: the dashboard is opening on its Welcome window.' -ForegroundColor Green
 '@ | Set-Content -Encoding UTF8 (Join-Path $stage 'install.ps1')
 "@powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0install.ps1`"`r`n@pause" |
@@ -182,16 +183,16 @@ $isMac = (Test-Path -LiteralPath '/System/Library') -and -not (Test-Path -Litera
 if (-not $Release) { $Release = $env:MINDATTIC_RELEASE }
 if (-not $Release) { $Release = if ($isMac) { Join-Path $HOME 'Applications' } else { Join-Path $HOME '.local/share/MindAttic' } }
 $Release = $Release.TrimEnd('/')
-$orchestrator = Join-Path $Release 'MindAttic.Orchestrator'
-Write-Host "Installing MindAttic.Orchestrator into $orchestrator" -ForegroundColor Cyan
+$orchestrator = Join-Path $Release 'MindAttic.Helm'
+Write-Host "Installing MindAttic.Helm into $orchestrator" -ForegroundColor Cyan
 New-Item -ItemType Directory -Force $orchestrator | Out-Null
-Copy-Item -Path (Join-Path $here 'MindAttic.Orchestrator/*') -Destination $orchestrator -Recurse -Force
+Copy-Item -Path (Join-Path $here 'MindAttic.Helm/*') -Destination $orchestrator -Recurse -Force
 $ticketsDir = Join-Path $orchestrator 'Tickets'
 Copy-Item -LiteralPath (Join-Path $here 'Tickets') -Destination $orchestrator -Recurse -Force
 $bin = Join-Path $orchestrator 'bin'
 New-Item -ItemType Directory -Force $bin | Out-Null
 "#!/bin/sh`nexec dotnet `"$ticketsDir/tickets.dll`" `"`$@`"" | Set-Content -Encoding ASCII (Join-Path $bin 'tickets')
-Get-ChildItem $orchestrator -Recurse -File | Where-Object { $_.Name -in 'MindAttic.Orchestrator.Electron', 'MindAttic.Orchestrator.UiHost', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.ChatHost', 'orchestrator' -or $_.FullName -like '*/bin/tickets' } | ForEach-Object { chmod +x $_.FullName }
+Get-ChildItem $orchestrator -Recurse -File | Where-Object { $_.Name -in 'MindAttic.Helm.Electron', 'MindAttic.Helm.UiHost', 'MindAttic.Helm.Daemon', 'MindAttic.Helm.ChatHost', 'helm', 'orchestrator' -or $_.FullName -like '*/bin/tickets' } | ForEach-Object { chmod +x $_.FullName }
 if ($DryRun) { Write-Host "Dry run: installed into $Release; the shim and the app left alone." -ForegroundColor Green; return }
 Write-Host "Add $bin to your PATH and set MINDATTIC_RELEASE=$Release/ (shell profile)." -ForegroundColor Yellow
 $exe = Join-Path $orchestrator 'Electron/MindAttic.Helm.Electron'
@@ -200,8 +201,8 @@ if (Test-Path $exe) { Start-Process $exe; Write-Host 'Done: the dashboard is ope
 "#!/bin/sh`nexec pwsh -NoProfile -File `"`$(dirname `"`$0`")/install.ps1`" `"`$@`"`n" | Set-Content -Encoding ASCII -NoNewline (Join-Path $stage 'install.sh')
 }
 
-$zip = Join-Path $out "MindAttic.Orchestrator-$Tag.zip"
-if (-not $onWindows) { $zip = Join-Path $out "MindAttic.Orchestrator-$Tag-$rid.tar.gz" }
+$zip = Join-Path $out "MindAttic.Helm-$Tag.zip"
+if (-not $onWindows) { $zip = Join-Path $out "MindAttic.Helm-$Tag-$rid.tar.gz" }
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Write-Host "Zipping $stage -> $zip" -ForegroundColor Cyan
 if ($onWindows) { Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal }

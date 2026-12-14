@@ -108,7 +108,8 @@ internal static class CliApp
         var app = new CommandApp();
         app.Configure(config =>
         {
-            config.SetApplicationName("orchestrator");
+            config.SetApplicationName(Path.GetFileNameWithoutExtension(Environment.ProcessPath) is { } name
+                && name.Equals(MindAttic.Helm.Platform.HelmNames.LegacyCli, StringComparison.OrdinalIgnoreCase) ? MindAttic.Helm.Platform.HelmNames.LegacyCli : MindAttic.Helm.Platform.HelmNames.Cli);
             // Help goes where every command writes, so a test swapping AnsiConsole.Console sees it too (M.ORCH-T496).
             config.ConfigureConsole(AnsiConsole.Console);
             config.AddCommand<StatusCommand>("status").WithDescription("Every repo: state, live sessions, open tickets, tokens today.");
@@ -208,7 +209,7 @@ internal static class CliApp
                 m.AddBranch("rendezvous", r =>
                 {
                     r.SetDescription("The mesh rendezvous's certificate (M.ORCH-T4484, docs/electron/rendezvous-runbook.md).");
-                    r.AddCommand<MeshRendezvousIssueCommand>("issue").WithDescription("issue <csr> --name <host> --out <cer>: on an issuer node, signs the request MindAttic.Orchestrator.Rendezvous keygen made on the rendezvous box for MeshNodeCertDays, adds it to the roster with the rendezvous role (not node, so no link is kept to it) and writes its certificate, then this issuer's, as PEM to --out.");
+                    r.AddCommand<MeshRendezvousIssueCommand>("issue").WithDescription("issue <csr> --name <host> --out <cer>: on an issuer node, signs the request MindAttic.Helm.Rendezvous keygen made on the rendezvous box for MeshNodeCertDays, adds it to the roster with the rendezvous role (not node, so no link is kept to it) and writes its certificate, then this issuer's, as PEM to --out.");
                 });
                 m.AddBranch("client", c =>
                 {

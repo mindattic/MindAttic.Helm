@@ -89,7 +89,7 @@ end;
 { The Orchestrator installs into the Release folder, like every app (M.ORCH-T2669). }
 function OrchestratorCli: String;
 begin
-  Result := ReleaseFolder + 'MindAttic.Orchestrator\Cli\orchestrator.exe';
+  Result := ReleaseFolder + 'MindAttic.Helm\Cli\helm.exe';
 end;
 
 function InstallerDir: String;

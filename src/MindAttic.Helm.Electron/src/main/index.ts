@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, renameSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
 import { app as electronApp, ipcMain, shell } from "electron";
 import { ADMIN_SHELL_CHANNEL, adminShellCommand } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, appBuildOf } from "../shared/appBuild";
-import { DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared/deeplink";
+import { DEEP_LINK_SCHEME, DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared/deeplink";
 import { carryOutInstruction, HOST_INSTRUCTION_CHANNEL, type HostActions } from "../shared/hostInstruction";
 import { PEER_CHAT_PATH, PEER_CHAT_STREAM, peerChatFirstFrame } from "../shared/peerChatWire";
 import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
@@ -35,10 +35,22 @@ function expandWildcard(path: string): string[] {
 // this app (UiHost exits itself after UiHostIdleExitMinutes with no client), and the kit restarts it with backoff.
 // M.ORCH-T4019: the kit finds the exe: MINDATTIC_UIHOST_EXE alone when set, else the installed <app>/../UiHost, the
 // release's resources/backend, then (unpackaged only) UiHost's bin, Debug first under dev and Release first otherwise.
+// M.ORCH-T4938: Electron's userData is named after productName, "MindAttic Orchestrator" before the rename; its Chromium profile
+// (local storage, window state) moves once, before the app is ready and opens it.
+const userData = electronApp.getPath("userData");
+const legacyUserData = join(electronApp.getPath("appData"), "MindAttic Orchestrator");
+if (!existsSync(userData) && existsSync(legacyUserData)) {
+  try {
+    renameSync(legacyUserData, userData);
+  } catch {
+    // held by a running old build: this start uses a fresh profile, and the old one stays for the owner
+  }
+}
+
 void createApp({
-  name: "orchestrator",
+  name: "helm",
   title: "MindAttic Helm",
-  protocol: "orchestrator",
+  protocol: DEEP_LINK_SCHEME,
   // M.ORCH-T4033: links always route, but launching one opens this app only while it is the default UI (off by default,
   // so WPF keeps them until the cut-over sets the variable).
   registerProtocol: () => isElectronDefaultUi(process.env[DEFAULT_UI_ENV]),
@@ -52,7 +64,7 @@ void createApp({
   // menus themselves come from the renderer and the tray is installTray's.
   menus: {},
   backend: {
-    appName: "MindAttic.Orchestrator",
+    appName: "MindAttic.Helm",
     // M.ORCH-T4291: UiHost writes uihost.json under its own app name (UiHostOptions.AppName), not this one.
     discoveryFolder: discoveryFolder(productName),
     exeEnv: "MINDATTIC_UIHOST_EXE",
@@ -61,7 +73,7 @@ void createApp({
     // M.ORCH-T4810: the dev build is whichever folder under bin/{configuration} holds the exe, the newest first.
     devPath:
       process.platform === "win32"
-        ? "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Orchestrator.UiHost.exe"
+        ? "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost.exe"
         : "../MindAttic.Helm.UiHost/bin/{configuration}/*/MindAttic.Helm.UiHost",
     locate: (candidates: readonly string[]) =>
       (process.platform === "win32"

@@ -6,7 +6,7 @@
          saves the two captures but can't compose them (M.ORCH-T4664). -->
     <TargetFrameworks>net10.0-windows;net10.0</TargetFrameworks>
     <RootNamespace>MindAttic.Helm.Cli</RootNamespace>
-    <AssemblyName>orchestrator</AssemblyName>
+    <AssemblyName>helm</AssemblyName>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
     <Version>1.0.0</Version>
     <!-- The workspace holding the sibling repos. run.ps1 passes the main checkout's parent, because its deploy worktree
@@ -38,4 +38,13 @@
     <InternalsVisibleTo Include="MindAttic.Helm.Tests" />
   </ItemGroup>
 
+  <!-- The CLI's old command (M.ORCH-T4938): a copy of the helm apphost named orchestrator, beside it in the build and the publish.
+       An apphost loads the dll whose name was written into it at build time, so the copy runs helm.dll; the hooks, scripts and
+       other repos that run orchestrator keep working. -->
+  <Target Name="CopyLegacyCliAlias" AfterTargets="Build" Condition="'$(UseAppHost)' != 'false' And Exists('$(OutDir)$(AssemblyName)$(_NativeExecutableExtension)')">
+    <Copy SourceFiles="$(OutDir)$(AssemblyName)$(_NativeExecutableExtension)" DestinationFiles="$(OutDir)orchestrator$(_NativeExecutableExtension)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishLegacyCliAlias" AfterTargets="Publish" Condition="'$(UseAppHost)' != 'false' And Exists('$(PublishDir)$(AssemblyName)$(_NativeExecutableExtension)')">
+    <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_NativeExecutableExtension)" DestinationFiles="$(PublishDir)orchestrator$(_NativeExecutableExtension)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

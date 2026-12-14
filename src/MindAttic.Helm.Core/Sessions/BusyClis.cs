@@ -89,7 +89,7 @@ public static class BusyClis
             if (startOf is not null && (startOf(child) is not { } childStart || startOf(ancestor) is not { } parentStart || parentStart > childStart + StartSlack))
                 return null;
             var name = Path.GetFileName(exe);
-            if (name.StartsWith("MindAttic.Orchestrator", StringComparison.OrdinalIgnoreCase)) return null;
+            if (MindAttic.Helm.Platform.HelmNames.IsOurs(name)) return null;
             if (WindowRoots.Contains(name, StringComparer.OrdinalIgnoreCase)) return name;
             child = ancestor;
         }

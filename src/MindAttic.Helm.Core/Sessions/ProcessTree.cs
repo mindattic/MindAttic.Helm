@@ -64,8 +64,8 @@ public static class ProcessTree
     /// anything under one of these past a working-set trim, since the machine's own automation lives there.</summary>
     /// <summary>Bare names, no <c>.exe</c>, so they match on every OS (M.ORCH-T3953): see <see cref="IsNamed"/>.</summary>
     private static readonly string[] ProtectedRootNames =
-        [ClaudeName, "MindAttic.Launcher", "MindAttic.Orchestrator.TermHost",
-         Term.AppExes.Wpf, Term.AppExes.LegacyWpf, Term.AppExes.Electron, Term.AppExes.UiHost, Term.AppExes.ChatHost];
+        [ClaudeName, "MindAttic.Launcher", Term.AppExes.Wpf, Term.AppExes.LegacyWpf,
+         .. new[] { MindAttic.Helm.Platform.HelmNames.TermHost, Term.AppExes.Electron, Term.AppExes.UiHost, Term.AppExes.ChatHost }.SelectMany(n => MindAttic.Helm.Platform.HelmNames.Both(n))];
 
     private const string ClaudeName = "claude";
 

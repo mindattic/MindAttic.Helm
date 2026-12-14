@@ -14,6 +14,35 @@ public static class HelmNames
     /// <summary>The name the Orchestrator ran under before the rename (M.ORCH-T4930).</summary>
     public const string Legacy = "MindAttic.Orchestrator";
 
+    /// <summary>The executables' names, without <c>.exe</c> (M.ORCH-T4938). Each has a <c>Legacy…</c> twin, the name the Orchestrator's
+    /// build runs under: a node not yet upgraded still runs it, so a lookup of a running process takes both (<see cref="Both"/>).</summary>
+    public const string Daemon = Product + ".Daemon", LegacyDaemon = Legacy + ".Daemon";
+    public const string Gateway = Product + ".Gateway", LegacyGateway = Legacy + ".Gateway";
+    public const string Rendezvous = Product + ".Rendezvous", LegacyRendezvous = Legacy + ".Rendezvous";
+    public const string TermHost = Product + ".TermHost", LegacyTermHost = Legacy + ".TermHost";
+    public const string UiHost = Product + ".UiHost", LegacyUiHost = Legacy + ".UiHost";
+    public const string ChatHost = Product + ".ChatHost", LegacyChatHost = Legacy + ".ChatHost";
+    public const string Electron = Product + ".Electron", LegacyElectron = Legacy + ".Electron";
+
+    /// <summary>The CLI's command, and the one it had: the install puts a copy named <see cref="LegacyCli"/> beside it, so the
+    /// hooks, scripts and other repos that run <c>orchestrator</c> keep working.</summary>
+    public const string Cli = "helm", LegacyCli = "orchestrator";
+
+    /// <summary>The installed app's display name: the Electron window's productName, the shortcuts', the firewall rule's.</summary>
+    public const string DisplayName = "MindAttic Helm", LegacyDisplayName = "MindAttic Orchestrator";
+
+    /// <summary>The Helm name of a part and its Orchestrator name (<c>MindAttic.Helm.TermHost</c>, <c>MindAttic.Orchestrator.TermHost</c>),
+    /// with <paramref name="suffix"/> (say <c>.exe</c>) appended: what a lookup of a running process by name matches.</summary>
+    public static IReadOnlyList<string> Both(string name, string suffix = "") =>
+        name.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase)
+            ? [name + suffix, Legacy + name[Product.Length..] + suffix]
+            : [name + suffix];
+
+    /// <summary>Whether <paramref name="processName"/> (with or without <c>.exe</c>) is one of this product's processes, under either name.</summary>
+    public static bool IsOurs(string processName) =>
+        processName.StartsWith(Product + ".", StringComparison.OrdinalIgnoreCase) || processName.StartsWith(Legacy + ".", StringComparison.OrdinalIgnoreCase)
+        || processName.Equals(Legacy + ".exe", StringComparison.OrdinalIgnoreCase) || processName.Equals(Legacy, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The per-user data that roams with the account (the store, logs, leases): <c>%APPDATA%\MindAttic\MindAttic.Helm</c>,
     /// <c>~/.config/MindAttic/MindAttic.Helm</c> elsewhere.</summary>
     public static string RoamingData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", Product);

@@ -5,7 +5,16 @@
  * `code/cli/abc` are the same route, and so is a link from before the areas, `orchestrator://cli/abc`.
  */
 
-export const DEEP_LINK_SCHEME = "orchestrator";
+export const DEEP_LINK_SCHEME = "helm";
+
+/** The scheme's name before M.ORCH-T4938: an orchestrator:// link in a CLI's output or a chat still opens in the app. */
+export const LEGACY_DEEP_LINK_SCHEME = "orchestrator";
+
+/** The scheme `text` starts with when it is one of the app's own, with its colon; undefined otherwise. */
+function appScheme(text: string): string | undefined {
+  const lower = text.toLowerCase();
+  return [DEEP_LINK_SCHEME, LEGACY_DEEP_LINK_SCHEME].map((s) => `${s}:`).find((s) => lower.startsWith(s));
+}
 
 /** The setting that makes this app the OS handler for orchestrator:// links: set only while Electron is the default UI. */
 export const DEFAULT_UI_ENV = "MINDATTIC_ORCHESTRATOR_ELECTRON_DEFAULT_UI";
@@ -62,8 +71,8 @@ function decode(segment: string): string | undefined {
 /** The route `text` names, or undefined when it names none of them. */
 export function parseRoute(text: string): OrchestratorRoute | undefined {
   let rest = text.trim();
-  const scheme = `${DEEP_LINK_SCHEME}:`;
-  if (rest.toLowerCase().startsWith(scheme)) rest = rest.slice(scheme.length);
+  const scheme = appScheme(rest);
+  if (scheme) rest = rest.slice(scheme.length);
   else if (rest.startsWith("#")) rest = rest.slice(1);
   rest = rest
     .replace(/[?#].*$/s, "")
@@ -148,8 +157,8 @@ const ABSOLUTE_PATH = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/;
  */
 export function parseDeepLink(text: string, query: Readonly<Record<string, string>> = {}): DeepLinkAction | undefined {
   let rest = text.trim();
-  const scheme = `${DEEP_LINK_SCHEME}:`;
-  if (rest.toLowerCase().startsWith(scheme)) {
+  const scheme = appScheme(rest);
+  if (scheme) {
     const url = safeUrl(rest);
     if (!url) return undefined;
     query = Object.fromEntries(url.searchParams);

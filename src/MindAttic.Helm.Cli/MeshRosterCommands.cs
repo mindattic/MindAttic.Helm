@@ -158,7 +158,7 @@ internal sealed class MeshRendezvousIssueCommand : Command<MeshRendezvousIssueCo
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "<CSR>")]
-        [System.ComponentModel.Description("The certificate request MindAttic.Orchestrator.Rendezvous keygen wrote (PEM or DER).")]
+        [System.ComponentModel.Description("The certificate request MindAttic.Helm.Rendezvous keygen wrote (PEM or DER).")]
         public string Csr { get; init; } = "";
 
         [CommandOption("--name <HOST>")]
@@ -189,7 +189,7 @@ internal sealed class MeshRendezvousIssueCommand : Command<MeshRendezvousIssueCo
             return 2;
         }
         using (var requested = csr.PublicKey.GetECDsaPublicKey())
-            if (requested is null) { AnsiConsole.MarkupLine("[red]The request isn't for an ECDSA key; make it with MindAttic.Orchestrator.Rendezvous keygen.[/]"); return 2; }
+            if (requested is null) { AnsiConsole.MarkupLine("[red]The request isn't for an ECDSA key; make it with MindAttic.Helm.Rendezvous keygen.[/]"); return 2; }
 
         var now = DateTimeOffset.UtcNow;
         if (MeshRosters.Root() is not { } root) return 1;

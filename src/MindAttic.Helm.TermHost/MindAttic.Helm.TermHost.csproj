@@ -9,7 +9,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MindAttic.Helm.TermHost</RootNamespace>
-    <AssemblyName>MindAttic.Orchestrator.TermHost</AssemblyName>
+    <AssemblyName>MindAttic.Helm.TermHost</AssemblyName>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
     <Version>3.0.0</Version>
   </PropertyGroup>

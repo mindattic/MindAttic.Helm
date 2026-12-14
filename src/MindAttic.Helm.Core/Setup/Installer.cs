@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using MindAttic.Helm.Platform;
 using MindAttic.Helm.Platform.Ipc;
 using MindAttic.Helm.Platform.Services;
 
@@ -24,11 +25,13 @@ public sealed class Installer
     public const string LegacyTaskName = @"\MindAttic\Orchestrator\Orchestrator daemon";
     /// <summary>The headless daemon exe (M.ORCH-T1942), installed beside <see cref="ExeName"/>: what every <see cref="DaemonArg"/>
     /// launch hands off to when it is there (M.ORCH-T1943).</summary>
-    public static readonly string DaemonExeName = Term.AppExes.FileName("MindAttic.Orchestrator.Daemon");
+    public static readonly string DaemonExeName = Term.AppExes.FileName(HelmNames.Daemon);
     /// <summary>Command-line argument that starts the exe as the background daemon.</summary>
     public const string DaemonArg = "--daemon";
     /// <summary>File name of the shortcut the installer creates.</summary>
-    public const string ShortcutName = "MindAttic Orchestrator.lnk";
+    public const string ShortcutName = HelmNames.DisplayName + ".lnk";
+    /// <summary>The shortcut the Orchestrator made, which <see cref="RetireOrchestrator"/> removes.</summary>
+    public const string LegacyShortcutName = HelmNames.LegacyDisplayName + ".lnk";
 
     /// <summary>Held by the running daemon, so the dashboard can tell whether one is up without WMI.</summary>
     public const string DaemonMutex = @"Local\MindAttic.Helm.Daemon";
@@ -37,12 +40,12 @@ public sealed class Installer
     /// dashboard's way to retire one an older build left hidden in the tray (M.ORCH-T183), which has no window to close.</summary>
     public static string DashboardExitEvent(int pid) => $@"Local\MindAttic.Helm.Dashboard.Exit.{pid}";
 
-    /// <summary>The install folder in the setup's Release folder (<c>R:\Apps\MindAttic.Orchestrator</c> on the rig, M.ORCH-T2669), used
+    /// <summary>The install folder in the setup's Release folder (<c>R:\Apps\MindAttic.Helm</c> on the rig, M.ORCH-T2669), used
     /// when it is writable or already holds the install.</summary>
     public static readonly string PreferredDir = Term.SetupConfig.Current.OrchestratorDir;
     /// <summary>The per-user Programs folder, used when the preferred one is not writable.</summary>
     public static readonly string FallbackDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "MindAttic.Orchestrator");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", HelmNames.Product);
 
     /// <summary>An installer for the folder <see cref="ChooseInstallDir"/> picks.</summary>
     public Installer() : this(ChooseInstallDir(PreferredDir, FallbackDir)) { }
@@ -426,7 +429,50 @@ public sealed class Installer
     public const string SchedulerDaemonTask = @"\MindAttic\Scheduler\Orchestrator.Daemon";
 
     /// <summary>The per-user Run value that starts the daemon at logon on a PC without MindAttic.Scheduler (M.ORCH-T1558).</summary>
-    public const string LogonValueName = "MindAttic.Orchestrator.Daemon";
+    public const string LogonValueName = HelmNames.Daemon;
+    /// <summary>The Run value the Orchestrator's install wrote, which <see cref="RetireOrchestrator"/> removes.</summary>
+    public const string LegacyLogonValueName = HelmNames.LegacyDaemon;
+
+    /// <summary>
+    /// Retires the Orchestrator's install once Helm's is in (M.ORCH-T4938): stops its daemon, dashboards, UiHost, ChatHost, Electron app
+    /// and gateway when they run from its folders (they hold the same pipes and mutexes Helm's take), removes its logon Run value and
+    /// its shortcuts. Never a TermHost, whose CLIs keep running, and never a file in its folders: its data and binaries stay for the
+    /// owner to delete. Returns what it did, or null when nothing of it was left.
+    /// </summary>
+    public static string? RetireOrchestrator()
+    {
+        var setup = Term.SetupConfig.Current;
+        var roots = new[] { setup.LegacyOrchestratorDir, Path.Combine(Path.GetDirectoryName(FallbackDir)!, HelmNames.Legacy) }
+            .Select(d => Path.GetFullPath(d).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar).ToArray();
+        var did = new List<string>();
+        var stopped = 0;
+        string[] names = [HelmNames.LegacyDaemon, Path.GetFileNameWithoutExtension(LegacyExeName), Term.AppExes.Wpf, Term.AppExes.LegacyWpf,
+            HelmNames.LegacyUiHost, HelmNames.LegacyChatHost, HelmNames.LegacyElectron, HelmNames.LegacyGateway];
+        foreach (var p in names.SelectMany(Process.GetProcessesByName))
+        {
+            try
+            {
+                if (p.MainModule?.FileName is not { } path || !roots.Any(r => path.StartsWith(r, StringComparison.OrdinalIgnoreCase))) continue;
+                if (LocalSignal.Current.Signal(DashboardExitEvent(p.Id))) p.WaitForExit(5000);
+                if (!p.HasExited) { p.Kill(); p.WaitForExit(3000); }
+                stopped++;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException) { }
+            finally { p.Dispose(); }
+        }
+        if (stopped > 0) did.Add($"stopped {stopped} Orchestrator process{(stopped == 1 ? "" : "es")}");
+        if (ServiceInstaller.Available && ServiceInstaller.Current.LogonStart(LegacyLogonValueName) is not null)
+        {
+            ServiceInstaller.Current.RemoveLogonStart(LegacyLogonValueName);
+            did.Add("removed the Orchestrator's logon start");
+        }
+        foreach (var path in ShortcutPaths().Select(s => Path.Combine(Path.GetDirectoryName(s)!, LegacyShortcutName)))
+        {
+            try { if (File.Exists(path)) { File.Delete(path); did.Add($"removed {path}"); } }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return did.Count == 0 ? null : string.Join("; ", did);
+    }
 
     /// <summary>
     /// The daemon at logon on a release install (M.ORCH-T1558): Scheduler's job does it where Scheduler is installed, and this

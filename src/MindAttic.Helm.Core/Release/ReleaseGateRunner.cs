@@ -184,7 +184,7 @@ public sealed class ReleaseGateRunner(JsonStore store)
         return Git(checkout, ["merge-base", "--is-ancestor", commit, "origin/" + MainlineOf(checkout)]).Code switch { 0 => true, 1 => false, _ => null };
     }
 
-    private static string?[] DefaultSchemaChecks() => RunSchemaChecks(ProcessRunner.Default, BranchQueue.OrchestratorExe() ?? "orchestrator");
+    private static string?[] DefaultSchemaChecks() => RunSchemaChecks(ProcessRunner.Default, BranchQueue.OrchestratorExe() ?? MindAttic.Helm.Platform.HelmNames.Cli);
 
     /// <summary>
     /// Step 3's two checks (M.ORCH-T2754), each a failure reason or null when it passed: <paramref name="orchestratorExe"/>'s

@@ -13,7 +13,7 @@ internal static class Machine
     public static MachineSetup Setup() => new(line => AnsiConsole.MarkupLine(Markup.Escape(line)));
 
     /// <summary>This CLI's own exe, so a step can run another of its commands (<c>db back</c>).</summary>
-    public static string Self => Environment.ProcessPath ?? "orchestrator";
+    public static string Self => Environment.ProcessPath ?? MindAttic.Helm.Platform.HelmNames.Cli;
 }
 
 /// <summary><c>orchestrator machine</c>: this machine's role, and what runs here because of it.</summary>

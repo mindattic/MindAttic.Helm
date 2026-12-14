@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 if (-not $OutputDir) {
     . (Join-Path (Split-Path $repo -Parent) 'mindattic-agent-standard\shared\paths.ps1')
-    $OutputDir = Join-Path (Get-MindAtticRelease) 'MindAttic.Orchestrator\Installer'
+    $OutputDir = Join-Path (Get-MindAtticRelease) 'MindAttic.Helm\Installer'
 }
 $iss = Join-Path $PSScriptRoot 'MindAttic-Orchestrator-Setup.iss'
 $payload = 'setup-node.ps1', 'setup-common.ps1', 'Setup-Node.cmd', 'enable-mesh-install.ps1', 'enable-mesh-install.cmd' | ForEach-Object { Join-Path $repo $_ }

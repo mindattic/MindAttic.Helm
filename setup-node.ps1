@@ -1003,7 +1003,7 @@ Say "MindAttic mesh node setup on $env:COMPUTERNAME as $env:USERDOMAIN\$env:USER
 Ensure-Tailscale
 Resolve-SetupFolders -ChooseFolders:$ChooseFolders
 # The Orchestrator installs into the Release folder, like every app (M.ORCH-T2669).
-$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\Cli\orchestrator.exe'
+$OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Helm\Cli\helm.exe'
 $OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\MindAttic.Orchestrator.Wpf.exe'
 Resolve-SetupSource
 Invoke-AdminPart

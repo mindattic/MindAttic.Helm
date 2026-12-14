@@ -104,7 +104,7 @@ internal sealed class SoakCommand : Command<SoakCommand.Settings>
     /// <summary>The command line that runs this CLI's <c>soak-stub</c>: the exe itself, or <c>dotnet</c> with the dll when run that way.</summary>
     internal static string StubCommandLine(int mb, double minutes)
     {
-        var exe = Environment.ProcessPath ?? "orchestrator.exe";
+        var exe = Environment.ProcessPath ?? MindAttic.Helm.Platform.HelmNames.Cli;
         var self = string.Equals(Path.GetFileNameWithoutExtension(exe), "dotnet", StringComparison.OrdinalIgnoreCase)
             ? $"\"{exe}\" \"{typeof(SoakCommand).Assembly.Location}\""
             : $"\"{exe}\"";

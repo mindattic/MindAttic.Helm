@@ -64,8 +64,8 @@ public static class HealthRecord
             {
                 ("Daemon", []),
                 ("Dashboard", [Setup.Installer.ExeName, Setup.Installer.LegacyExeName]),
-                ("Gateway", [Sessions.GatewaySupervisor.ProcessName]),
-                ("TermHost", [Sessions.TermLauncher.HostExeName]),
+                ("Gateway", [.. MindAttic.Helm.Platform.HelmNames.Both(Sessions.GatewaySupervisor.ProcessName)]),
+                ("TermHost", [.. MindAttic.Helm.Platform.HelmNames.Both(MindAttic.Helm.Platform.HelmNames.TermHost, ".exe")]),
             };
             foreach (var (name, exes) in groups)
             {

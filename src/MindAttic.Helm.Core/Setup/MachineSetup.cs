@@ -22,7 +22,9 @@ namespace MindAttic.Helm.Setup;
 public sealed partial class MachineSetup(Action<string> say, string? workspaceRoot = null)
 {
     /// <summary>The name of the inbound firewall rule the host opens for its gateway.</summary>
-    public const string FirewallRule = "MindAttic Orchestrator Gateway";
+    public const string FirewallRule = MindAttic.Helm.Platform.HelmNames.DisplayName + " Gateway";
+    /// <summary>The rule the Orchestrator added, deleted when <see cref="FirewallRule"/> is.</summary>
+    public const string LegacyFirewallRule = MindAttic.Helm.Platform.HelmNames.LegacyDisplayName + " Gateway";
 
     /// <summary>The kit's manifest file.</summary>
     public const string KitManifest = "kit.json";
@@ -432,7 +434,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     private void StopLocalOrchestrator()
     {
         new Installer().StopInstalledCopies();
-        foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(TermGateway.ExeName)))
+        foreach (var p in MindAttic.Helm.Platform.HelmNames.Both(Path.GetFileNameWithoutExtension(TermGateway.ExeName)).SelectMany(Process.GetProcessesByName))
         {
             try { p.Kill(); p.WaitForExit(3000); }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
@@ -451,9 +453,12 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
 
     private void OpenFirewall(int port)
     {
-        var rule = Run("netsh", ["advfirewall", "firewall", "show", "rule", $"name={FirewallRule}"], Sessions.SessionTimings.MachineSetupNetshTimeout);
-        if (rule.Code == 0 && rule.Output.Contains(FirewallRule, StringComparison.OrdinalIgnoreCase))
-            Run("netsh", ["advfirewall", "firewall", "delete", "rule", $"name={FirewallRule}"], Sessions.SessionTimings.MachineSetupNetshTimeout);
+        foreach (var name in new[] { FirewallRule, LegacyFirewallRule })
+        {
+            var rule = Run("netsh", ["advfirewall", "firewall", "show", "rule", $"name={name}"], Sessions.SessionTimings.MachineSetupNetshTimeout);
+            if (rule.Code == 0 && rule.Output.Contains(name, StringComparison.OrdinalIgnoreCase))
+                Run("netsh", ["advfirewall", "firewall", "delete", "rule", $"name={name}"], Sessions.SessionTimings.MachineSetupNetshTimeout);
+        }
         var add = Run("netsh", ["advfirewall", "firewall", "add", "rule", $"name={FirewallRule}", "dir=in", "action=allow", "protocol=TCP", $"localport={port}"], Sessions.SessionTimings.MachineSetupNetshTimeout);
         say(add.Code == 0 ? $"Firewall: inbound TCP {port} allowed." : $"Firewall: couldn't open TCP {port} (run as administrator, or setup-host.ps1 does it): {FirstLine(add.Output)}");
     }

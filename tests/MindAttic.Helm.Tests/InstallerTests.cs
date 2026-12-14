@@ -165,8 +165,8 @@ public sealed class InstallerTests
     {
         // M.ORCH-T1943: InstalledDaemonExe is where every --daemon launch hands off to.
         var installer = new Installer(@"R:\Apps\MindAttic.Orchestrator");
-        Assert.That(Installer.DaemonExeName, Is.EqualTo("MindAttic.Orchestrator.Daemon.exe"));
-        Assert.That(installer.InstalledDaemonExe, Is.EqualTo(@"R:\Apps\MindAttic.Orchestrator\MindAttic.Orchestrator.Daemon.exe"));
+        Assert.That(Installer.DaemonExeName, Is.EqualTo("MindAttic.Helm.Daemon.exe"));
+        Assert.That(installer.InstalledDaemonExe, Is.EqualTo(@"R:\Apps\MindAttic.Orchestrator\MindAttic.Helm.Daemon.exe"));
         Assert.That(Path.GetDirectoryName(installer.InstalledDaemonExe), Is.EqualTo(Path.GetDirectoryName(installer.InstalledExe)));
     }
 

@@ -15,7 +15,7 @@ namespace MindAttic.Helm.Sessions;
 public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
 {
     /// <summary>The team gateway's process name.</summary>
-    public const string ProcessName = "MindAttic.Orchestrator.Gateway";
+    public const string ProcessName = MindAttic.Helm.Platform.HelmNames.Gateway;
     internal static TimeSpan FirstRetry => SessionTimings.GatewayFirstRetry;
     internal static TimeSpan MaxRetry => SessionTimings.GatewayMaxRetry;
     internal static TimeSpan Healthy => SessionTimings.GatewayHealthy;
@@ -179,7 +179,7 @@ public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
     /// <summary>Whether <paramref name="p"/> is still the gateway recorded as having started at <paramref name="expectedStartUtc"/>,
     /// not some unrelated process the OS has since given the same pid (a reused pid, M.ORCH-T1028-adjacent).</summary>
     private static bool IsStillIt(Process p, DateTime expectedStartUtc) =>
-        string.Equals(p.ProcessName, ProcessName, StringComparison.OrdinalIgnoreCase)
+        MindAttic.Helm.Platform.HelmNames.Both(ProcessName).Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)
         && (p.StartTime.ToUniversalTime() - expectedStartUtc).Duration() <= StartTolerance;
 
     /// <summary>The gateway's main-module path; null when the pid isn't the gateway any more (exited, or reused) or it can't be read.</summary>

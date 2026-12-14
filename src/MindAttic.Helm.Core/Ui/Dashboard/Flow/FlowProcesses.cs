@@ -37,8 +37,8 @@ public sealed record FlowProcesses(IReadOnlyList<string> Nodes, IReadOnlyList<Fl
             if (there) nodes.Add($"p:{selfNodeId}:{process}");
         }
 
-        const string electron = AppExes.Electron + ".exe";
-        bool Electron(string exe) => exe.Equals(electron, StringComparison.OrdinalIgnoreCase);
+        var electron = MindAttic.Helm.Platform.HelmNames.Both(AppExes.Electron, ".exe");
+        bool Electron(string exe) => electron.Contains(exe, StringComparer.OrdinalIgnoreCase);
         Add("electron", running.Values.Any(p => Electron(p.Exe) && !(running.TryGetValue(p.Parent, out var parent) && Electron(parent.Exe))));
         Add("uihost", uiHostPid is { } ui && running.ContainsKey(ui));
         Add("chathost", chatHostPid is { } chat && running.ContainsKey(chat));

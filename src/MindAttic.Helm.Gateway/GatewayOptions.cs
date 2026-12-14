@@ -10,11 +10,11 @@ namespace MindAttic.Helm.Gateway;
 internal sealed record GatewayOptions
 {
     public const string Usage = """
-        MindAttic.Orchestrator.Gateway [serve] [options]   run the gateway
-        MindAttic.Orchestrator.Gateway token [--scope watch|interact] [--minutes N]
+        MindAttic.Helm.Gateway [serve] [options]   run the gateway
+        MindAttic.Helm.Gateway token [--scope watch|interact] [--minutes N]
                                                             print a bearer token for the machine owner
-        MindAttic.Orchestrator.Gateway owner-key           print the owner key POST /auth/token takes
-        MindAttic.Orchestrator.Gateway fingerprint         print the SHA-256 pin of the certificate it serves
+        MindAttic.Helm.Gateway owner-key           print the owner key POST /auth/token takes
+        MindAttic.Helm.Gateway fingerprint         print the SHA-256 pin of the certificate it serves
 
         Options:
           --bind <address>[,<address>] listen address(es) (default 127.0.0.1; 0.0.0.0, or each mesh overlay's address for a team)

@@ -72,7 +72,7 @@ internal sealed class MemoryCommand : Command<MemoryCommand.Settings>
     internal static string ByExe(IReadOnlyDictionary<string, long> byExe)
     {
         var ordered = byExe.OrderByDescending(e => e.Value).ToList();
-        var shown = string.Join(", ", ordered.Take(5).Select(e => $"{e.Key.Replace("MindAttic.Helm.", "").Replace("MindAttic.", "")} {e.Value:N0}"));
+        var shown = string.Join(", ", ordered.Take(5).Select(e => $"{e.Key.Replace("MindAttic.Helm.", "").Replace("MindAttic.Orchestrator.", "").Replace("MindAttic.", "")} {e.Value:N0}"));
         return ordered.Count > 5 ? $"{shown}, +{ordered.Count - 5} more" : shown;
     }
 
@@ -80,7 +80,7 @@ internal sealed class MemoryCommand : Command<MemoryCommand.Settings>
     {
         _ when Standalone.TryGetValue(p.Name, out var hub) => hub,
         AppExes.Wpf or AppExes.LegacyWpf => HasWindow(p.Pid) ? "Dashboard" : "Daemon",
-        "MindAttic.Orchestrator.TermHost" => "TermHost (not in the registry)",
+        MindAttic.Helm.Platform.HelmNames.TermHost or MindAttic.Helm.Platform.HelmNames.LegacyTermHost => "TermHost (not in the registry)",
         "claude" => "Claude CLI (own terminal)",
         _ when p.Name.StartsWith("MindAttic.", StringComparison.OrdinalIgnoreCase) => "App",
         _ => null,

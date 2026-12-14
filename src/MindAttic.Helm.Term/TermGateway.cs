@@ -44,7 +44,7 @@ public sealed record TermGatewayStatus
 public static class TermGateway
 {
     /// <summary>The gateway executable's file name, in each install folder.</summary>
-    public const string ExeName = "MindAttic.Orchestrator.Gateway.exe";
+    public const string ExeName = MindAttic.Helm.Platform.HelmNames.Gateway + ".exe";
 
     /// <summary>Overrides where the daemon looks for the gateway (a dev build).</summary>
     public const string PathVariable = "MINDATTIC_GATEWAY";

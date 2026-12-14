@@ -102,7 +102,7 @@ public sealed record TermLaunchSpec
 public static class TermLauncher
 {
     /// <summary>The host's file name.</summary>
-    public const string HostExeName = "MindAttic.Orchestrator.TermHost.exe";
+    public const string HostExeName = MindAttic.Helm.Platform.HelmNames.TermHost + ".exe";
 
     /// <summary>A variable naming the host's executable, ahead of the folders <see cref="FindHost"/> looks in.</summary>
     public const string HostPathVariable = "MINDATTIC_TERMHOST";

@@ -38,7 +38,7 @@ internal sealed class ReleaseGateCommand : Command<ReleaseGateCommand.Settings>
         var resolution = ReleaseGate.Candidate(suites, MeshBuildReport.CoreApps, (app, commit) => OnOriginMain(Path.Combine(workspace, app), commit));
         // Step 3 runs outside the store's lock: the checks talk to the shared server and can take their connect timeout. It
         // doesn't wait for a candidate (the shared databases are the same for any); a candidate that changes clears it.
-        string?[]? schema = settings.Run ? ReleaseGateRunner.RunSchemaChecks(MindAttic.Helm.ProcessRunner.Default, Environment.ProcessPath ?? "orchestrator") : null;
+        string?[]? schema = settings.Run ? ReleaseGateRunner.RunSchemaChecks(MindAttic.Helm.ProcessRunner.Default, Environment.ProcessPath ?? MindAttic.Helm.Platform.HelmNames.Cli) : null;
         ReleaseGate gate = null!;
         try
         {

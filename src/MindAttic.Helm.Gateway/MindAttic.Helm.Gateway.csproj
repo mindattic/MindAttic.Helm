@@ -16,7 +16,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MindAttic.Helm.Gateway</RootNamespace>
-    <AssemblyName>MindAttic.Orchestrator.Gateway</AssemblyName>
+    <AssemblyName>MindAttic.Helm.Gateway</AssemblyName>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
     <Version>1.0.0</Version>
     <!-- M.ORCH-T4822: one user's local host, not a server: the Web SDK's Server GC kept a heap per core, and the transcript and

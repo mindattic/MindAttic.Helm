@@ -10,7 +10,7 @@ const backends = [
 const thisCpu = process.arch === "arm64" ? "arm64" : "x64";
 
 export default {
-  appName: "MindAttic.Orchestrator",
+  appName: "MindAttic.Helm",
   main: { bundle: [/^@mindattic\//] },
   builder: {
     appId: "com.mindattic.orchestrator.electron",
@@ -23,12 +23,13 @@ export default {
           : "pwsh -NoProfile -File version.ps1",
     },
     config: {
-      productName: "MindAttic Orchestrator",
-      executableName: "MindAttic.Orchestrator.Electron",
+      productName: "MindAttic Helm",
+      executableName: "MindAttic.Helm.Electron",
       // The logo stamped with the Electron badge (tools/make-icons.ps1, M.ORCH-T4651); without it the exe shows Electron's default icon.
       win: { icon: "../../assets/icons/electron.ico" },
-      // M.ORCH-T3940: orchestrator:// on macOS (CFBundleURLTypes) and Linux (x-scheme-handler/orchestrator in the .desktop).
-      protocols: [{ name: "MindAttic Orchestrator", schemes: ["orchestrator"] }],
+      // M.ORCH-T3940: helm:// on macOS (CFBundleURLTypes) and Linux (x-scheme-handler/helm in the .desktop); M.ORCH-T4938
+      // renamed it from orchestrator://, which links inside the app still follow.
+      protocols: [{ name: "MindAttic Helm", schemes: ["helm"] }],
       // M.ORCH-T3959: with MINDATTIC_MAC_SIGN=1 the hook signs, notarises and staples the .app before the dmg and zip are packed (tools/mac-sign.ps1).
       afterSign: "./mac-after-sign.cjs",
       // npm run dist:mac on a Mac, once for each CPU on a Mac of that CPU; nothing here cross-builds macOS from Windows.
@@ -50,7 +51,7 @@ export default {
         extraResources: backends,
         category: "Development",
         maintainer: "MindAttic",
-        synopsis: "MindAttic Orchestrator",
+        synopsis: "MindAttic Helm",
         icon: "../../assets/icons/electron.png",
       },
     },

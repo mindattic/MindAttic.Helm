@@ -84,7 +84,7 @@ internal sealed class MeshDeployCommand : Command<MeshDeployCommand.Settings>
 
         var logDir = Path.Combine(setup.TempFolder, "MindAttic", "MeshDeploy");
         Directory.CreateDirectory(logDir);
-        var exe = Environment.ProcessPath ?? "orchestrator";
+        var exe = Environment.ProcessPath ?? MindAttic.Helm.Platform.HelmNames.Cli;
         var timeout = TimeSpan.FromMinutes(Math.Max(1, options.MeshDeployTimeoutMinutes));
         AnsiConsole.MarkupLine($"Updating {plan.Targets.Count} node(s) to {Markup.Escape(string.Join(", ", builds.Select(b => $"{b.App} {MeshDeployPlan.Short(b.Commit)}")))}, {Math.Max(1, options.MeshDeployParallel)} at a time; logs in {Markup.Escape(logDir)}.");
 

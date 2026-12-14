@@ -92,8 +92,8 @@ function Remove-AtLogonStarts {
 # Stops what an earlier remote run left in session 0: the dashboard, the daemon (first, so it doesn't restart its gateway), the
 # gateway, TermViewers and test hosts. Never a TermHost: a CLI may be running in it.
 function Stop-SessionZeroLeftovers {
-    foreach ($name in 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator',
-            'MindAttic.Orchestrator.Gateway', 'MindAttic.Orchestrator.TermViewer', 'testhost') {
+    foreach ($name in 'MindAttic.Helm.Daemon', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator',
+            'MindAttic.Helm.Gateway', 'MindAttic.Orchestrator.Gateway', 'MindAttic.Orchestrator.TermViewer', 'testhost') {
         foreach ($p in @(Get-AppProcesses $name | Where-Object { $_.SessionId -eq 0 -and $_.ProcessId -ne $PID })) {
             try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop; Write-Host "Stopped $name ($($p.ProcessId)) left in session 0." -ForegroundColor Cyan }
             catch { Write-Host "Couldn't stop $name ($($p.ProcessId)) in session 0: $($_.Exception.Message)" -ForegroundColor Yellow }
@@ -108,21 +108,21 @@ function Repair-InteractiveApps([string]$InstallDir, [int]$GatewayWaitSeconds = 
     Stop-SessionZeroLeftovers
     Remove-AtLogonStarts
     $dashboardExe = Join-Path $InstallDir 'MindAttic.Orchestrator.Wpf.exe'
-    $daemonExe = Join-Path $InstallDir 'MindAttic.Orchestrator.Daemon.exe'
+    $daemonExe = Join-Path $InstallDir 'MindAttic.Helm.Daemon.exe'
     if (-not (Test-Path -LiteralPath $daemonExe)) { $daemonExe = $dashboardExe }
-    if (-not (Get-AppProcesses 'MindAttic.Orchestrator.Daemon' | Where-Object { $_.SessionId -gt 0 }) -and (Test-Path -LiteralPath $daemonExe)) {
+    if (-not (Get-AppProcesses 'MindAttic.Helm.Daemon' | Where-Object { $_.SessionId -gt 0 }) -and (Test-Path -LiteralPath $daemonExe)) {
         $null = Start-Interactive $daemonExe '--daemon'
     }
     # M.ORCH-T4830: the frontend a remote deploy opens is Electron, the reference UI; the old WPF dashboard only when Electron
     # isn't installed. Before this the old WPF always opened, so a node showed the OLD icon with the new frontends installed.
-    $electronExe = Join-Path $InstallDir 'Electron\MindAttic.Orchestrator.Electron.exe'
+    $electronExe = Join-Path $InstallDir 'Electron\MindAttic.Helm.Electron.exe'
     if (Test-Path -LiteralPath $electronExe) {
-        if (-not (Get-AppProcesses 'MindAttic.Orchestrator.Electron' | Where-Object { $_.SessionId -gt 0 })) { $null = Start-Interactive $electronExe }
+        if (-not (Get-AppProcesses 'MindAttic.Helm.Electron' | Where-Object { $_.SessionId -gt 0 })) { $null = Start-Interactive $electronExe }
     } elseif (-not (Test-DashboardUp) -and (Test-Path -LiteralPath $dashboardExe)) {
         $null = Start-Interactive $dashboardExe
     }
     if ($null -eq (Get-InteractiveUserSession)) { return }
-    $daemons = @(Get-AppProcesses 'MindAttic.Orchestrator.Daemon')
+    $daemons = @(Get-AppProcesses 'MindAttic.Helm.Daemon')
     if ($daemons.Count -gt 1) {
         $keep = $daemons | Sort-Object CreationDate | Select-Object -First 1
         foreach ($d in $daemons | Where-Object { $_.ProcessId -ne $keep.ProcessId }) {
@@ -130,14 +130,14 @@ function Repair-InteractiveApps([string]$InstallDir, [int]$GatewayWaitSeconds = 
         }
     }
     $deadline = (Get-Date).AddSeconds($GatewayWaitSeconds)
-    while (@(Get-AppProcesses 'MindAttic.Orchestrator.Gateway').Count -eq 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
-    $gateways = @(Get-AppProcesses 'MindAttic.Orchestrator.Gateway' | Sort-Object CreationDate -Descending)
+    while (@(Get-AppProcesses 'MindAttic.Helm.Gateway').Count -eq 0 -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
+    $gateways = @(Get-AppProcesses 'MindAttic.Helm.Gateway' | Sort-Object CreationDate -Descending)
     foreach ($g in $gateways | Select-Object -Skip 1) {
         try { Stop-Process -Id $g.ProcessId -Force -ErrorAction Stop; Write-Host "Stopped a second gateway ($($g.ProcessId), session $($g.SessionId))." -ForegroundColor Cyan } catch { }
     }
-    $daemons = @(Get-AppProcesses 'MindAttic.Orchestrator.Daemon')
-    $gateways = @(Get-AppProcesses 'MindAttic.Orchestrator.Gateway')
-    $dashboards = @(@(Get-DashboardProcesses) + @(Get-AppProcesses 'MindAttic.Orchestrator.Electron' | Select-Object -First 1) | Where-Object { $_.SessionId -gt 0 })
+    $daemons = @(Get-AppProcesses 'MindAttic.Helm.Daemon')
+    $gateways = @(Get-AppProcesses 'MindAttic.Helm.Gateway')
+    $dashboards = @(@(Get-DashboardProcesses) + @(Get-AppProcesses 'MindAttic.Helm.Electron' | Select-Object -First 1) | Where-Object { $_.SessionId -gt 0 })
     $color = if ($daemons.Count -eq 1 -and $gateways.Count -eq 1 -and $dashboards.Count -ge 1) { 'Green' } else { 'Yellow' }
     Write-Host ("Now running: {0} daemon(s), {1} gateway(s), {2} dashboard(s) in a desktop session (sessions {3})." -f $daemons.Count, $gateways.Count, $dashboards.Count,
         ((@($daemons) + @($gateways) + @($dashboards) | ForEach-Object { $_.SessionId } | Sort-Object -Unique) -join ', ')) -ForegroundColor $color

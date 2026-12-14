@@ -14,13 +14,13 @@ public static class AppExes
     public const string LegacyWpf = "MindAttic.Orchestrator.Desktop";
 
     /// <summary>The Electron dashboard (epic M.ORCH-T3575).</summary>
-    public const string Electron = "MindAttic.Orchestrator.Electron";
+    public const string Electron = MindAttic.Helm.Platform.HelmNames.Electron;
 
     /// <summary>The Electron dashboard's UI host.</summary>
-    public const string UiHost = "MindAttic.Orchestrator.UiHost";
+    public const string UiHost = MindAttic.Helm.Platform.HelmNames.UiHost;
 
     /// <summary>The Electron dashboard's chat host.</summary>
-    public const string ChatHost = "MindAttic.Orchestrator.ChatHost";
+    public const string ChatHost = MindAttic.Helm.Platform.HelmNames.ChatHost;
 
     /// <summary><paramref name="name"/> as this OS's executable file name: <c>.exe</c> on Windows only (M.ORCH-T3954).</summary>
     public static string FileName(string name) => MindAttic.Helm.Platform.Paths.PlatformPaths.Current.ExeName(name);
@@ -29,12 +29,13 @@ public static class AppExes
     public static readonly IReadOnlyList<string> WpfNames = [Wpf, LegacyWpf];
 
     /// <summary>Whether <paramref name="processName"/> (a process name, with or without <c>.exe</c>) is a dashboard: the WPF one under
-    /// either name, or the Electron one.</summary>
+    /// either name, or the Electron one under its Helm or Orchestrator name.</summary>
     public static bool IsDashboardProcess(string processName)
     {
         var name = processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? processName[..^4] : processName;
         return name.Equals(Wpf, StringComparison.OrdinalIgnoreCase)
             || name.Equals(LegacyWpf, StringComparison.OrdinalIgnoreCase)
-            || name.Equals(Electron, StringComparison.OrdinalIgnoreCase);
+            || name.Equals(Electron, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(MindAttic.Helm.Platform.HelmNames.LegacyElectron, StringComparison.OrdinalIgnoreCase);
     }
 }
