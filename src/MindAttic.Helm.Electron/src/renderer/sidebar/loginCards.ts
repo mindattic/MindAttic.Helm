@@ -1,5 +1,6 @@
 import type { StateOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
+import { isApiKey } from "../dialogs/newCli";
 import { DISCOVER_TIP, REFRESH_TIP } from "../dialogs/openProject";
 
 export type LoginsSlice = StateOf<typeof contract, "logins">;
@@ -90,9 +91,10 @@ export interface LoginMenuEntry {
  * Launcher was retired in WPF, M.ORCH-T3429). Open Project opens its dialog, User Settings the modal (this login's name and
  * own cutoffs), Change Color its swatches (cmd.login.setColour, M.ORCH-T4044) and Refresh projects sends cmd.projects.refresh
  * (M.ORCH-T4053), and Discover projects lists the unregistered repos to add (M.ORCH-T4054). Signed out, a login
- * keeps only what WPF keeps for it there, none of these, so each is disabled with why.
+ * keeps only what WPF keeps for it there, none of these, so each is disabled with why. Last comes Lock, or Unlock for a
+ * locked login (cmd.users.lock, M.ORCH-T4946), signed in or not, never on the API key (`email`).
  */
-export function loginMenuEntries(card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined): LoginMenuEntry[] {
+export function loginMenuEntries(card: Pick<LoginCardEntry, "signedIn" | "locked"> | undefined, email?: string): LoginMenuEntry[] {
   const signedIn = card?.signedIn ?? false;
   const locked = card?.locked ?? false;
   const signedOut = "Signed out: sign this login in first";
@@ -117,5 +119,12 @@ export function loginMenuEntries(card: Pick<LoginCardEntry, "signedIn" | "locked
       enabled: signedIn,
       toolTip: signedIn ? "This login's colour: its tab, its CLIs' tabs (unless one has its own) and its Task List rows" : signedOut,
     },
+    ...(email !== undefined && isApiKey(email)
+      ? []
+      : [
+          locked
+            ? { id: "login.unlock", label: "Unlock", enabled: true, toolTip: "Lets this login open CLIs and take work again" }
+            : { id: "login.lock", label: "Lock", enabled: true, toolTip: "Stops this login opening a CLI or taking work until it's unlocked" },
+        ]),
   ];
 }

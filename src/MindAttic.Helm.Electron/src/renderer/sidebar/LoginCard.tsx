@@ -2,7 +2,7 @@ import { Avatar, Badge, ContextMenu } from "@mindattic/electron-react";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
-import { LoginMenu, loginMenuItems, useRefreshProjects, useSetLoginColour } from "./LoginMenu";
+import { LoginMenu, loginMenuItems, useLockLogin, useRefreshProjects, useSetLoginColour } from "./LoginMenu";
 import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin } from "./sidebarNodes";
 import { NoFiveHourWindow, UsageBar } from "./UsageBar";
@@ -21,11 +21,12 @@ export function LoginCard({ login }: { readonly login: SidebarLogin }) {
   const symbols = host.useHostState("preferences")?.symbolTabLabels !== false;
   const setColour = useSetLoginColour();
   const refreshProjects = useRefreshProjects();
+  const lock = useLockLogin();
   const tip = [login.statusWord, login.said].filter(Boolean).join(" · ");
   return (
     <ContextMenu
       className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"}
-      items={loginMenuItems(login.email, card, setColour, refreshProjects)}
+      items={loginMenuItems(login.email, card, setColour, refreshProjects, lock)}
       label={`${login.name}'s login`}
       title={tip || undefined}
     >
