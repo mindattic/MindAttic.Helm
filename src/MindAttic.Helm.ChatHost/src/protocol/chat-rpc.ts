@@ -183,6 +183,8 @@ export interface FlowReported {
   readonly intervalMs: number;
   /** ParkIdleCliMinutes (M.ORCH-T4871): chats idle this long have their claude.exe ended; zero or less: never. */
   readonly parkIdleMinutes?: number;
+  /** ArchiveIdleChatHours (M.ORCH-T5106): chats idle this long since their transcript's last event are archived; zero or less: never. */
+  readonly archiveIdleChatHours?: number;
 }
 
 /** `chathost.drain` (M.ORCH-T3714): how long to wait for no turn running and no message held. */

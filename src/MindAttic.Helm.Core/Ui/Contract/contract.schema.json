@@ -3006,11 +3006,16 @@
           "parkIdleMinutes": {
             "type": "integer",
             "description": "ParkIdleCliMinutes: a chat idle this long has its claude.exe ended, its next message resuming it; zero or less: never."
+          },
+          "archiveIdleChatHours": {
+            "type": "integer",
+            "description": "ArchiveIdleChatHours: a chat idle this long since its transcript's last event is archived (closed, transcript kept, reopenable); zero or less: never."
           }
         },
         "required": [
           "intervalMs",
-          "parkIdleMinutes"
+          "parkIdleMinutes",
+          "archiveIdleChatHours"
         ],
         "additionalProperties": false
       }

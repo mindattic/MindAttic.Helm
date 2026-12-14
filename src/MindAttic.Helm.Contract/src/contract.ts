@@ -676,6 +676,7 @@ export default defineContract({
         .object({
           intervalMs: t.integer().describe('Milliseconds until ChatHost should report again (the ChatHostFlowReportMs setting).'),
           parkIdleMinutes: t.integer().describe("ParkIdleCliMinutes: a chat idle this long has its claude.exe ended, its next message resuming it; zero or less: never."),
+          archiveIdleChatHours: t.integer().describe("ArchiveIdleChatHours: a chat idle this long since its transcript's last event is archived (closed, transcript kept, reopenable); zero or less: never."),
         })
         .named('FlowReported'),
       "ChatHost only (any other role: 1006): ChatHost's gauges and totals, so its flow shows in flow.metrics.",

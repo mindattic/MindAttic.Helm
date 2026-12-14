@@ -613,9 +613,11 @@ public sealed record FlowReportParams(
 
 /// <param name="IntervalMs">Milliseconds until ChatHost should report again (the ChatHostFlowReportMs setting).</param>
 /// <param name="ParkIdleMinutes">ParkIdleCliMinutes: a chat idle this long has its claude.exe ended, its next message resuming it; zero or less: never.</param>
+/// <param name="ArchiveIdleChatHours">ArchiveIdleChatHours: a chat idle this long since its transcript's last event is archived (closed, transcript kept, reopenable); zero or less: never.</param>
 public sealed record FlowReported(
     [property: JsonPropertyName("intervalMs")] long IntervalMs,
-    [property: JsonPropertyName("parkIdleMinutes")] long ParkIdleMinutes);
+    [property: JsonPropertyName("parkIdleMinutes")] long ParkIdleMinutes,
+    [property: JsonPropertyName("archiveIdleChatHours")] long ArchiveIdleChatHours);
 
 [JsonConverter(typeof(JsonStringEnumConverter<BuildKind>))]
 public enum BuildKind

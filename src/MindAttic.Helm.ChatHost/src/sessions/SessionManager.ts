@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { BridgeError } from "@mindattic/electron-bridge";
 import type { Logger } from "../log.js";
-import type { ChatCommand, ChatEvent, ChatHistory, ChatModel, ChatSubscribed } from "../protocol/chat-events.js";
+import type { ChatCommand, ChatEvent, ChatHistory, ChatModel, ChatSubscribed, ChatTranscriptEvent } from "../protocol/chat-events.js";
 import type {
   ChatCloseParams,
   ChatCreated,
@@ -53,6 +53,20 @@ export interface SessionManagerOptions {
 
 const defaultSearchLimit = 20;
 
+/** Events a query writes as it starts, not anyone's activity: a restored chat's first query writes them without a word sent. */
+const startupKinds = new Set(["session.init", "session.resumed", "session.resumeFailed"]);
+
+/** When the chat last saw activity: its transcript's last event other than a query starting, else when it was made. */
+function lastActiveAt(events: readonly ChatTranscriptEvent[] | undefined, createdAt: string): number {
+  let last = Number.NaN;
+  for (const event of events ?? []) {
+    if (startupKinds.has(event.kind)) continue;
+    const at = Date.parse(event.at);
+    if (!(at <= last)) last = at;
+  }
+  return Number.isNaN(last) ? Date.parse(createdAt) : last;
+}
+
 /** ChatHost's gauges and totals for its flow report: counts only, never chat text. */
 export interface ChatFlow {
   readonly chatsOpen: number;
@@ -77,6 +91,10 @@ export class SessionManager {
   readonly #chats = new Map<string, ChatSession>();
   #parkMinutes = 0;
   #parkTimer: NodeJS.Timeout | undefined;
+  #archiveHours = 0;
+  #archiveTimer: NodeJS.Timeout | undefined;
+  /** Each open chat's last activity, in ms since the epoch: what archiving measures idle from. */
+  readonly #activeAt = new Map<string, number>();
   readonly #subscribers = new Map<string, Set<string>>();
   /** The chats made without a title, which take one from their first message. */
   readonly #untitled = new Set<string>();
@@ -118,15 +136,20 @@ export class SessionManager {
       this.#options.transcripts.append({ chatId, seq: index + 1, at: event.at, ...event.body });
     });
     this.#open(entry, launch, history.length + 1);
+    this.#activeAt.set(chatId, Date.now());
     log.info("Chat created", { chatId, provider: entry.provider ?? "Claude", login: params.login, cwd, billing: launch.billing, resumes: params.resume !== undefined, history: history.length });
     return { chatId };
   }
 
-  /** Brings back every chat left open when ChatHost last stopped, each continuing its transcript's seqs. */
+  /**
+   * Brings back every chat left open when ChatHost last stopped, each continuing its transcript's seqs. One idle past
+   * ArchiveIdleChatHours (when already known) is archived instead (M.ORCH-T5106).
+   */
   async restore(): Promise<void> {
     const open = this.#options.index.list().filter((entry) => entry.closedAt === null && !this.#chats.has(entry.chatId));
-    await Promise.all(open.map((entry) => this.#restore(entry)));
-    if (open.length > 0) this.#options.log.info("Chats restored", { count: open.length });
+    const restored = await Promise.all(open.map((entry) => this.#restore(entry, true)));
+    const count = restored.filter(Boolean).length;
+    if (count > 0) this.#options.log.info("Chats restored", { count });
   }
 
   /** Brings a closed chat back; its next message resumes its Claude session. A chat already open is left as it is. */
@@ -134,7 +157,9 @@ export class SessionManager {
     if (this.#chats.has(params.chatId)) return;
     const entry = this.#options.index.get(params.chatId);
     if (entry === undefined) throw new BridgeError("notFound", `No chat ${params.chatId} is known.`);
-    await this.#restore(entry);
+    await this.#restore(entry, false);
+    // Reopening is activity: the chat gets a whole ArchiveIdleChatHours before it is archived again.
+    this.#activeAt.set(params.chatId, Date.now());
     this.#options.index.update(params.chatId, { closedAt: null });
     this.#options.log.info("Chat reopened", { chatId: params.chatId });
   }
@@ -149,9 +174,23 @@ export class SessionManager {
     this.#options.index.update(chatId, { title });
   }
 
-  async #restore(entry: ChatIndexEntry): Promise<void> {
-    const firstSeq = nextSeqAfter(await this.#options.transcripts.read(entry.chatId));
-    if (!this.#chats.has(entry.chatId)) this.#open(entry, undefined, firstSeq);
+  /** Opens a known chat from its transcript; with `archiveIdle`, archives it instead when idle past ArchiveIdleChatHours. */
+  async #restore(entry: ChatIndexEntry, archiveIdle: boolean): Promise<boolean> {
+    const events = await this.#options.transcripts.read(entry.chatId);
+    const activeAt = lastActiveAt(events, entry.createdAt);
+    if (archiveIdle && this.#idlePastArchive(activeAt)) {
+      this.#options.index.update(entry.chatId, { closedAt: new Date().toISOString() });
+      this.#options.log.info("Archived an idle chat instead of restoring it", { chatId: entry.chatId, hours: this.#archiveHours });
+      return false;
+    }
+    if (this.#chats.has(entry.chatId)) return false;
+    this.#open(entry, undefined, nextSeqAfter(events));
+    this.#activeAt.set(entry.chatId, activeAt);
+    return true;
+  }
+
+  #idlePastArchive(activeAt: number, now = Date.now()): boolean {
+    return this.#archiveHours > 0 && now - activeAt > this.#archiveHours * 3_600_000;
   }
 
   #open(entry: Omit<ChatIndexEntry, "createdAt" | "updatedAt" | "closedAt">, launch: ChatLaunch | undefined, firstSeq: number): void {
@@ -177,6 +216,7 @@ export class SessionManager {
         onEvent: (event) => {
           this.#eventsTotal++;
           transcripts.append(event);
+          if (!startupKinds.has(event.kind)) this.#activeAt.set(chatId, Date.now());
           if (event.kind === "session.init") {
             index.update(chatId, { sdkSessionId: event.sdkSessionId, model: event.model, permissionMode: event.permissionMode });
           } else if (event.kind === "mode.changed") {
@@ -286,6 +326,37 @@ export class SessionManager {
     }
   }
 
+  /**
+   * Archives every chat idle past `hours` (M.ORCH-T5106), at once and each time `checkMs` passes: UiHost's ArchiveIdleChatHours,
+   * which each `flow.report` answer carries; zero or less stops archiving. Archiving closes a chat as `chat.close` does (its
+   * transcript kept, `chat.reopen` bringing it back); a chat with a turn running or a message held is left open.
+   */
+  archiveIdleAfter(hours: number, checkMs = 60_000): void {
+    if (hours === this.#archiveHours) return;
+    this.#archiveHours = hours;
+    clearInterval(this.#archiveTimer);
+    this.#archiveTimer = undefined;
+    if (!(hours > 0)) return;
+    this.#archiveIdle();
+    this.#archiveTimer = setInterval(() => {
+      this.#archiveIdle();
+    }, checkMs);
+    this.#archiveTimer.unref();
+  }
+
+  #archiveIdle(now = Date.now()): void {
+    for (const [chatId, chat] of this.#chats) {
+      if (chat.running || chat.heldCount > 0) continue;
+      if (!this.#idlePastArchive(this.#activeAt.get(chatId) ?? now, now)) continue;
+      try {
+        this.close({ chatId });
+        this.#options.log.info("Archived an idle chat; chat.reopen brings it back", { chatId, hours: this.#archiveHours });
+      } catch (err) {
+        this.#options.log.warn("An idle chat could not be archived", { chatId, error: err });
+      }
+    }
+  }
+
   flow(): ChatFlow {
     let turnsRunning = 0;
     let heldMessages = 0;
@@ -352,6 +423,7 @@ export class SessionManager {
     this.#chats.delete(params.chatId);
     this.#subscribers.delete(params.chatId);
     this.#untitled.delete(params.chatId);
+    this.#activeAt.delete(params.chatId);
     void this.#options.transcripts.close(params.chatId);
     this.#options.index.update(params.chatId, { closedAt: new Date().toISOString() });
     this.#options.log.info("Chat closed", { chatId: params.chatId });

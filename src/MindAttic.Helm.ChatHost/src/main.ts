@@ -29,6 +29,7 @@ import {
   chatSubscribeParams,
   chatUnsubscribeParams,
   type ChatHostDrained,
+  type FlowReported,
 } from "./protocol/chat-rpc.js";
 import { SessionManager } from "./sessions/SessionManager.js";
 import { ChatIndex } from "./store/ChatIndex.js";
@@ -101,14 +102,34 @@ const chats = new SessionManager({
   },
 });
 
+function takeFlowAnswer(answer: FlowReported): void {
+  if (typeof answer.parkIdleMinutes === "number") chats.parkIdleAfter(answer.parkIdleMinutes);
+  if (typeof answer.archiveIdleChatHours === "number") chats.archiveIdleAfter(answer.archiveIdleChatHours);
+}
+
 const flow = new FlowReporter({
   counts: () => chats.flow(),
   report: (report) => uiHost.reportFlow(report),
-  answered: (answer) => {
-    if (typeof answer.parkIdleMinutes === "number") chats.parkIdleAfter(answer.parkIdleMinutes);
-  },
+  answered: takeFlowAnswer,
   log,
 });
+
+/** How long ChatHost waits on UiHost's first answer before restoring chats without it. */
+const firstAnswerWaitMs = 3000;
+
+/**
+ * Reports the empty flow once before the chats are restored, so UiHost's answer carries ArchiveIdleChatHours in time for
+ * restore to archive a chat already past it instead of reviving it (M.ORCH-T5106). Without an answer in time, every chat is
+ * restored and the regular reports' first answer archives the idle ones.
+ */
+async function takeFirstAnswer(): Promise<void> {
+  if (fake) return;
+  const answer = await Promise.race([
+    uiHost.reportFlow({ ...chats.flow(), atUtc: new Date().toISOString() }),
+    delay(firstAnswerWaitMs, undefined, { ref: false }),
+  ]).catch(() => undefined);
+  if (answer !== undefined) takeFlowAnswer(answer);
+}
 
 function parse<S extends z.ZodType>(schema: S, params: unknown): z.infer<S> {
   const parsed = schema.safeParse(params);
@@ -219,8 +240,8 @@ process.on("unhandledRejection", (reason) => {
   log.error("Unhandled rejection", { reason });
 });
 
-chats
-  .restore()
+takeFirstAnswer()
+  .then(() => chats.restore())
   .catch((err: unknown) => {
     log.error("The chats left open could not be restored", { error: err });
   })

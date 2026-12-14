@@ -2174,6 +2174,18 @@ public sealed record OrchestratorSettings
     /// <summary>The longest <see cref="ParkIdleCliMinutes"/> (a week).</summary>
     public const int MaxParkIdleCliMinutes = 10080;
 
+    /// <summary>Hours a ChatHost chat may sit idle, measured from its transcript's last event, before ChatHost archives it
+    /// (M.ORCH-T5106): closed as <c>chat.close</c> closes one, its transcript kept, <c>chat.reopen</c> bringing it back. A chat
+    /// with a turn running or a message held is never archived. 0 never archives one.</summary>
+    [MeshShared]
+    public int ArchiveIdleChatHours { get; init; } = DefaultArchiveIdleChatHours;
+
+    /// <summary>The default <see cref="ArchiveIdleChatHours"/>.</summary>
+    public const int DefaultArchiveIdleChatHours = 72;
+
+    /// <summary>The longest <see cref="ArchiveIdleChatHours"/> (a year).</summary>
+    public const int MaxArchiveIdleChatHours = 8760;
+
     /// <summary>Minutes between the dashboard's passes that name a workspace CLI tab ("General", "MindAttic") for what its CLI
     /// is doing (M.ORCH-T1817, <c>AutoTabName</c>): the first pass comes this long after the tab is first seen, and a tab not
     /// renamed by hand is reconsidered at every one. 0 never renames a tab.</summary>

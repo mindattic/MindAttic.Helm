@@ -2493,6 +2493,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, OrchestratorSettings.MaxParkIdleCliMinutes)]
     public int ParkIdleCliMinutes { get; set; } = OrchestratorSettings.DefaultParkIdleCliMinutes;
 
+    /// <summary>How long a chat may sit idle before ChatHost archives it (closed, transcript kept, reopenable); 0 never archives one.</summary>
+    [Setting("Archive an idle chat after (hours)", Group = "Dashboard", Order = 6,
+        Help = "How long a chat may sit idle, counted from its last event, before it is archived: closed as closing it by hand would, its transcript kept, and reopening it brings it back. A chat with a turn running or a message held is never archived. 0 never archives one.")]
+    [SettingRange(0, OrchestratorSettings.MaxArchiveIdleChatHours)]
+    public int ArchiveIdleChatHours { get; set; } = OrchestratorSettings.DefaultArchiveIdleChatHours;
+
     /// <summary>How long the first load waits on the ticket database before the dashboard shows anyway (M.ORCH-T1936).</summary>
     [Setting("First load waits for tickets (seconds)", Group = "Dashboard", Order = 7,
         Help = "How long the dashboard's loader waits on the ticket database when it opens. Past it the dashboard shows and says tickets are loading until the read lands, rather than sitting on the loader while the database is slow.")]
@@ -3340,6 +3346,7 @@ public sealed class OrchestratorVaultSettings
         EndedTabMinutes = s.EndedTabMinutes,
         HiddenRendererMinutes = s.HiddenRendererMinutes,
         ParkIdleCliMinutes = s.ParkIdleCliMinutes,
+        ArchiveIdleChatHours = s.ArchiveIdleChatHours,
         AutoTabNameMinutes = s.AutoTabNameMinutes,
         AutoTabNameMaxChars = s.AutoTabNameMaxChars,
         CliTooltipDelayMs = s.CliTooltipDelayMs,
@@ -3843,6 +3850,7 @@ public sealed class OrchestratorVaultSettings
         EndedTabMinutes = EndedTabMinutes,
         HiddenRendererMinutes = HiddenRendererMinutes,
         ParkIdleCliMinutes = ParkIdleCliMinutes,
+        ArchiveIdleChatHours = ArchiveIdleChatHours,
         AutoTabNameMinutes = AutoTabNameMinutes,
         AutoTabNameMaxChars = AutoTabNameMaxChars,
         CliTooltipDelayMs = CliTooltipDelayMs,
