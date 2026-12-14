@@ -4,7 +4,7 @@ import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal as Screen, type ITheme } from "@xterm/xterm";
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type CompositionEvent, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type CompositionEvent, type DragEvent, type KeyboardEvent } from "react";
 import { routePath } from "../../shared/deeplink";
 import { CAMPBELL, schemeFor, type TerminalScheme } from "../../shared/terminalScheme";
 import { TermCloseCode } from "../../shared/termWire";
@@ -93,9 +93,10 @@ export function screenTheme(scheme: TerminalScheme): ITheme {
  * A TermHost CLI through the bridge (M.ORCH-T4890), drawn as Windows Terminal draws it (M.ORCH-T5028): xterm on WebGL in
  * Cascadia Mono 12pt with a 1.2 line height and 8px padding, the repo's MindAttic-<repo> scheme, bold as bright colour,
  * box-drawing cells joined, wide characters two cells, the CLI's own input box and footer on its screen as it drew them.
- * The one difference is where the keyboard is: an input box under the screen, which keeps nothing itself and sends every
- * key the moment it's pressed, as Windows Terminal would. Clicking the screen hands the keyboard back to the box; a
- * selection copies with Ctrl+C or a right click, a right click with none pastes, and a paste goes bracketed when the CLI
+ * The one difference is where the keyboard is: an input box under the screen, drawn as Claude Code's own prompt box in the
+ * screen's font and scheme (a dim "❯", thin rules above and below, flush to the screen as one surface, M.ORCH-T5032), which
+ * keeps nothing itself and sends every key the moment it's pressed, as Windows Terminal would. Clicking the screen hands the
+ * keyboard back to the box; a selection copies with Ctrl+C or a right click, a right click with none pastes, and a paste goes bracketed when the CLI
  * asked for it. Serves every node's sessions, a shell's (M.ORCH-T4889) included.
  */
 export function BridgePage({ sessionId, title, login, repo, shell = false, remote = false }: BridgePageProps) {
@@ -473,30 +474,47 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       <div className="orch-cli-term" style={{ background: scheme.background }} onContextMenu={onContextMenu}>
         <div ref={screenHost} className="orch-cli-term__screen" role="log" aria-label={`${title} output`} />
       </div>
-      <textarea
-        ref={input}
-        className="orch-shell-page__input orch-cli-term__input"
-        aria-label={`${title} input`}
-        rows={1}
-        placeholder={
-          exited
-            ? "The CLI has exited."
-            : readOnly
-              ? "Watching: its own window has the keyboard. Type there, or Hide CLI to type here."
-              : "Type here: every key goes straight to the CLI"
-        }
-        spellCheck={false}
-        autoComplete="off"
-        autoFocus
-        disabled={exited || readOnly}
-        onKeyDown={onKeyDown}
-        onInput={onInput}
-        onCompositionEnd={onCompositionEnd}
-        onPaste={onPaste}
-      />
-      {!shell && login !== "" && <UsageStrip login={login} height={chartHeight} />}
+      <div className="orch-cli-term__composer" style={composerStyle(scheme)}>
+        <span className="orch-cli-term__prompt" aria-hidden>
+          {"\u276F"}
+        </span>
+        <textarea
+          ref={input}
+          className="orch-cli-term__input"
+          aria-label={`${title} input`}
+          rows={1}
+          placeholder={
+            exited
+              ? "The CLI has exited."
+              : readOnly
+                ? "Watching: its own window has the keyboard. Type there, or Hide CLI to type here."
+                : "Type here: every key goes straight to the CLI"
+          }
+          spellCheck={false}
+          autoComplete="off"
+          autoFocus
+          disabled={exited || readOnly}
+          onKeyDown={onKeyDown}
+          onInput={onInput}
+          onCompositionEnd={onCompositionEnd}
+          onPaste={onPaste}
+        />
+      </div>
+      {!shell && login !== "" && <UsageStrip login={login} height={chartHeight} background={scheme.background} />}
     </div>
   );
+}
+
+/** The prompt box in the screen's own font and scheme: its colours, and the scheme's bright black for its rules, glyph and placeholder. */
+function composerStyle(scheme: TerminalScheme): CSSProperties {
+  return {
+    background: scheme.background,
+    color: scheme.foreground,
+    fontFamily: FONT_FAMILY,
+    fontSize: FONT_PX,
+    lineHeight: LINE_HEIGHT,
+    ["--orch-composer-dim" as string]: scheme.brightBlack,
+  };
 }
 
 const imageTypes = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);

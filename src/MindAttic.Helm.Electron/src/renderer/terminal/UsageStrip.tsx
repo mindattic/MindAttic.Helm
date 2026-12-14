@@ -21,14 +21,14 @@ export function resetText(resetAt: number, nowMs: number): string | undefined {
  * tones, the pace line, the projection to the reset, the login's own cutoff marked, and the predicted end and the reset time as
  * its label.
  */
-export function UsageStrip({ login, height }: { readonly login: string; readonly height: number }) {
+export function UsageStrip({ login, height, background }: { readonly login: string; readonly height: number; readonly background?: string }) {
   const chart = chartOf(host.useHostState("charts")?.charts, login);
   const data = useMemo(() => usageChartData(chart), [chart]);
   const nowMs = useNow();
   if (!data || height <= 0) return null;
   const caption = [data.caption, resetText(data.resetAt, nowMs)].filter(Boolean).join(" · ");
   return (
-    <div className="orch-terminal-page__usage" style={{ height }}>
+    <div className="orch-terminal-page__usage" style={{ height, background }}>
       <Chart
         type="sparkline"
         time

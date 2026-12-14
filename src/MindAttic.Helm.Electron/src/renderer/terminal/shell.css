@@ -54,9 +54,50 @@
   height: 100%;
 }
 
-/* The box the keyboard is in: it keeps nothing, every key goes to the CLI as it's pressed. */
+/* The box the keyboard is in, drawn as Claude Code's prompt box (M.ORCH-T5032): flush under the screen in its scheme (set
+   inline), the screen's 8px side padding, a dim "❯" and thin bright-black rules above and below. It keeps nothing, every key
+   goes to the CLI as it's pressed; only an IME composition sits in it, wrapping and growing a few lines before it scrolls. */
+.orch-cli-term__composer {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.2em 8px;
+  border-top: 1px solid var(--orch-composer-dim);
+  border-bottom: 1px solid var(--orch-composer-dim);
+}
+
+.orch-cli-term__prompt {
+  flex: none;
+  color: var(--orch-composer-dim);
+  white-space: pre;
+}
+
+.orch-cli-term__prompt::after {
+  content: " ";
+}
+
 .orch-cli-term__input {
+  flex: 1;
+  min-width: 0;
+  max-height: 6em;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  caret-color: currentColor;
   resize: none;
-  overflow: hidden;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  overflow-y: auto;
+  field-sizing: content;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.orch-cli-term__input::placeholder {
+  color: var(--orch-composer-dim);
+  opacity: 1;
 }
