@@ -2942,6 +2942,51 @@ public static class AgentGate
                 refuse(note)
         hold_at_stop()
 
+        # No new subagent for a login at or past NoNewSubagentsPastPercent of its 5-hour window or its week (M.ORCH-T5030): a hard
+        # guard like the memory guard, so exempt turns and pacing off included; an Ultra login (no 5-hour window) counts its week
+        # alone. Claude's own reading for this login, in its window; subagents already running go on.
+        if tool in ("Agent", "Task"):
+            def subagent_ceiling():
+                try:
+                    v = orch_settings().get("NoNewSubagentsPastPercent")
+                    if isinstance(v, (int, float)) and not isinstance(v, bool) and 1 <= v <= 100:
+                        return float(v)
+                except Exception:
+                    pass
+                return {{Settings.OrchestratorSettings.DefaultNoNewSubagentsPastPercent}}.0
+            def past_ceiling(line):
+                # (used, window name) for the first window at or past line, or None.
+                try:
+                    usage = claude_usage()
+                    if not owns(usage) or (not usage.get("account") and before_switch(usage.get("at"))):
+                        return None
+                    limits = usage.get("rate_limits") or {}
+                    windows = [("seven_day", "weekly")]
+                    if has_five_hour_window() and not no_five_hour_window():
+                        windows.insert(0, ("five_hour", "5-hour"))
+                    for key, name in windows:
+                        w = limits.get(key)
+                        if not isinstance(w, dict):
+                            continue
+                        used, resets = float(w["used_percentage"]), float(w["resets_at"])
+                        if used >= line and resets > time.time():
+                            return used, name
+                except Exception:
+                    pass
+                return None
+            ceiling = subagent_ceiling()
+            past = past_ceiling(ceiling)
+            if past is not None:
+                try:
+                    oauth = (billing_config() or {}).get("oauthAccount")
+                    who = (oauth.get("emailAddress") if isinstance(oauth, dict) else None) or (PROFILE_DIR.name if PROFILE_DIR else "this login")
+                except Exception:
+                    who = "this login"
+                gate_log("refused", 0)
+                refuse("No new subagent: " + str(who) + " has used " + format(past[0], ".0f") + "% of its " + past[1] + " window, at or past the "
+                       + format(ceiling, "g") + "% set in \"No new subagents past (%)\" (NoNewSubagentsPastPercent). Subagents already running go on. "
+                       "Don't start it: do this work yourself in this turn, or end the turn.")
+
         # Short of RAM no new subagent starts, exempt turns and /pacing off included (M.ORCH-T1495): it waits, as a full allowance
         # does, until RAM recovers or MAX_HOLD refuses it. One with RAM to spare starts only if free RAM, less what the subagents
         # started in the last minute will take (they're still loading) and itself, stays above the hold line: Agent calls sent

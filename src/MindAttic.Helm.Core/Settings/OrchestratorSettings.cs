@@ -174,6 +174,14 @@ public sealed record OrchestratorSettings
     /// <summary>The default <see cref="WeeklyReservePercent"/>, and the most it may be set to.</summary>
     public const int DefaultWeeklyReservePercent = 10, MaxWeeklyReservePercent = 50;
 
+    /// <summary>The pace gate starts no new subagent for a login at or past this percent of its 5-hour window or its week (only
+    /// the week for a login with no 5-hour window), pacing on or off (M.ORCH-T5030). Subagents already running go on.</summary>
+    [MeshShared]
+    public int NoNewSubagentsPastPercent { get; init; } = DefaultNoNewSubagentsPastPercent;
+
+    /// <summary>The default <see cref="NoNewSubagentsPastPercent"/>.</summary>
+    public const int DefaultNoNewSubagentsPastPercent = 90;
+
     /// <summary>Minutes a login just picked for a new CLI is held from the next pick, until that CLI's hooks record it (M.ORCH-T2839).</summary>
     [MeshShared]
     public int LoginClaimMinutes { get; init; } = DefaultLoginClaimMinutes;

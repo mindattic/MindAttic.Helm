@@ -57,6 +57,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, OrchestratorSettings.MaxWeeklyReservePercent)]
     public int WeeklyReservePercent { get; set; } = OrchestratorSettings.DefaultWeeklyReservePercent;
 
+    /// <summary>No new subagent starts for a login at or past this percent of its 5-hour window or its week (only the week for a login with no 5-hour window), pacing on or off.</summary>
+    [Setting("No new subagents past (% used)", Group = "Budget", Order = 5,
+        Help = "No new subagent starts for a login at or past this percent of its 5-hour window or its week (only the week for a login with no 5-hour window), pacing on or off. Subagents already running go on.")]
+    [SettingRange(1, 100)]
+    public int NoNewSubagentsPastPercent { get; set; } = OrchestratorSettings.DefaultNoNewSubagentsPastPercent;
+
     /// <summary>Minutes a login just picked for a new CLI is held from the next pick, until that CLI's hooks record it.</summary>
     [Setting("Login claim hold (minutes)", Group = "Budget", Order = 5,
         Help = "Minutes a login just picked for a new CLI is held from the next pick, so tabs started back to back don't land on the same account before the first CLI's hooks record it.")]
@@ -2844,6 +2850,7 @@ public sealed class OrchestratorVaultSettings
         WeeklyReset = s.WeeklyReset,
         WarnPercent = s.WarnPercent,
         WeeklyReservePercent = s.WeeklyReservePercent,
+        NoNewSubagentsPastPercent = s.NoNewSubagentsPastPercent,
         LoginClaimMinutes = s.LoginClaimMinutes,
         Pacing = s.Pacing,
         PaceTargetPercent = s.PaceTargetPercent,
@@ -3342,6 +3349,7 @@ public sealed class OrchestratorVaultSettings
         WeeklyReset = string.IsNullOrWhiteSpace(WeeklyReset) ? null : WeeklyReset,
         WarnPercent = WarnPercent,
         WeeklyReservePercent = WeeklyReservePercent,
+        NoNewSubagentsPastPercent = NoNewSubagentsPastPercent,
         LoginClaimMinutes = LoginClaimMinutes,
         Pacing = Pacing,
         PaceTargetPercent = PaceTargetPercent,
