@@ -831,18 +831,23 @@ window, each still a real `claude` CLI under TermHost so pacing and `/allocate` 
 (`cmd.cli.new`, Core's `NewCli`) starts on this machine only and refuses another machine; `cmd.tab.move` refuses a peer
 `toNode`. Each node bears its own UI's CLIs, and every node sees every other node's.
 
-**2. The start path to another machine.** Two callers still start a CLI on a peer, on purpose and by name: another
-machine's login "+ Add" in the sidebar (`cmd.mesh.startOnPeer`, Core's `PeerCommands.StartAsync`, M.ORCH-T4061) and
-`orchestrator mesh start <machine> <repo> --login <who> [--prompt]` (M.ORCH-T2715). Both go:
+**2. The start path to another machine.** A CLI starts from that machine's own UI: another machine's login "+ Add" in
+the sidebar is off and says so, and Helm no longer sends `cmd.mesh.startOnPeer` (M.ORCH-T5010 removed the remote Add
+dialog; the command and Core's `PeerCommands.StartAsync`, M.ORCH-T4061, are still there). One caller still starts a CLI on
+a peer, on purpose and by name: `orchestrator mesh start <machine> <repo> --login <who> [--prompt]` (M.ORCH-T2715). It goes:
 1. `GatewayClient.StartOnPeerAsync(repo, login, prompt)` on this machine's peer key, pinned TLS, to the peer's gateway
    (over the mesh link when the MindAttic transport is on);
-2. the peer's `POST /sessions { repo, login, prompt }`, where `TermHubPolicy.PlanLaunch` decides; a prompt past
-   `GatewayOptions.MaxStartPromptChars` is 413;
-3. the peer's own `orchestrator start --peer`, which runs every gate a local start runs: its login lock, RAM, disk and
-   pace checks, its hooks, `/allocate` claims and ticket gates (M.ORCH-T3512, traced in M.ORCH-T3514), the trust prompt
-   answered (M.ORCH-T3534) and the subscription, not the API key, billed (M.ORCH-T3550);
+2. the peer's `POST /sessions { repo, login, prompt }`: a peer's start names its login (400 without one) and runs as
+   `TermLaunchPlan.Host`, as the machine owner's does; `TermHubPolicy.PlanLaunch` decides only a hub member's start. A
+   prompt past `GatewayOptions.MaxStartPromptChars` is 413;
+3. the peer's own `orchestrator start <repo> --account <login> --peer <machine>`, which runs the gates a local start naming
+   its login runs: the login signed in there as itself and the repo's pins (`PeerRefusal`), its login lock, RAM and disk,
+   its hooks, `/allocate` claims and ticket gates (M.ORCH-T3512, traced in M.ORCH-T3514), the trust prompt answered
+   (M.ORCH-T3534) and the subscription, not the API key, billed (M.ORCH-T3550). A start naming its login runs no pace
+   check (only the Auto login's pick weighs headroom) and a peer's skips the CLIs-per-login limit (M.ORCH-T3525): the pace
+   gate holds the CLI afterwards, listed `paced` (M.ORCH-T3515);
 4. the answer, `PeerStart`, names the session and agent started or the peer's refusal, masked before it is shown
-   (M.ORCH-T3536); the sidebar shows it under the login (`MeshFeed.Said`) and a mesh read follows so the CLI lists.
+   (M.ORCH-T3536), and a mesh read follows so the CLI lists.
 Opening it here is `cmd.mesh.openPeerTab` (M.ORCH-T4077, the Helm form of M.ORCH-T3488): a tab with id `gateway/session`
 in `TabsModel.Peers` while that gateway lists the CLI, attached over UiHost's /term and the peer stream
 (`GatewayClient.ConnectPeerAsync`, M.ORCH-T3882). `MeshMirrorPeerTabs` opens every peer CLI so unasked (M.ORCH-T4181).
@@ -1211,10 +1216,11 @@ and migration come first. There is no authority machine and no failover to build
   MESH_OPERATIONS.md "When the shared databases are on a Windows node".
 - **CLIs opened across nodes (M.ORCH-T3484).** `GET /sessions` lists each CLI's `askingText` while it asks (M.ORCH-T3496,
   from the hook's own data, M.ORCH-T3495) and `paced` with `pacedUntil` while the pace gate holds it (M.ORCH-T3515), both
-  masked or left out as section k says. A CLI started through a peer's gateway passes every gate a local one does
-  (M.ORCH-T3512, M.ORCH-T3514, M.ORCH-T3534, M.ORCH-T3550) and its answer is masked (M.ORCH-T3536). Helm opens a peer's
-  CLI as a tab (`cmd.mesh.openPeerTab`, M.ORCH-T4077; mirrored unasked, M.ORCH-T4181), starts one on a peer from its
-  login's "+ Add" (`cmd.mesh.startOnPeer`, M.ORCH-T4061), lists waiting CLIs here and on every peer longest first
+  masked or left out as section k says. A CLI started through a peer's gateway passes the gates a local start
+  naming its login does, its pace held afterwards rather than checked (M.ORCH-T3512, M.ORCH-T3514, M.ORCH-T3534,
+  M.ORCH-T3550), and its answer is masked (M.ORCH-T3536). Helm opens a peer's
+  CLI as a tab (`cmd.mesh.openPeerTab`, M.ORCH-T4077; mirrored unasked, M.ORCH-T4181), leaves a peer's login "+ Add" off
+  (a CLI starts from its machine's own UI, M.ORCH-T5010), lists waiting CLIs here and on every peer longest first
   (M.ORCH-T4055, M.ORCH-T3500) for its notices and Ctrl+J, and tiles every node's CLIs on the Team Wall (M.ORCH-T3738,
   M.ORCH-T4072). New CLI starts on this machine only (M.ORCH-T4891). Not drawn in Helm yet: the asking text and Held by
   pace. The WPF status strip and WPF wall (M.ORCH-T3497, M.ORCH-T3503 to M.ORCH-T3510) were won't do.
