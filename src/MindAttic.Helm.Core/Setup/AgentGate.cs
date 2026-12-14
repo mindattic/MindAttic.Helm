@@ -795,7 +795,7 @@ public static class AgentGate
             # Seconds since the orchestrator last wrote rl-status.json, once that's past what the gates trust; else None.
             try:
                 s = rl_status()
-                if s.get("source") != "MindAttic.Orchestrator":
+                if s.get("source") not in ("MindAttic.Helm", "MindAttic.Orchestrator"):
                     return None
                 age = time.time() - datetime.fromisoformat(s["timestamp"].replace("Z", "+00:00")).timestamp()
                 return age if age > {{(int)Budget.RateLimitStatusWriter.GateStale.TotalSeconds}} else None
@@ -1123,9 +1123,10 @@ public static class AgentGate
     /// when it is a drive root.</summary>
     private static string SetupWorkspace => Term.SetupConfig.Current.Workspace.Replace('\\', '/');
 
-    /// <summary>The deployed dashboard in the setup's Release folder (MAT-T552), escaped for a plain Python string.</summary>
+    /// <summary>The deployed dashboard, Helm's Electron app, in the setup's Release folder (MAT-T552, M.ORCH-T4939), escaped for a
+    /// plain Python string.</summary>
     private static string DashboardExePython =>
-        PythonString(Term.SetupConfig.Current.ReleaseExe("MindAttic.Orchestrator", Installer.ExeName));
+        PythonString(Term.SetupConfig.Current.ReleaseExe(MindAttic.Helm.Platform.HelmNames.Product, Installer.DashboardExe));
 
     /// <summary>The deployed orchestrator CLI in the setup's Release folder, escaped for a plain Python string.</summary>
     private static string OrchestratorCliPython => PythonString(Term.SetupConfig.Current.OrchestratorCli);
@@ -1142,15 +1143,20 @@ public static class AgentGate
 
     internal static string WorkspacePython => $$"""
         # The orchestrator's database (M.ORCH-T524), found as OrchestratorDb.StatePath finds it: MINDATTIC_ORCHESTRATOR_DB when
-        # set, else the main checkout's data/orchestrator.db under the default workspace (never a worktree's copy), else the
+        # set, else the main checkout's data/orchestrator.db under the default workspace (never a worktree's copy): the
+        # MindAttic.Helm checkout's, or the MindAttic.Orchestrator one's while Helm's has none (M.ORCH-T4939); else the
         # machine-local one in the store's folder under %APPDATA%.
-        ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "MindAttic.Orchestrator"
+        ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "MindAttic.Helm"
         def orchestrator_db():
             if os.environ.get("{{Settings.OrchestratorDb.EnvVar}}"):
                 return os.environ["{{Settings.OrchestratorDb.EnvVar}}"]
-            repo = Path(r"{{SetupWorkspace}}") / "MindAttic.Orchestrator"
-            if repo.is_dir():
-                return str(repo / "data" / "orchestrator.db")
+            helm = Path(r"{{SetupWorkspace}}") / "MindAttic.Helm"
+            legacy = Path(r"{{SetupWorkspace}}") / "MindAttic.Orchestrator"
+            if helm.is_dir() or legacy.is_dir():
+                db = helm / "data" / "orchestrator.db"
+                if not db.exists() and (legacy / "data" / "orchestrator.db").exists():
+                    db = legacy / "data" / "orchestrator.db"
+                return str(db)
             return str(ORCH_DIR / "orchestrator.db")
         ORCH_DB = orchestrator_db()
         # The untracked machine-local file beside it (OrchestratorDb.LocalPath, M.ORCH-T3037): the volatile state rows are kept
@@ -2267,7 +2273,7 @@ public static class AgentGate
         def status():
             try:
                 s = rl_status()
-                if s.get("source") != "MindAttic.Orchestrator" or before_switch(s["timestamp"], True):
+                if s.get("source") not in ("MindAttic.Helm", "MindAttic.Orchestrator") or before_switch(s["timestamp"], True):
                     return {}
                 at = datetime.fromisoformat(s["timestamp"].replace("Z", ""))
                 return lapsed(s) if (datetime.utcnow() - at).total_seconds() <= STALE else {}
@@ -2308,7 +2314,7 @@ public static class AgentGate
                 if s:
                     return pace_seconds(s)
                 s = rl_status()
-                if s.get("source") != "MindAttic.Orchestrator" or not s.get("window_reset") or before_switch(s.get("timestamp"), True):
+                if s.get("source") not in ("MindAttic.Helm", "MindAttic.Orchestrator") or not s.get("window_reset") or before_switch(s.get("timestamp"), True):
                     return 0
                 until = datetime.fromisoformat(str(s["window_reset"]).replace("Z", "+00:00")).timestamp()
                 return pace_seconds(s) if time.time() < until else 0
@@ -2688,7 +2694,7 @@ public static class AgentGate
                     pass
             try:
                 # MemoryGuard.SimulatePath stands in for a while, for trying the guard out; it lapses by itself.
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "Orchestrator" / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "MindAttic.Helm" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return float(sim.read_text().strip())
             except Exception:
@@ -2710,7 +2716,7 @@ public static class AgentGate
             if os.environ.get("MINDATTIC_FAKE_FREE_RAM_GB"):
                 return None
             try:
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "Orchestrator" / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "MindAttic.Helm" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return None
             except Exception:
@@ -2741,7 +2747,7 @@ public static class AgentGate
             if commit is not None and handles is not None:
                 return commit, handles or None
             try:
-                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "Orchestrator" / "memory-simulate.txt"
+                sim = Path(os.environ.get("LOCALAPPDATA") or "") / "MindAttic" / "MindAttic.Helm" / "memory-simulate.txt"
                 if time.time() - sim.stat().st_mtime < {{(int)Activity.MemoryGuard.SimulateFor.TotalSeconds}}:
                     return commit, handles or None
             except Exception:
@@ -4124,7 +4130,8 @@ public static class AgentGate
             # then workable()'s own count stands; [] when it ran and failed or timed out (M.ORCH-T3563). Its timeout is 30s, under the 60s hook timeout (M.ORCH-T901: next took 17s on a busy
             # machine, past the old 6s, so the cheap count always stood and nagged).
             import shutil, subprocess
-            exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or "{{{OrchestratorCliPython}}}"
+            exe = (os.environ.get("MINDATTIC_HELM") or os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("helm") or shutil.which("orchestrator")
+                or "{{{OrchestratorCliPython}}}")
             try:
                 if not Path(exe).exists():
                     return None
@@ -4207,7 +4214,7 @@ public static class AgentGate
                 s = rl_status()
                 age = (datetime.now(timezone.utc) - datetime.fromisoformat(s["timestamp"].replace("Z", "+00:00"))).total_seconds()
                 fresh = age <= {{{(int)Budget.RateLimitStatusWriter.GateStale.TotalSeconds}}} and not before_switch(s["timestamp"], True)
-                return lapsed(s) if s.get("source") == "MindAttic.Orchestrator" and fresh else {}
+                return lapsed(s) if s.get("source") in ("MindAttic.Helm", "MindAttic.Orchestrator") and fresh else {}
             except Exception:
                 return {}
 
@@ -4501,7 +4508,7 @@ public static class AgentGate
                 line = float(orch_settings().get("DiskCleanupGb", 30) or 0)
                 if line <= 0 or shutil.disk_usage(tempfile.gettempdir()).free / 1073741824 >= line:
                     return
-                subprocess.Popen(["orchestrator", "disk-cleanup", "--quiet"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                subprocess.Popen([shutil.which("helm") or "orchestrator", "disk-cleanup", "--quiet"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL, creationflags=0x00000008 | 0x00000200 | 0x08000000)
             except Exception:
                 pass

@@ -9,17 +9,17 @@ namespace MindAttic.Helm.Mesh;
 /// <summary>
 /// This machine's side of <see cref="MeshBuilds"/> (M.ORCH-T2737): reads each core app's <c>&lt;Release folder&gt;\&lt;repo&gt;\.publish.json</c>
 /// (written by deploy-lib.ps1's <c>Write-PublishSidecar</c>) and reports the commit it was built from. The label beside it is display
-/// only: the Orchestrator's <c>vN</c> (the sidecar's <c>version</c>, M.ORCH-T3035), the other apps' own product version.
+/// only: Helm's <c>vN</c> (the sidecar's <c>version</c>, M.ORCH-T3035), the other apps' own product version.
 /// </summary>
 public static class MeshBuildReport
 {
     /// <summary>The apps every mesh node runs the same build of (M.ORCH-T2735).</summary>
-    public static readonly string[] CoreApps = ["MindAttic.Vault", "MindAttic.Tickets", "MindAttic.Orchestrator", "MindAttic.Launcher", "MindAttic.Scheduler"];
+    public static readonly string[] CoreApps = ["MindAttic.Vault", "MindAttic.Tickets", MindAttic.Helm.Platform.HelmNames.Product, "MindAttic.Launcher", "MindAttic.Scheduler"];
 
     public const string SidecarName = ".publish.json";
 
     /// <summary>What an app's <c>.publish.json</c> says about its build. <see cref="PublishedUtc"/> is null when the file has none;
-    /// <see cref="Version"/> is the built commit's <c>vN</c> that run.ps1 writes for the Orchestrator, null when absent or malformed.</summary>
+    /// <see cref="Version"/> is the built commit's <c>vN</c> that run.ps1 writes for Helm, null when absent or malformed.</summary>
     public sealed record Sidecar(string Commit, bool Dirty, DateTime? PublishedUtc, string? Version = null);
 
     /// <summary>The sidecar in <paramref name="appDir"/>; null when it's missing, unreadable, not JSON or has no commit.</summary>
@@ -45,22 +45,22 @@ public static class MeshBuildReport
     }
 
     /// <summary><paramref name="app"/>'s display label: the sidecar's <see cref="Sidecar.Version"/> when it has one, the version of the
-    /// commit that was built (M.ORCH-T3035); otherwise from its deployed exe in <paramref name="appDir"/> (the Orchestrator's
-    /// <see cref="Setup.Installer.ExeName"/>, not the legacy copy a locked file can leave on the previous build; any other's
-    /// <c>&lt;app&gt;.exe</c> first, else the first by name): the Orchestrator's <c>v{major}</c>, any other's product version without its
+    /// commit that was built (M.ORCH-T3035); otherwise from its deployed exe in <paramref name="appDir"/> (Helm's daemon exe,
+    /// <see cref="MindAttic.Helm.Platform.HelmNames.Daemon"/>, not the legacy copy a locked file can leave on the previous build; any other's
+    /// <c>&lt;app&gt;.exe</c> first, else the first by name): Helm's <c>v{major}</c>, any other's product version without its
     /// <c>+commit</c>. Null when none.</summary>
     public static string? Label(string app, string appDir, Sidecar? sidecar = null)
     {
         if (sidecar?.Version is { } built) return built;
         try
         {
-            var main = app == "MindAttic.Orchestrator" ? Path.GetFileNameWithoutExtension(Setup.Installer.ExeName) : app;
+            var main = app == MindAttic.Helm.Platform.HelmNames.Product ? MindAttic.Helm.Platform.HelmNames.Daemon : app;
             var exe = Directory.EnumerateFiles(appDir, "*.exe")
                 .OrderBy(f => string.Equals(Path.GetFileNameWithoutExtension(f), main, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(f => f, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
             if (exe is null) return null;
             var info = FileVersionInfo.GetVersionInfo(exe);
-            if (app == "MindAttic.Orchestrator") return info.FileMajorPart > 0 ? $"v{info.FileMajorPart}" : null;
+            if (app == MindAttic.Helm.Platform.HelmNames.Product) return info.FileMajorPart > 0 ? $"v{info.FileMajorPart}" : null;
             var version = (info.ProductVersion ?? info.FileVersion)?.Split('+')[0].Trim();
             return string.IsNullOrEmpty(version) ? null : version;
         }

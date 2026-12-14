@@ -98,7 +98,7 @@ public static class DashboardCapture
     internal static IEnumerable<int> DashboardSessions()
     {
         var sessions = new List<int> { SingleInstance.CurrentSessionId() };
-        foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Installer.ExeName)))
+        foreach (var p in Installer.DashboardProcessNames.SelectMany(Process.GetProcessesByName))
             using (p)
                 try { if (!sessions.Contains(p.SessionId)) sessions.Add(p.SessionId); }
                 catch (InvalidOperationException) { }

@@ -11,7 +11,7 @@
     (R:\Apps on the rig, MAT-T550, M.ORCH-T2669):
       1) Release  builds the dashboard and its headless daemon Release (self-contained single files,
                   MindAttic.Orchestrator.Wpf.exe and MindAttic.Helm.Daemon.exe) into a stage in the Temp
-                  folder, <Temp folder>\MindAttic\Stage\MindAttic.Orchestrator, then installs them to <Release folder>\
+                  folder, <Temp folder>\MindAttic\Stage\MindAttic.Helm, then installs them to <Release folder>\
                   MindAttic.Orchestrator as a double-click would (below); the menu names that install folder
       2) Run      opens the installed build
       3) Quit
@@ -330,7 +330,7 @@ function Test-StagedBuild {
     $manifestFile = "$root.manifest.json"
     $manifest = try { Get-Content -LiteralPath $manifestFile -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
     if (-not $manifest -or -not $manifest.files) { throw "-Staged $root has no manifest ($manifestFile); nothing was installed." }
-    if ($manifest.app -ne 'MindAttic.Orchestrator') { throw "$manifestFile is a build of '$($manifest.app)', not MindAttic.Orchestrator; nothing was installed." }
+    if ($manifest.app -ne 'MindAttic.Helm') { throw "$manifestFile is a build of '$($manifest.app)', not MindAttic.Helm; nothing was installed." }
     $built = "$($manifest.commit)"
     if ($built -notmatch '^[0-9A-Fa-f]{7,40}$') { throw "$manifestFile names no commit; nothing was installed." }
     if ($Commit -and -not ($built.StartsWith($Commit, [StringComparison]::OrdinalIgnoreCase) -or $Commit.StartsWith($built, [StringComparison]::OrdinalIgnoreCase))) {
@@ -1202,7 +1202,7 @@ function Invoke-PreBuild([string]$Config, [string]$Out) {
 # holds, so a handshake names the release's version (M.ORCH-T3035).
 function Set-SidecarIdentity([string]$Path, [string]$Tree) {
     $sidecar = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
-    $sidecar.repo = 'MindAttic.Orchestrator'
+    $sidecar.repo = 'MindAttic.Helm'
     $version = try { "$(& (Join-Path $Tree 'version.ps1'))".Trim() } catch { '' }
     $sidecar | Add-Member -NotePropertyName version -NotePropertyValue $(if ($version -match '^v\d+$') { $version } else { $null }) -Force
     $sidecar | ConvertTo-Json | Set-Content -LiteralPath $Path -Encoding UTF8
@@ -1444,10 +1444,10 @@ if ($DryRun -and $Redeploy -and -not $UiOnly) {
     Write-Host "  would publish UiHost self-contained -> $uiHostOut" -ForegroundColor Yellow
     Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds UiHost in ..\UiHost)" -ForegroundColor Yellow
     Write-Host "  would install ChatHost -> $(Join-Path $chatHostOut $chatHostExe)" -ForegroundColor Yellow
-    Write-Host "  would write the shortcut 'MindAttic.Orchestrator v{N}' on the desktop and in the Start menu's MindAttic folder, opening Electron" -ForegroundColor Yellow
+    Write-Host "  would write the shortcut 'MindAttic.Helm v{N}' on the desktop and in the Start menu's MindAttic folder, opening Electron" -ForegroundColor Yellow
     if ($osName -eq 'osx') { Write-Host "  would install into $appDir and write the login start $launchAgentPlist (RunAtLoad, opens the Electron app)" -ForegroundColor Yellow }
     elseif (-not $onWindows) { Write-Host "  would install into $appDir and write the menu entry $desktopEntry (orchestrator:// MimeType) and the login start $autostartEntry" -ForegroundColor Yellow }
 }
 
-Invoke-AppRun -Repo $mainCheckout -RepoName 'MindAttic.Orchestrator' -AppsRoot $stageRoot -Redeploy:$Redeploy -RunDebug:$RunDebug `
+Invoke-AppRun -Repo $mainCheckout -RepoName 'MindAttic.Helm' -AppsRoot $stageRoot -Redeploy:$Redeploy -RunDebug:$RunDebug `
     -RunRelease:$RunRelease -DryRun:$DryRun -AppArgs $AppArgs -Override $Override

@@ -541,7 +541,7 @@ public sealed class RateLimitStatusWriter(string? path = null)
                 LimitSource.Learned => $"uncached tokens vs the 5h limit learned from your last {status.Calibration?.Basis(LimitKind.Session)} limit hits",
                 _ => "uncached tokens vs your 5h block budget",
             },
-            ["source"] = "MindAttic.Orchestrator",
+            ["source"] = MindAttic.Helm.Platform.HelmNames.Product,
         };
         if (status.BlockLimitIsPeak)
         {
@@ -776,7 +776,7 @@ public sealed class RateLimitStatusWriter(string? path = null)
             if (ReadLatest() is not { } latest) return 0;
             using var doc = JsonDocument.Parse(latest);
             var root = doc.RootElement;
-            if (!root.TryGetProperty("source", out var s) || s.GetString() != "MindAttic.Orchestrator") return 0;
+            if (!root.TryGetProperty("source", out var s) || !IsOurSource(s.GetString())) return 0;
             if (!root.TryGetProperty("timestamp", out var t) ||
                 !DateTime.TryParse(t.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at))
                 return 0;
@@ -799,6 +799,10 @@ public sealed class RateLimitStatusWriter(string? path = null)
         }
     }
 
+    /// <summary>Whether a status file's <c>source</c> is this app's, under Helm's name or the Orchestrator's (M.ORCH-T4939).</summary>
+    private static bool IsOurSource(string? source) =>
+        source is MindAttic.Helm.Platform.HelmNames.Product or MindAttic.Helm.Platform.HelmNames.Legacy;
+
     private void RemoveOwnFile()
     {
         lastWritten = null;
@@ -809,7 +813,7 @@ public sealed class RateLimitStatusWriter(string? path = null)
             if (!File.Exists(Path)) return;
             using (var doc = JsonDocument.Parse(File.ReadAllText(Path)))
             {
-                if (!doc.RootElement.TryGetProperty("source", out var s) || s.GetString() != "MindAttic.Orchestrator") return;
+                if (!doc.RootElement.TryGetProperty("source", out var s) || !IsOurSource(s.GetString())) return;
             }
             File.Delete(Path);
         }

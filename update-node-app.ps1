@@ -15,14 +15,14 @@ checkout is still fast-forwarded, and run.ps1's busy gate and everything after i
 app whose run.ps1 has no -Staged, builds the commit as before.
 
 `orchestrator node update <node> --app <repo> --commit <sha>` copies this script to a node and runs it over SSH; with no node,
-or this machine's name, it runs it here. run.ps1 -Redeploy stops the Orchestrator's dashboard and daemon by their exact paths,
-never a powershell.exe, so this script outlives the Orchestrator updating itself.
+or this machine's name, it runs it here. run.ps1 -Redeploy stops Helm's dashboard and daemon by their exact paths,
+never a powershell.exe, so this script outlives Helm updating itself.
 
 The log is <Temp and Cache folder>\MindAttic\Setup\update-<app>.log unless -Log names another.
 
 Exit codes: 0 done; 1 bad arguments or no workspace; 2 no checkout of the app; 3 uncommitted changes; 4 not on main;
 5 git fetch failed; 6 the commit isn't on origin/main; 7 not a fast-forward; 8 no run.ps1; 9 run.ps1 -Redeploy failed;
-10 the Orchestrator redeployed but its 'MindAttic.Orchestrator v<N>' desktop shortcut isn't there.
+10 Helm redeployed but its 'MindAttic.Helm v<N>' desktop shortcut isn't there.
 
 .EXAMPLE
 .\update-node-app.ps1 -App MindAttic.Tickets -Commit 1a2b3c4d
@@ -36,7 +36,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Orchestrator', 'MindAttic.Scheduler')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Helm', 'MindAttic.Scheduler')
 $SetupFile = Join-Path $env:LOCALAPPDATA 'MindAttic\Setup\setup.json'
 $setup = try { if (Test-Path $SetupFile) { Get-Content $SetupFile -Raw | ConvertFrom-Json } } catch { $null }
 
@@ -127,7 +127,7 @@ else {
     if ($merged -ne 0) { Resume-Daemon; Stop-Update 7 "git merge --ff-only $Commit failed in $checkout (see $Log)." }
 }
 
-# M.ORCH-T4829: what the Orchestrator's build needs beside its checkout, which a fresh node lacks: MindAttic.Components cloned
+# M.ORCH-T4829: what Helm's build needs beside its checkout, which a fresh node lacks: MindAttic.Components cloned
 # next to it (the Electron check and the Contract read its kit) and its NuGet packages in the local feed (the csprojs take them
 # from there). Each was missing in turn on Omni. A staged build needs neither. Nothing here stops the update: run.ps1 names
 # whatever is still missing.
@@ -173,9 +173,9 @@ function Initialize-OrchestratorBuild([string]$checkout) {
 
 $run = Join-Path $checkout 'run.ps1'
 if (-not (Test-Path $run)) { Stop-Update 8 "$App has no run.ps1." }
-if ($App -eq 'MindAttic.Orchestrator' -and -not $Staged) { Initialize-OrchestratorBuild $checkout }
+if ($App -eq 'MindAttic.Helm' -and -not $Staged) { Initialize-OrchestratorBuild $checkout }
 $runArgs = @('-Redeploy')
-# A run.ps1 that builds origin/main rather than its checkout (the Orchestrator's) builds exactly -Commit (M.ORCH-T2739).
+# A run.ps1 that builds origin/main rather than its checkout (Helm's) builds exactly -Commit (M.ORCH-T2739).
 if ((Get-Command $run).Parameters.ContainsKey('Commit')) { $runArgs += @('-Commit', $sha) }
 if ($Staged) {
     if (-not (Test-Path -LiteralPath $Staged -PathType Container)) { Say "  no staged build at $Staged; $App builds $Commit here" 'Yellow' }
@@ -187,22 +187,22 @@ $env:MINDATTIC_MESH_SYNC = '1'
 Invoke-Logged { powershell -NoProfile -ExecutionPolicy Bypass -File $run @runArgs }
 if ($LASTEXITCODE -ne 0) { Stop-Update 9 "$App's run.ps1 -Redeploy failed (exit $LASTEXITCODE); the log is $Log." }
 
-# The Orchestrator's deploy leaves a 'MindAttic.Orchestrator v<N>.lnk' on this user's desktop (run.ps1 Write-VersionShortcut,
+# Helm's deploy leaves a 'MindAttic.Helm v<N>.lnk' on this user's desktop (run.ps1 Write-VersionShortcut,
 # M.ORCH-T2744), N the installed exe's version; run.ps1's own output isn't seen over ssh, so it is confirmed here (M.ORCH-T2910).
-if ($App -eq 'MindAttic.Orchestrator') {
+if ($App -eq 'MindAttic.Helm') {
     $desktops = @([Environment]::GetFolderPath('DesktopDirectory'), [Environment]::GetFolderPath('CommonDesktopDirectory')) |
         Where-Object { $_ -and (Test-Path -LiteralPath $_) }
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $null
-    foreach ($lnk in @($desktops | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'MindAttic.Orchestrator v*.lnk' -File -ErrorAction SilentlyContinue })) {
+    foreach ($lnk in @($desktops | ForEach-Object { Get-ChildItem -LiteralPath $_ -Filter 'MindAttic.Helm v*.lnk' -File -ErrorAction SilentlyContinue })) {
         $target = $shell.CreateShortcut($lnk.FullName).TargetPath
         if (-not $target -or -not (Test-Path -LiteralPath $target)) { Say "  $($lnk.FullName) points at $target, which isn't there" 'Yellow'; continue }
-        if ($lnk.BaseName -ne "MindAttic.Orchestrator v$((Get-Item -LiteralPath $target).VersionInfo.FileMajorPart)") {
+        if ($lnk.BaseName -ne "MindAttic.Helm v$((Get-Item -LiteralPath $target).VersionInfo.FileMajorPart)") {
             Say "  $($lnk.FullName) doesn't name its target's version ($target)" 'Yellow'; continue
         }
         $shortcut = $lnk
     }
-    if (-not $shortcut) { Stop-Update 10 "$App redeployed, but no 'MindAttic.Orchestrator v<N>.lnk' naming the installed version is on the desktop ($($desktops -join ', '))." }
+    if (-not $shortcut) { Stop-Update 10 "$App redeployed, but no 'MindAttic.Helm v<N>.lnk' naming the installed version is on the desktop ($($desktops -join ', '))." }
     Say "Desktop shortcut: $($shortcut.BaseName)" 'Green'
 }
 Say "$App is at $Commit and redeployed." 'Green'

@@ -63,7 +63,7 @@ public static class HealthRecord
             var groups = new (string Name, string[] Exes)[]
             {
                 ("Daemon", []),
-                ("Dashboard", [Setup.Installer.ExeName, Setup.Installer.LegacyExeName]),
+                ("Dashboard", [.. Setup.Installer.DashboardProcessNames]),
                 ("Gateway", [.. MindAttic.Helm.Platform.HelmNames.Both(Sessions.GatewaySupervisor.ProcessName)]),
                 ("TermHost", [.. MindAttic.Helm.Platform.HelmNames.Both(MindAttic.Helm.Platform.HelmNames.TermHost, ".exe")]),
             };
@@ -102,8 +102,8 @@ public static class HealthRecord
     internal static long DashboardWorkingSetMb()
     {
         long most = 0;
-        foreach (var name in new[] { Setup.Installer.ExeName, Setup.Installer.LegacyExeName })
-            foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(name)))
+        foreach (var name in Setup.Installer.DashboardProcessNames)
+            foreach (var p in Process.GetProcessesByName(name))
                 using (p)
                 {
                     if (p.Id == Environment.ProcessId) continue; // the dashboard exe's legacy --daemon mode is this daemon

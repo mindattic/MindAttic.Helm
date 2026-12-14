@@ -197,7 +197,7 @@ public sealed class DeployScriptTests
         // the side-by-side parts live in the Release PostBuild. M.ORCH-T2669: the Release build is staged in the Temp folder and
         // installed into <Release folder>\MindAttic.Orchestrator, the one copy.
         var script = File.ReadAllText(DeployScript());
-        Assert.That(script, Does.Contain("Invoke-AppRun -Repo $mainCheckout -RepoName 'MindAttic.Orchestrator' -AppsRoot $stageRoot"));
+        Assert.That(script, Does.Contain("Invoke-AppRun -Repo $mainCheckout -RepoName 'MindAttic.Helm' -AppsRoot $stageRoot"));
         Assert.That(script, Does.Contain("$appDir       = Join-Path (Get-MindAtticRelease) 'MindAttic.Orchestrator'"));
         Assert.That(script, Does.Not.Contain("$appDir       = 'C:\\Apps"), "no install under C:\\Apps");
         Assert.That(script, Does.Contain("PostBuild = { param($Config, $Out) Invoke-PostBuild $Config $Out }"));

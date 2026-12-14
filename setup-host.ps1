@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Turns a fresh Windows 11 machine (a Hyper-V VM, an HVD, a spare PC) into the MindAttic Orchestrator host, so the daemon,
+    Turns a fresh Windows 11 machine (a Hyper-V VM, an HVD, a spare PC) into the MindAttic Helm host, so the daemon,
     every Claude CLI, their builds and their memory live there instead of on your own PC (M.ORCH-T1473).
 
 .DESCRIPTION
@@ -42,7 +42,7 @@
       Your part (as you):
         6b. git identity from the kit, GitHub sign-in, Claude Code.
         7. The workspace: the root repo and the core apps' repos cloned (or pulled), your settings restored.
-        8. MindAttic.Vault, Tickets, Launcher, Orchestrator and Scheduler built and installed, the agent standard's global
+        8. MindAttic.Vault, Tickets, Launcher, Helm and Scheduler built and installed, the agent standard's global
            commands and commit hooks installed, and a desktop icon, "Rebuild MindAttic dev environment", that runs this
            setup again (the workspace's copy, with this run's options) to repair or update the machine with one double-click.
         9. Every other repo in the workspace cloned (orchestrator workspace build).
@@ -126,7 +126,7 @@ $DFolder = 'C:\MindAttic-D'
 $RFolder = 'C:\MindAttic-R'
 $Apps = if ($ReleaseFolder) { $ReleaseFolder.TrimEnd('\') } else { 'C:\MindAttic\Apps' }
 $Feed = 'C:\LocalNuGet'
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Scheduler', 'MindAttic.Orchestrator')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Scheduler', 'MindAttic.Helm')
 $StateFile = Join-Path $LogDir 'state.json'
 $ResumeFile = Join-Path $LogDir 'resume.cmd'
 $SetupTaskPath = '\MindAttic\Setup\'
@@ -338,7 +338,9 @@ function Invoke-AdminPhase {
         Say 'Remote Desktop on (to see the full dashboard: mstsc /v:<this machine>).'
     }
     catch { Say "Remote Desktop couldn't be turned on (Windows 11 Home has none): $($_.Exception.Message)" 'Yellow' }
-    $rule = 'MindAttic Orchestrator Gateway'
+    # The Orchestrator's rule goes when Helm's is added (MachineSetup.LegacyFirewallRule).
+    Remove-NetFirewallRule -DisplayName 'MindAttic Orchestrator Gateway' -ErrorAction SilentlyContinue
+    $rule = 'MindAttic Helm Gateway'
     if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $GatewayPort | Out-Null
     }
@@ -444,11 +446,11 @@ function Ensure-Apps {
     Install-App 'MindAttic.Vault'
     Install-App 'MindAttic.Tickets'
     Install-App 'MindAttic.Launcher'
-    Install-App 'MindAttic.Orchestrator'
-    # After the Orchestrator: its Orchestrator.Daemon job starts the installed exe at once (and at every sign-in from now on).
+    Install-App 'MindAttic.Helm'
+    # After Helm: Scheduler's Orchestrator.Daemon job starts the installed daemon at once (and at every sign-in from now on).
     Install-App 'MindAttic.Scheduler' 'install.ps1'
     Update-PathFromRegistry
-    if (-not (Test-Path $OrchestratorCli)) { Fail "The Orchestrator CLI isn't at $OrchestratorCli after its run.ps1." }
+    if (-not (Test-Path $OrchestratorCli)) { Fail "Helm's CLI isn't at $OrchestratorCli after its run.ps1." }
 
     Step 'Agent standard'
     $standard = Join-Path $Workspace 'mindattic-agent-standard'
@@ -461,7 +463,7 @@ function Ensure-Apps {
 # The desktop icon that runs this setup again (M.ORCH-T1489): the workspace's copy of this script, which pulls bring up to
 # date, with this run's options. Every step checks first, so a double-click repairs or updates the dev environment.
 function Ensure-DesktopIcon {
-    $script = Join-Path $Workspace 'MindAttic.Orchestrator\setup-host.ps1'
+    $script = Join-Path $Workspace 'MindAttic.Helm\setup-host.ps1'
     if (-not (Test-Path $script)) { $script = $script:SelfPath }
     $desktop = [Environment]::GetFolderPath('Desktop')
     $link = Join-Path $desktop 'Rebuild MindAttic dev environment.lnk'
@@ -496,7 +498,7 @@ function Become-Host {
         $desktop = [Environment]::GetFolderPath('Desktop')
         $file = Join-Path $desktop 'Connect your PC to this host.txt'
         @(
-            'Run this on your PC (after pulling and deploying the newest MindAttic.Orchestrator there):',
+            'Run this on your PC (after pulling and deploying the newest MindAttic.Helm there):',
             '',
             $line.Trim(),
             '',
@@ -540,7 +542,7 @@ if ($AdminPhase) {
     catch { Say $_.Exception.Message 'Red'; exit 1 }
 }
 
-Say "MindAttic Orchestrator host setup on $env:COMPUTERNAME as $env:USERDOMAIN\$env:USERNAME (log: $Log)" 'Cyan'
+Say "MindAttic Helm host setup on $env:COMPUTERNAME as $env:USERDOMAIN\$env:USERNAME (log: $Log)" 'Cyan'
 if ($Resumed) { Say "Carrying on after a restart (restarts so far: $((Get-SetupState).Restarts))." 'Cyan' }
 $manifest = Read-KitManifest
 if ($manifest) { Say "Kit from $($manifest.SourceMachine), made $($manifest.CreatedUtc)." }
@@ -549,9 +551,9 @@ if (Test-Admin) {
 }
 
 Resolve-SetupFolders -ChooseFolders:$ChooseFolders
-# The Orchestrator installs into the Release folder, like every app (M.ORCH-T2669).
+# Helm installs into the Release folder, like every app (M.ORCH-T2669); its dashboard is the Electron app (M.ORCH-T4939).
 $OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Helm\Cli\helm.exe'
-$OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\MindAttic.Orchestrator.Wpf.exe'
+$OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Helm\Electron\MindAttic.Helm.Electron.exe'
 
 # Any restart from here on (setup's own, or yours) carries on at the next sign-in, until setup is done.
 Set-ResumeAtSignIn
@@ -579,6 +581,6 @@ Ensure-Logins
 
 Clear-Resume
 Step 'Done'
-Say 'This machine is the MindAttic Orchestrator host. The dashboard opens now; /allocate in its CLIs works the tickets.' 'Green'
-Say 'On your PC: pull, deploy MindAttic.Orchestrator (run.ps1), then run the connect line above. From then on `orchestrator machine pull` brings you the newest code.' 'Green'
+Say 'This machine is the MindAttic Helm host. The dashboard opens now; /allocate in its CLIs works the tickets.' 'Green'
+Say 'On your PC: pull, deploy MindAttic.Helm (run.ps1), then run the connect line above. From then on `orchestrator machine pull` brings you the newest code.' 'Green'
 if (Test-Path $OrchestratorExe) { Start-Process $OrchestratorExe }

@@ -121,7 +121,7 @@ internal sealed class DbCutoverCommand : Command<DbCutoverCommand.Settings>
 
         public bool Stop()
         {
-            var dashboard = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Installer.ExeName)).Length > 0;
+            var dashboard = Installer.DashboardProcessNames.SelectMany(Process.GetProcessesByName).Any();
             new Installer().StopInstalledCopies();
             for (var i = 0; i < 20 && Installer.DaemonRunning(); i++) Thread.Sleep(500);
             if (Installer.DaemonRunning()) throw new InvalidOperationException("the daemon is still running after being asked to stop");
@@ -168,7 +168,8 @@ internal sealed class DbCutoverCommand : Command<DbCutoverCommand.Settings>
                 if (Process.GetCurrentProcess().SessionId == 0) did.Add("the dashboard was running: start it again from the desktop");
                 else
                 {
-                    Breakaway.Start(Breakaway.CommandLine(installer.InstalledExe, []), installer.InstallDir, BreakawayConsole.Inherit);
+                    var electron = InstallRun.ElectronExe(installer);
+                    Breakaway.Start(Breakaway.CommandLine(electron, []), Path.GetDirectoryName(electron), BreakawayConsole.Inherit);
                     did.Add("started the dashboard");
                 }
             }

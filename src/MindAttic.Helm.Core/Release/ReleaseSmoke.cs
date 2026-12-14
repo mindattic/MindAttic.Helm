@@ -67,8 +67,8 @@ public static class ReleaseSmoke
             var started = "";
             if (Window() is null)
             {
-                var exe = Path.Combine(new Installer().InstallDir, Installer.ExeName);
-                if (!File.Exists(exe)) return (false, $"not running, and no installed {Installer.ExeName} at {exe}");
+                var exe = InstallRun.ElectronExe();
+                if (!File.Exists(exe)) return (false, $"not running, and no installed {Installer.DashboardExe} at {exe}");
                 Breakaway.Start(Breakaway.CommandLine(exe, []), Path.GetDirectoryName(exe), BreakawayConsole.Inherit);
                 started = "started it, ";
             }
@@ -91,7 +91,7 @@ public static class ReleaseSmoke
         private static Process? Window()
         {
             Process? found = null;
-            foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Installer.ExeName)))
+            foreach (var p in Installer.DashboardProcessNames.SelectMany(Process.GetProcessesByName))
             {
                 bool has;
                 try { has = found is null && p.MainWindowHandle != IntPtr.Zero; }

@@ -43,7 +43,11 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     /// <summary>The folder holding every project's checkout, which setup clones into and scans.</summary>
     public string WorkspaceRoot { get; } = workspaceRoot ?? OrchestratorOptions.Load().WorkspaceRoot;
 
-    private string OrchestratorRepo => Path.Combine(WorkspaceRoot, "MindAttic.Orchestrator");
+    /// <summary>The Helm checkout, or the MindAttic.Orchestrator one while this machine has no Helm checkout yet (M.ORCH-T4939).</summary>
+    private string OrchestratorRepo =>
+        Path.Combine(WorkspaceRoot, Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.Helm.Platform.HelmNames.Product))
+            || !Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.Helm.Platform.HelmNames.Legacy))
+            ? MindAttic.Helm.Platform.HelmNames.Product : MindAttic.Helm.Platform.HelmNames.Legacy);
     private string TicketsRepo => Path.Combine(WorkspaceRoot, "MindAttic.Tickets");
 
     // ---- the PC: hand off to the host, then watch it ----
@@ -409,7 +413,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         var back = Run(orchestratorExe, ["db", "back"], Sessions.SessionTimings.MachineSetupDbBackTimeout);
         say("  " + FirstLine(back.Output));
         if (back.Code != 0) { say("orchestrator db back failed; nothing was changed. Fix it and run this again."); return false; }
-        if (!CommitAndPush(OrchestratorRepo, [OrchestratorDb.RelativePath, OrchestratorDb.DumpRelativePath], OrchestratorDbSyncSubject)) return false;
+        if (!CommitAndPush(OrchestratorDb.RepoOf(OrchestratorDb.DefaultPath(WorkspaceRoot)) ?? OrchestratorRepo, [OrchestratorDb.RelativePath, OrchestratorDb.DumpRelativePath], OrchestratorDbSyncSubject)) return false;
 
         say("Copying the ticket data into data/Tickets.db (tickets db server back), then tickets db sync…");
         var tickets = Run("tickets", ["db", "server", "back"], Sessions.SessionTimings.MachineSetupDbBackTimeout);
@@ -446,8 +450,8 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
 
     private void StartDaemon(Installer installer)
     {
-        if (!File.Exists(installer.InstalledExe)) { say($"No installed {installer.InstalledExe} yet: run.ps1 installs it."); return; }
-        try { say(installer.EnsureDaemon(installer.InstalledExe) ?? "The daemon is running."); }
+        if (!File.Exists(installer.InstalledDaemonExe)) { say($"No installed {installer.InstalledDaemonExe} yet: run.ps1 installs it."); return; }
+        try { say(installer.EnsureDaemon(installer.InstalledDaemonExe) ?? "The daemon is running."); }
         catch (InvalidOperationException ex) { say(ex.Message); }
     }
 

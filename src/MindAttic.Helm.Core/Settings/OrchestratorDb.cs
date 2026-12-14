@@ -31,16 +31,27 @@ public sealed class OrchestratorDb(string path)
     public const string EnvVar = "MINDATTIC_ORCHESTRATOR_DB";
 
     /// <summary>The database every process uses: <see cref="EnvVar"/> when set, else the main checkout's
-    /// <c>MindAttic.Orchestrator\data\orchestrator.db</c> under <paramref name="workspaceRoot"/> (never a worktree's).</summary>
-    public static string DefaultPath(string? workspaceRoot = null) =>
-        Environment.GetEnvironmentVariable(EnvVar) is { Length: > 0 } env ? env
-            : System.IO.Path.Combine(workspaceRoot ?? MindAttic.Tickets.Workspace.DefaultRoot, "MindAttic.Orchestrator",
-                RelativePath.Replace('/', System.IO.Path.DirectorySeparatorChar));
+    /// <c>MindAttic.Helm\data\orchestrator.db</c> under <paramref name="workspaceRoot"/> (never a worktree's), or the
+    /// <c>MindAttic.Orchestrator</c> checkout's while the Helm one has none (M.ORCH-T4939).</summary>
+    public static string DefaultPath(string? workspaceRoot = null)
+    {
+        if (Environment.GetEnvironmentVariable(EnvVar) is { Length: > 0 } env) return env;
+        var root = workspaceRoot ?? MindAttic.Tickets.Workspace.DefaultRoot;
+        var relative = RelativePath.Replace('/', System.IO.Path.DirectorySeparatorChar);
+        var helm = System.IO.Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Product, relative);
+        var legacy = System.IO.Path.Combine(root, MindAttic.Helm.Platform.HelmNames.Legacy, relative);
+        return !System.IO.File.Exists(helm) && System.IO.File.Exists(legacy) ? legacy : helm;
+    }
+
+    /// <summary>Whether <paramref name="workspaceRoot"/> holds a Helm checkout, or the Orchestrator's it continues.</summary>
+    private static bool HasCheckout(string workspaceRoot) =>
+        System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.Helm.Platform.HelmNames.Product))
+        || System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.Helm.Platform.HelmNames.Legacy));
 
     /// <summary>
     /// The database <see cref="JsonStore"/> keeps the orchestrator's settings and state in (M.ORCH-T524): <see cref="DefaultPath"/>
     /// under the default workspace, found before any setting is read (the workspace root is itself a setting). On a machine
-    /// without a MindAttic.Orchestrator checkout there, so no repo to commit it to, a machine-local <c>orchestrator.db</c> in
+    /// without a MindAttic.Helm (or MindAttic.Orchestrator) checkout there, so no repo to commit it to, a machine-local <c>orchestrator.db</c> in
     /// <paramref name="fallbackDirectory"/> (the store's folder under <c>%APPDATA%</c>). The hooks find it the same way
     /// (<see cref="Setup.AgentGate"/>).
     /// </summary>
@@ -48,7 +59,7 @@ public sealed class OrchestratorDb(string path)
         Environment.GetEnvironmentVariable(EnvVar) is { Length: > 0 } env ? env
             // A client never writes the checkout's copy, which the host commits: its pull would be blocked (M.ORCH-T1473).
             : !Setup.MachineTopology.Current.UsesCheckoutDatabase ? Setup.MachineRole.ClientOrchestratorDb
-            : System.IO.Directory.Exists(System.IO.Path.Combine(MindAttic.Tickets.Workspace.DefaultRoot, "MindAttic.Orchestrator"))
+            : HasCheckout(MindAttic.Tickets.Workspace.DefaultRoot)
                 ? DefaultPath(MindAttic.Tickets.Workspace.DefaultRoot)
                 : System.IO.Path.Combine(fallbackDirectory, "orchestrator.db");
 

@@ -394,9 +394,13 @@ internal static class NodeInstall
     {
         var candidates = new List<string>();
         for (var dir = new DirectoryInfo(baseDir); dir is not null; dir = dir.Parent) candidates.Add(dir.FullName);
-        if (workspace is { Length: > 0 }) candidates.Add(Path.Combine(workspace, "MindAttic.Orchestrator"));
+        if (workspace is { Length: > 0 })
+        {
+            candidates.Add(Path.Combine(workspace, MindAttic.Helm.Platform.HelmNames.Product));
+            candidates.Add(Path.Combine(workspace, MindAttic.Helm.Platform.HelmNames.Legacy));
+        }
         var home = candidates.FirstOrDefault(d => Scripts.All(s => File.Exists(Path.Combine(d, s))))
-            ?? throw new FileNotFoundException($"{string.Join(", ", Scripts)} aren't above the CLI or in the workspace's MindAttic.Orchestrator.");
+            ?? throw new FileNotFoundException($"{string.Join(", ", Scripts)} aren't above the CLI or in the workspace's MindAttic.Helm (or MindAttic.Orchestrator).");
         return Scripts.Select(s => Path.Combine(home, s));
     }
 

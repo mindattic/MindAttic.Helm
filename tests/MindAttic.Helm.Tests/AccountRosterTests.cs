@@ -204,7 +204,7 @@ public sealed class AccountRosterTests
         try
         {
             Environment.SetEnvironmentVariable(OrchestratorDb.EnvVar, null);
-            Assert.That(OrchestratorDb.DefaultPath(@"C:\ws"), Is.EqualTo(@"C:\ws\MindAttic.Orchestrator\data\orchestrator.db"));
+            Assert.That(OrchestratorDb.DefaultPath(@"C:\ws"), Is.EqualTo(@"C:\ws\MindAttic.Helm\data\orchestrator.db"));
             Environment.SetEnvironmentVariable(OrchestratorDb.EnvVar, @"C:\elsewhere\o.db");
             Assert.That(OrchestratorDb.DefaultPath(@"C:\ws"), Is.EqualTo(@"C:\elsewhere\o.db"));
         }

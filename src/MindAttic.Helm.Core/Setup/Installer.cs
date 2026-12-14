@@ -16,8 +16,13 @@ namespace MindAttic.Helm.Setup;
 /// </summary>
 public sealed class Installer
 {
-    /// <summary>File name of the installed dashboard executable.</summary>
+    /// <summary>The Orchestrator's WPF dashboard exe, which Helm doesn't ship (M.ORCH-T4939): kept for an upgrade's cleanup and the
+    /// old-named forwarder. Helm's dashboard is <see cref="DashboardExe"/>.</summary>
     public const string ExeName = Term.AppExes.Wpf + ".exe";
+    /// <summary>Helm's dashboard, the Electron app, relative to the install folder (M.ORCH-T4939).</summary>
+    public static readonly string DashboardExe = Path.Combine("Electron", Term.AppExes.FileName(HelmNames.Electron));
+    /// <summary>The dashboard's process names, Helm's and the Orchestrator's, for a lookup by process name.</summary>
+    public static readonly IReadOnlyList<string> DashboardProcessNames = HelmNames.Both(HelmNames.Electron);
     /// <summary>The exe's name before M.ORCH-T844: an install still holding it is upgraded in place (its copy stopped, then removed).</summary>
     public const string LegacyExeName = "MindAttic.Orchestrator.exe";
     /// <summary>The logon task this exe registered before WatchDog took the daemon over (M.ORCH-T475). Never registered

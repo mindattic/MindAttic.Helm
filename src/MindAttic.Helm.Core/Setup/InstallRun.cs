@@ -24,7 +24,7 @@ public static class InstallRun
 
     /// <summary>The installed Electron app: Electron\ in the install folder.</summary>
     public static string ElectronExe(Installer? installer = null) =>
-        Path.Combine((installer ?? new Installer()).InstallDir, "Electron", Term.AppExes.FileName(Term.AppExes.Electron));
+        Path.Combine((installer ?? new Installer()).InstallDir, Installer.DashboardExe);
 
     /// <summary>Starts the installed Electron app outside this process's job; 0, or 1 when it isn't installed or won't start.</summary>
     public static int OpenUi()
