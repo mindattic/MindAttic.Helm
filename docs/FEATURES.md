@@ -5,7 +5,8 @@ always prints the live list. Ticket IDs say where a behaviour came from.
 
 Contents: [Team gateway](#team-gateway) · [Broadcast](#broadcast) · [Milestones](#milestones) · [Branches](#branches) ·
 [Named agents](#named-agents) · [Mail](#mail) · [Inbox](#inbox) · [Health probes](#health-probes) ·
-[Dock, undock and quickload-all](#dock-undock-and-quickload-all) · [pace-watch](#pace-watch)
+[Dock, undock and quickload-all](#dock-undock-and-quickload-all) · [pace-watch](#pace-watch) ·
+[CLIs across the mesh](#clis-across-the-mesh)
 
 ## Team gateway
 
@@ -304,3 +305,63 @@ orchestrator pace-watch [--interval <seconds>]
 - Held and refused gate events print with time, tool and account. Only holds of a second or more are logged.
 - `--interval` defaults to 1 and is clamped to 1 to 60 seconds. Ctrl+C stops it. It changes nothing.
 - The pacing model itself is in [docs/ORCHESTRATION.md](ORCHESTRATION.md).
+
+## CLIs across the mesh
+
+What it is for: running many CLIs on several machines and working them from one Helm window, each CLI still a real
+interactive CLI so pacing and `/allocate` treat it as they treat any other (epic M.ORCH-T3484). The engine parts keep the
+Orchestrator's names (Core, the daemon, the gateway, TermHost); Helm's Electron renderer is the window. The epic was first
+built in the WPF dashboard; what is listed here is what Helm has now, and the WPF-only pieces that were not carried over
+are named as such.
+
+```
+orchestrator mesh start <machine> <repo> --login <who> [--prompt <text> | --prompt-file <path>]
+```
+
+- **Starting a CLI.** New CLI (Dashboard > New CLI, Ctrl+Shift+N, `cmd.cli.new`) starts on this machine only, on a
+  signed-in login and a repo, as a terminal or a chat. A CLI runs on the machine whose UI starts it (owner, 2026-12-12,
+  M.ORCH-T4891), so Helm's New CLI has no machine pick, `cmd.cli.new` refuses another machine, and a tab dropped on
+  another machine's login stays where it is. WPF's New CLI dialog picked a mesh machine too (M.ORCH-T3489, M.ORCH-T3490);
+  that dialog stayed in the archive. Two paths still start a CLI on another machine, both through that machine's gateway
+  (`POST /sessions`) on this machine's peer key, with that machine's Core running its own lock, RAM, disk and pace checks
+  (M.ORCH-T3512): another machine's login "+ Add" in the sidebar (`PeerAddDialog`, `cmd.mesh.startOnPeer`, Core's
+  `PeerCommands`, M.ORCH-T4061), whose answer or refusal shows under that login, and `orchestrator mesh start`
+  (M.ORCH-T2715), which prints the session and agent id it started. An opening prompt is bounded by the Vault's
+  `Gateway.MaxStartPromptChars`, and the peer's answer is masked before it is shown (M.ORCH-T3536).
+- **Another machine's CLI as a tab.** Clicking another machine's CLI row opens it as a tab here (`cmd.mesh.openPeerTab`,
+  M.ORCH-T4077, the Helm form of M.ORCH-T3488), id `gateway/session`, named `<machine>: <repo>`, under the login it runs
+  on there. With `MeshMirrorPeerTabs` on, every running peer CLI is mirrored as a tab unasked, and one closed here stays
+  closed until it is opened again or ends (M.ORCH-T4181). Such a tab shows on the bridge page over UiHost's /term
+  (docs/electron/chathost.md); another machine's chat shows in the sidebar but opens on its own machine (M.ORCH-T4731).
+- **What a tab says.** Each CLI tab carries its badge (busy, toward a goal, waiting on you, idle, locked) and blinks while
+  its CLI asks, local and peer alike: Core's `TabsFeed` and `SidebarRules` read it from the hook-driven badge here and
+  from `GET /sessions` for a peer. Nothing is read off the screen. WPF's one-line status strip over each tab (state,
+  machine, time, ticket, model, context, question; M.ORCH-T3497) was not carried into Helm (won't do, M.ORCH-T4934).
+- **What a waiting CLI asks.** The agent gate hook keeps, beside its asking mark, the permission notification's message
+  or the AskUserQuestion's first question, masked and cut to one 200-character line (M.ORCH-T3495;
+  `ContextCycler.AskingTextOf`). It is published with the badge (`TermActivityEntry.AskingText`) and listed by
+  `GET /sessions` as `askingText` (M.ORCH-T3496), and Core carries it on `AgentBoardRow` and a peer's `WallSession`.
+  Helm's renderer does not draw it yet: a tab, the wall and a notice name the CLI, not its question.
+- **Waiting finds you.** Core's waiting slice (`NoticesFeed`, `WaitingClis`, M.ORCH-T4055) lists every CLI asking the
+  person, this machine's by session id and each online peer's as `gateway/id`, longest wait first. Each CLI that starts
+  waiting raises one desktop notification naming its repo and login (one per wait, none for waits already showing when
+  the app opens, held back under Do Not Disturb); clicking it opens that CLI, a peer's as a tab (M.ORCH-T3499 in WPF;
+  Helm's `NotificationsStatus`). The prompt compose box takes the focus when a CLI it targets (any, with none chosen)
+  starts waiting (M.ORCH-T3735); WPF's focus-on-waiting for the tab itself (M.ORCH-T3498) was not carried over.
+- **Ctrl+J.** Ctrl+J, also Dashboard > Jump to the next waiting CLI, shows the CLI after the shown one in the waiting
+  list, wrapping, or the longest wait from any other page, a peer's included (M.ORCH-T3500; Electron's `tabNav.ts`
+  `nextWaitingRoute`, M.ORCH-T4106). A focused terminal leaves the chord to the window. The waiting slice also carries
+  the "N waiting" text and tip (`WaitingClis.Text`, `ToolTip`).
+- **The wall.** Dashboard > Team Wall (`panel/wall`, M.ORCH-T3738) is a dashboard view that tiles every CLI of every
+  login and every node from the tabs slice, terminal and chat, those waiting on you first, with a count of how many need
+  you. Only the tiles on screen are named to `cmd.wall.watch`, so Core's `WallModel` reads no hidden tile's text
+  (M.ORCH-T4072); a chat tile shows its last assistant lines from ChatHost (M.ORCH-T4073); a watch ends with the window
+  that asked for it (M.ORCH-T4140). Clicking a tile opens its tab. WPF's wall tickets (M.ORCH-T3503 to M.ORCH-T3510)
+  were won't do once Helm's wall replaced them.
+- **Held by pace.** A CLI the pace gate holds is published as a fourth activity, `paced`, with its login's reset time
+  (M.ORCH-T3515), and `GET /sessions` sends it as `busy` plus `paced` and `pacedUntil`, so an older peer reads busy.
+  Core's `WallSession.PacedWord` reads "Held by pace until <local time>". Helm's tabs and sidebar still show a paced CLI
+  as busy; no Helm view draws the hold's word yet. Pacing and `/allocate` count a CLI started from another machine as a
+  local one on the machine that runs it (M.ORCH-T3512).
+- Which CLI each window shows is that window's own; every node lists every CLI. The rules are
+  docs/MESH_ARCHITECTURE.md section k.

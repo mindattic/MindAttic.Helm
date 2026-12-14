@@ -817,6 +817,58 @@ fractional order index, M.ORCH-T3026 lost-edit notice); M.ORCH-T2930 machine-loc
 registry). The fields then move over one family per task, in the research note's section 9 order: sidebar expansion,
 sidebar panels, login locks, tabs, groups, banners and badges, settings, then the row stream, presence and acceptance.
 
+## k. CLIs opened across nodes (M.ORCH-T3484)
+
+Epic M.ORCH-T3484, "Code-tab CLIs across the mesh": twelve or more interactive CLIs across the nodes, worked from any
+window, each still a real `claude` CLI under TermHost so pacing and `/allocate` hold. This section is what Helm runs now.
+
+**1. Where a CLI runs.** A CLI runs on the machine whose UI starts it (owner, 2026-12-12, M.ORCH-T4891). Helm's New CLI
+(`cmd.cli.new`, Core's `NewCli`) starts on this machine only and refuses another machine; `cmd.tab.move` refuses a peer
+`toNode`. Each node bears its own UI's CLIs, and every node sees every other node's.
+
+**2. The start path to another machine.** Two callers still start a CLI on a peer, on purpose and by name: another
+machine's login "+ Add" in the sidebar (`cmd.mesh.startOnPeer`, Core's `PeerCommands.StartAsync`, M.ORCH-T4061) and
+`orchestrator mesh start <machine> <repo> --login <who> [--prompt]` (M.ORCH-T2715). Both go:
+1. `GatewayClient.StartOnPeerAsync(repo, login, prompt)` on this machine's peer key, pinned TLS, to the peer's gateway
+   (over the mesh link when the MindAttic transport is on);
+2. the peer's `POST /sessions { repo, login, prompt }`, where `TermHubPolicy.PlanLaunch` decides; a prompt past
+   `GatewayOptions.MaxStartPromptChars` is 413;
+3. the peer's own `orchestrator start --peer`, which runs every gate a local start runs: its login lock, RAM, disk and
+   pace checks, its hooks, `/allocate` claims and ticket gates (M.ORCH-T3512, traced in M.ORCH-T3514), the trust prompt
+   answered (M.ORCH-T3534) and the subscription, not the API key, billed (M.ORCH-T3550);
+4. the answer, `PeerStart`, names the session and agent started or the peer's refusal, masked before it is shown
+   (M.ORCH-T3536); the sidebar shows it under the login (`MeshFeed.Said`) and a mesh read follows so the CLI lists.
+Opening it here is `cmd.mesh.openPeerTab` (M.ORCH-T4077, the Helm form of M.ORCH-T3488): a tab with id `gateway/session`
+in `TabsModel.Peers` while that gateway lists the CLI, attached over UiHost's /term and the peer stream
+(`GatewayClient.ConnectPeerAsync`, M.ORCH-T3882). `MeshMirrorPeerTabs` opens every peer CLI so unasked (M.ORCH-T4181).
+
+**3. What `GET /sessions` lists per CLI.** Only sessions the owner shares with the caller (a paired peer sees every one
+not unshared, M.ORCH-T3547), each as `GatewaySession`, never its command line, folder, config dir, pipe or host pid:
+`id`, `title` (masked), `login`, `repo`, `cols`, `rows`, `state`, `exitCode`, `startedUtc`, `protocol`, `access` (watch
+or interact), `paused`, `isMenu`; with the hub on, `owner` and `consent`; the badge, left out while unknown, paused, a
+menu or exited: `activity` (`busy`, `idle` or `asking`, M.ORCH-T2816), `subagents`, `agent`, `cliPid`, `model`, `ticket`
+(masked), `contextPercent` (M.ORCH-T2833); `tabName` (masked) and `tabColor` (M.ORCH-T2795); `provider`
+(M.ORCH-T3551); and, from this epic:
+- `askingText` (M.ORCH-T3496): only while `activity` is `asking`, what the CLI asks, from the hook's own data
+  (M.ORCH-T3495: the permission notification's message or the AskUserQuestion's first question, one line of at most 200
+  characters), masked by `ListedText` as the title is. Never read off the screen.
+- `paced` and `pacedUntil` (M.ORCH-T3515): while the pace gate holds it, `activity` is sent as `busy` with `paced: true`
+  and its login's reset (UTC), so an older peer reads busy. `TermActivity.Paced` is the fourth activity on the node
+  itself.
+An older gateway lists neither and nothing breaks: `GatewayClient` and `WallSession` read them as absent.
+
+**4. What uses them.** Core's `NoticesFeed` (M.ORCH-T4055) counts this machine's asking badges and every online peer's
+asking sessions (`gateway/id`) into the waiting slice, longest wait first (`WaitingClis`, M.ORCH-T3500), which drives
+Helm's waiting notices and Ctrl+J. `TabsFeed` and `SidebarRules` turn `asking` into a tab's Waiting on you and read
+`paced` as busy. `WallSession` keeps `AskingText` and `PacedWord` ("Held by pace until <local time>"); no Helm view
+draws those two yet.
+
+**5. What stays machine-local.** Which CLI a window shows, its open modal, and which peer tabs it opened or closed
+(`PeerTabSet`) are that window's own (section j). The CLI's process, TermHost, scrollback, hooks, session state file and
+pace gate stay on the machine that runs it; other nodes see only what `GET /sessions` lists and the frames of a stream
+they were granted. The asking text stays masked when it leaves the machine. Notices are raised per window from the
+shared waiting list, so two windows don't double a shared toast row.
+
 ## Build plan
 
 **Milestone 1, "rig and laptop work completely":** both machines remain standalone-capable, each types into the other's
@@ -1070,6 +1122,15 @@ and migration come first. There is no authority machine and no failover to build
   `mesh-backup-pull.ps1` collects them with `tailscale file get` when the source is a Windows node (`-SourceKind`), and
   `mesh-restore-test.ps1` compares against the host's counts file instead of the forced command. Runbook:
   MESH_OPERATIONS.md "When the shared databases are on a Windows node".
+- **CLIs opened across nodes (M.ORCH-T3484).** `GET /sessions` lists each CLI's `askingText` while it asks (M.ORCH-T3496,
+  from the hook's own data, M.ORCH-T3495) and `paced` with `pacedUntil` while the pace gate holds it (M.ORCH-T3515), both
+  masked or left out as section k says. A CLI started through a peer's gateway passes every gate a local one does
+  (M.ORCH-T3512, M.ORCH-T3514, M.ORCH-T3534, M.ORCH-T3550) and its answer is masked (M.ORCH-T3536). Helm opens a peer's
+  CLI as a tab (`cmd.mesh.openPeerTab`, M.ORCH-T4077; mirrored unasked, M.ORCH-T4181), starts one on a peer from its
+  login's "+ Add" (`cmd.mesh.startOnPeer`, M.ORCH-T4061), lists waiting CLIs here and on every peer longest first
+  (M.ORCH-T4055, M.ORCH-T3500) for its notices and Ctrl+J, and tiles every node's CLIs on the Team Wall (M.ORCH-T3738,
+  M.ORCH-T4072). New CLI starts on this machine only (M.ORCH-T4891). Not drawn in Helm yet: the asking text and Held by
+  pace. The WPF status strip and WPF wall (M.ORCH-T3497, M.ORCH-T3503 to M.ORCH-T3510) were won't do.
 
 ## Owner decisions (2026-12-02)
 
