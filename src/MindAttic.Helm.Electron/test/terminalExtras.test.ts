@@ -29,10 +29,10 @@ void test("it never takes the keyboard from a text box, a menu, itself, a dialog
 void test("the usage strip is a share of the frame, floored, capped and never over a quarter", () => {
   assert.equal(chartHeightFor(0), 0);
   assert.equal(chartHeightFor(Number.NaN), 0);
-  assert.equal(chartHeightFor(1000), 120);
+  assert.equal(chartHeightFor(1000), 80);
   assert.equal(chartHeightFor(300), 48);
   assert.equal(chartHeightFor(160), 40);
-  assert.equal(chartHeightFor(5000), 220);
+  assert.equal(chartHeightFor(5000), 80);
 });
 
 const series = (percents: readonly number[]) => ({

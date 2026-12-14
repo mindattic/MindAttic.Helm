@@ -52,6 +52,16 @@
   pointer-events: none;
 }
 
+/* The login's own cutoff for the window: a warn-coloured tick where the bar stops it. */
+.orch-usage-bar__cutoff {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--ma-warn);
+  pointer-events: none;
+}
+
 .orch-login-card__bars,
 .orch-usage-bar {
   flex: 0 1 auto;

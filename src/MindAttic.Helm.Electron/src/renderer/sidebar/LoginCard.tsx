@@ -64,7 +64,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
           {card.weeklyPace.noFiveHourWindow ? (
             <NoFiveHourWindow />
           ) : (
-            chart?.fiveHour !== null && <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} />
+            <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} />
           )}
         </span>
       )}

@@ -9,7 +9,7 @@ import type { LoginChart } from "../sidebar/loginCards";
 export const CHART_SHARE = 0.12;
 export const CHART_MIN_PX = 48;
 export const CHART_MAX_SHARE = 0.25;
-export const CHART_MAX_PX = 220;
+export const CHART_MAX_PX = 80;
 
 /** The strip's height for a frame `frameHeight` tall; 0 before layout. */
 export function chartHeightFor(frameHeight: number): number {
@@ -38,6 +38,8 @@ export interface UsageChartData {
   /** The login's own cutoff, then each level reference line (the target) that isn't at the cutoff. */
   readonly thresholds: ChartThreshold[];
   readonly cutoffPercent: number;
+  /** The window's reset, Unix seconds: where the pace line meets the target. */
+  readonly resetAt: number;
   /** The one label WPF's compact chart draws: where the window is predicted to end, else how it ended or stands. */
   readonly caption: string | undefined;
   readonly yMax: number;
@@ -168,6 +170,7 @@ export function usageChartData(chart: LoginChart | undefined): UsageChartData | 
     lines,
     thresholds,
     cutoffPercent,
+    resetAt: secondsOf(series.endUtc),
     caption: projection?.label ?? series.endLabel ?? undefined,
     yMax: Math.ceil(top),
   };
