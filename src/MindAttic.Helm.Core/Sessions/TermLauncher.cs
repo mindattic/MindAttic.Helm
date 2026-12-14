@@ -75,8 +75,15 @@ public sealed record TermLaunchSpec
         Unlisted = request.Unlisted,
         Elevated = request.Elevated,
         ClaudeConfigPath = ClaudeFolderTrust.ConfigPathFor(request),
-        Environment = request.Elevated ? new Dictionary<string, string?>() : WithAgent(WithApiKey(ProviderCredentials.EnvironmentFor(request.Provider), request), request.AgentId),
+        Environment = request.Elevated ? new Dictionary<string, string?>()
+            : WithConfigDir(WithAgent(WithApiKey(ProviderCredentials.EnvironmentFor(request.Provider), request), request.AgentId), request.ConfigDir),
     };
+
+    /// <summary><paramref name="environment"/> with <c>CLAUDE_CONFIG_DIR</c> as the pane's own login folder, or removed for the
+    /// global login and a raw command line (M.ORCH-T5101): the host records the folder from its environment, and whoever starts it
+    /// (the daemon, itself perhaps on another login's folder) must not hand down its own.</summary>
+    private static IReadOnlyDictionary<string, string?> WithConfigDir(IReadOnlyDictionary<string, string?> environment, string? configDir) =>
+        new Dictionary<string, string?>(environment) { [AccountDirs.EnvVar] = configDir is { Length: > 0 } dir ? dir : null };
 
     /// <summary>A pane billing the API key (<see cref="PaneRequest.UsesApiKey"/>, M.ORCH-T3431) gets the Vault's Claude key as
     /// <c>ANTHROPIC_API_KEY</c> on its environment, never on a command line; any other claude.exe pane has the variables that
