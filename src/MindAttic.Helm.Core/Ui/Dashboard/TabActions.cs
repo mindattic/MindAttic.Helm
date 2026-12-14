@@ -127,9 +127,28 @@ public static class TabActions
             tabs.Peers.Close(tabId);
             return tabs.Close(tabId);
         }
-        if ((session ?? (id => TermSessions.Get(id)))(tabId) is { } running && !(kill ?? TermHostKill.Kill)(running))
+        if ((session ?? (id => TermSessions.Get(id)))(tabId) is { } running && !(kill ?? StopThroughEngine)(running))
             return No("its host couldn't be ended");
         return tabs.Close(tabId);
+    }
+
+    /// <summary>Has the daemon end <paramref name="session"/>'s CLI (engine.cli.stop, M.ORCH-T5045): only the daemon stops a CLI.
+    /// False, logged, when it couldn't or doesn't answer.</summary>
+    private static bool StopThroughEngine(TermSessionRecord session)
+    {
+        try
+        {
+            var stopped = Task.Run(() => Engine.EngineDirect.CallAsync<Engine.Contract.EngineCliStopped>(Engine.Contract.EngineMethodNames.CliStop,
+                new Engine.Contract.EngineCliStopParams(session.Id), "uihost")).GetAwaiter().GetResult();
+            if (!stopped.Ok) OrchestratorLog.For("Dashboard").Warning("The daemon didn't end {Id:l}: {Why:l}", session.Id, stopped.Message);
+            return stopped.Ok;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
+            or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            OrchestratorLog.For("Dashboard").Warning("The daemon didn't end {Id:l}: {Why:l}", session.Id, ex.Message);
+            return false;
+        }
     }
 
     /// <summary>Moves tab <paramref name="tabId"/> within its own login's tabs (M.ORCH-T4079), as dragging it along the WPF strip

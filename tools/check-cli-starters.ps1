@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fails when anything but the daemon starts a CLI (M.ORCH-T5047, docs/SERVICES.md section 1a).
+  Fails when anything but the daemon starts or stops a CLI (M.ORCH-T5047, docs/SERVICES.md section 1a).
 
 .DESCRIPTION
   Only the daemon starts or stops a CLI's TermHost: UiHost and the Electron app ask it through the Engine API's
@@ -22,7 +22,9 @@ $src = Join-Path $Repo 'src'
 $allowed = @(
     'MindAttic.Helm.Core\Sessions\TermLauncher.cs'          # the one launcher, guarded by CliStarters.Check
     'MindAttic.Helm.Core\Sessions\CliStarters.cs'           # the guard
-    'MindAttic.Helm.Core\Engine\EngineCliOwner.cs'          # engine.cli.start, in the daemon
+    'MindAttic.Helm.Core\Engine\EngineCliOwner.cs'          # engine.cli.start and stop, in the daemon
+    'MindAttic.Helm.Core\Sessions\TermHostKill.cs'          # the one stop, called by EngineCliOwner
+    'MindAttic.Helm.Cli\CliWindowCommands.cs'              # orchestrator clis stop (the CLI), until it asks the daemon
     'MindAttic.Helm.Core\Ui\Dashboard\NewCli.cs'            # StartHere and StartPane, called by EngineCliOwner only
     'MindAttic.Helm.Core\Scheduling\Dispatcher.cs'          # /allocate dispatch, in the daemon
     'MindAttic.Helm.Core\Chats\ChatRafts.cs'                # the life rafts after a UiHost crash, in the daemon
@@ -40,6 +42,7 @@ $forbidden = @('MindAttic.Helm.UiHost', 'MindAttic.Helm.Gateway', 'MindAttic.Hel
 $patterns = @(
     'TermLauncher\.Start(Elevated)?\s*\(',
     'NewCli\.Start(Here|Pane)\s*\(',
+    'TermHostKill\.Kill\s*\(',
     '(Process\.Start|ProcessStartInfo|spawn)\s*\([^)]*(TermHost|claude)'
 )
 
