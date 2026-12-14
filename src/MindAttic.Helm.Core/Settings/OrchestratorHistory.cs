@@ -8,7 +8,7 @@ namespace MindAttic.Helm.Settings;
 
 /// <summary>
 /// The orchestrator's growing history in <see cref="OrchestratorDb"/> (M.ORCH-T494), where it used to be JSON files under
-/// <c>%APPDATA%\MindAttic\MindAttic.Orchestrator</c>: Claude's meter readings (<c>usage_samples</c>, was <c>usage-samples.json</c>),
+/// <c>%APPDATA%\MindAttic\MindAttic.Helm</c>: Claude's meter readings (<c>usage_samples</c>, was <c>usage-samples.json</c>),
 /// one row per 5-hour window (<c>pace_ledger</c>, was <c>pace-ledger.jsonl</c>), tokens per day per repo (<c>usage_history</c>,
 /// was <c>usage-history.json</c>) and tokens per ticket (<c>ticket_costs</c>, was <c>ticket-costs.json</c>). Each write is one
 /// transaction, so the daemon, the dashboard and a CLI run writing at once queue on SQLite's lock instead of saving over each

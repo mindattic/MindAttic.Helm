@@ -23,7 +23,7 @@ export class UiHostClient {
   readonly #dir: string;
   #connecting: Promise<BridgeClient> | undefined;
 
-  /** `dir` is the folder holding uihost.json, %LOCALAPPDATA%\MindAttic\Orchestrator. */
+  /** `dir` is the folder holding uihost.json, %LOCALAPPDATA%\MindAttic\MindAttic.Helm. */
   constructor(dir: string) {
     this.#dir = dir;
   }

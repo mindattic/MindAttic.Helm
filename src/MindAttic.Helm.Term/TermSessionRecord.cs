@@ -15,7 +15,7 @@ public static class TermSessionStates
 
 /// <summary>
 /// One live TermHost session (M.ORCH-T925): what its registry file,
-/// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms\&lt;id&gt;.json</c>, holds and what a <c>term-session</c> bus message
+/// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\terms\&lt;id&gt;.json</c>, holds and what a <c>term-session</c> bus message
 /// carries (<see cref="TermSessionEvent"/>). The host writes it when it starts, rewrites it when its title, size or state
 /// changes, and deletes it when it exits. <see cref="HostPid"/> with <see cref="HostStartUtc"/> names the host process exactly, so
 /// a reader can tell a dead host, or a reused pid, from a live one (<see cref="TermSessions.Enumerate()"/>).

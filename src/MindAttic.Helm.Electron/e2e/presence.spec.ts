@@ -7,7 +7,7 @@ const tabs = {
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: { state: { tabs }, methods: { "cmd.presence.report": () => true } },
 });
 

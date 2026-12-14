@@ -11,7 +11,7 @@ namespace MindAttic.Helm;
 public static class TimelapseFrames
 {
     /// <summary>Where the timelapse's frames and GIFs go: <c>MindAttic\Media\Capture</c> under the setup's Temp folder.</summary>
-    public static string DefaultRoot => Path.Combine(Term.SetupConfig.Current.TempFolder, "MindAttic", "Media", "Capture", "MindAttic.Orchestrator");
+    public static string DefaultRoot => Path.Combine(Term.SetupConfig.Current.TempFolder, "MindAttic", "Media", "Capture", Platform.HelmNames.Product);
 
     private const string Prefix = "frame-";
     private const string Extension = ".png";

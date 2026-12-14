@@ -23,7 +23,7 @@ public sealed class OrchestratorServer(string connectionString)
     /// <summary>A connection string to use instead of <see cref="ConfigFile"/>'s; "off" keeps everything in SQLite.</summary>
     public const string EnvVar = "MINDATTIC_ORCHESTRATOR_SQLSERVER";
 
-    /// <summary>The machine's setting, under <c>%APPDATA%\MindAttic\MindAttic.Orchestrator</c>: <c>{"SqlServer": "..."}</c>.</summary>
+    /// <summary>The machine's setting, under <c>%APPDATA%\MindAttic\MindAttic.Helm</c>: <c>{"SqlServer": "..."}</c>.</summary>
     public static string ConfigFile => Path.Combine(JsonStore.LiveDirectory, "database.json");
 
     /// <summary>The full instance on this machine, Windows sign-in. Only what <c>orchestrator db migrate --server</c> builds when

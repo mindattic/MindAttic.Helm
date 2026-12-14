@@ -11,7 +11,7 @@ const users = {
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: {
     state: { users },
     methods: {

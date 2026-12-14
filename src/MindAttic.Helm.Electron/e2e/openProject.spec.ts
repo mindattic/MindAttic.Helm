@@ -12,7 +12,7 @@ const projects = { projects: [project("MindAttic.Orchestrator"), project("MindAt
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: { state: { logins, projects }, methods: { "cmd.project.open": () => true, "cmd.projects.refresh": () => true } },
 });
 

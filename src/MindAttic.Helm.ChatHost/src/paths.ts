@@ -29,20 +29,21 @@ function localAppData(on: PathEnvironment): string {
   return xdg?.startsWith("/") ? xdg : path.posix.join(on.home, ".local", "share");
 }
 
+/** Helm's data folders' name, the .NET side's HelmNames.Product. */
+export const productName = "MindAttic.Helm";
+
 /**
- * The Orchestrator's per-user data folder, where ChatHost keeps its lock and discovery files; the same folder as the
- * .NET hosts' IPlatformPaths.DataFolder: %LOCALAPPDATA%\MindAttic\Orchestrator,
- * ~/Library/Application Support/MindAttic/Orchestrator, $XDG_DATA_HOME/mindattic/orchestrator.
+ * Helm's per-user data folder, where ChatHost keeps its lock and discovery files; the same folder as the .NET hosts'
+ * HelmNames.LocalData: %LOCALAPPDATA%\MindAttic\MindAttic.Helm, ~/Library/Application Support/MindAttic/MindAttic.Helm,
+ * $XDG_DATA_HOME/MindAttic/MindAttic.Helm.
  */
 export function dataDir(on: PathEnvironment = current()): string {
-  return on.platform === "linux"
-    ? path.posix.join(localAppData(on), "mindattic", "orchestrator")
-    : pathFor(on).join(localAppData(on), "MindAttic", "Orchestrator");
+  return pathFor(on).join(localAppData(on), "MindAttic", productName);
 }
 
-/** LocalApplicationData\MindAttic\MindAttic.Orchestrator\prompt-images, Core's PromptImages.CacheDirectory. */
+/** prompt-images in the data folder, Core's PromptImages.CacheDirectory. */
 export function promptImagesDir(on: PathEnvironment = current()): string {
-  return pathFor(on).join(localAppData(on), "MindAttic", "MindAttic.Orchestrator", "prompt-images");
+  return pathFor(on).join(dataDir(on), "prompt-images");
 }
 
 /** Mode 0700 for a folder only this account may enter; modes are ignored on Windows, whose ACLs the folder inherits. */

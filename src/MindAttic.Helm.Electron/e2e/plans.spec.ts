@@ -43,7 +43,7 @@ const instruction = (kind: string) => () => ({ kind, target: "" });
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: {
     state: { plans, phases },
     methods: {

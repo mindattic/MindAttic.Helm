@@ -40,7 +40,7 @@ const unattended = {
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: {
     state: { unattended },
     methods: {

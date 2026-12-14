@@ -12,7 +12,7 @@ import { TERM_PATH, TERM_STREAM, termFirstFrame } from "../shared/termWire";
 import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
-import { dataFolder } from "./dataFolder";
+import { dataFolder, productName } from "./dataFolder";
 import { installTray } from "./tray";
 
 // M.ORCH-T4810: a "*" folder in a path stands for each folder there, the most recently written first, as the Tauri kit's
@@ -54,7 +54,7 @@ void createApp({
   backend: {
     appName: "MindAttic.Orchestrator",
     // M.ORCH-T4291: UiHost writes uihost.json under its own app name (UiHostOptions.AppName), not this one.
-    discoveryFolder: discoveryFolder("Orchestrator"),
+    discoveryFolder: discoveryFolder(productName),
     exeEnv: "MINDATTIC_UIHOST_EXE",
     installFolder: "UiHost",
     // M.ORCH-T4001: off Windows the exe has no .exe and the app bundle's resources come first.

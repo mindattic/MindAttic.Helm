@@ -10,7 +10,7 @@ const tabs = {
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: {
     state: { tabs, presence: { viewers: { "tab-1": [{ machine: "pc2", name: "Laptop", colour: null }] } } },
     methods: { "cmd.tab.setColour": () => true },

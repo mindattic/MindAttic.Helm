@@ -687,7 +687,7 @@ function Install-StagedUiHost {
 function Restart-UiHost {
     $running = @(Get-Process -Name 'MindAttic.Orchestrator.UiHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($uiHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
-    $discoveryDir = Join-Path $localData 'MindAttic\Orchestrator'
+    $discoveryDir = Join-Path $localData 'MindAttic\MindAttic.Helm'
     $discovery = Join-Path $discoveryDir 'uihost.json'
     if ($running.Count) {
         Write-Host "Restarting UiHost on the new build: stopping $(($running | ForEach-Object { $_.Id }) -join ', ')..." -ForegroundColor Cyan
@@ -822,7 +822,7 @@ function Restart-ChatHost {
     $running = @(Get-Process -Name 'MindAttic.Orchestrator.ChatHost*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($chatHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     if (-not $running.Count) { return }
-    $discoveryDir = Join-Path $localData 'MindAttic\Orchestrator'
+    $discoveryDir = Join-Path $localData 'MindAttic\MindAttic.Helm'
     $timeoutMs = [int64]$ChatHostDrainMinutes * 60000
     Write-Host "Waiting up to $ChatHostDrainMinutes min for ChatHost $(($running | ForEach-Object { $_.Id }) -join ', ') to finish its turns..." -ForegroundColor Cyan
     $drained = $false

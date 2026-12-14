@@ -53,9 +53,8 @@ public sealed record MachineRole
     /// <summary>Whether this machine is the host, running the daemon, the CLIs and the gateway.</summary>
     public bool IsHost => Role == MachineRoleKind.Host;
 
-    /// <summary>This machine's own orchestrator folder, <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator</c>, outside git.</summary>
-    public static string Directory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "MindAttic.Orchestrator");
+    /// <summary>This machine's own orchestrator folder, <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm</c>, outside git.</summary>
+    public static string Directory { get; } = Platform.HelmNames.LocalData;
 
     /// <summary>The role file, <c>machine.json</c> in <see cref="Directory"/>.</summary>
     public static string FilePath => FilePathOverride ?? Path.Combine(Directory, "machine.json");

@@ -67,7 +67,7 @@ const orgs = {
 
 test.use({
   appPath: ".",
-  appName: "Orchestrator",
+  appName: "MindAttic.Helm",
   fakeHostOptions: { state: { sidebar, logins, charts, orgs }, methods: { "cmd.login.setColour": () => true, "cmd.orgs.switch": () => true } },
 });
 

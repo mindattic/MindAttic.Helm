@@ -83,8 +83,7 @@ public sealed class MemoryGuard
 
     /// <summary>A simulated free-RAM figure (GB) in this file stands in for the real one while the file is under
     /// <see cref="SimulateFor"/> old, for trying the guard out live; it lapses by itself so it can't be left on.</summary>
-    public static string SimulatePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "Orchestrator", "memory-simulate.txt");
+    public static string SimulatePath => Path.Combine(Platform.HelmNames.LocalData, "memory-simulate.txt");
 
     /// <summary>How long a <see cref="SimulatePath"/> file counts after it was last written: 30 minutes.</summary>
     public static readonly TimeSpan SimulateFor = TimeSpan.FromMinutes(30);

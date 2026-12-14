@@ -10,8 +10,8 @@ public interface IPlatformPaths
     /// <summary>The OS these paths are for.</summary>
     OsKind Os { get; }
 
-    /// <summary>The Orchestrator's per-user data: <c>%LOCALAPPDATA%\MindAttic\Orchestrator</c>,
-    /// <c>~/Library/Application Support/MindAttic/Orchestrator</c>, <c>$XDG_DATA_HOME/mindattic/orchestrator</c>.</summary>
+    /// <summary>Helm's per-user data (<see cref="HelmNames.LocalData"/>): <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm</c>,
+    /// <c>~/Library/Application Support/MindAttic/MindAttic.Helm</c>, <c>$XDG_DATA_HOME/MindAttic/MindAttic.Helm</c>.</summary>
     string DataFolder { get; }
 
     /// <summary>Data every account on this machine shares: <c>%ProgramData%\MindAttic</c>,
@@ -43,7 +43,7 @@ public sealed record PathEnvironment(string Home, Func<string, string?> Variable
 public sealed class WindowsPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.Windows;
-    public string DataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "Orchestrator");
+    public string DataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.LocalApplicationData), "MindAttic", HelmNames.Product);
     public string MachineDataFolder => System.IO.Path.Combine(env.Folder(Environment.SpecialFolder.CommonApplicationData), "MindAttic");
     public string DefaultWorkspace => @"C:\MindAttic\Projects";
     public string DefaultTempFolder => @"C:\MindAttic\";
@@ -54,7 +54,7 @@ public sealed class WindowsPaths(PathEnvironment env) : IPlatformPaths
 public sealed class MacPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.MacOs;
-    public string DataFolder => UnixPaths.Join(env.Home, "Library", "Application Support", "MindAttic", "Orchestrator");
+    public string DataFolder => UnixPaths.Join(env.Home, "Library", "Application Support", "MindAttic", HelmNames.Product);
     public string MachineDataFolder => "/Library/Application Support/MindAttic";
     public string DefaultWorkspace => UnixPaths.Join(env.Home, "MindAttic", "Projects");
     public string DefaultTempFolder => UnixPaths.Join(env.Home, "MindAttic");
@@ -66,7 +66,7 @@ public sealed class MacPaths(PathEnvironment env) : IPlatformPaths
 public sealed class LinuxPaths(PathEnvironment env) : IPlatformPaths
 {
     public OsKind Os => OsKind.Linux;
-    public string DataFolder => UnixPaths.Join(DataHome, "mindattic", "orchestrator");
+    public string DataFolder => UnixPaths.Join(DataHome, "MindAttic", HelmNames.Product);
     public string MachineDataFolder => "/var/lib/mindattic";
     public string DefaultWorkspace => UnixPaths.Join(env.Home, "MindAttic", "Projects");
     public string DefaultTempFolder => UnixPaths.Join(env.Home, "MindAttic");

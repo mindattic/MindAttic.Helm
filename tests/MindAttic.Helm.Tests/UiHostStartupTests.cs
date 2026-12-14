@@ -21,7 +21,7 @@ public sealed class UiHostStartupTests
         var options = host.Options;
         Assert.Multiple(() =>
         {
-            Assert.That(options.AppName, Is.EqualTo("Orchestrator"));
+            Assert.That(options.AppName, Is.EqualTo("MindAttic.Helm"));
             Assert.That(options.Path, Is.EqualTo("/ui"));
             Assert.That(options.UseMindAtticLog, Is.False, "UiHost logs through OrchestratorLog");
             Assert.That(options.SingleInstance, Is.True);

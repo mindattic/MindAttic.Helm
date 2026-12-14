@@ -8,7 +8,7 @@ namespace MindAttic.Helm.Settings;
 
 /// <summary>
 /// The orchestrator's settings and small state, kept in <see cref="OrchestratorDb"/> (M.ORCH-T524) where they used to be JSON
-/// files under <c>%APPDATA%\MindAttic\MindAttic.Orchestrator</c>. Each is still named as its file was and handled as a JSON
+/// files under <c>%APPDATA%\MindAttic\MindAttic.Helm</c>. Each is still named as its file was and handled as a JSON
 /// value, so callers load and save the same types: <c>settings</c> goes into the <c>settings</c> table one row per setting,
 /// <c>assignments</c> into <c>assignments</c> one row per assignment, and every other name (limits, reminders, audit, the pace
 /// alarms, limit wakes, allocate holds, stale claims, dashboard-seen) is one row of <c>state</c>. A change is one write
@@ -34,8 +34,7 @@ public sealed class JsonStore
     public const string SettingsName = "settings", AssignmentsName = "assignments", LimitsName = "limits";
 
     /// <summary>The store's own folder under <c>%APPDATA%</c>, where the JSON files were: logs, prompts and leases stay there.</summary>
-    public static string LiveDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MindAttic", "MindAttic.Orchestrator");
+    public static string LiveDirectory { get; } = Platform.HelmNames.RoamingData;
 
     /// <summary>The state row holding the Vault values as the database and the Vault last agreed on them (LAMP, M.ORCH-T1308):
     /// the common ancestor <see cref="OrchestratorVaultSettings.Merge"/> tells a row change from a Vault change by.</summary>

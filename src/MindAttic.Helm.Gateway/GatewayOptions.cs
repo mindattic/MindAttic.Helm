@@ -24,7 +24,7 @@ internal sealed record GatewayOptions
           --dev-cert-name <name>      an extra DNS name or IP for the self-signed dev certificate (repeatable)
           --owner <identity>          the machine owner's identity, the subject of its tokens (default the Windows user)
           --token-minutes <n>         token lifetime, 1 to 60 (default 15)
-          --data-dir <dir>            keys, status, dev certificate and log (default %LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\gateway)
+          --data-dir <dir>            keys, status, dev certificate and log (default %LOCALAPPDATA%\MindAttic\MindAttic.Helm\gateway)
           --max-start-prompt <n>      the longest opening prompt POST /sessions takes, in characters (default 8000)
           --mirror-probe-max-minutes <n>  how long a mirror probe's echo shell may live before it is reaped, 1 to 120 (default 10)
           --ui-stream-ping-seconds <n>    how often GET /mesh/ui/stream pings its peer, 1 to 300 (default 15)

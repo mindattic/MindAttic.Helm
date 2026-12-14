@@ -39,12 +39,11 @@ public static class ProjectRoster
     public static string Topic => Term.SetupConfig.Current.Topic;
 
     /// <summary>The Orchestrator's own agent-settings file (M.ORCH-T3432; no longer the Launcher's settings.json):
-    /// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\agent-settings.json</c>, whose <c>projects</c> the roster is read from and
+    /// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\agent-settings.json</c>, whose <c>projects</c> the roster is read from and
     /// whose <c>agentProviders</c> <see cref="LauncherProviders"/> and <see cref="BackgroundAgent"/> read.</summary>
     public static string SettingsPath { get { EnsureSeeded(); return NewSettingsPath; } }
 
-    private static string NewSettingsPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "MindAttic.Orchestrator", "agent-settings.json");
+    private static string NewSettingsPath => Path.Combine(Platform.HelmNames.LocalData, "agent-settings.json");
 
     /// <summary>The Launcher's old settings.json (<c>%APPDATA%\MindAttic\MindAttic.Launcher\settings.json</c>), the seed source (M.ORCH-T3441).</summary>
     internal static string LauncherSettingsPath => Path.Combine(
@@ -131,9 +130,8 @@ public static class ProjectRoster
         _ => $"No repo on GitHub carries the \"{Topic}\" topic.",
     };
 
-    /// <summary>Where the last fetched roster is kept for offline use: <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\roster-cache.json</c>.</summary>
-    public static string CachePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "MindAttic.Orchestrator", "roster-cache.json");
+    /// <summary>Where the last fetched roster is kept for offline use: <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\roster-cache.json</c>.</summary>
+    public static string CachePath => Path.Combine(Platform.HelmNames.LocalData, "roster-cache.json");
 
     internal static void WriteCache(string path, IEnumerable<string> tagged)
     {

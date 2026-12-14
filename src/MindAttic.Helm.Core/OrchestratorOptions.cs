@@ -45,8 +45,7 @@ public sealed record OrchestratorOptions
 
     /// <summary>What the transcript reader has already parsed, so a new process only reads what's new.
     /// Machine-local (it's megabytes and rebuildable), unlike settings. Null turns it off.</summary>
-    public string? TranscriptCache { get; init; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "MindAttic.Orchestrator", "transcripts.cache.json");
+    public string? TranscriptCache { get; init; } = Path.Combine(Platform.HelmNames.LocalData, "transcripts.cache.json");
 
     /// <summary>The deployed Tickets Desktop (see MindAttic.Tickets/run.ps1), where a ticket id the dashboard lists opens (M.ORCH-T500).</summary>
     public string TicketsDesktopExe { get; init; } = Term.SetupConfig.Current.ReleaseExe("MindAttic.Tickets", Platform.Paths.PlatformPaths.Current.ExeName("MindAttic.Tickets.Desktop"));

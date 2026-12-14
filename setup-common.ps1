@@ -501,7 +501,7 @@ $MeshLanAnnouncePort = 7447
 
 function Get-MeshTransportPorts {
     $ports = @{ Quic = 7445; Punch = 7448 }
-    $status = Join-Path $env:LOCALAPPDATA 'MindAttic\MindAttic.Orchestrator\gateway\gateway.json'
+    $status = Join-Path $env:LOCALAPPDATA 'MindAttic\MindAttic.Helm\gateway\gateway.json'
     $config = try { [string](Get-Content $status -Raw -ErrorAction Stop | ConvertFrom-Json).Config } catch { '' }
     $words = @($config -split '\s+' | Where-Object { $_ })
     for ($i = 0; $i -lt $words.Count - 1; $i++) {

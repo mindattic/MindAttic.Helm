@@ -16,15 +16,12 @@ namespace MindAttic.Helm.Term;
 public static class TermSessions
 {
     /// <summary>This OS's <see cref="DirectoryFor"/>, beside each host's <c>&lt;id&gt;.log</c>.</summary>
-    public static string DefaultDirectory { get; } = DirectoryFor(Platform.Paths.PlatformPaths.Current,
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+    public static string DefaultDirectory { get; } = DirectoryFor(Platform.Paths.PlatformPaths.Current);
 
-    /// <summary>Where hosts register on <paramref name="paths"/>' OS (M.ORCH-T3983): <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms</c>
-    /// on Windows, as always; elsewhere <c>terms</c> in the data folder, beside the pipes folder.</summary>
-    public static string DirectoryFor(Platform.Paths.IPlatformPaths paths, string localAppData) =>
-        paths.Os == Platform.OsKind.Windows
-            ? Path.Combine(localAppData, "MindAttic", "MindAttic.Orchestrator", "terms")
-            : paths.DataFolder.TrimEnd('/') + "/terms";
+    /// <summary>Where hosts register on <paramref name="paths"/>' OS (M.ORCH-T3983): <c>terms</c> in the data folder, beside the
+    /// pipes folder; <c>%LOCALAPPDATA%\MindAttic\MindAttic.Helm\terms</c> on Windows.</summary>
+    public static string DirectoryFor(Platform.Paths.IPlatformPaths paths) =>
+        paths.Os == Platform.OsKind.Windows ? Path.Combine(paths.DataFolder, "terms") : paths.DataFolder.TrimEnd('/') + "/terms";
 
     /// <summary>How far a process's start time may differ from <see cref="TermSessionRecord.HostStartUtc"/> and still be that host
     /// (both come from the same FILETIME; this only absorbs rounding).</summary>

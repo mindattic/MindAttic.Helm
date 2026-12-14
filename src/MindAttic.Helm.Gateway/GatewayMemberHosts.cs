@@ -193,7 +193,7 @@ internal sealed partial class MemberSessionLauncher(
         var deadline = DateTime.UtcNow + startWait();
         // Until the host grants its peer query rights (MemberHost.GrantPeer) it looks gone, so "exited" needs it seen once (M.ORCH-T2304).
         var granted = false;
-        var log = $"the host owner can read its log in that account's %LOCALAPPDATA%\\MindAttic\\MindAttic.Orchestrator\\terms\\{id}.log";
+        var log = $"the host owner can read its log in that account's %LOCALAPPDATA%\\MindAttic\\MindAttic.Helm\\terms\\{id}.log";
         while (true)
         {
             if (registered(id, registry) is { } record && TermMemberHosts.Matches(host, record))
