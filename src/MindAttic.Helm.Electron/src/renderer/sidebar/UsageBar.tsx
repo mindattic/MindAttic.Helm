@@ -13,10 +13,15 @@ export interface UsageBarProps {
   readonly nowMs: number;
   /** The week's pace (weekly bar only): its line now is a marker on the bar, the rest is in the tip. */
   readonly pace?: WeeklyPace;
+  /** Show the used percent after the bar (the login card's bars; the Flow strip writes its own line). */
+  readonly percent?: boolean;
 }
 
-/** One of a login card's small usage bars, banded on the raw used percent, its cutoff marked, its reset countdown and cutoff in the tip. */
-export function UsageBar({ label, what, window, cutoff, nowMs, pace }: UsageBarProps) {
+/** A bar's percent beside it: the used percent rounded, or "-" with no reading yet. */
+const usedText = (window: UsageWindow): string => (window.used === null ? "-" : `${String(Math.round(window.used))}%`);
+
+/** One of a login card's usage bars, banded on the raw used percent, its cutoff marked, its reset countdown and cutoff in the tip. */
+export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = false }: UsageBarProps) {
   const usage = usageTip(what, window, cutoff, nowMs);
   const tip = pace ? `${usage}; ${weeklyPaceText(pace)}` : usage;
   const line = pace?.linePercent ?? null;
@@ -33,6 +38,7 @@ export function UsageBar({ label, what, window, cutoff, nowMs, pace }: UsageBarP
             <span className="orch-usage-bar__pace" style={{ left: `${String(Math.min(100, Math.max(0, line)))}%` }} aria-hidden />
           )}
         </span>
+        {percent && <span className="orch-sidebar-row__muted orch-usage-bar__percent">{usedText(window)}</span>}
       </span>
     </Tooltip>
   );
@@ -43,7 +49,7 @@ export function NoFiveHourWindow() {
   const tip = "No 5-hour window: only its week paces it";
   return (
     <Tooltip content={tip}>
-      <span className="orch-sidebar-row__muted orch-usage-bar__label" aria-label={tip}>
+      <span className="orch-sidebar-row__muted orch-usage-bar__label orch-usage-bar__none" aria-label={tip}>
         no 5h window
       </span>
     </Tooltip>

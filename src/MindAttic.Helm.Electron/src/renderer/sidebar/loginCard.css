@@ -2,8 +2,41 @@
   padding-right: var(--ma-space-1);
 }
 
+/* The tree's expand/collapse chevron on a machine or login row: the kit draws it in the icon font, which doesn't show here, so a
+   plain triangle stands in (M.ORCH-T5100); the kit's open class still turns it to point down. */
+.orch-sidebar-tree .ma-treeview__row--group > .ma-treeview__chevron {
+  color: var(--ma-text);
+  font-size: 0;
+}
+
+.orch-sidebar-tree .ma-treeview__row--group > .ma-treeview__chevron::before {
+  content: "\25B8";
+  font-family: var(--ma-font-family);
+  font-size: 12px;
+  line-height: 1;
+}
+
 .orch-sidebar-login__icon {
   flex: none;
+}
+
+/* The card's name line over its bars line (M.ORCH-T5100): the row is one tree row high, so each line is kept short. */
+.orch-login-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.orch-login-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-2);
+  min-width: 0;
+  height: 14px;
+  line-height: 14px;
 }
 
 /* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
@@ -13,29 +46,61 @@
 }
 
 .orch-login-card__bars {
-  display: inline-flex;
-  flex: none;
+  display: flex;
   align-items: center;
   gap: var(--ma-space-2);
-  margin-left: auto;
+  min-width: 0;
+  height: 10px;
 }
 
 .orch-usage-bar {
   display: inline-flex;
   align-items: center;
   gap: var(--ma-space-1);
+  min-width: 0;
 }
 
 .orch-usage-bar__label {
+  flex: none;
   font-size: 10px;
 }
 
-/* The kit's .ma-progress has min-width: 80px, which two bars can't have in a 240px sidebar: the bars give way, the name doesn't. */
+.orch-usage-bar__percent {
+  flex: none;
+  min-width: 4ch;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.orch-usage-bar__none {
+  white-space: nowrap;
+}
+
+/* The kit's .ma-progress has min-width: 80px, more than the sidebar has: the bar takes what its line leaves. */
 .orch-usage-bar__bar {
   position: relative;
   flex: 0 1 28px;
   width: 28px;
   min-width: 8px;
+}
+
+/* On the login card each bar shares the bars line: up to 80px with its label and percent, the bar itself at least 20px. */
+.orch-login-card__bars .orch-usage-bar {
+  flex: 0 1 80px;
+  gap: 3px;
+}
+
+.orch-login-card__bars .orch-usage-bar__label,
+.orch-login-card__bars .orch-usage-bar__percent {
+  font-size: 9px;
+  line-height: 10px;
+}
+
+.orch-login-card__bars .orch-usage-bar__bar {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 20px;
 }
 
 .orch-usage-bar__progress {
@@ -62,15 +127,8 @@
   pointer-events: none;
 }
 
-.orch-login-card__bars,
-.orch-usage-bar {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
 .orch-login-card .orch-sidebar-login__name {
-  flex: 0 0 auto;
-  max-width: 60%;
+  flex: 0 1 auto;
 }
 
 .orch-usage-bar__bar .ma-progress__track {
@@ -80,11 +138,6 @@
 .orch-login-card__more {
   display: inline-flex;
   flex: none;
-  margin-left: auto;
-}
-
-.orch-login-card__bars + .orch-login-card__more {
-  margin-left: 0;
 }
 
 /* The API key's today's spend, where a login has its bars (WPF's ApiSpendFace). */
@@ -92,10 +145,6 @@
   flex: none;
   margin-left: auto;
   white-space: nowrap;
-}
-
-.orch-login-card__spend + .orch-login-card__more {
-  margin-left: 0;
 }
 
 .orch-org-strip {

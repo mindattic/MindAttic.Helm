@@ -11,9 +11,10 @@ import "./loginCard.css";
 
 /**
  * A login's card in the tree, as WPF's login tree header: its colour, its lock or off badge, its name and the last remote
- * start's or stop's answer, its weekly and 5-hour bars (from the logins slice, each tip with its reset countdown, ticking
- * here, and the login's own cutoff from the charts slice) and its menu, on "⋯" and on a right click. Under another mesh machine
- * the menu can sign the login in there (M.ORCH-T4991); the machine is `machine`, else the sidebar slice's machine holding this row.
+ * start's or stop's answer, under them its weekly and 5-hour bars each with its percent (from the logins slice, each tip with
+ * its reset countdown, ticking here, and the login's own cutoff from the charts slice) and its menu, on "⋯" and on a right click.
+ * Under another mesh machine the menu can sign the login in there (M.ORCH-T4991); the machine is `machine`, else the sidebar
+ * slice's machine holding this row.
  * On this machine it says whether the login is signed in, and its CLI count with how many have their own window open; its menu
  * starts with Start CLIs… (the many-repos New CLI dialog), Sign in while signed out, and Sign in all (M.ORCH-T4986).
  */
@@ -48,31 +49,35 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       title={tip || undefined}
     >
       <Avatar name={login.name} size="xs" square title={tip || login.name} aria-hidden className="orch-sidebar-login__icon" />
-      {login.locked && <Badge kind={tabStatusKind("locked")} label={login.statusWord || "Locked"} />}
-      {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
-      <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
-      {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
-      {here && windows.clis > 0 && (
-        <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
-          {String(windows.clis)}
-          {windows.windows > 0 && ` \u25A3${String(windows.windows)}`}
-        </span>
-      )}
-      {login.showBars && card && (
-        <span className="orch-login-card__bars">
-          <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} />
-          {card.weeklyPace.noFiveHourWindow ? (
-            <NoFiveHourWindow />
-          ) : (
-            <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} />
+      <span className="orch-login-card__body">
+        <span className="orch-login-card__top">
+          {login.locked && <Badge kind={tabStatusKind("locked")} label={login.statusWord || "Locked"} />}
+          {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
+          <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
+          {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
+          {here && windows.clis > 0 && (
+            <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
+              {String(windows.clis)}
+              {windows.windows > 0 && ` \u25A3${String(windows.windows)}`}
+            </span>
+          )}
+          {card?.apiSpend && (
+            <span className="orch-sidebar-row__muted orch-login-card__spend" title="Today's spend on the API key">
+              {card.apiSpend}
+            </span>
           )}
         </span>
-      )}
-      {card?.apiSpend && (
-        <span className="orch-sidebar-row__muted orch-login-card__spend" title="Today's spend on the API key">
-          {card.apiSpend}
-        </span>
-      )}
+        {login.showBars && card && (
+          <span className="orch-login-card__bars">
+            <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} percent />
+            {card.weeklyPace.noFiveHourWindow ? (
+              <NoFiveHourWindow />
+            ) : (
+              <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} percent />
+            )}
+          </span>
+        )}
+      </span>
       <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>
   );
