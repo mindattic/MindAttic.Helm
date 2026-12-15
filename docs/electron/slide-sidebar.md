@@ -13,12 +13,12 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See what's waiting on you | Just bring the sidebar in. **Find** at the top lists every CLI waiting on you, across all people, with what it asks |
 | Jump to a CLI by name | Start typing part of its repo, its person's name, its ticket or what it's doing, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list. Each result shows its wait and ticket; pinned CLIs list right after the waiting ones |
 | Answer from Find | With a waiting CLI highlighted, **Ctrl+Y** answers Yes and **Ctrl+N** answers No. **Tab** moves into the tree |
-| Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot |
-| Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again |
+| Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot under its name, person, wait and ticket, and read again every 3 s while you stay |
+| Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again. With nothing waiting it says so in a quiet notification |
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
 | Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
-| Quiet a CLI for a while | Right-click its row › **Snooze 30 minutes**. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
+| Quiet a CLI for a while | Right-click its row › **Snooze** › 15 minutes, 30 minutes, 1 hour or until 8:00 tomorrow. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
 | Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
 | Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |
 | Tell all of someone's CLIs the same thing | Their person row's menu › **Message its CLIs…**. The message is queued on each and sent as soon as that CLI is idle (e.g. "quicksave") |
@@ -55,7 +55,8 @@ Find, the glow and the waiting list are the Legion panel's top three picks of tw
 
 When one of this PC's CLIs starts waiting on you, Windows shows a notification naming the CLI, its person and what it asks.
 Clicking it brings that CLI's window forward, with no need to slide the sidebar in. It fires once per CLI each time it
-starts waiting, and never for what was already waiting when Helm started. To turn them off, set localStorage
+starts waiting, and never for what was already waiting when Helm started. Several CLIs starting to wait at once give one
+notification naming them; clicking it brings the first forward. A snoozed CLI gives none. To turn them off, set localStorage
 `orch.waitingNotifications` to `off`.
 
 ### The tree
@@ -138,7 +139,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (matching and keys, `finderKeyAction`, tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
-| Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
+| Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` and `waitingNotices` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |

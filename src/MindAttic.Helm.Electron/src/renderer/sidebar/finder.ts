@@ -109,6 +109,26 @@ export function waitingNotice(cli: FoundCli): { readonly title: string; readonly
   };
 }
 
+/** The notifications for <paramref name="fresh"/> CLIs that just started waiting (M.ORCH-T5130): one each for a single CLI,
+ * one together naming them for several at once; each says which CLI a click brings forward. */
+export function waitingNotices(
+  fresh: readonly FoundCli[],
+): { readonly title: string; readonly body: string; readonly tabId: string; readonly tag: string }[] {
+  const [first] = fresh;
+  if (!first) return [];
+  if (fresh.length === 1) return [{ ...waitingNotice(first), tabId: first.tabId, tag: `orch-waiting-${first.tabId}` }];
+  const names = fresh.map((cli) => `${cli.title} (${cli.person})`);
+  return [
+    {
+      title: `${String(fresh.length)} CLIs are waiting on you`,
+      body:
+        names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${String(names.length - 3)} more`,
+      tabId: first.tabId,
+      tag: "orch-waiting-many",
+    },
+  ];
+}
+
 /** What a key in Find does (M.ORCH-T5121, T5125): move the highlight, bring a CLI forward, focus mode on one, or nothing. */
 export type FinderKeyAction =
   | { readonly kind: "move"; readonly to: number }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { host } from "../host";
 import { cliPrefs, isSnoozed } from "./cliPrefs";
-import { findableClis, newlyWaiting, snapshotOf, waitingNotice, type StatusSnapshot } from "./finder";
+import { findableClis, newlyWaiting, snapshotOf, waitingNotices, type StatusSnapshot } from "./finder";
 
 /** Whether waiting notifications are on: unless localStorage orch.waitingNotifications is "off". */
 const notificationsOn = (): boolean => {
@@ -31,11 +31,12 @@ export function WaitingNotifier() {
     if (fresh.length === 0 || !notificationsOn() || typeof Notification === "undefined") return;
     // A snoozed CLI (M.ORCH-T5129) stays quiet until its snooze ends.
     const now = Date.now();
-    for (const cli of fresh.filter((each) => !isSnoozed(cliPrefs().snoozed, each.tabId, now))) {
-      const { title, body } = waitingNotice(cli);
-      const notice = new Notification(title, { body, tag: `orch-waiting-${cli.tabId}` });
+    // Several at once are one notification (M.ORCH-T5130); a snoozed CLI stays quiet.
+    const loud = fresh.filter((each) => !isSnoozed(cliPrefs().snoozed, each.tabId, now));
+    for (const { title, body, tabId, tag } of waitingNotices(loud)) {
+      const notice = new Notification(title, { body, tag });
       notice.onclick = () => {
-        void focusWindow.call({ tabId: cli.tabId });
+        void focusWindow.call({ tabId });
         notice.close();
       };
     }

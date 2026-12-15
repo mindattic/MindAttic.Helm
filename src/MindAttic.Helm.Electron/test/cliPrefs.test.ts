@@ -11,6 +11,7 @@ import {
   PINNED_KEY,
   prefsOf,
   SNOOZE_MS,
+  snoozeUntil,
   SNOOZED_KEY,
   togglePinned,
   WAITING_FIRST_KEY,
@@ -81,5 +82,18 @@ void test("a colour tag is set, replaced and taken off, and only #RRGGBB is kept
   assert.deepEqual(
     prefsOf((key) => (key === COLOURS_KEY ? JSON.stringify({ a: "#2E7D32", b: "blue", c: 5 }) : null)).colours,
     { a: "#2E7D32" },
+  );
+});
+
+void test("a snooze lasts 15 minutes, 30 minutes, an hour, or until 8:00 the next morning (M.ORCH-T5130)", () => {
+  const now = new Date(2026, 11, 15, 22, 30).getTime();
+  assert.equal(snoozeUntil("15m", now), now + 15 * 60_000);
+  assert.equal(snoozeUntil("30m", now), now + SNOOZE_MS);
+  assert.equal(snoozeUntil("1h", now), now + 60 * 60_000);
+  assert.equal(snoozeUntil("tomorrow", now), new Date(2026, 11, 16, 8, 0).getTime());
+  // Just after midnight, tomorrow is still the next calendar day.
+  assert.equal(
+    snoozeUntil("tomorrow", new Date(2026, 11, 16, 0, 10).getTime()),
+    new Date(2026, 11, 17, 8, 0).getTime(),
   );
 });

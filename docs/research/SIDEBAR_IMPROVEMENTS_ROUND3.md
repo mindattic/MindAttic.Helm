@@ -30,3 +30,9 @@ Built in that order where it is cheap, with tests for every pure piece. Nothing 
 
 **Built (v122, not yet deployed):** 1–5 (Find matches tickets and activity, shows waits and tickets, lists pinned after
 waiting, answers with Ctrl+Y / Ctrl+N, and Tab moves into the tree).
+
+**v123:** the independent review's fixes for round two (Escape in a dialog no longer closes the sidebar, replies carry no
+control keys, settings writes keep wrongly typed fields and refuse a duplicate hotkey, and smaller ones).
+
+**Built (v124, not yet deployed):** 6 (nothing-waiting notice), 9 (live preview every 3 s), 10 (preview header), 11 (snooze
+lengths) and 16 (batched notifications).

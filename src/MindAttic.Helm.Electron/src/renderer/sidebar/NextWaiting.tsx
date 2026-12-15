@@ -24,7 +24,12 @@ export function NextWaiting() {
     const onNext = () => {
       const now = Date.now();
       const tabId = nextWaiting(waitStarts(), last.current, (id) => isSnoozed(cliPrefs().snoozed, id, now));
-      if (tabId === undefined) return;
+      if (tabId === undefined) {
+        // Say so rather than do nothing (M.ORCH-T5130); a quiet notice, since the sidebar may be away.
+        if (typeof Notification !== "undefined")
+          new Notification("Nothing is waiting on you", { silent: true, tag: "orch-next-waiting-none" });
+        return;
+      }
       last.current = tabId;
       void focusWindow.call({ tabId });
     };

@@ -439,6 +439,26 @@ body {
   white-space: pre;
 }
 
+.orch-preview__head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: var(--ma-text-sm);
+}
+
+.orch-preview__title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-preview__person,
+.orch-preview__ticket {
+  color: var(--ma-muted);
+}
+
 .orch-preview__doing {
   margin-bottom: 4px;
   overflow: hidden;

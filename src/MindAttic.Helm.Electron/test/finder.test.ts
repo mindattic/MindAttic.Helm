@@ -8,6 +8,7 @@ import {
   findClis,
   findHeading,
   finderKeyAction,
+  waitingNotices,
   newlyWaiting,
   snapshotOf,
   waitingNotice,
@@ -187,4 +188,20 @@ void test("Ctrl+Y and Ctrl+N answer the highlighted CLI, and Tab moves into the 
   assert.equal(finderKeyAction("y", false, "", 0, 3), undefined);
   assert.deepEqual(finderKeyAction("Tab", false, "", 0, 3), { kind: "toTree" });
   assert.equal(finderKeyAction("Tab", true, "", 0, 3), undefined);
+});
+
+void test("one CLI starting to wait gets its own notification; several at once get one together (M.ORCH-T5130)", () => {
+  const cli = (tabId: string, title: string) => ({ tabId, title, person: "amy", status: "asking", asking: "ok?" });
+  assert.deepEqual(waitingNotices([]), []);
+  const [one] = waitingNotices([cli("a", "Helm")]);
+  assert.equal(one.title, "Helm is waiting on you");
+  assert.equal(one.tabId, "a");
+  assert.equal(one.tag, "orch-waiting-a");
+  const many = waitingNotices([cli("a", "Helm"), cli("b", "Docs")]);
+  assert.equal(many.length, 1);
+  assert.equal(many[0].title, "2 CLIs are waiting on you");
+  assert.equal(many[0].body, "Helm (amy), Docs (amy)");
+  assert.equal(many[0].tabId, "a");
+  const lots = waitingNotices(["a", "b", "c", "d", "e"].map((id) => cli(id, id.toUpperCase())));
+  assert.equal(lots[0].body, "A (amy), B (amy), C (amy) and 2 more");
 });

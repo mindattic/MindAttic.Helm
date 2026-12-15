@@ -1,7 +1,30 @@
 import { useEffect, useState } from "react";
 import { host } from "../host";
 import { PEEK_DELAY_MS, useHoveredCli } from "./hoverPreview";
-import { doingBySession } from "./cliActivity";
+import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
+import { findableClis } from "./finder";
+import { useWaitedMs, waitLabel } from "./waitClock";
+
+/** How often the preview reads again while the pointer rests on a CLI (M.ORCH-T5130). */
+export const PREVIEW_REFRESH_MS = 3_000;
+
+/** The preview's header (M.ORCH-T5130): the CLI, its person, how long it has waited and its ticket. */
+function PreviewHeader({ tabId }: { readonly tabId: string }) {
+  const machines = host.useHostState("sidebar")?.machines;
+  const notices = host.useHostState("notifications")?.toasts;
+  const waited = useWaitedMs(tabId);
+  const cli = findableClis(machines).find((each) => each.tabId === tabId);
+  if (!cli) return null;
+  const ticket = ticketsByTab((notices ?? []).map((toast) => toast.row)).get(tabId);
+  return (
+    <div className="orch-preview__head">
+      <span className="orch-preview__title">{cli.title}</span>
+      <span className="orch-preview__person">{cli.person}</span>
+      {waited !== undefined && <span className="orch-wait">waiting {waitLabel(waited)}</span>}
+      {ticket && <span className="orch-preview__ticket">{ticketChipText(ticket)}</span>}
+    </div>
+  );
+}
 
 /**
  * The hover preview (M.ORCH-T5127, the Legion panel's sixth pick): at the sidebar's foot, the last screen lines of the CLI the
@@ -23,14 +46,21 @@ export function CliPreview() {
   useEffect(() => {
     if (tabId === undefined) return;
     let current = true;
-    const timer = setTimeout(() => {
+    const read = () => {
       void peek.call({ tabId }).then((lines) => {
         if (current && Array.isArray(lines)) setShown({ tabId, lines });
       });
+    };
+    // Read after a short rest, then again every PREVIEW_REFRESH_MS while the pointer stays (M.ORCH-T5130).
+    let again: ReturnType<typeof setInterval> | undefined;
+    const timer = setTimeout(() => {
+      read();
+      again = setInterval(read, PREVIEW_REFRESH_MS);
     }, PEEK_DELAY_MS);
     return () => {
       current = false;
       clearTimeout(timer);
+      if (again !== undefined) clearInterval(again);
     };
     // peek is a stable host call; only the hovered CLI starts a read.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,6 +70,7 @@ export function CliPreview() {
   if (tabId === undefined || shown?.tabId !== tabId || !live) return null;
   return (
     <section className="orch-preview" aria-label="The hovered CLI's last lines" aria-live="polite">
+      <PreviewHeader tabId={tabId} />
       {doing(activity, tabId)}
       {shown.lines.length === 0 ? (
         <div className="orch-preview__empty">Nothing on its screen yet</div>

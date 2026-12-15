@@ -24,7 +24,7 @@ import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
 import { hoveredCli, setHoveredCli } from "../hoverPreview";
-import { setCliColour, snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
+import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
 import { LOGIN_SWATCHES } from "../loginCards";
 import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
@@ -519,14 +519,28 @@ function useTerminalMenu(
         },
       ],
     },
-    {
-      id: "cli.snooze",
-      label: snoozed ? "Wake (notify me again)" : "Snooze 30 minutes",
-      toolTip: "No notification, no glow, and the next-waiting hotkey skips it",
-      onSelect: () => {
-        snooze(cli.tabId, !snoozed);
-      },
-    },
+    snoozed
+      ? {
+          id: "cli.snooze",
+          label: "Wake (notify me again)",
+          onSelect: () => {
+            snooze(cli.tabId, false);
+          },
+        }
+      : {
+          id: "cli.snooze",
+          type: "submenu" as const,
+          label: "Snooze",
+          toolTip: "No notification, no glow, and the next-waiting hotkey skips it",
+          // M.ORCH-T5130: how long, not only 30 minutes.
+          submenu: SNOOZE_LENGTHS.map(([length, words]) => ({
+            id: `cli.snooze.${length}`,
+            label: words,
+            onSelect: () => {
+              snooze(cli.tabId, true, Date.now(), length);
+            },
+          })),
+        },
     { type: "separator" },
     { id: "cli.stop", label: "Stop", onSelect: () => void stop() },
   ];

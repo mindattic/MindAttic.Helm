@@ -156,9 +156,31 @@ export const togglePin = (tabId: string): void => {
   setCliPrefs({ pinned: togglePinned(current.pinned, tabId) });
 };
 
-/** Snoozes a CLI for SNOOZE_MS, or wakes it. */
-export const snooze = (tabId: string, on: boolean, now = Date.now()): void => {
-  setCliPrefs({ snoozed: withSnooze(current.snoozed, now, tabId, on ? now + SNOOZE_MS : undefined) });
+/** How long a snooze lasts (M.ORCH-T5130): a stretch, or until 8:00 tomorrow. */
+export type SnoozeLength = "15m" | "30m" | "1h" | "tomorrow";
+
+/** The snooze lengths the menu offers, in order, with their words. */
+export const SNOOZE_LENGTHS: readonly (readonly [SnoozeLength, string])[] = [
+  ["15m", "15 minutes"],
+  ["30m", "30 minutes"],
+  ["1h", "1 hour"],
+  ["tomorrow", "Until tomorrow (8:00)"],
+];
+
+/** When a snooze of <paramref name="length"/> started at <paramref name="now"/> ends: local 8:00 the next day for tomorrow. */
+export function snoozeUntil(length: SnoozeLength, now: number): number {
+  if (length === "15m") return now + 15 * 60_000;
+  if (length === "1h") return now + 60 * 60_000;
+  if (length === "30m") return now + SNOOZE_MS;
+  const morning = new Date(now);
+  morning.setDate(morning.getDate() + 1);
+  morning.setHours(8, 0, 0, 0);
+  return morning.getTime();
+}
+
+/** Snoozes a CLI for <paramref name="length"/> (30 minutes when none), or wakes it. */
+export const snooze = (tabId: string, on: boolean, now = Date.now(), length: SnoozeLength = "30m"): void => {
+  setCliPrefs({ snoozed: withSnooze(current.snoozed, now, tabId, on ? snoozeUntil(length, now) : undefined) });
 };
 
 // A snooze ends on its own: one shared minute tick looks again for every row (review fix, M.ORCH-T5129).
