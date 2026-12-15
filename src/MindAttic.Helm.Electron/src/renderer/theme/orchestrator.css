@@ -367,6 +367,7 @@ html.orch-slide .ma-titlebar,
 html.orch-slide .ma-statusbar,
 html.orch-slide .ma-shell-areas,
 html.orch-slide .ma-sidebar__footer,
+html.orch-slide .ma-sidebar__header,
 html.orch-slide .ma-sidebar__handle,
 html.orch-slide .ma-shell__body > .ma-splitter > :not(:first-child) {
   display: none !important;

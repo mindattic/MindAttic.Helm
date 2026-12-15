@@ -229,7 +229,8 @@ export function sidebarNodes(
   const names = slice.machines.map((machine) => machine.name);
   const agentsOf = (email: string) =>
     agents?.logins.find((entry) => entry.login.toLowerCase() === email.toLowerCase())?.agents ?? [];
-  return slice.machines.map((machine) => ({
+  // This machine only for now (owner, 2026-12-14, M.ORCH-T5117): a peer like Omni can't be reached reliably yet.
+  return slice.machines.filter((machine) => machine.isThis).map((machine) => ({
     key: sidebarKeys.machine(machine),
     label: machine.name,
     // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
