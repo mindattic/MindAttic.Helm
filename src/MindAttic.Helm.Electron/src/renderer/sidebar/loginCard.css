@@ -2,30 +2,42 @@
   padding-right: var(--ma-space-1);
 }
 
-/* The tree's expand/collapse chevron on a machine or login row: the kit draws it in the icon font, which doesn't show here, so a
-   plain triangle stands in (M.ORCH-T5100); the kit's open class still turns it to point down. */
+/* The tree's expand/collapse chevron (M.ORCH-T5241): the kit draws it in the icon font, which doesn't show here, so a chevron is
+   drawn from two borders of a small square; the kit's open class still turns it to point down. Every child's connector comes
+   down out of its centre: the tree indents half a chevron a level, and a leaf has no empty chevron slot before its connector. */
 .orch-sidebar-tree .ma-treeview__row--group > .ma-treeview__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ma-text);
   font-size: 0;
 }
 
 .orch-sidebar-tree .ma-treeview__row--group > .ma-treeview__chevron::before {
-  content: "\25B8";
-  font-family: var(--ma-font-family);
-  font-size: 12px;
-  line-height: 1;
+  width: 6px;
+  height: 6px;
+  margin-left: -2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.orch-sidebar-tree .ma-treeview__row:not(.ma-treeview__row--group) > .ma-treeview__chevron {
+  display: none;
 }
 
 .orch-sidebar-login__icon {
   flex: none;
 }
 
-/* The card's name line over its bars line (M.ORCH-T5100): the row is one tree row high, so each line is kept short. */
+/* The card on one line (M.ORCH-T5241): its name and facts, then its bars, every item the same gap apart. */
 .orch-login-card__body {
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   height: 100%;
 }
@@ -55,8 +67,9 @@
 /* Readable at a glance (M.ORCH-T5112): each bar's percent and the time to its reset in 11px text on a 14px line. */
 .orch-login-card__bars {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: var(--ma-space-2);
+  gap: 10px;
   min-width: 0;
   height: 14px;
 }

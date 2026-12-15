@@ -906,6 +906,21 @@ body {
   font-size: var(--ma-text-sm);
 }
 
+/* Add (M.ORCH-T5241): a filled square with a + in it. */
+.orch-sidebar-leaf__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--ma-radius-xs, 3px);
+  background: var(--ma-accent);
+  color: var(--ma-on-accent, #fff);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* Other nodes with a CLI on screen (WPF's presence marks) and another machine's CLI Stop, right of the row. */
 .orch-presence-marks {
   display: inline-flex;

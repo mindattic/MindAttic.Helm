@@ -39,10 +39,11 @@ export function shortCountdown(resetAt: string | null, nowMs: number): string | 
   const at = Date.parse(resetAt);
   if (Number.isNaN(at)) return undefined;
   const minutes = Math.max(0, Math.floor((at - nowMs) / 60_000));
+  // One unit, the largest that isn't zero, rounded down (M.ORCH-T5241): "6h", not "6h 6m"; the tip keeps the exact time.
   const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  if (days > 0) return `${String(days)}d ${String(hours)}h`;
-  return hours > 0 ? `${String(hours)}h ${String(minutes % 60)}m` : `${String(minutes)}m`;
+  const hours = Math.floor(minutes / 60);
+  if (days > 0) return `${String(days)}d`;
+  return hours > 0 ? `${String(hours)}h` : `${String(minutes)}m`;
 }
 
 /** A bar's tip: "5-hour: 42% used, resets in 3hr 14m; cutoff 98%". The cutoff is the login's own setting, shown, never changed here. */

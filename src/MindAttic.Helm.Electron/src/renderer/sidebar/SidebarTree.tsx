@@ -289,7 +289,7 @@ export function SidebarTree() {
           event.preventDefault();
           stop.click();
         }}
-        indent={14}
+        indent={8} /* half a chevron: a node's children sprout from its chevron (M.ORCH-T5241) */
         emptyText={slice ? "No machines" : "Connecting to the backend..."}
         draggableNodes
         dragThreshold={prefs.dragThreshold}

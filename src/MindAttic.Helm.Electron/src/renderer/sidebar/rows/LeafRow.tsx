@@ -735,7 +735,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
       return (
         <Leaf
           elbow={row.elbow}
-          icon={<span className="orch-sidebar-leaf__glyph">+</span>}
+          icon={<span className="orch-sidebar-leaf__add" aria-hidden="true">+</span>}
           label="Add"
           className={row.login.addDimmed ? "orch-sidebar-row--dim" : undefined}
           title={
