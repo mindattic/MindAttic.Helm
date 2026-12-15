@@ -44,7 +44,10 @@ TERMINAL_PROCESSES = {"windowsterminal.exe", "openconsole.exe", "conhost.exe"}
 FIND_NAME = "Find a CLI by repo, person, ticket or what it's doing"
 ARRANGE_SQUARE = "Pick a grid to arrange CLI windows"
 PICKER_TITLE = r"^Arrange CLI windows$"
-NATIVE_MENU_CLASS = "#32768"
+# Electron draws Menu.popup on Windows as a Chromium menu widget in its own process (one untitled window per open menu),
+# never a Win32 #32768 menu (M.ORCH-T5223).
+NATIVE_MENU_CLASS = "Chrome_WidgetWin_1"
+MENU_ITEM_TYPES = {"MenuItem", "RadioButton", "CheckBox"}
 
 
 class Helm:
@@ -191,7 +194,12 @@ class Helm:
     # ---- the native right-click menu --------------------------------------------------------------------------------
 
     def menus(self):
-        return windows.find(class_name=NATIVE_MENU_CLASS)
+        """The open right-click menu and its open submenus, the menu first: Helm's untitled windows other than the cover.
+        Windows come top of the z-order first and each submenu opens over its parent, so they're reversed."""
+        cover = self.cover()
+        found = [w for w in windows.find(process=PROCESS, class_name=NATIVE_MENU_CLASS)
+                 if w.hwnd != self.hwnd and not w.title and (cover is None or w.hwnd != cover.hwnd)]
+        return found[::-1]
 
     def wait_menu(self, count=1, timeout=3.0):
         return waits.until(lambda: len(self.menus()) >= count and self.menus(), timeout, 0.05, "the right-click menu")
@@ -199,7 +207,8 @@ class Helm:
     def menu_items(self, menu=None):
         menu = menu or self.wait_menu()[0]
         root = uia.window(handle=menu.hwnd)
-        return [i for i in uia.find_all(root, control_type="MenuItem")]
+        # Chromium shows a radio item (Colour tag's colours) as a RadioButton and a checkbox item as a CheckBox.
+        return [i for i in uia.find_all(root) if i.element_info.control_type in MENU_ITEM_TYPES]
 
     def menu_item(self, name_re, menu=None):
         for item in self.menu_items(menu):

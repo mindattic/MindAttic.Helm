@@ -34,6 +34,8 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 - [ ] Yes/No and Reply… type into the right CLI; a reply with a pasted Escape or Ctrl+C arrives as plain text.
 - [ ] Right-click menu: Bring forward, Focus alone, Hide/Show, Rename, Restart, Pause/Resume /allocate, Copy its last
       lines, Hand off to, Colour tag, Pin, Snooze, Stop. Stop shows a Reopen toast that brings it back.
+- [ ] The row and person menus are OS menus at the pointer (Windows-styled, they can spill past the sidebar's edge), and
+      Shift+F10 or the Menu key on a highlighted row opens the same menu at the row. The sidebar stays in while one is open.
 - [ ] Hand off to lists people with their week used, least used first, and the CLI moves once idle.
 - [ ] Delete on a highlighted tree row stops that CLI (with its confirm).
 - [ ] Person menu › Message its CLIs… queues the text to each idle one.

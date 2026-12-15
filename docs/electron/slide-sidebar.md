@@ -14,7 +14,12 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 - The always-disabled **General Prompt** stand-in row is gone.
 - Idle duplicate chat rows clean themselves up: a chat over the same Claude session as another open chat is closed (archived, reopenable) after "Stale chat clean-up (seconds)", 120 by default (M.ORCH-T5146, docs/SERVICES.md "Open chats").
 - An idle chat lists under "CLIs" only while it is in use: one with nothing sent or done in it for "Close an unused chat after (minutes)", 30 by default, is closed (archived, reopenable), such as one a save-state restore or the crash fallback reopened and nobody touched since. Running and waiting chats always list (M.ORCH-T5215, docs/SERVICES.md "Open chats").
-- Right-click menus on rows and person cards open at the pointer (the OS menu).
+- Right-click menus on rows and person cards open at the pointer (the OS menu). Shift+F10 and the Menu key open the
+  highlighted row's menu the same way, at the row. The kit's `<ContextMenu native>` reaches Main's menu host through
+  `window.mindattic` (the preload's `@mindattic/electron-bridge/preload` import; createApp's `menus: {}` makes the host).
+  On Windows, Electron draws the menu as a Chromium menu window of Helm's own process (class `Chrome_WidgetWin_1`, no
+  title, a second one per open submenu), not a Win32 `#32768` menu. It doesn't take focus, so the sidebar stays in while it
+  is open, and Escape closes only the menu (M.ORCH-T5223).
 - Every icon is a rounded box, never a circle.
 - The slide-in and the cover's fade are instant by default and share one speed (`slideMs` in slide.json, 0 = instant); the
   settings cog's **Slide & fade in** slider makes both slower.
