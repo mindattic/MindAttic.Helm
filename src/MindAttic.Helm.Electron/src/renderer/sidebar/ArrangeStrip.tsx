@@ -1,4 +1,5 @@
-import { toast, Tooltip } from "@mindattic/electron-react";
+import { toast } from "@mindattic/electron-react";
+import { Tooltip } from "../tooltips/Tooltip";
 import { useEffect, useRef, useState } from "react";
 import { providerChoices } from "../app/providers";
 import { OPEN_PROJECT_PROVIDER } from "../dialogs/openProject";

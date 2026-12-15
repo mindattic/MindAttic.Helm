@@ -1,4 +1,5 @@
 import { host } from "../host";
+import { TooltipDelaySync } from "../tooltips/TooltipDelay";
 import { ArrangeStrip } from "./ArrangeStrip";
 import { CliFinder } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
@@ -66,6 +67,7 @@ export function CodeSidebar() {
     <div className="orch-code-sidebar">
       {/* Outside every panel, so collapsing one never silences the notifications or takes Find away (M.ORCH-T5121, T5123). */}
       <WaitingNotifier />
+      <TooltipDelaySync />
       <LinkNotifier />
       <NextWaiting />
       <StuckWatcher />

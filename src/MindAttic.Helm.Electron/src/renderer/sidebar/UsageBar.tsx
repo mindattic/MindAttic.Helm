@@ -1,4 +1,5 @@
-import { ProgressBar, Tooltip } from "@mindattic/electron-react";
+import { ProgressBar } from "@mindattic/electron-react";
+import { Tooltip } from "../tooltips/Tooltip";
 import { weeklyPaceText, type WeeklyPace } from "../pacing/pacing";
 import { barValue, bandTone, shortCountdown, usageTip, type UsageWindow } from "./loginCards";
 

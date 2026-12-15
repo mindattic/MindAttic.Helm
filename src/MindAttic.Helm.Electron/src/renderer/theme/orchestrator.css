@@ -1144,3 +1144,13 @@ html.orch-slide .ma-sidebar {
 .orch-done__item--new::before {
   border-radius: var(--ma-radius-xs, 3px) !important;
 }
+
+/* Tooltips (M.ORCH-T5236): every one a rounded callout, the kit's and the title tips titleTips.ts draws alike. */
+.ma-tooltip {
+  border-radius: 8px;
+}
+
+/* A title tip keeps the title's own line breaks. */
+.orch-title-tip {
+  white-space: pre-line;
+}

@@ -7764,6 +7764,10 @@
             "additionalProperties": false
           },
           "description": "Each login's own Show CLI windows choice, which wins over showCliWindows; a login not listed follows it."
+        },
+        "tooltipDelayMs": {
+          "type": "number",
+          "description": "Milliseconds a hover waits before a tooltip opens; 0 (the default) opens it at once (CliTooltipDelayMs, M.ORCH-T5236)."
         }
       },
       "required": [
@@ -7771,10 +7775,11 @@
         "font",
         "symbolTabLabels",
         "showCliWindows",
-        "cliWindowsByLogin"
+        "cliWindowsByLogin",
+        "tooltipDelayMs"
       ],
       "additionalProperties": false,
-      "description": "The dashboard's theme, font, bar labels and Show CLI windows as the settings hold them on this machine (Core's PreferencesModel)."
+      "description": "The dashboard's theme, font, bar labels, Show CLI windows and tooltip delay as the settings hold them on this machine (Core's PreferencesModel)."
     },
     "welcome": {
       "type": "object",

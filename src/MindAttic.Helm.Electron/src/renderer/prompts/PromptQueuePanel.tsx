@@ -1,4 +1,5 @@
-import { ContextMenu, EmptyState, IconButton, ListView, Tooltip, type ContextMenuProps, type ListRowState } from "@mindattic/electron-react";
+import { ContextMenu, EmptyState, IconButton, ListView, type ContextMenuProps, type ListRowState } from "@mindattic/electron-react";
+import { Tooltip } from "../tooltips/Tooltip";
 import { useEffect, useState } from "react";
 import { host } from "../host";
 import { PromptCompose } from "./PromptCompose";

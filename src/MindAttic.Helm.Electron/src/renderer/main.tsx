@@ -6,6 +6,10 @@ import { createBridge, platform } from "@mindattic/electron-react";
 import { pickerParamsOf } from "../shared/arrangePicker";
 import { mountOrchestrator } from "./mount";
 import { electronNative } from "./native";
+import { startTitleTips } from "./tooltips/titleTips";
+
+// Every title tooltip as a rounded callout, at the setting's delay (M.ORCH-T5236), in every window this renderer draws.
+startTitleTips();
 
 // Dev builds log renderer tasks over 50 ms (M.ORCH-T4694); packaged builds leave the module out.
 if (import.meta.env.DEV) void import("./perf/longtasks").then(({ logLongTasks }) => logLongTasks());
