@@ -185,8 +185,26 @@ void test("slide and fade are instant by default (one speed, 0); slide.json may 
   assert.equal(slideSettingsOf({ slideMs: 5000 }).slideMs, 0);
   assert.equal(slideSettingsOf({ slideMs: "fast" }).slideMs, 0);
   const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0 };
-  assert.deepEqual(slideSettingsChange(current, { slideMs: 400 }), { slideMs: 400 });
+  assert.deepEqual(slideSettingsChange(current, { slideMs: 400 }), { slideMs: 400, slideMsChosen: true });
   assert.deepEqual(slideSettingsChange(current, { slideMs: "slow" }), {});
   // The fade has no speed of its own any more: a fadeMs is ignored.
   assert.deepEqual(slideSettingsChange(current, { fadeMs: 60 }), {});
+});
+
+void test("a slide.json an older build wrote keeps neither its fadeMs nor its old default speed (M.ORCH-T5221)", () => {
+  const old = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 };
+  assert.deepEqual(slideSettingsOf(old), { ...DEFAULT_SLIDE_SETTINGS });
+  assert.equal("fadeMs" in slideSettingsOf(old), false);
+  // Any other speed was the owner's, marker or not.
+  assert.equal(slideSettingsOf({ ...old, slideMs: 400 }).slideMs, 400);
+  // The owner moved the slider to 150: slideMsChosen keeps it.
+  assert.deepEqual(slideSettingsOf({ ...old, slideMsChosen: true }), {
+    ...DEFAULT_SLIDE_SETTINGS,
+    slideMs: 150,
+    slideMsChosen: true,
+  });
+  assert.equal(slideSettingsOf({ ...old, slideMsChosen: "yes" }).slideMs, 0);
+  // A slider move records the choice, so it survives the next read.
+  const change = slideSettingsChange(DEFAULT_SLIDE_SETTINGS, { slideMs: 150 });
+  assert.equal(slideSettingsOf({ ...DEFAULT_SLIDE_SETTINGS, ...change }).slideMs, 150);
 });

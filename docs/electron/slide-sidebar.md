@@ -141,6 +141,11 @@ The tray has the cover checkbox too, and the file can still be edited by hand.
 | `cover` | `false` | A translucent, click-blocking cover over the desktop while the sidebar is in | Slide-in settings, or Tray › **Dim the desktop behind the sidebar** |
 | `nextHotkey` | `Control+Alt+N` | The global hotkey that brings forward the next CLI waiting on you. `""` turns it off | Slide-in settings › **Next waiting** |
 | `hotkey` | `Control+Alt+Space` | The global hotkey that slides the sidebar in or away, as an [Electron accelerator](https://www.electronjs.org/docs/latest/api/accelerator). `""` turns it off | Slide-in settings › **Change** / **Off**, or Tray › **Slide-in hotkey: … (edit…)** opens the file |
+| `slideMs` | `0` | How long the slide and the cover's fade take, in ms; 0 is instant | Settings cog › **Slide & fade in** |
+
+Moving the slider also writes `"slideMsChosen": true` (M.ORCH-T5221). Older builds wrote their defaults (`slideMs: 150`,
+`fadeMs: 120`) into the file, so without that marker a saved `slideMs` of 150 reads as unset (today's 0); `fadeMs` is ignored
+and dropped at the next write.
 
 If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
 

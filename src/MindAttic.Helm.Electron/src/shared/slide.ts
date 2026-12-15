@@ -20,6 +20,8 @@ export interface SlideSettings {
    * instant; more slides and fades in over that time.
    */
   readonly slideMs: number;
+  /** Set once the owner moves the speed slider (M.ORCH-T5221), so a slideMs equal to an old default is still his choice. */
+  readonly slideMsChosen?: true;
 }
 
 /** The slide lengths offered, in ms; 0 (instant) by default (owner, M.ORCH-T5147). */
@@ -41,14 +43,27 @@ export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   slideMs: 0,
 };
 
-/** What a parsed slide.json holds, as settings; anything missing or of the wrong type is its default. */
+/** The slide lengths older builds wrote to slide.json as their default (150 ms, M.ORCH-T5134), never the owner's choice. */
+export const OLD_SLIDE_MS_DEFAULTS: readonly number[] = [150];
+
+/**
+ * What a parsed slide.json holds, as settings; anything missing or of the wrong type is its default. M.ORCH-T5221: the old
+ * fadeMs is dropped, and a slideMs equal to an old default reads as unset (today's default) unless slideMsChosen says the owner
+ * picked it, so the instant default reaches a file an older build wrote.
+ */
 export function slideSettingsOf(raw: unknown): SlideSettings {
   const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const chosen = o.slideMsChosen === true;
+  const slideMs = slideMsOf(o.slideMs);
   return {
     cover: typeof o.cover === "boolean" ? o.cover : DEFAULT_SLIDE_SETTINGS.cover,
     hotkey: typeof o.hotkey === "string" ? o.hotkey.trim() : DEFAULT_SLIDE_SETTINGS.hotkey,
     nextHotkey: typeof o.nextHotkey === "string" ? o.nextHotkey.trim() : DEFAULT_SLIDE_SETTINGS.nextHotkey,
-    slideMs: slideMsOf(o.slideMs) ?? DEFAULT_SLIDE_SETTINGS.slideMs,
+    slideMs:
+      slideMs === undefined || (!chosen && OLD_SLIDE_MS_DEFAULTS.includes(slideMs))
+        ? DEFAULT_SLIDE_SETTINGS.slideMs
+        : slideMs,
+    ...(chosen && { slideMsChosen: true as const }),
   };
 }
 
@@ -71,10 +86,13 @@ export const sameAccelerator = (a: string, b: string): boolean =>
  */
 export function slideSettingsChange(current: SlideSettings, raw: unknown): Partial<SlideSettings> {
   const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number } = {};
+  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number; slideMsChosen?: true } = {};
   if (typeof asked.cover === "boolean") change.cover = asked.cover;
   const slideMs = slideMsOf(asked.slideMs);
-  if (slideMs !== undefined) change.slideMs = slideMs;
+  if (slideMs !== undefined) {
+    change.slideMs = slideMs;
+    change.slideMsChosen = true;
+  }
   const hotkey = typeof asked.hotkey === "string" ? asked.hotkey.trim() : undefined;
   const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
   const otherOf = (mine: "hotkey" | "nextHotkey") =>
