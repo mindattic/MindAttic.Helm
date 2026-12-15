@@ -66,7 +66,7 @@ public sealed class HookScriptTests
         psi.Environment.Remove("MINDATTIC_TICKETS_DB");
         psi.Environment.Remove("MINDATTIC_WORKFLOW_DB");
         // Keep-going never asks this machine's orchestrator what `next` would hand out: none is found unless a test sets one.
-        psi.Environment["MINDATTIC_HELM"] = Path.Combine(dir, "no-helm.exe");
+        psi.Environment["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "no-orchestrator.exe");
         // Inside claude.exe on its /login, whatever the machine running the tests is signed in with.
         foreach (var auth in AuthVariables) psi.Environment.Remove(auth);
         // On the global login unless a test puts the CLI on one of its own (M.ORCH-T559), whatever runs the tests.
@@ -734,7 +734,7 @@ public sealed class HookScriptTests
 
         ClaudeReports(40);
         var told = Gate(Prompt("carry on"), AgentGate.ContextScriptName).Output;
-        Assert.That(told, Does.Contain("systemMessage").And.Contain("12 min").And.Contain("isn't running"));
+        Assert.That(told, Does.Contain("systemMessage").And.Contain("12 min").And.Contain("stopped or stalled"));
         Assert.That(told, Does.Not.Contain("\"block\""));
 
         ClaudeReports(99);
@@ -1441,7 +1441,7 @@ public sealed class HookScriptTests
         Status(new { subagent_note = "Subagents: up to 3." }, at: DateTime.UtcNow.AddMinutes(-10));
         var stale = Gate(Prompt(), AgentGate.ContextScriptName).Output;
         Assert.That(stale, Does.Not.Contain("Subagents: up to 3."), "a stale note isn't passed on");
-        Assert.That(stale, Does.Contain("isn't running"), "the stale file is reported as the daemon being down (M.ORCH-T167)");
+        Assert.That(stale, Does.Contain("stopped or stalled"), "the stale file is reported as the daemon being down (M.ORCH-T167)");
     }
 
     [Test]

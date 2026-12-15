@@ -102,6 +102,9 @@ public sealed class ContextCyclerTests
             // The dashboard's Save button (M.ORCH-T1724/T1769): types /quicksave or /quickload only when the user clicks
             // Save, or confirms Quick Save All / Quick Load All - an explicit user action, never the daemon on its own.
             .Where(f => !f.EndsWith($"{Path.DirectorySeparatorChar}MainViewModel.Save.cs", StringComparison.Ordinal))
+            // The same Save button's forced quicksave (M.ORCH-T4110), now in OpenClis.cs over IOpenClis for the Electron UiHost: one CLI's
+            // /quicksave on the user's click or Quick Save All, never the daemon on its own.
+            .Where(f => !f.EndsWith($"{Path.DirectorySeparatorChar}OpenClis.cs", StringComparison.Ordinal))
             // The dashboard's reply box sends only what you type yourself; nothing may send these on its own.
             .Where(f => File.ReadAllText(f) is var t && (t.Contains("\"/quicksave\"") || t.Contains("\"/clear\"") || t.Contains("\"/quickload\"")))
             .ToList();
@@ -172,7 +175,7 @@ public sealed class ContextCyclerTests
                 psi.Environment["APPDATA"] = dir; // approvals come from here, never this machine's settings
                 psi.Environment["MINDATTIC_CLI_PID"] = cli.ToString();
                 // No real orchestrator to ask (this machine has one installed): its answer would replace the count under test.
-                psi.Environment["MINDATTIC_HELM"] = Path.Combine(dir, "no-helm.exe");
+                psi.Environment["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "no-orchestrator.exe");
                 using var p = System.Diagnostics.Process.Start(psi)!;
                 p.StandardInput.Write(System.Text.Json.JsonSerializer.Serialize(input));
                 p.StandardInput.Close();

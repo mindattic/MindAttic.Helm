@@ -227,7 +227,7 @@ public sealed class OrchestratorDbLocalTests
     {
         var python = Setup.AgentGate.WorkspacePython;
         foreach (var table in OrchestratorDb.LocalTables) Assert.That(python, Does.Contain("\"" + table + "\""), table);
-        Assert.That(python, Does.Contain("return ORCH_LOCAL_DB if os.path.isfile(ORCH_LOCAL_DB) else ORCH_DB"), "the database until the orchestrator made the local file");
+        Assert.That(python, Does.Contain("return ORCH_LOCAL_DB if ORCH_LOCAL_DB == SQL_DB or os.path.isfile(ORCH_LOCAL_DB) else ORCH_DB"), "SQL Server's store, else the database until the orchestrator made the local file");
         Assert.That(python, Does.Contain("state_tx(table=\"cli_marks\", path=local_db())"));
         Assert.That(python, Does.Contain("db_connect(2, path)"), "the gate's events");
         Assert.That(Setup.HeavyGate.Python, Does.Contain("db_connect(2, path, isolation_level=None)"), "the heavy leases");

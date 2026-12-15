@@ -367,8 +367,8 @@ public sealed class PacerTests
                 "the PowerShell call form still counts (this scratch workspace has no database to look M.ORCH-T1 up in)");
             Assert.That(Gate(uss, "PowerShell", new { command = "& 'workflow' ticket close M.ORCH-T1 --repo MindAttic.Orchestrator --ref x" }), Does.Contain("\"deny\""),
                 "and through the legacy workflow shim (M.ORCH-T564)");
-            Assert.That(Gate(uss, "Bash", new { command = $"git -C {Path.Combine(ws, "MindAttic.Helm")} commit -m x" }), Does.Contain("\"deny\""));
-            Assert.That(Gate(uss, "Bash", new { command = $"git -C {Path.Combine(ws, "MindAttic.Helm")} log -1" }), Is.Empty, "reading another repo is fine");
+            Assert.That(Gate(uss, "Bash", new { command = $"git -C {Path.Combine(ws, "MindAttic.Orchestrator")} commit -m x" }), Does.Contain("\"deny\""));
+            Assert.That(Gate(uss, "Bash", new { command = $"git -C {Path.Combine(ws, "MindAttic.Orchestrator")} log -1" }), Is.Empty, "reading another repo is fine");
             var orchRepo = Path.Combine(ws, "MindAttic.Orchestrator");
             foreach (var read in new[] { $"git -C {orchRepo} log --oneline | grep -i commit", $"git -C {orchRepo} diff -- src/add.cs",
                                          $"git -C {orchRepo} log -5 && git commit -am 'mine'" })
