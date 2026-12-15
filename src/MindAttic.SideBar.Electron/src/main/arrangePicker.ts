@@ -12,9 +12,11 @@ import {
   GRID_MAX,
   gridSizeOf,
   pagePoint,
+  pickerAnchor,
   pickerBounds,
   pickerCap,
   pickerLayout,
+  pickerRoom,
   pickerRoute,
   type GridSize,
   type Point,
@@ -22,7 +24,7 @@ import {
 } from "../shared/arrangePicker";
 
 // M.ORCH-T5216: the Arrange picker on its own layer. The sidebar's Arrange square asks for it; Main opens a frameless,
-// transparent, always-on-top window owned by the sidebar, its first cell over the square, and grows it with the grid inside
+// transparent, always-on-top window owned by the sidebar, its first cell just below the square (M.ORCH-T5261), and grows it with the grid inside
 // the screen's work area. A drag that starts on the square keeps the pointer in the sidebar until release, so Main reads the
 // pointer and hands it to the picker; a press without a drag leaves the picker open and focused for a click or the keys.
 // What it picks goes back to the sidebar, which arranges through cmd.cli.tile with its pins, as before.
@@ -98,8 +100,9 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const running = typeof asked.running === "number" && asked.running >= 0 ? Math.trunc(asked.running) : 0;
     const zoom = parent.webContents.getZoomFactor();
     const content = parent.getContentBounds();
-    const anchor = { x: content.x + square.x * zoom, y: content.y + square.y * zoom };
-    const work = screen.getDisplayNearestPoint({ x: Math.round(anchor.x), y: Math.round(anchor.y) }).workArea;
+    const anchor = pickerAnchor(content, square, zoom);
+    const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.x), y: Math.round(anchor.y) });
+    const work = pickerRoom(display.bounds, display.workArea);
     const cap = pickerCap(anchor, work, zoom, GRID_MAX);
     const bounds = pickerBounds(anchor, pickerLayout({ cols: 1, rows: 1 }, cap), zoom, work);
     const window = new BrowserWindow({

@@ -8,7 +8,10 @@ import {
   pagePoint,
   PICKER_PAD,
   PICKER_PITCH,
+  pickerAnchor,
   pickerBounds,
+  pickerRoom,
+  PICKER_GAP,
   pickerCap,
   pickerLayout,
   pickerParamsOf,
@@ -186,4 +189,16 @@ void test("Home and End jump to 1 x 1 and the maximum; nothing picked starts at 
   assert.deepEqual(gridStep(undefined, "End"), GRID_MAX);
   assert.deepEqual(gridStep(undefined, "ArrowDown"), { cols: 1, rows: 1 });
   assert.equal(gridStep({ cols: 2, rows: 2 }, "a"), undefined);
+});
+
+void test("the picker opens just below the Arrange square, its left edge on the square's (M.ORCH-T5261)", () => {
+  const square = { x: 40, y: 8, height: 28 };
+  assert.deepEqual(pickerAnchor({ x: 0, y: 0 }, square, 1), { x: 40, y: 8 + 28 + PICKER_GAP });
+  assert.deepEqual(pickerAnchor({ x: 100, y: 50 }, square, 1.5), { x: 160, y: 50 + (8 + 28 + PICKER_GAP) * 1.5 });
+});
+
+void test("a pinned sidebar's strip counts as room: the picker may open over it", () => {
+  const screenBounds = { x: 0, y: 0, width: 1920, height: 1080 };
+  const workArea = { x: 360, y: 0, width: 1560, height: 1040 };
+  assert.deepEqual(pickerRoom(screenBounds, workArea), { x: 0, y: 0, width: 1920, height: 1040 });
 });

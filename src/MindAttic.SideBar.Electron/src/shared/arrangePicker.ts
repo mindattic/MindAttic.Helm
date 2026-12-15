@@ -97,6 +97,31 @@ export function pickerCap(anchor: Point, work: Rect, zoom: number, max: GridSize
   return { cols, rows };
 }
 
+/** The gap, in page pixels, between the Arrange square's bottom and the picker's first cell (M.ORCH-T5261). */
+export const PICKER_GAP = 4;
+
+/**
+ * Where the picker's first cell goes (M.ORCH-T5261): just below the Arrange square, its left edge on the square's, so the
+ * grid spreads down and to the right of the square instead of over it. `content` is the sidebar's content origin on screen;
+ * `square` is in page pixels.
+ */
+export const pickerAnchor = (
+  content: Point,
+  square: { readonly x: number; readonly y: number; readonly height: number },
+  zoom: number,
+): Point => ({ x: content.x + square.x * zoom, y: content.y + (square.y + square.height + PICKER_GAP) * zoom });
+
+/**
+ * The room the picker may take (M.ORCH-T5261): the work area's height, but the whole screen's width from its left edge, since
+ * a pinned sidebar's strip is cut out of the work area (M.ORCH-T5246) and the picker opens over that strip.
+ */
+export const pickerRoom = (screenBounds: Rect, workArea: Rect): Rect => ({
+  x: screenBounds.x,
+  y: workArea.y,
+  width: workArea.x + workArea.width - screenBounds.x,
+  height: workArea.height,
+});
+
 /**
  * The picker window's screen bounds for a panel of <paramref name="size"/> page pixels: its first cell over the anchor,
  * scaled by the page's zoom, and held inside the work area.
