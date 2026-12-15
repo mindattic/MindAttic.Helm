@@ -110,7 +110,7 @@ void test("while Helm is the slide-in, the menu carries the cover checkbox and t
   );
   const cover = items.find((item) => item.id === TRAY_IDS.slideCover);
   assert.equal(cover?.type, "checkbox");
-  assert.equal(cover?.checked, false);
+  assert.equal(cover.checked, false);
   assert.equal(trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideCover)?.checked, true);
   assert.equal(
     trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideHotkey)?.label,

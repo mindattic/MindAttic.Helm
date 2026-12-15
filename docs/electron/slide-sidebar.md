@@ -10,10 +10,25 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 |---|---|
 | Bring the sidebar in | Rest the pointer on the leftmost pixel column of the leftmost screen for 0.5 s, or press the hotkey (Ctrl+Alt+Space by default) |
 | Put it away | Press Escape, press the hotkey again, or click anywhere outside it |
+| See what's waiting on you | Just bring the sidebar in. **Find** at the top lists every CLI waiting on you, across all people, with what it asks |
+| Jump to a CLI by name | Start typing part of its repo or its person's name, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes |
 | Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3 |
+
+### Find
+
+Find takes the keyboard every time the sidebar slides in, so you can type at once. With nothing typed it lists the CLIs
+waiting on you (status *asking*), in tree order, each with its person and the question it's asking. Typing narrows every CLI
+on this PC to those whose repo or person contains each word you typed, in any case, with those waiting on you first. It lists
+up to nine. Enter, or a click, brings that CLI's window forward, and the sidebar slides away.
+
+A CLI waiting on you glows, both here and in the tree. With reduced motion set in Windows, the glow holds still instead of
+pulsing.
+
+Find, the glow and the waiting list are the Legion panel's top three picks of twenty proposed improvements
+(docs/research/SIDEBAR_IMPROVEMENTS_VOTE.md).
 
 ### The tree
 
@@ -73,11 +88,12 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tray items | `src/shared/tray.ts`, `src/main/tray.ts` |
 | Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts`, `SidebarTree.tsx`, `rows/LeafRow.tsx` |
+| Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).

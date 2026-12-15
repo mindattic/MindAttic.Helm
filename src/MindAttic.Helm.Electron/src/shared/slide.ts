@@ -1,6 +1,9 @@
 /** The class on <html> while Helm is the slide-in sidebar (M.ORCH-T5117): the page shows the tree alone. */
 export const SLIDE_CLASS = "orch-slide";
 
+/** The window event Main fires in the page each time the sidebar slides in, so Find takes the keyboard (M.ORCH-T5121). */
+export const SLIDE_IN_EVENT = "orch-slide-in";
+
 /** The slide-in sidebar's settings (M.ORCH-T5119, M.ORCH-T5120). */
 export interface SlideSettings {
   /** Whether the translucent, click-taking cover sits behind the sidebar while it's in. */

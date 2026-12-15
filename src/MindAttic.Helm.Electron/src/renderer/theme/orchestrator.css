@@ -183,13 +183,134 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* The slide-in sidebar's Find (M.ORCH-T5121): a search box, what waits on you or matches, one row per CLI. */
+.orch-finder {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px var(--ma-space-2) 6px;
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.orch-finder__input {
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--ma-space-2);
+  border: 1px solid var(--ma-field-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font: inherit;
+  outline: none;
+}
+
+.orch-finder__input:focus {
+  border-color: var(--ma-focus);
+}
+
+.orch-finder__heading {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-finder__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-finder__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.orch-finder__item--at {
+  background: var(--ma-hover);
+}
+
+.orch-finder__key {
+  width: 10px;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.orch-finder__nostatus {
+  width: 18px;
+}
+
+.orch-finder__text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.orch-finder__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-finder__person {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-finder__asking {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--orch-task-waiting);
+  font-size: var(--ma-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A CLI waiting on you glows, in the tree and in Find (M.ORCH-T5121, the Legion panel's first pick). */
+.ma-badge.orch-badge--asking {
+  animation: orch-asking-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes orch-asking-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 8px 2px var(--orch-task-waiting);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-badge.orch-badge--asking {
+    animation: none;
+    box-shadow: 0 0 6px 1px var(--orch-task-waiting);
+  }
+}
+
 .orch-arrange {
   display: flex;
   flex: none;
   align-items: center;
   gap: 6px;
   padding: 6px var(--ma-space-2);
-  border-bottom: 1px solid var(--ma-border);
+  border-bottom: 1px solid var(--ma-chrome-border);
 }
 
 .orch-arrange__label {
@@ -212,7 +333,7 @@ body {
 }
 
 .orch-arrange__button:hover:not(:disabled) {
-  border-color: var(--ma-border);
+  border-color: var(--ma-chrome-border);
   background: var(--ma-surface-raised, rgba(255, 255, 255, 0.06));
   color: var(--ma-text);
 }

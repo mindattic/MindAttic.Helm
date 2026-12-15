@@ -1,0 +1,84 @@
+// The slide-in sidebar's Find (M.ORCH-T5121): waiting CLIs with nothing typed, matches by title or person when typed.
+// Run only when the owner asks: npm test.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { FIND_LIMIT, findableClis, findClis, findHeading, type FoundCli } from "../src/renderer/sidebar/finder.ts";
+import type { SidebarMachine } from "../src/renderer/sidebar/sidebarNodes.ts";
+
+const found = (tabId: string, title: string, person: string, status: string | null = "idle"): FoundCli => ({
+  tabId,
+  title,
+  person,
+  status,
+  asking: null,
+});
+
+const clis = [
+  found("1", "MindAttic.Helm", "Erin", "busy"),
+  found("2", "MindAttic.Docs", "Jordan", "asking"),
+  found("3", "Prose", "Amy"),
+  found("4", "MindAttic.Tickets", "Amy", "asking"),
+];
+
+void test("with nothing typed it lists only the CLIs waiting on you", () => {
+  assert.deepEqual(
+    findClis(clis, "").map((c) => c.tabId),
+    ["2", "4"],
+  );
+  assert.deepEqual(
+    findClis(clis, "   ").map((c) => c.tabId),
+    ["2", "4"],
+  );
+});
+
+void test("typing matches the title or the person, any case, every word, waiting ones first", () => {
+  assert.deepEqual(
+    findClis(clis, "mindattic").map((c) => c.tabId),
+    ["2", "4", "1"],
+  );
+  assert.deepEqual(
+    findClis(clis, "AMY").map((c) => c.tabId),
+    ["4", "3"],
+  );
+  assert.deepEqual(
+    findClis(clis, "amy prose").map((c) => c.tabId),
+    ["3"],
+  );
+  assert.deepEqual(findClis(clis, "nothing-like-it"), []);
+});
+
+void test("it lists at most one per number key", () => {
+  const many = Array.from({ length: 20 }, (_, i) => found(String(i), `Repo${String(i)}`, "Erin"));
+  assert.equal(findClis(many, "repo").length, FIND_LIMIT);
+});
+
+void test("the heading says how many wait on you or how many match", () => {
+  assert.equal(findHeading("", findClis(clis, ""), clis), "2 waiting on you");
+  assert.equal(findHeading("", [], [found("1", "A", "B")]), "Nothing is waiting on you");
+  assert.equal(findHeading("prose", findClis(clis, "prose"), clis), "1 match");
+  assert.equal(findHeading("mindattic", findClis(clis, "mindattic"), clis), "3 matches");
+  assert.equal(findHeading("zzz", [], clis), "No CLI matches");
+});
+
+void test("only this machine's terminal CLIs are findable, with the person's name or email and what a waiting one asks", () => {
+  const login = (email: string, name: string, list: SidebarMachine["logins"][number]["clis"]) =>
+    ({ email, name, clis: list }) as unknown as SidebarMachine["logins"][number];
+  const machines = [
+    {
+      isThis: true,
+      logins: [
+        login("erin@example.com", "Erin", [
+          { tabId: "t1", title: "Helm", status: "asking", kind: "terminal", askingText: "Proceed?" },
+          { tabId: "c1", title: "A chat", status: "idle", kind: "chat" },
+        ]),
+        login("jr@example.com", " ", [{ tabId: "t2", title: "Docs", status: "busy", kind: "terminal", askingText: "stale" }]),
+      ],
+    },
+    { isThis: false, logins: [login("x@example.com", "X", [{ tabId: "p1", title: "Peer", status: "idle", kind: "terminal" }])] },
+  ] as unknown as SidebarMachine[];
+  assert.deepEqual(findableClis(machines), [
+    { tabId: "t1", title: "Helm", person: "Erin", status: "asking", asking: "Proceed?" },
+    { tabId: "t2", title: "Docs", person: "jr", status: "busy", asking: null },
+  ]);
+  assert.deepEqual(findableClis(undefined), []);
+});

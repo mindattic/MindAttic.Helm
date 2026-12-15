@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { BrowserWindow, globalShortcut, screen, type Display, type Input, type Rectangle } from "electron";
-import { edgeDisplay, hotkeyLabel, SLIDE_CLASS, SLIDE_WIDTH, slideBounds, type SlideSettings } from "../shared/slide";
+import { edgeDisplay, hotkeyLabel, SLIDE_CLASS, SLIDE_IN_EVENT, SLIDE_WIDTH, slideBounds, type SlideSettings } from "../shared/slide";
 import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "./slideSettings";
 
 // M.ORCH-T5117: Helm as a slide-in switcher, like a VM or remote-desktop client's edge bar. It waits off screen; resting the
@@ -132,6 +132,10 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     window.setBounds(slideBounds(work, 0));
     window.show();
     window.focus();
+    // Find takes the keyboard (M.ORCH-T5121).
+    void window.webContents
+      .executeJavaScript(`globalThis.dispatchEvent(new Event(${JSON.stringify(SLIDE_IN_EVENT)}))`)
+      .catch(() => undefined);
     animate(1);
     say(`revealed on ${JSON.stringify(work)}`);
   };
