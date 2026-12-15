@@ -3,6 +3,7 @@ import type { TreeNode } from "@mindattic/electron-react";
 import type contract from "@mindattic/orchestrator-contract";
 import { chatsOn, type ChatRow } from "../dialogs/newCli";
 import type { TabsSlice } from "../tabs/tabStrip";
+import { orderClis } from "./cliPrefs";
 
 /** UiHost's `sidebar` state: machines > logins > CLIs, this node first (Core's SidebarModel). */
 export type SidebarSlice = StateOf<typeof contract, "sidebar">;
@@ -51,12 +52,17 @@ export function resourceBars(machine: SidebarMachine, stats: HostStatsSlice | un
       usedPercent: drive.usedPercent,
       text: driveText(drive.freeGb, drive.usedPercent),
     }));
-    const ram = stats.ramFreeGb === null ? [] : [{ label: "RAM", usedPercent: stats.ramUsedPercent, text: ramText(stats.ramFreeGb, stats.ramUsedPercent) }];
+    const ram =
+      stats.ramFreeGb === null
+        ? []
+        : [{ label: "RAM", usedPercent: stats.ramUsedPercent, text: ramText(stats.ramFreeGb, stats.ramUsedPercent) }];
     return [...drives, ...ram];
   }
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const node = stats.nodes.find((n) => same(n.machine, machine.name) || same(n.machine, machine.nodeId));
-  return node ? [{ label: "RAM", usedPercent: node.ramUsedPercent, text: ramText(node.ramFreeGb, node.ramUsedPercent) }] : [];
+  return node
+    ? [{ label: "RAM", usedPercent: node.ramUsedPercent, text: ramText(node.ramFreeGb, node.ramUsedPercent) }]
+    : [];
 }
 
 /** A bar's band, as Core's LoginCardsModel.BandOf: high from 67% used, mid from 34%. */
@@ -155,9 +161,11 @@ function loginNode(
   agents: readonly AgentEntry[],
   chats: readonly ChatRow[],
   band: string | undefined,
+  options: SidebarOptions = {},
 ): SidebarNode {
+  const clis = orderClis(login.clis, options.pinned ?? new Set<string>(), options.waitingFirst === true);
   const spine: { key: string; label: string; disabled?: boolean; row: (elbow: Elbow) => SidebarRow }[] = [
-    ...login.clis.map((cli) => ({
+    ...clis.map((cli) => ({
       key: sidebarKeys.cli(machine, cli),
       label: cli.title,
       disabled: cli.status === "disabled",
@@ -222,6 +230,10 @@ function loginNode(
 export interface SidebarOptions {
   /** Other machines' sections too (shuttered by default, M.ORCH-T5117; localStorage orch.peers = "on" brings them back). */
   readonly peers?: boolean;
+  /** CLIs pinned to the top of their person (M.ORCH-T5129). */
+  readonly pinned?: ReadonlySet<string>;
+  /** CLIs waiting on you listed next, after the pinned ones (M.ORCH-T5129). */
+  readonly waitingFirst?: boolean;
 }
 
 export function sidebarNodes(
@@ -237,22 +249,24 @@ export function sidebarNodes(
   const agentsOf = (email: string) =>
     agents?.logins.find((entry) => entry.login.toLowerCase() === email.toLowerCase())?.agents ?? [];
   // This machine only unless peers are asked for (owner, 2026-12-14, M.ORCH-T5117): a peer like Omni can't be reached reliably yet.
-  return slice.machines.filter((machine) => machine.isThis || options.peers === true).map((machine) => ({
-    key: sidebarKeys.machine(machine),
-    label: machine.name,
-    // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
-    tint: machineTint(machine.name, names),
-    data: { kind: "machine", machine },
-    // Agents are this node's; another machine's logins list only what its node published.
-    children: [
-      ...machine.logins.map((login) =>
-        machine.isThis
-          ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email))
-          : loginNode(machine, login, [], [], colourOf(login.email)),
-      ),
-      ...resourceNodes(machine, stats),
-    ],
-  }));
+  return slice.machines
+    .filter((machine) => machine.isThis || options.peers === true)
+    .map((machine) => ({
+      key: sidebarKeys.machine(machine),
+      label: machine.name,
+      // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
+      tint: machineTint(machine.name, names),
+      data: { kind: "machine", machine },
+      // Agents are this node's; another machine's logins list only what its node published.
+      children: [
+        ...machine.logins.map((login) =>
+          machine.isThis
+            ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
+            : loginNode(machine, login, [], [], colourOf(login.email), options),
+        ),
+        ...resourceNodes(machine, stats),
+      ],
+    }));
 }
 
 /** The machine and login keys the slice has expanded, plus `local` (the Agents nodes, which only this window opens). */

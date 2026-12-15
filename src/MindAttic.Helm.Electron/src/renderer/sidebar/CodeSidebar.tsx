@@ -4,6 +4,7 @@ import { CliFinder } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { WaitingNotifier } from "./WaitingNotifier";
+import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
 import { usePanelGroup } from "./panelLayout";
@@ -60,6 +61,7 @@ export function CodeSidebar() {
     <div className="orch-code-sidebar">
       {/* Outside every panel, so collapsing one never silences the notifications or takes Find away (M.ORCH-T5121, T5123). */}
       <WaitingNotifier />
+      <NextWaiting />
       <CliFinder />
       {order.map((key) => panel(key))}
       <CliPreview />

@@ -185,6 +185,7 @@ void createApp({
     return writeSlideSettings({
       ...("cover" in asked ? { cover: checked.cover } : {}),
       ...("hotkey" in asked ? { hotkey: checked.hotkey } : {}),
+      ...("nextHotkey" in asked ? { nextHotkey: checked.nextHotkey } : {}),
     });
   });
   // M.ORCH-T5028: Windows Terminal's colour schemes, so a CLIProxy draws in its repo's MindAttic-<repo> scheme.

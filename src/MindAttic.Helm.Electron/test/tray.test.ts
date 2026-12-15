@@ -34,7 +34,15 @@ void test("the tray menu is WPF's: Show, New CLI, Restart Daemon, then Exit", ()
 
 void test("the menu opens with a disabled Daemon line once the state is read, and has none before", () => {
   const labels = (state: boolean | null) => trayMenu(state).map((item) => item.label ?? item.type);
-  assert.deepEqual(labels(true), ["Daemon: running", "separator", "Show", "New CLI…", "Restart Daemon", "separator", "Exit"]);
+  assert.deepEqual(labels(true), [
+    "Daemon: running",
+    "separator",
+    "Show",
+    "New CLI…",
+    "Restart Daemon",
+    "separator",
+    "Exit",
+  ]);
   assert.equal(labels(false)[0], "Daemon: down");
   assert.equal(labels(null)[0], "Show");
   const line = trayMenu(false)[0];
@@ -94,7 +102,7 @@ void test("each item maps to its action; New CLI runs the renderer's own command
 });
 
 void test("while Helm is the slide-in, the menu carries the cover checkbox and the hotkey to edit (M.ORCH-T5119, M.ORCH-T5120)", () => {
-  const items = trayMenu(null, { cover: false, hotkey: "Control+Alt+Space" });
+  const items = trayMenu(null, { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" });
   assert.deepEqual(
     items.map((item) => item.label ?? item.type),
     [
@@ -111,12 +119,22 @@ void test("while Helm is the slide-in, the menu carries the cover checkbox and t
   const cover = items.find((item) => item.id === TRAY_IDS.slideCover);
   assert.equal(cover?.type, "checkbox");
   assert.equal(cover.checked, false);
-  assert.equal(trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideCover)?.checked, true);
   assert.equal(
-    trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideHotkey)?.label,
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N" }).find(
+      (item) => item.id === TRAY_IDS.slideCover,
+    )?.checked,
+    true,
+  );
+  assert.equal(
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N" }).find(
+      (item) => item.id === TRAY_IDS.slideHotkey,
+    )?.label,
     "Slide-in hotkey: off (edit…)",
   );
-  assert.deepEqual(trayModel("C:/data/tray.png", null, { cover: true, hotkey: "" }).menu, trayMenu(null, { cover: true, hotkey: "" }));
+  assert.deepEqual(
+    trayModel("C:/data/tray.png", null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N" }).menu,
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N" }),
+  );
 });
 
 void test("closing hides to the tray unless the app is quitting", () => {

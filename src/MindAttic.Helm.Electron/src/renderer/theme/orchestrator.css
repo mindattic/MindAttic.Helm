@@ -183,6 +183,34 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* Round two (M.ORCH-T5129): how long a CLI has waited, pins, snoozes and dense rows. */
+.orch-wait {
+  flex: none;
+  color: var(--ma-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.orch-wait--warm {
+  color: var(--ma-warn);
+  font-weight: 600;
+}
+
+.orch-pin,
+.orch-snoozed {
+  margin: 0 4px 0 0;
+  font-size: 10px;
+}
+
+.orch-snoozed {
+  margin: 0 0 0 4px;
+}
+
+.orch-sidebar-leaf--snoozed .ma-badge.orch-badge--asking {
+  animation: none;
+  opacity: 0.55;
+}
+
 /* The sidebar's Slide-in settings (M.ORCH-T5128): closed at the foot until opened. */
 .orch-slide-settings {
   flex: none;
@@ -204,7 +232,7 @@ body {
 }
 
 .orch-slide-settings__label {
-  width: 48px;
+  width: 78px;
   color: var(--ma-muted);
 }
 

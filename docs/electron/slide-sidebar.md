@@ -13,6 +13,10 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See what's waiting on you | Just bring the sidebar in. **Find** at the top lists every CLI waiting on you, across all people, with what it asks |
 | Jump to a CLI by name | Start typing part of its repo or its person's name, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list |
 | Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot |
+| Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again |
+| See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
+| Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
+| Quiet a CLI for a while | Right-click its row › **Snooze 30 minutes**. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
@@ -87,9 +91,14 @@ The tray has the cover checkbox too, and the file can still be edited by hand.
 | Setting | Default | What it does | Where to change it |
 |---|---|---|---|
 | `cover` | `false` | A translucent, click-blocking cover over the desktop while the sidebar is in | Slide-in settings, or Tray › **Dim the desktop behind the sidebar** |
+| `nextHotkey` | `Control+Alt+N` | The global hotkey that brings forward the next CLI waiting on you. `""` turns it off | Slide-in settings › **Next waiting** |
 | `hotkey` | `Control+Alt+Space` | The global hotkey that slides the sidebar in or away, as an [Electron accelerator](https://www.electronjs.org/docs/latest/api/accelerator). `""` turns it off | Slide-in settings › **Change** / **Off**, or Tray › **Slide-in hotkey: … (edit…)** opens the file |
 
 If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
+
+**List CLIs waiting on you first** (after any pinned ones) and **Dense rows** (fit more CLIs) are in Slide-in settings too.
+They, the pins and the snoozes are this window's own, in localStorage (`orch.waitingFirst`, `orch.dense`, `orch.pinned`,
+`orch.snoozed`), not in `slide.json`.
 
 ## Shuttered for now
 
@@ -118,13 +127,14 @@ These are packed away, not deleted. Each comes back with one switch:
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
+| Waits, next waiting, pins, snooze, waiting first, dense rows | `waitClock.ts` (tested in `test/waitClock.test.ts`), `NextWaiting.tsx`, `cliPrefs.ts` (tested in `test/cliPrefs.test.ts`), the ordering in `sidebarNodes.ts` (tested); Main's second hotkey fires `orch-next-waiting` (`main/slide.ts`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).
 
 The tests are written to be run with `/test`; none runs on its own.

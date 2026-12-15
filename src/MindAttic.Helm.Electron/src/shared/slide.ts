@@ -4,16 +4,25 @@ export const SLIDE_CLASS = "orch-slide";
 /** The window event Main fires in the page each time the sidebar slides in, so Find takes the keyboard (M.ORCH-T5121). */
 export const SLIDE_IN_EVENT = "orch-slide-in";
 
+/** The window event Main fires in the page when the next-waiting hotkey is pressed (M.ORCH-T5129). */
+export const NEXT_WAITING_EVENT = "orch-next-waiting";
+
 /** The slide-in sidebar's settings (M.ORCH-T5119, M.ORCH-T5120). */
 export interface SlideSettings {
   /** Whether the translucent, click-taking cover sits behind the sidebar while it's in. */
   readonly cover: boolean;
   /** The global hotkey that slides it in or away, as an Electron accelerator; empty turns it off. */
   readonly hotkey: string;
+  /** The global hotkey that brings forward the next CLI waiting on you, oldest first (M.ORCH-T5129); empty turns it off. */
+  readonly nextHotkey: string;
 }
 
 /** Off for the cover; Ctrl+Alt+Space for the hotkey. */
-export const DEFAULT_SLIDE_SETTINGS: SlideSettings = { cover: false, hotkey: "Control+Alt+Space" };
+export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
+  cover: false,
+  hotkey: "Control+Alt+Space",
+  nextHotkey: "Control+Alt+N",
+};
 
 /** What a parsed slide.json holds, as settings; anything missing or of the wrong type is its default. */
 export function slideSettingsOf(raw: unknown): SlideSettings {
@@ -21,6 +30,7 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
   return {
     cover: typeof o.cover === "boolean" ? o.cover : DEFAULT_SLIDE_SETTINGS.cover,
     hotkey: typeof o.hotkey === "string" ? o.hotkey.trim() : DEFAULT_SLIDE_SETTINGS.hotkey,
+    nextHotkey: typeof o.nextHotkey === "string" ? o.nextHotkey.trim() : DEFAULT_SLIDE_SETTINGS.nextHotkey,
   };
 }
 

@@ -27,5 +27,9 @@ value for the effort; **S/M/L** is the rough size.
 | 19 | **Pause work** | Right-click › Pause allocation / Resume, for a CLI running /allocate | S |
 | 20 | **Dense rows** | A density toggle in Slide-in settings fits about half as many again rows in the same height | S |
 
+**Built (v110, not yet deployed):** 3 (next waiting), 4 (waiting for how long), 5 (waiting first), 6 (pin: pinned CLIs
+sit at the top of their own person rather than under a separate heading), 11 (snooze), 20 (dense rows). 7's rename already
+existed; its colour tag is still to do.
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.

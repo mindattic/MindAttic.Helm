@@ -16,6 +16,8 @@ import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
 import { setHoveredCli } from "../hoverPreview";
+import { snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
+import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -171,7 +173,25 @@ function StopButton({ cli, stop }: { readonly cli: SidebarCli; readonly stop: ()
   );
 }
 
+/** How long a CLI has waited on you, on its row (M.ORCH-T5129): "asking 12m", warm from WARM_WAIT_MS. */
+function WaitMark({ tabId }: { readonly tabId: string }) {
+  const waited = useWaitedMs(tabId);
+  if (waited === undefined) return null;
+  const warm = waited >= WARM_WAIT_MS;
+  return (
+    <span
+      className={warm ? "orch-wait orch-wait--warm" : "orch-wait"}
+      title={`Waiting on you for ${waitLabel(waited)}`}
+    >
+      {waitLabel(waited)}
+    </span>
+  );
+}
+
 function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<void>): MenuItem[] {
+  const prefs = useCliPrefs();
+  const pinned = prefs.pinned.has(cli.tabId);
+  const snoozed = useIsSnoozed(cli.tabId);
   const visible = host.useHostCall("cmd.cli.visible");
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const focusMode = useFocusMode();
@@ -223,6 +243,22 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
           },
         ]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
+    // M.ORCH-T5129: pinned to the top of its person; snoozed, it stays quiet for 30 minutes.
+    {
+      id: "cli.pin",
+      label: pinned ? "Unpin" : "Pin to the top",
+      onSelect: () => {
+        togglePin(cli.tabId);
+      },
+    },
+    {
+      id: "cli.snooze",
+      label: snoozed ? "Wake (notify me again)" : "Snooze 30 minutes",
+      toolTip: "No notification, no glow, and the next-waiting hotkey skips it",
+      onSelect: () => {
+        snooze(cli.tabId, !snoozed);
+      },
+    },
     { type: "separator" },
     { id: "cli.stop", label: "Stop", onSelect: () => void stop() },
   ];
@@ -240,12 +276,30 @@ function TerminalCliRow({
   const shown = windowShownOf(tabs, row.cli.tabId);
   const stop = useStopCli(row.cli);
   const menu = useTerminalMenu(row.cli, shown, stop);
+  const prefs = useCliPrefs();
+  const pinned = prefs.pinned.has(row.cli.tabId);
+  const snoozed = useIsSnoozed(row.cli.tabId);
   return (
     <Leaf
       previewTab={row.cli.tabId}
+      className={snoozed ? "orch-sidebar-leaf--snoozed" : undefined}
       elbow={row.elbow}
       icon={icon}
-      label={row.cli.title}
+      label={
+        <>
+          {pinned && (
+            <span className="orch-pin" title="Pinned" aria-label="Pinned">
+              {"\u{1F4CC}"}
+            </span>
+          )}
+          {row.cli.title}
+          {snoozed && (
+            <span className="orch-snoozed" title="Snoozed" aria-label="Snoozed">
+              {"\u{1F4A4}"}
+            </span>
+          )}
+        </>
+      }
       title={withHeld(
         withAsking(
           `Bring ${row.cli.title}'s window forward; right-click for more`,
@@ -255,6 +309,7 @@ function TerminalCliRow({
       )}
       trailing={
         <span className="orch-sidebar-leaf__trail">
+          <WaitMark tabId={row.cli.tabId} />
           <CliMarks tabId={row.cli.tabId} />
           <WindowMark shown={shown} title={row.cli.title} />
           <StopButton cli={row.cli} stop={stop} />

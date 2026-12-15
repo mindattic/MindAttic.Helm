@@ -2,16 +2,91 @@ import { toast } from "@mindattic/electron-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { acceleratorOf, hotkeyLabel, type SlideSettings } from "../../shared/slide";
 import { orchestratorNative } from "../native";
+import { setCliPrefs, useCliPrefs } from "./cliPrefs";
+
+/** One hotkey's row: its keys, Change (then press the keys) and Off. */
+function HotkeyRow({
+  label,
+  hotkey,
+  onChange,
+}: {
+  readonly label: string;
+  readonly hotkey: string;
+  readonly onChange: (hotkey: string) => void;
+}) {
+  const [capturing, setCapturing] = useState(false);
+  const onCaptureKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      setCapturing(false);
+      return;
+    }
+    const accelerator = acceleratorOf({
+      key: event.key,
+      code: event.code,
+      ctrl: event.ctrlKey,
+      alt: event.altKey,
+      shift: event.shiftKey,
+      meta: event.metaKey,
+    });
+    if (!accelerator) return;
+    setCapturing(false);
+    onChange(accelerator);
+  };
+  return (
+    <div className="orch-slide-settings__row">
+      <span className="orch-slide-settings__label">{label}</span>
+      {capturing ? (
+        <button
+          type="button"
+          className="orch-slide-settings__capture"
+          // Takes the keyboard at once, so the next keys pressed are the hotkey.
+          ref={(button) => button?.focus()}
+          onKeyDown={onCaptureKey}
+          onBlur={() => {
+            setCapturing(false);
+          }}
+        >
+          Press the keys… (Ctrl, Alt or Win with a key, or an F-key)
+        </button>
+      ) : (
+        <>
+          <kbd className="orch-slide-settings__key">{hotkeyLabel(hotkey)}</kbd>
+          <button
+            type="button"
+            onClick={() => {
+              setCapturing(true);
+            }}
+          >
+            Change
+          </button>
+          {hotkey !== "" && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+              }}
+            >
+              Off
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 /**
- * The sidebar's Slide-in settings (M.ORCH-T5128, the Legion panel's picks 15 and 17): change the hotkey by pressing the keys
- * you want, turn it off, and switch the cover behind the sidebar, without editing slide.json. Main writes the file; the
- * slide-in and the tray pick the change up from it within a second. Closed until opened; absent outside Electron.
+ * The sidebar's Slide-in settings (M.ORCH-T5128, the Legion panel's picks 15 and 17): the slide-in hotkey and the next-waiting
+ * hotkey (press the keys you want, or turn one off), the cover behind the sidebar, and (M.ORCH-T5129) whether CLIs waiting on
+ * you sort first and whether rows are dense. Main writes the hotkeys and the cover to slide.json, which the slide-in and the
+ * tray pick up within a second; the other two are this window's own. Closed until opened; absent outside Electron.
  */
 export function SlideSettingsPanel() {
   const native = orchestratorNative();
+  const prefs = useCliPrefs();
   const [settings, setSettings] = useState<SlideSettings | undefined>(undefined);
-  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
     void native?.slideSettings?.().then(setSettings);
@@ -31,59 +106,15 @@ export function SlideSettingsPanel() {
     }
   };
 
-  const onCaptureKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const accelerator = acceleratorOf({
-      key: event.key,
-      code: event.code,
-      ctrl: event.ctrlKey,
-      alt: event.altKey,
-      shift: event.shiftKey,
-      meta: event.metaKey,
-    });
-    if (!accelerator) return;
-    setCapturing(false);
-    void save({ hotkey: accelerator });
-  };
-
   return (
     <details className="orch-slide-settings">
       <summary>Slide-in settings</summary>
-      <div className="orch-slide-settings__row">
-        <span className="orch-slide-settings__label">Hotkey</span>
-        {capturing ? (
-          <button
-            type="button"
-            className="orch-slide-settings__capture"
-            // Takes the keyboard at once, so the next keys pressed are the hotkey.
-            ref={(button) => button?.focus()}
-            onKeyDown={onCaptureKey}
-            onBlur={() => {
-              setCapturing(false);
-            }}
-          >
-            Press the keys… (Ctrl, Alt or Win with a key, or an F-key)
-          </button>
-        ) : (
-          <>
-            <kbd className="orch-slide-settings__key">{hotkeyLabel(settings.hotkey)}</kbd>
-            <button
-              type="button"
-              onClick={() => {
-                setCapturing(true);
-              }}
-            >
-              Change
-            </button>
-            {settings.hotkey !== "" && (
-              <button type="button" onClick={() => void save({ hotkey: "" })}>
-                Off
-              </button>
-            )}
-          </>
-        )}
-      </div>
+      <HotkeyRow label="Slide in" hotkey={settings.hotkey} onChange={(hotkey) => void save({ hotkey })} />
+      <HotkeyRow
+        label="Next waiting"
+        hotkey={settings.nextHotkey}
+        onChange={(nextHotkey) => void save({ nextHotkey })}
+      />
       <label className="orch-slide-settings__row">
         <input
           type="checkbox"
@@ -91,6 +122,26 @@ export function SlideSettingsPanel() {
           onChange={(event) => void save({ cover: event.target.checked })}
         />
         Dim the desktop behind the sidebar
+      </label>
+      <label className="orch-slide-settings__row">
+        <input
+          type="checkbox"
+          checked={prefs.waitingFirst}
+          onChange={(event) => {
+            setCliPrefs({ waitingFirst: event.target.checked });
+          }}
+        />
+        List CLIs waiting on you first
+      </label>
+      <label className="orch-slide-settings__row">
+        <input
+          type="checkbox"
+          checked={prefs.dense}
+          onChange={(event) => {
+            setCliPrefs({ dense: event.target.checked });
+          }}
+        />
+        Dense rows (fit more CLIs)
       </label>
       <div className="orch-slide-settings__note">
         {"If another app already holds a hotkey, Helm can't take it; slide.log says so. Pick another."}

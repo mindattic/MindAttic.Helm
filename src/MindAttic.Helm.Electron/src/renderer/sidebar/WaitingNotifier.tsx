@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { host } from "../host";
+import { cliPrefs, isSnoozed } from "./cliPrefs";
 import { findableClis, newlyWaiting, snapshotOf, waitingNotice, type StatusSnapshot } from "./finder";
 
 /** Whether waiting notifications are on: unless localStorage orch.waitingNotifications is "off". */
@@ -28,7 +29,9 @@ export function WaitingNotifier() {
     const fresh = newlyWaiting(before.current, clis);
     before.current = snapshotOf(clis);
     if (fresh.length === 0 || !notificationsOn() || typeof Notification === "undefined") return;
-    for (const cli of fresh) {
+    // A snoozed CLI (M.ORCH-T5129) stays quiet until its snooze ends.
+    const now = Date.now();
+    for (const cli of fresh.filter((each) => !isSnoozed(cliPrefs().snoozed, each.tabId, now))) {
       const { title, body } = waitingNotice(cli);
       const notice = new Notification(title, { body, tag: `orch-waiting-${cli.tabId}` });
       notice.onclick = () => {

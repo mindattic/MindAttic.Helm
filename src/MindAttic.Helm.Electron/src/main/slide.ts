@@ -1,7 +1,16 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { BrowserWindow, globalShortcut, screen, type Display, type Input, type Rectangle } from "electron";
-import { edgeDisplay, hotkeyLabel, SLIDE_CLASS, SLIDE_IN_EVENT, SLIDE_WIDTH, slideBounds, type SlideSettings } from "../shared/slide";
+import {
+  edgeDisplay,
+  hotkeyLabel,
+  NEXT_WAITING_EVENT,
+  SLIDE_CLASS,
+  SLIDE_IN_EVENT,
+  SLIDE_WIDTH,
+  slideBounds,
+  type SlideSettings,
+} from "../shared/slide";
 import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "./slideSettings";
 
 // M.ORCH-T5117: Helm as a slide-in switcher, like a VM or remote-desktop client's edge bar. It waits off screen; resting the
@@ -70,7 +79,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false },
     });
     cover.setAlwaysOnTop(true, "floating");
-    void cover.loadURL(`data:text/html,${encodeURIComponent(`<html><body style="margin:0;background:${COVER};cursor:default"></body></html>`)}`);
+    void cover.loadURL(
+      `data:text/html,${encodeURIComponent(`<html><body style="margin:0;background:${COVER};cursor:default"></body></html>`)}`,
+    );
     // A click on the cover gives it focus: that's "put it away".
     cover.on("focus", () => {
       conceal();
@@ -192,7 +203,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     });
     // The page shows the tree alone (html.orch-slide); set again on every load, so a reload keeps it.
     const mark = () => {
-      void window.webContents.executeJavaScript(`document.documentElement.classList.add(${JSON.stringify(SLIDE_CLASS)})`).catch(() => undefined);
+      void window.webContents
+        .executeJavaScript(`document.documentElement.classList.add(${JSON.stringify(SLIDE_CLASS)})`)
+        .catch(() => undefined);
     };
     window.webContents.on("dom-ready", mark);
     if (!window.webContents.isLoading()) mark();
@@ -204,29 +217,47 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     else reveal();
   };
 
-  // The hotkey: registered now, and again whenever slide.json names another one.
-  let hotkey = "";
-  const useHotkey = (wanted: string) => {
-    if (wanted === hotkey) return;
-    if (hotkey !== "") globalShortcut.unregister(hotkey);
-    hotkey = "";
-    if (wanted === "") {
-      say("hotkey off");
-      return;
-    }
-    try {
-      if (globalShortcut.register(wanted, toggle)) {
-        hotkey = wanted;
-        say(`hotkey ${hotkeyLabel(wanted)}`);
-      } else say(`hotkey ${hotkeyLabel(wanted)} is taken by another app; pick another in slide.json`);
-    } catch (error) {
-      say(`hotkey ${JSON.stringify(wanted)} isn't a valid key combination: ${String(error)}`);
-    }
+  // A global hotkey: registered now, and again whenever slide.json names another one.
+  const hotkeySlot = (name: string, action: () => void) => {
+    let held = "";
+    return {
+      use: (wanted: string) => {
+        if (wanted === held) return;
+        if (held !== "") globalShortcut.unregister(held);
+        held = "";
+        if (wanted === "") {
+          say(`${name} off`);
+          return;
+        }
+        try {
+          if (globalShortcut.register(wanted, action)) {
+            held = wanted;
+            say(`${name} ${hotkeyLabel(wanted)}`);
+          } else say(`${name} ${hotkeyLabel(wanted)} is taken by another app; pick another in Slide-in settings`);
+        } catch (error) {
+          say(`${name} ${JSON.stringify(wanted)} isn't a valid key combination: ${String(error)}`);
+        }
+      },
+      release: () => {
+        if (held !== "") globalShortcut.unregister(held);
+        held = "";
+      },
+    };
   };
-  useHotkey(settings.hotkey);
+  const hotkey = hotkeySlot("hotkey", toggle);
+  // M.ORCH-T5129: the next CLI waiting on you; the page picks it (it knows the statuses) and brings its window forward.
+  const nextHotkey = hotkeySlot("next-waiting hotkey", () => {
+    const page = wired ?? getWindow();
+    void page?.webContents
+      .executeJavaScript(`globalThis.dispatchEvent(new Event(${JSON.stringify(NEXT_WAITING_EVENT)}))`)
+      .catch(() => undefined);
+  });
+  hotkey.use(settings.hotkey);
+  nextHotkey.use(settings.nextHotkey);
   const stopWatching = watchSlideSettings((next) => {
     settings = next;
-    useHotkey(next.hotkey);
+    hotkey.use(next.hotkey);
+    nextHotkey.use(next.nextHotkey);
     if (!next.cover) cover?.hide();
   });
 
@@ -282,13 +313,16 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   }, POLL_MS);
 
   return {
-    reveal: () => { reveal(); },
+    reveal: () => {
+      reveal();
+    },
     conceal,
     toggle,
     dispose: () => {
       clearInterval(poll);
       stopWatching();
-      if (hotkey !== "") globalShortcut.unregister(hotkey);
+      hotkey.release();
+      nextHotkey.release();
       if (moving) clearInterval(moving);
       cover?.destroy();
     },

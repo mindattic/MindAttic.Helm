@@ -283,3 +283,17 @@ void test("with no host stats there are no Resources rows, and a peer's section 
   assert.ok(peer);
   assert.ok(!(peer.children ?? []).some((n) => n.data?.kind === "resources" || n.data?.kind === "resource"));
 });
+
+void test("a person's CLIs list pinned first, then waiting on you when asked (M.ORCH-T5129)", () => {
+  const ordered: SidebarSlice = {
+    machines: [machine("pc9", [login("r@example.com", { clis: [cli("A"), cli("B", "asking"), cli("C")] })])],
+  };
+  const titles = (options: Parameters<typeof sidebarNodes>[5]) =>
+    (sidebarNodes(ordered, undefined, undefined, undefined, undefined, options)[0]?.children?.[0]?.children ?? [])
+      .filter((node) => node.data?.kind === "cli")
+      .map((node) => node.label);
+  assert.deepEqual(titles({}), ["A", "B", "C"]);
+  assert.deepEqual(titles({ pinned: new Set(["C"]) }), ["C", "A", "B"]);
+  assert.deepEqual(titles({ waitingFirst: true }), ["B", "A", "C"]);
+  assert.deepEqual(titles({ pinned: new Set(["C"]), waitingFirst: true }), ["C", "B", "A"]);
+});

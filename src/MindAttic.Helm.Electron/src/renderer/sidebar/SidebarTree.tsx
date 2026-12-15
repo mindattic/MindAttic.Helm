@@ -10,6 +10,7 @@ import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
+import { useCliPrefs } from "./cliPrefs";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import {
@@ -130,10 +131,16 @@ export function SidebarTree() {
   const [localOpen, setLocalOpen] = useState<ReadonlySet<string>>(new Set());
   const route = useRoute();
   const runDrop = useRunDrop();
+  const prefs = useCliPrefs();
 
   const nodes = useMemo(
-    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined, stats, { peers: peersOn() }),
-    [slice, agents, chats, logins, stats],
+    () =>
+      sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined, stats, {
+        peers: peersOn(),
+        pinned: prefs.pinned,
+        waitingFirst: prefs.waitingFirst,
+      }),
+    [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst],
   );
   const expandedKeys = useMemo(() => expandedKeysOf(slice, localOpen), [slice, localOpen]);
   const selectedKeys = useMemo(() => {
@@ -193,7 +200,7 @@ export function SidebarTree() {
       selectedKeys={selectedKeys}
       onSelectionChange={onSelectionChange}
       renderNode={renderRow}
-      rowHeight={34}
+      rowHeight={prefs.dense ? 26 : 34}
       indent={14}
       emptyText={slice ? "No machines" : "Connecting to the backend..."}
       draggableNodes

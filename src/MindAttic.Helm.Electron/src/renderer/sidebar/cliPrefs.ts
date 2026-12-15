@@ -1,0 +1,145 @@
+import { useSyncExternalStore } from "react";
+
+// The slide-in sidebar's own preferences about CLIs (M.ORCH-T5129), kept in this window's localStorage: which CLIs are pinned
+// to the top of their person, which are snoozed (no notification, no glow, skipped by the next-waiting hotkey) and until when,
+// whether CLIs waiting on you sort first, and whether rows are dense. The pure parts are exported for tests.
+
+export const PINNED_KEY = "orch.pinned";
+export const SNOOZED_KEY = "orch.snoozed";
+export const WAITING_FIRST_KEY = "orch.waitingFirst";
+export const DENSE_KEY = "orch.dense";
+
+/** How long Snooze silences a CLI. */
+export const SNOOZE_MS = 30 * 60_000;
+
+/** Snoozed CLIs, by tab id: when each snooze ends (ms since the epoch). */
+export type Snoozes = Readonly<Record<string, number>>;
+
+export interface CliPrefs {
+  readonly pinned: ReadonlySet<string>;
+  readonly snoozed: Snoozes;
+  readonly waitingFirst: boolean;
+  readonly dense: boolean;
+}
+
+/** <paramref name="pinned"/> with <paramref name="tabId"/> pinned if it wasn't, unpinned if it was. */
+export function togglePinned(pinned: ReadonlySet<string>, tabId: string): Set<string> {
+  const next = new Set(pinned);
+  if (next.has(tabId)) next.delete(tabId);
+  else next.add(tabId);
+  return next;
+}
+
+/** Whether <paramref name="tabId"/> is snoozed at <paramref name="now"/>. */
+export const isSnoozed = (snoozed: Snoozes, tabId: string, now: number): boolean => (snoozed[tabId] ?? 0) > now;
+
+/** <paramref name="snoozed"/> without the snoozes that have ended, and with <paramref name="tabId"/> snoozed until
+ * <paramref name="until"/> (or woken, for none). */
+export function withSnooze(snoozed: Snoozes, now: number, tabId?: string, until?: number): Snoozes {
+  const kept = Object.entries(snoozed).filter(([id, end]) => end > now && id !== tabId);
+  if (tabId !== undefined && until !== undefined && until > now) kept.push([tabId, until]);
+  return Object.fromEntries(kept);
+}
+
+/**
+ * A person's CLIs in the order the tree lists them: pinned first, then (with waiting first on) those waiting on you, then the
+ * rest; within each, the order they came in.
+ */
+export function orderClis<T extends { readonly tabId: string; readonly status: string | null }>(
+  clis: readonly T[],
+  pinned: ReadonlySet<string>,
+  waitingFirst: boolean,
+): T[] {
+  const rank = (cli: T) => (pinned.has(cli.tabId) ? 0 : waitingFirst && cli.status === "asking" ? 1 : 2);
+  return clis
+    .map((cli, index) => ({ cli, index }))
+    .sort((a, b) => rank(a.cli) - rank(b.cli) || a.index - b.index)
+    .map((entry) => entry.cli);
+}
+
+/** Stored preferences, as read from <paramref name="read"/>; anything missing or broken is its default. */
+export function prefsOf(read: (key: string) => string | null): CliPrefs {
+  const json = (key: string): unknown => {
+    try {
+      return JSON.parse(read(key) ?? "null") as unknown;
+    } catch {
+      return null;
+    }
+  };
+  const pinnedRaw = json(PINNED_KEY);
+  const snoozedRaw = json(SNOOZED_KEY);
+  const snoozed: Record<string, number> = {};
+  if (typeof snoozedRaw === "object" && snoozedRaw !== null && !Array.isArray(snoozedRaw))
+    for (const [id, end] of Object.entries(snoozedRaw as Record<string, unknown>))
+      if (typeof end === "number") snoozed[id] = end;
+  return {
+    pinned: new Set(Array.isArray(pinnedRaw) ? pinnedRaw.filter((id): id is string => typeof id === "string") : []),
+    snoozed,
+    waitingFirst: read(WAITING_FIRST_KEY) === "on",
+    dense: read(DENSE_KEY) === "on",
+  };
+}
+
+const storage = (): Storage | undefined => {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+};
+
+let current: CliPrefs = prefsOf((key) => storage()?.getItem(key) ?? null);
+const listeners = new Set<() => void>();
+
+/** The preferences now. */
+export const cliPrefs = (): CliPrefs => current;
+
+/** Stores <paramref name="change"/> and tells every listener. */
+export function setCliPrefs(change: Partial<CliPrefs>): void {
+  current = { ...current, ...change };
+  const store = storage();
+  try {
+    if (change.pinned) store?.setItem(PINNED_KEY, JSON.stringify([...change.pinned]));
+    if (change.snoozed) store?.setItem(SNOOZED_KEY, JSON.stringify(change.snoozed));
+    if (change.waitingFirst !== undefined) store?.setItem(WAITING_FIRST_KEY, change.waitingFirst ? "on" : "off");
+    if (change.dense !== undefined) store?.setItem(DENSE_KEY, change.dense ? "on" : "off");
+  } catch {
+    // A full or blocked store keeps the change for this session only.
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Calls <paramref name="listener"/> whenever the preferences change; the returned function stops it. */
+export function onCliPrefs(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** The preferences, re-rendering when they change. */
+export const useCliPrefs = (): CliPrefs => useSyncExternalStore(onCliPrefs, cliPrefs);
+
+/** Pins or unpins a CLI. */
+export const togglePin = (tabId: string): void => {
+  setCliPrefs({ pinned: togglePinned(current.pinned, tabId) });
+};
+
+/** Snoozes a CLI for SNOOZE_MS, or wakes it. */
+export const snooze = (tabId: string, on: boolean, now = Date.now()): void => {
+  setCliPrefs({ snoozed: withSnooze(current.snoozed, now, tabId, on ? now + SNOOZE_MS : undefined) });
+};
+
+const subscribeSnoozes = (listener: () => void): (() => void) => {
+  const stop = onCliPrefs(listener);
+  // A snooze ends on its own: look again each minute.
+  const minute = setInterval(listener, 60_000);
+  return () => {
+    stop();
+    clearInterval(minute);
+  };
+};
+
+/** Whether <paramref name="tabId"/> is snoozed now, re-rendering when that changes. */
+export const useIsSnoozed = (tabId: string): boolean =>
+  useSyncExternalStore(subscribeSnoozes, () => isSnoozed(current.snoozed, tabId, Date.now()));

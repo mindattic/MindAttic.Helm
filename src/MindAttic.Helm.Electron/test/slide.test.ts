@@ -55,18 +55,26 @@ void test("on a second screen and on a screen narrower than the sidebar it still
   assert.deepEqual(slideBounds({ x: 0, y: 0, width: 200, height: 400 }, 1), { x: 0, y: 0, width: 200, height: 400 });
 });
 
-void test("the cover is off and the hotkey is Ctrl+Alt+Space by default", () => {
-  assert.deepEqual(DEFAULT_SLIDE_SETTINGS, { cover: false, hotkey: "Control+Alt+Space" });
+void test("the cover is off, the hotkey is Ctrl+Alt+Space and the next-waiting hotkey Ctrl+Alt+N by default", () => {
+  assert.deepEqual(DEFAULT_SLIDE_SETTINGS, { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" });
   assert.deepEqual(slideSettingsOf(undefined), DEFAULT_SLIDE_SETTINGS);
   assert.deepEqual(slideSettingsOf("nonsense"), DEFAULT_SLIDE_SETTINGS);
   assert.deepEqual(slideSettingsOf({}), DEFAULT_SLIDE_SETTINGS);
 });
 
 void test("slide.json's values are taken when they're the right type, and the defaults stand in when not", () => {
-  assert.deepEqual(slideSettingsOf({ cover: true, hotkey: " Alt+F1 " }), { cover: true, hotkey: "Alt+F1" });
+  assert.deepEqual(slideSettingsOf({ cover: true, hotkey: " Alt+F1 ", nextHotkey: "Control+Alt+N" }), {
+    cover: true,
+    hotkey: "Alt+F1",
+    nextHotkey: "Control+Alt+N",
+  });
   assert.deepEqual(slideSettingsOf({ cover: "yes", hotkey: 5 }), DEFAULT_SLIDE_SETTINGS);
   // An empty hotkey is kept: it turns the hotkey off.
-  assert.deepEqual(slideSettingsOf({ hotkey: "" }), { cover: false, hotkey: "" });
+  assert.deepEqual(slideSettingsOf({ hotkey: "", nextHotkey: "Control+Alt+N" }), {
+    cover: false,
+    hotkey: "",
+    nextHotkey: "Control+Alt+N",
+  });
 });
 
 void test("the hotkey reads as people write it", () => {
@@ -113,4 +121,11 @@ void test("modifiers alone, or a key it can't name, give no hotkey yet", () => {
   assert.equal(acceleratorOf(press("ControlLeft", { ctrl: true }, "Control")), undefined);
   assert.equal(acceleratorOf(press("ShiftLeft", { ctrl: true, shift: true }, "Shift")), undefined);
   assert.equal(acceleratorOf(press("IntlRo", { ctrl: true }, "ro")), undefined);
+});
+
+void test("the next-waiting hotkey is read like the other: trimmed, empty turns it off, anything else is the default (M.ORCH-T5129)", () => {
+  assert.equal(slideSettingsOf({ nextHotkey: " Alt+F3 " }).nextHotkey, "Alt+F3");
+  assert.equal(slideSettingsOf({ nextHotkey: "" }).nextHotkey, "");
+  assert.equal(slideSettingsOf({ nextHotkey: 7 }).nextHotkey, "Control+Alt+N");
+  assert.equal(slideSettingsOf({}).nextHotkey, "Control+Alt+N");
 });
