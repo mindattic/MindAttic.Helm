@@ -5,7 +5,7 @@ and Shift+F10 or the Menu key opens a row's menu."""
 import time
 
 import pytest
-from autowinnav import dpi, inputs, screen, uia, waits
+from autowinnav import dpi, inputs, screen, uia, waits, windows
 
 from helm import ARRANGE_SQUARE
 
@@ -180,6 +180,10 @@ def test_menu_key_opens_the_highlighted_rows_menu(shown, cli_title, keys):
     tree = waits.until(lambda: (f := uia.focused()) is not None and f.element_info.control_type in {"Tree", "TreeItem"}
                        and f, 2, 0.05, "focus in the tree")
     assert tree
+    # Shift+F10 or the Menu key with the desktop in front opens Explorer's desktop menu, which then held the foreground
+    # from every later test (M.ORCH-T5232): send it only to Helm's sidebar.
+    fg = windows.foreground()
+    assert fg is not None and fg.hwnd == shown.hwnd, f"the sidebar isn't in front ({fg}); not sending {keys} to it"
     inputs.chord(keys)
     try:
         shown.wait_menu()

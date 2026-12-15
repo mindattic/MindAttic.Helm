@@ -224,7 +224,7 @@ def _person_card(helm):
 
 def test_person_menu_opens_at_the_pointer(shown):
     x, y = _person_card(shown)
-    inputs.click(x, y, button="right")
+    shown.right_click(x, y)
     menu = shown.wait_menu()[0]
     assert menu.rect.distance_to(x, y) <= 40
     assert any(n in ("Show only this person", "Show everyone") for n in _names(shown, menu))
@@ -234,7 +234,7 @@ def test_person_menu_opens_at_the_pointer(shown):
 def test_show_only_this_person_then_show_everyone(shown):
     x, y = _person_card(shown)
     everyone = len(shown.cli_titles())
-    inputs.click(x, y, button="right")
+    shown.right_click(x, y)
     shown.wait_menu()
     if "Show only this person" not in _names(shown):
         shown.close_menus()
@@ -250,7 +250,7 @@ def test_show_only_this_person_then_show_everyone(shown):
 
 def test_message_its_clis_opens_and_cancel_queues_nothing(shown):
     x, y = _person_card(shown)
-    inputs.click(x, y, button="right")
+    shown.right_click(x, y)
     shown.wait_menu()
     if not any(n.startswith("Message its CLIs") for n in _names(shown)):
         shown.close_menus()

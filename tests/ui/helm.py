@@ -182,6 +182,8 @@ class Helm:
 
     def click_row(self, title, button="left"):
         x, y = self.row_point(title)
+        if button == "right":
+            self.check_right_click_lands_here(x, y)
         inputs.click(x, y, button=button)
         return (x, y)
 
@@ -215,6 +217,16 @@ class Helm:
             if re.search(name_re, item.element_info.name or "", re.I):
                 return item
         raise LookupError(f"no menu item matching {name_re!r}: {[i.element_info.name for i in self.menu_items(menu)]}")
+
+    def check_right_click_lands_here(self, x, y):
+        """A right-click that misses the sidebar opens whatever is beneath, the desktop's own menu included, which then
+        holds the foreground from every later test (M.ORCH-T5232): refuse it unless the sidebar is in and holds the point."""
+        assert self.is_in() and self.rect.contains(x, y), f"a right-click at {(x, y)} would miss the sidebar {self.rect}"
+
+    def right_click(self, x, y):
+        self.check_right_click_lands_here(x, y)
+        inputs.click(x, y, button="right")
+        return (x, y)
 
     def open_row_menu(self, title):
         point = self.click_row(title, button="right")
