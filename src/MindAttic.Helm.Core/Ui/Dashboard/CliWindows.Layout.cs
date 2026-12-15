@@ -122,11 +122,12 @@ public static partial class CliWindows
     /// <summary>
     /// "If the CLI isn't on the screen it takes an unpinned slot" (M.ORCH-T5143): when tab <paramref name="tabId"/> isn't pinned,
     /// isn't on screen and has no slot of the last arrangement, its window opens (or comes back) in the slot <see cref="PickSlot"/>
-    /// picks, and the window that held it is minimised. Whether it did; false leaves <see cref="Focus"/> to bring it forward
+    /// picks, and the window that held it is minimised. Whether it did, and its window (<paramref name="hwnd"/>); false leaves <see cref="Focus"/> to bring it forward
     /// where it is, as when no arrangement is known.
     /// </summary>
-    private static bool TakeSlot(DashboardModel model, string tabId, IReadOnlyCollection<string> pinned)
+    private static bool TakeSlot(DashboardModel model, string tabId, IReadOnlyCollection<string> pinned, out IntPtr hwnd)
     {
+        hwnd = IntPtr.Zero;
         if (!OperatingSystem.IsWindows()) return false;
         var pins = new HashSet<string>(pinned, StringComparer.OrdinalIgnoreCase);
         if (pins.Contains(tabId) || OnScreen(tabId)) return false;
@@ -144,7 +145,8 @@ public static partial class CliWindows
             if (!CliVisibility.Set(model, tabId, true)) return false;
             opened = true;
         }
-        if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd == IntPtr.Zero) return false;
+        hwnd = WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened);
+        if (hwnd == IntPtr.Zero) return false;
         var (occupantShown, occupantWindow) = CliVisibility.WindowOf(slot.Tab);
         if (occupantShown && OpenWindowOf(slot.Tab, occupantWindow) is var held && held != IntPtr.Zero && !IsIconic(held))
             ShowWindow(held, 6 /* SW_MINIMIZE */);

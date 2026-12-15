@@ -106,7 +106,11 @@ public static partial class CliWindows
     /// unpinned window (<see cref="TakeSlot"/>, M.ORCH-T5143).</summary>
     public static bool Focus(DashboardModel model, string tabId, IReadOnlyCollection<string>? pinned = null)
     {
-        if (pinned is not null && TakeSlot(model, tabId, pinned)) return Publish(model, tabId);
+        if (pinned is not null && TakeSlot(model, tabId, pinned, out var slotted))
+        {
+            Advertise(model, tabId, slotted);
+            return Publish(model, tabId);
+        }
         var log = OrchestratorLog.For("Dashboard");
         var opened = false;
         if (!CliVisibility.WindowOf(tabId).Shown)
@@ -115,7 +119,10 @@ public static partial class CliWindows
             opened = true;
         }
         var (_, window) = CliVisibility.WindowOf(tabId);
-        var raised = Raise(tabId, window, opened);
+        var hwnd = WindowFor(tabId, window, opened);
+        var raised = hwnd != IntPtr.Zero && Forward(hwnd);
+        // Then show where focus went (M.ORCH-T5235): a ring around it, the pointer on it.
+        Advertise(model, tabId, hwnd);
         log.Information("Focus CLI {Tab:l}: {What:l}", tabId,
             opened ? "its own window opened" : raised ? "its own window came forward" : "its window is shown but couldn't be brought forward");
         return Publish(model, tabId);
@@ -169,9 +176,6 @@ public static partial class CliWindows
         model.Tabs.SetWindow(tabId, shown, pid);
         return shown;
     }
-
-    private static bool Raise(string tabId, Process? window, bool justOpened) =>
-        WindowFor(tabId, window, justOpened) is var hwnd && hwnd != IntPtr.Zero && Forward(hwnd);
 
     /// <summary>Tab <paramref name="tabId"/>'s top-level window: a TermViewer's own, else its Windows Terminal window found by
     /// title, waited for when <paramref name="justOpened"/>, else summoned through its window name; none when it can't be found.</summary>

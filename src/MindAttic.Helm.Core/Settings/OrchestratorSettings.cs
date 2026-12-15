@@ -824,6 +824,18 @@ public sealed record OrchestratorSettings
     [MachineLocal]
     public bool CliWindows { get; init; }
 
+    /// <summary>Milliseconds a CLI's window flashes a ring around itself after a sidebar click focuses it (M.ORCH-T5235); 0: no flash.</summary>
+    [MachineLocal]
+    public int CliFlashMilliseconds { get; init; } = 900;
+
+    /// <summary>The focus flash ring's thickness in pixels (M.ORCH-T5235).</summary>
+    [MachineLocal]
+    public int CliFlashThickness { get; init; } = 6;
+
+    /// <summary>Whether a sidebar click that focuses a CLI's window also moves the pointer onto it, over its input line (M.ORCH-T5235).</summary>
+    [MachineLocal]
+    public bool CliFocusWarpPointer { get; init; } = true;
+
     /// <summary>Whether every shared CLI on another mesh machine opens as a tab of the dashboard on its own (M.ORCH-T2694).</summary>
     [MeshShared]
     public bool MeshMirrorPeerTabs { get; init; } = true;

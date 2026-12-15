@@ -893,6 +893,23 @@ public sealed class OrchestratorVaultSettings
         Help = "Each CLI this machine hosts shows in its own window, and clicking it in the dashboard brings that window up; off (the default) keeps every CLI as a tab inside the dashboard. The phone layout always uses tabs.")]
     public bool CliWindows { get; set; }
 
+    /// <summary>Milliseconds a focused CLI's window flashes (M.ORCH-T5235).</summary>
+    [Setting("Focus flash (ms)", Group = "Dashboard", Order = 100,
+        Help = "When a click in the sidebar brings a CLI's window forward, a ring pulses around that window for this long so you can see where it is; it never takes a click or the keyboard. 0 turns the flash off.")]
+    [SettingRange(0, 5000)]
+    public int CliFlashMilliseconds { get; set; } = 900;
+
+    /// <summary>The focus flash ring's thickness (M.ORCH-T5235).</summary>
+    [Setting("Focus flash thickness (px)", Group = "Dashboard", Order = 100,
+        Help = "How thick the ring that pulses around a just-focused CLI window is, in pixels.")]
+    [SettingRange(2, 40)]
+    public int CliFlashThickness { get; set; } = 6;
+
+    /// <summary>Whether focusing a CLI's window moves the pointer onto it (M.ORCH-T5235).</summary>
+    [Setting("Move pointer to focused CLI", Group = "Dashboard", Order = 100,
+        Help = "When a click in the sidebar brings a CLI's window forward, the mouse pointer jumps onto that window, over its input line, where your typing goes.")]
+    public bool CliFocusWarpPointer { get; set; } = true;
+
     /// <summary>Whether every shared CLI on another mesh machine opens as a tab here on its own (M.ORCH-T2694).</summary>
     [Setting("Mirror peers' CLIs as tabs", Group = "Scheduler", Order = 11,
         Help = "Every CLI another of your mesh machines shares opens as a tab of this dashboard on its own, live and typeable as \"Open as a tab here\" opens it, and closes when it ends there or that machine goes stale. A mirrored tab you close stays closed until that CLI restarts.")]
@@ -3573,6 +3590,9 @@ public sealed class OrchestratorVaultSettings
         PromptImageReplay = PromptImageReplay,
         CloneTimeoutSeconds = Math.Clamp(CloneTimeoutSeconds, 30, 7200),
         CliWindows = CliWindows,
+        CliFlashMilliseconds = Math.Clamp(CliFlashMilliseconds, 0, 5000),
+        CliFlashThickness = Math.Clamp(CliFlashThickness, 2, 40),
+        CliFocusWarpPointer = CliFocusWarpPointer,
         MeshMirrorPeerTabs = MeshMirrorPeerTabs,
         MeshMirrorRetrySeconds = MeshMirrorRetrySeconds,
         PresenceIdleMinutes = PresenceIdleMinutes,
