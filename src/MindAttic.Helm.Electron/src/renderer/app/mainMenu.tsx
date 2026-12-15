@@ -7,6 +7,7 @@ import { host } from "../host";
 import type { HostInfo, HostShell } from "../hostInfo";
 import type { NewCliParams } from "../dialogs/newCli";
 import { orchestratorNative } from "../native";
+import { withPins } from "../sidebar/cliPrefs";
 import { terminalTabsOf } from "../sidebar/LoginMenu";
 import { carryOut } from "./hostInstruction";
 import { hostShellParams } from "./hostShells";
@@ -250,7 +251,7 @@ export function MainMenuHost() {
       newCli: (params) => newCli(params).then((ok) => ok === true),
       tileAll: () => {
         const tabIds = terminalTabsOf(machines);
-        return tabIds.length === 0 ? Promise.resolve(0) : tile({ tabIds }).then((n) => (typeof n === "number" ? n : 0));
+        return tabIds.length === 0 ? Promise.resolve(0) : tile(withPins({ tabIds })).then((n) => (typeof n === "number" ? n : 0));
       },
       root: workspaceRootOf(projects?.projects.filter((p) => !p.notCloned).map((p) => p.path) ?? []),
     };

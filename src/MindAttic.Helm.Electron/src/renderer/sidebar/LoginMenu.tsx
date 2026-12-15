@@ -7,7 +7,7 @@ import { UserSettingsModal } from "../people/UserSettingsModal";
 import { host } from "../host";
 import { colourChoices, loginMenuEntries, signInOnPeerParams, type LoginCardEntry, type LoginMenuPeer } from "./loginCards";
 import type { SidebarMachine } from "./sidebarNodes";
-import { showOnly, useCliPrefs } from "./cliPrefs";
+import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
 
 let settingsFor: string | undefined;
 const listeners = new Set<() => void>();
@@ -63,11 +63,11 @@ export interface LoginSignIns {
   readonly signInAll: () => void;
 }
 
-/** Tile CLIs' send (M.ORCH-T5115): cmd.cli.tile, which lays the CLIs' own windows out in a grid beside Helm. */
+/** Tile CLIs' send (M.ORCH-T5115): cmd.cli.tile, which lays the CLIs' own windows out in a grid beside Helm, pinned ones left where they are. */
 export function useTileClis(): (tabIds: readonly string[]) => void {
   const tile = host.useHostCall("cmd.cli.tile");
   return (tabIds) => {
-    if (tabIds.length > 0) void tile.call({ tabIds: [...tabIds] });
+    if (tabIds.length > 0) void tile.call(withPins({ tabIds: [...tabIds] }));
   };
 }
 

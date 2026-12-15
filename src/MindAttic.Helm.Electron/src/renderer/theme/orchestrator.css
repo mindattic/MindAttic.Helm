@@ -775,18 +775,6 @@ body {
   opacity: 0.4;
 }
 
-.orch-arrange__grid {
-  display: grid;
-  gap: 1px;
-  width: 34px;
-  height: 20px;
-}
-
-.orch-arrange__cell {
-  border: 1px solid currentcolor;
-  border-radius: 1px;
-}
-
 .orch-arrange__name {
   font-size: var(--ma-text-sm);
   line-height: 1;
