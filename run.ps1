@@ -124,6 +124,18 @@
 .PARAMETER ForceChatHost
     Stop a ChatHost still busy after -ChatHostDrainMinutes anyway; its running turns end there.
 
+.PARAMETER AppStopGraceSeconds
+    How long a deploy that replaces Helm Electron waits after asking its windows to close before it force-stops what is left
+    (M.ORCH-T5208). Default 5.
+
+.PARAMETER AppStopTimeoutSeconds
+    How long it keeps force-stopping Helm Electron's processes (main and children, MindAttic.Helm.Electron or
+    MindAttic.Orchestrator.Electron, from its install folders only) until none is left. Default 20.
+
+.PARAMETER CopyRetries
+    How many more times a packaged app's copy is tried when a file is still in use (a sharing violation), stopping the app's
+    processes again before each. Default 3.
+
 .PARAMETER Staged
     A build the mesh deploy channel delivered (<Gateway data>\mesh-deploy\<app>-<commit>, M.ORCH-T3703) is installed as it is
     instead of building the commit here (M.ORCH-T3799). The folder is laid out as the install is: the dashboard and daemon exes
@@ -174,6 +186,9 @@ param(
     [ValidateRange(0, 20)][int]$KeepPreviousBuilds = 2,
     [ValidateRange(0, 1440)][int]$ChatHostDrainMinutes = 10,
     [switch]$ForceChatHost,
+    [ValidateRange(0, 300)][int]$AppStopGraceSeconds = 5,
+    [ValidateRange(1, 600)][int]$AppStopTimeoutSeconds = 20,
+    [ValidateRange(0, 20)][int]$CopyRetries = 3,
     [switch]$Republish,
     [switch]$Launch,
     [switch]$Uninstall,
@@ -850,11 +865,67 @@ function Restart-UiHost {
     Write-Host "UiHost $($p.Id) did not come up within 20 s$(if ($p.HasExited) { ' (it exited)' }); a frontend starts one when it opens." -ForegroundColor Yellow
 }
 
+# What a packaged app's stop matches: its exe's name in its install folder. The Electron app also matches its Orchestrator-named
+# build (MindAttic.Orchestrator.Electron) and <install>\Electron, where it ran before M.ORCH-T4950: a running copy under either name
+# holds files the copy replaces (M.ORCH-T5208).
+function Get-PackagedProcessScope([string]$Exe, [string]$To) {
+    $names = @([IO.Path]::GetFileNameWithoutExtension($Exe))
+    $dirs = @($To)
+    if ($Exe -eq $electronExe) { $names += 'MindAttic.Orchestrator.Electron'; $dirs += Join-Path $appDir 'Electron' }
+    return @{ Names = $names; Dirs = $dirs }
+}
+
+# Every process, main and child, with one of these exact image names whose exe is inside one of these folders. Exact names and
+# install paths only, so TermHost, claude.exe and the CLIs UiHost hosts are never matched (M.ORCH-T932).
+function Get-AppProcesses([string[]]$Names, [string[]]$Dirs) {
+    $roots = @($Dirs | ForEach-Object { $_.TrimEnd([char]92, [char]47) + $sep })
+    @(Get-Process -Name $Names -ErrorAction SilentlyContinue | Where-Object {
+            $path = $_.Path
+            $path -and @($roots | Where-Object { $path.StartsWith($_, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0 })
+}
+
+# Stops them: each window is asked to close and given -AppStopGraceSeconds, then whatever is left (Electron's children go one by
+# one) is force-stopped until none is, for up to -AppStopTimeoutSeconds. False when some are still running then.
+function Stop-AppProcesses([string]$Label, [string[]]$Names, [string[]]$Dirs) {
+    $left = @(Get-AppProcesses $Names $Dirs)
+    if (-not $left.Count) { return $true }
+    Write-Host "Stopping the running $Label ($(($left | ForEach-Object { $_.Id }) -join ', ')) to replace it..." -ForegroundColor DarkGray
+    $asked = 0
+    foreach ($p in $left) { if ($p.MainWindowHandle -ne [IntPtr]::Zero) { try { if ($p.CloseMainWindow()) { $asked++ } } catch { } } }
+    if ($asked) {
+        $until = (Get-Date).AddSeconds($AppStopGraceSeconds)
+        do { Start-Sleep -Milliseconds 250; $left = @(Get-AppProcesses $Names $Dirs) } while ($left.Count -and (Get-Date) -lt $until)
+    }
+    if ($left.Count) {
+        if ($asked) { Write-Host "$($left.Count) of its processes still running after $AppStopGraceSeconds s; stopping them." -ForegroundColor DarkGray }
+        $until = (Get-Date).AddSeconds($AppStopTimeoutSeconds)
+        do {
+            foreach ($p in $left) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
+            Start-Sleep -Milliseconds 300
+            $left = @(Get-AppProcesses $Names $Dirs)
+        } while ($left.Count -and (Get-Date) -lt $until)
+    }
+    if ($left.Count) {
+        Write-Host "$Label processes $(($left | ForEach-Object { $_.Id }) -join ', ') still running after $AppStopTimeoutSeconds s." -ForegroundColor Yellow
+        return $false
+    }
+    return $true
+}
+
+# A file another process holds open: ERROR_SHARING_VIOLATION (32) or ERROR_LOCK_VIOLATION (33).
+function Test-SharingViolation([Exception]$e) {
+    for (; $e; $e = $e.InnerException) {
+        if ($e -is [IO.IOException] -and ($e.HResult -band 0xFFFF) -in 32, 33) { return $true }
+    }
+    return $false
+}
+
 # The Electron app and ChatHost (M.ORCH-T3713): the kit's flat Release folder into <install>\Electron\, so it finds the installed
 # UiHost in ..\UiHost (the kit's installFolder), and ChatHost's one exe (its dist folder also holds the bundle) into <install>\ChatHost\.
 # One identical to the installed copy is left as it is. A running app (not ChatHost, which Electron starts) is stopped before its files
 # are replaced and started again afterwards: renaming aside (Copy-Published) can't move a file that is mapped into a running process, so
-# an open Electron or MAUI app failed to install with 'in use' / 'user-mapped section open' (M.ORCH-T4666).
+# an open Electron or MAUI app failed to install with 'in use' / 'user-mapped section open' (M.ORCH-T4666). A copy that still finds a
+# file in use is retried -CopyRetries times, stopping the app again before each (M.ORCH-T5208).
 function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Exe, [switch]$ExeOnly) {
     if (-not (Test-Path -LiteralPath (Join-Path $From $Exe))) {
         Write-Host "$Name isn't packaged ($From has no $Exe); the installed one is left as it is." -ForegroundColor DarkGray
@@ -874,21 +945,23 @@ function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Ex
         if ((Test-Path -LiteralPath $installed) -and (Get-TreeHash $From) -eq (Get-TreeHash $To)) {
             Write-Host "$Name is unchanged." -ForegroundColor DarkGray
         } else {
-            $procName = [IO.Path]::GetFileNameWithoutExtension($Exe)
-            $wasRunning = -not $ExeOnly -and @(Get-Process -Name $procName -ErrorAction SilentlyContinue |
-                Where-Object { $_.Path -and $_.Path.StartsWith($To, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
-            if ($wasRunning) {
-                Write-Host "Stopping the running $Name to replace it..." -ForegroundColor DarkGray
-                Stop-From $procName $To
-                # Electron runs several processes and they go one by one: wait until none from this folder is left, or the copy
-                # finds the exe still locked (M.ORCH-T4666's first live run).
-                $until = (Get-Date).AddSeconds(20)
-                while ((Get-Date) -lt $until -and @(Get-Process -Name $procName -ErrorAction SilentlyContinue |
-                        Where-Object { $_.Path -and $_.Path.StartsWith($To, [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) {
-                    Stop-From $procName $To; Start-Sleep -Milliseconds 300
+            $scope = Get-PackagedProcessScope $Exe $To
+            $names = $scope.Names
+            $dirs = $scope.Dirs
+            $wasRunning = -not $ExeOnly -and @(Get-AppProcesses $names $dirs).Count -gt 0
+            if ($wasRunning) { [void](Stop-AppProcesses $Name $names $dirs) }
+            try {
+                for ($attempt = 1; ; $attempt++) {
+                    try { Copy-Published $From $To; break }
+                    catch {
+                        if (-not (Test-SharingViolation $_.Exception) -or $attempt -gt $CopyRetries) { throw }
+                        Write-Host "A file in $To is still in use ($($_.Exception.Message)); retrying ($attempt of $CopyRetries)..." -ForegroundColor Yellow
+                        if (-not $ExeOnly) { [void](Stop-AppProcesses $Name $names $dirs) }
+                        Start-Sleep -Seconds $attempt
+                    }
                 }
+                $script:packagedDeployed = $true
             }
-            try { Copy-Published $From $To; $script:packagedDeployed = $true }
             finally { if ($wasRunning -and (Test-Path -LiteralPath $installed)) { Start-Process -FilePath $installed -WorkingDirectory $To | Out-Null } }
             # ChatHost's exe is a copy of node.exe and carries its version, not vN.
             $version = if ($ExeOnly) { '' } else { " (v$((Get-Item -LiteralPath $installed).VersionInfo.FileMajorPart))" }
@@ -1000,7 +1073,7 @@ function Install-DashboardOnly {
     Initialize-BuildTree
     & (Join-Path $PSScriptRoot 'tools\check-electron.ps1') -Repo $script:repo -Workspace (Split-Path -Parent $mainCheckout) -Package
     if ($LASTEXITCODE -ne 0) { Write-Host 'The Electron stack check failed.' -ForegroundColor Red; return $false }
-    Install-Packaged 'The Electron app' (Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron') $electronOut $electronExe
+    Install-Packaged 'Helm Electron' (Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron') $electronOut $electronExe
     if ($script:failed) { return $false }
     $exe = Join-Path $electronOut $electronExe
     $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'MindAttic\MindAttic Helm (side by side).lnk'
@@ -1422,7 +1495,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         # Electron app goes in <Release folder>\MindAttic.Helm\Electron (M.ORCH-T4950), ChatHost in the Orchestrator's install.
         $electronBuilt = if ($Staged) { Join-Path $Staged 'Electron' } else { Join-Path $script:repo 'artifacts\Release\MindAttic.Helm.Electron' }
         $chatHostBuilt = if ($Staged) { Join-Path $Staged 'ChatHost' } else { Join-Path $script:repo 'src\MindAttic.Helm.ChatHost\dist' }
-        Install-Packaged 'The Electron app' $electronBuilt $electronOut $electronExe
+        Install-Packaged 'Helm Electron' $electronBuilt $electronOut $electronExe
         Install-Packaged 'ChatHost' $chatHostBuilt $chatHostOut $chatHostExe -ExeOnly
         if ($script:packagedDeployed) { Restart-ChatHost }
         if (-not $onWindows) { Install-UnixDesktop }
@@ -1557,6 +1630,11 @@ if ($DryRun -and $Redeploy -and -not $UiOnly) {
     if (-not $Staged) { Write-Host "  would check and package the Electron app and ChatHost (tools\check-electron.ps1 -Package) in $repo" -ForegroundColor Yellow }
     Write-Host "  would publish UiHost self-contained -> $uiHostOut" -ForegroundColor Yellow
     Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds the Orchestrator's UiHost in $uiHostOut)" -ForegroundColor Yellow
+    $scope = Get-PackagedProcessScope $electronExe $electronOut
+    $running = @(Get-AppProcesses $scope.Names $scope.Dirs)
+    $what = if ($running.Count) { "its $($running.Count) running process(es): $(($running | ForEach-Object { "$($_.Id) $($_.Path)" }) -join '; ')" }
+            else { "any $($scope.Names -join ' or ') process under $($scope.Dirs -join ' or ') (none running now)" }
+    Write-Host "  if it changed, would stop $what - close its windows, wait $AppStopGraceSeconds s, force-stop for up to $AppStopTimeoutSeconds s - then copy (retrying $CopyRetries times on a file in use) and start it again" -ForegroundColor Yellow
     Write-Host "  would install ChatHost -> $(Join-Path $chatHostOut $chatHostExe)" -ForegroundColor Yellow
     Write-Host "  would write the shortcut 'MindAttic.Helm v{N}' on the desktop and in the Start menu's MindAttic folder, opening Electron" -ForegroundColor Yellow
     if ($osName -eq 'osx') { Write-Host "  would install into $appDir and write the login start $launchAgentPlist (RunAtLoad, opens the Electron app)" -ForegroundColor Yellow }
