@@ -45,8 +45,6 @@ void test("a CLI is stuck once its screen has stood still for the whole stretch"
   ]);
   assert.deepEqual([...stuckOf(seen, STUCK_MS)], ["old"]);
   assert.deepEqual([...stuckOf(seen, STUCK_MS - 1)], []);
-  assert.deepEqual(
-    [...stuckOf(seen, 10, 5)].sort(),
-    ["fresh", "old"].filter((id) => id === "old"),
-  );
+  // A shorter stretch can be asked for.
+  assert.deepEqual([...stuckOf(seen, 10, 5)], ["old"]);
 });
