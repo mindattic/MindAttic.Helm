@@ -256,8 +256,12 @@ public static partial class CliWindows
         if (AreaFor(monitor, PinnedFrames(pins)) is not { } area) return 0;
         var n = windows.Count;
         var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
-        for (var i = 0; i < n; i++) Place(windows[i].Hwnd, Cell(area, c, r, i));
-        Remember([.. windows.Select((w, i) => (w.Tab, Cell(area, c, r, i)))]);
+        // M.ORCH-T5262: every cell is worked out before any window moves, then each window is put in its own; none is placed
+        // from where another one ended up.
+        var cells = Enumerable.Range(0, n).Select(i => Cell(area, c, r, i)).ToArray();
+        for (var i = 0; i < n; i++) Place(windows[i].Hwnd, cells[i]);
+        Settle([.. windows.Select(w => w.Hwnd)], cells);
+        Remember([.. windows.Select((w, i) => (w.Tab, cells[i]))]);
         // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
         if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
         foreach (var (tab, _) in windows) Publish(model, tab);
@@ -275,6 +279,31 @@ public static partial class CliWindows
         SetWindowPos(hwnd, IntPtr.Zero, cell.Left - left, cell.Top - top, cell.Right - cell.Left + left + right,
             cell.Bottom - cell.Top + top + bottom, 0x0040 /* SWP_SHOWWINDOW */);
     }
+
+    /// <summary>
+    /// Holds each window to its cell (M.ORCH-T5262): a Windows Terminal window opened a moment ago still sizes itself to its own
+    /// launch size after it shows, and its invisible border may not be known yet when it is first placed, so it ended up
+    /// overlapping its neighbour. After a short wait, each window whose visible frame isn't exactly its cell is placed again,
+    /// a few times at most.
+    /// </summary>
+    private static void Settle(IReadOnlyList<IntPtr> windows, IReadOnlyList<Rect> cells)
+    {
+        for (var pass = 0; pass < SettlePasses; pass++)
+        {
+            Thread.Sleep(SettleMs);
+            var off = 0;
+            for (var i = 0; i < windows.Count; i++)
+            {
+                if (VisibleFrame(windows[i]) is { } seen && seen == cells[i]) continue;
+                off++;
+                Place(windows[i], cells[i]);
+            }
+            if (off == 0) return;
+            OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Off} window(s) moved off their cells; placed again", off);
+        }
+    }
+
+    private const int SettlePasses = 4, SettleMs = 200;
 
     /// <summary>How many lines the hover preview shows.</summary>
     internal const int PeekLineCount = 8;
@@ -358,13 +387,13 @@ public static partial class CliWindows
             using (sidebar)
             {
                 var hwnd = sidebar.MainWindowHandle;
-                if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetWindowRect(hwnd, out var bounds)) continue;
+                if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd) || VisibleFrame(hwnd) is not { } bounds) continue;
                 var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
                 if (!GetMonitorInfoW(MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) continue;
                 var work = info.Work;
-                // A window's frame reaches a few pixels past its visible edge, so "at the left edge" allows a little slack.
+                // The visible frame's own edges (M.ORCH-T5262), not the window rectangle's guessed 8px of invisible border.
                 var atLeft = Math.Abs(bounds.Left - work.Left) <= 16;
-                var right = Math.Max(bounds.Right - 8, work.Left);
+                var right = Math.Max(bounds.Right, work.Left);
                 if (!atLeft || work.Right - right < (work.Right - work.Left) / 2) continue;
                 return new Rect(right, work.Top, work.Right, work.Bottom);
             }
