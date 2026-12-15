@@ -34,6 +34,28 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
   };
 }
 
+/** The page global where the sidebar notes the time a dialog, menu or hotkey capture took an Escape (review fix, M.ORCH-T5129),
+ * so Main doesn't also slide the sidebar away. */
+export const ESCAPE_TAKEN = "__orchEscapeTaken";
+
+/**
+ * The change a settings write may make (review fix, M.ORCH-T5129): only the fields <paramref name="raw"/> names with the right
+ * type, trimmed; and a hotkey isn't taken when it is the other hotkey already (both can't be bound to the same keys).
+ */
+export function slideSettingsChange(current: SlideSettings, raw: unknown): Partial<SlideSettings> {
+  const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string } = {};
+  if (typeof asked.cover === "boolean") change.cover = asked.cover;
+  const hotkey = typeof asked.hotkey === "string" ? asked.hotkey.trim() : undefined;
+  const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
+  const otherOf = (mine: "hotkey" | "nextHotkey") =>
+    mine === "hotkey" ? (nextHotkey ?? current.nextHotkey) : (hotkey ?? current.hotkey);
+  if (hotkey !== undefined && (hotkey === "" || hotkey !== otherOf("hotkey"))) change.hotkey = hotkey;
+  if (nextHotkey !== undefined && (nextHotkey === "" || nextHotkey !== otherOf("nextHotkey")))
+    change.nextHotkey = nextHotkey;
+  return change;
+}
+
 /** The hotkey as people write it: "Control+Alt+Space" reads "Ctrl+Alt+Space"; none reads "off". */
 export const hotkeyLabel = (hotkey: string): string =>
   hotkey === "" ? "off" : hotkey.replace(/\bControl\b|\bCommandOrControl\b|\bCmdOrCtrl\b/g, "Ctrl");

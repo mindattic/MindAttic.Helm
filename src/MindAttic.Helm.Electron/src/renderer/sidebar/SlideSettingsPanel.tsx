@@ -97,6 +97,16 @@ export function SlideSettingsPanel() {
     try {
       const next = await native.setSlideSettings?.(change);
       if (next) setSettings(next);
+      // Main doesn't take a hotkey the other one holds (review fix, M.ORCH-T5129).
+      const refused =
+        (change.hotkey !== undefined && next?.hotkey !== change.hotkey) ||
+        (change.nextHotkey !== undefined && next?.nextHotkey !== change.nextHotkey);
+      if (refused)
+        toast({
+          kind: "warning",
+          title: "Slide-in settings",
+          message: "Those keys are the other hotkey's; pick different ones.",
+        });
     } catch {
       toast({
         kind: "warning",

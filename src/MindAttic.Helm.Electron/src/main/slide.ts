@@ -4,6 +4,7 @@ import { BrowserWindow, globalShortcut, screen, type Display, type Input, type R
 import {
   edgeDisplay,
   hotkeyLabel,
+  ESCAPE_TAKEN,
   NEXT_WAITING_EVENT,
   SLIDE_CLASS,
   SLIDE_IN_EVENT,
@@ -100,6 +101,21 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     }
   };
 
+  // The sidebar's own Escape (review fix, M.ORCH-T5129): the key reaches the page first, so a dialog (Reply, Stop's confirm), a
+  // menu or the hotkey capture closes with it; the page notes when one took it (ESCAPE_TAKEN), and only an Escape nothing took
+  // slides the sidebar away.
+  const pageEscape = (window: BrowserWindow) => (_event: Electron.Event, input: Input) => {
+    if (input.type !== "keyDown" || input.key !== "Escape") return;
+    void window.webContents
+      .executeJavaScript(`(globalThis.${ESCAPE_TAKEN} ?? 0) > Date.now() - 1000`)
+      .then((taken: unknown) => {
+        if (taken !== true) conceal();
+      })
+      .catch(() => {
+        conceal();
+      });
+  };
+
   const animate = (to: number, done?: () => void) => {
     const window = getWindow();
     if (!window || window.isDestroyed()) return;
@@ -194,7 +210,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     window.setSkipTaskbar(true);
     // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
     window.setMinimumSize(Math.min(300, SLIDE_WIDTH), 400);
-    window.webContents.on("before-input-event", escapeCloses);
+    window.webContents.on("before-input-event", pageEscape(window));
     // Focus left Helm (a CLI's window came forward, or the cover was clicked): put it away.
     window.on("blur", () => {
       setTimeout(() => {
@@ -255,6 +271,11 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   hotkey.use(settings.hotkey);
   nextHotkey.use(settings.nextHotkey);
   const stopWatching = watchSlideSettings((next) => {
+    // Both let go first, so swapping the two hotkeys over binds both (review fix, M.ORCH-T5129).
+    if (next.hotkey !== settings.hotkey || next.nextHotkey !== settings.nextHotkey) {
+      hotkey.release();
+      nextHotkey.release();
+    }
     settings = next;
     hotkey.use(next.hotkey);
     nextHotkey.use(next.nextHotkey);

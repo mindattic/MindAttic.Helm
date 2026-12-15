@@ -12,6 +12,10 @@ export function CliPreview() {
   const tabId = useHoveredCli();
   const peek = host.useHostCall("cmd.cli.peek");
   const activity = host.useHostState("activity")?.rows;
+  const machines = host.useHostState("sidebar")?.machines;
+  const live = (machines ?? []).some((machine) =>
+    machine.logins.some((login) => login.clis.some((cli) => cli.tabId === tabId)),
+  );
   const [shown, setShown] = useState<{ readonly tabId: string; readonly lines: readonly string[] } | undefined>(
     undefined,
   );
@@ -32,7 +36,8 @@ export function CliPreview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabId]);
 
-  if (tabId === undefined || shown?.tabId !== tabId) return null;
+  // A CLI that has gone (stopped while its row was hovered) shows no preview (review fix, M.ORCH-T5129).
+  if (tabId === undefined || shown?.tabId !== tabId || !live) return null;
   return (
     <section className="orch-preview" aria-label="The hovered CLI's last lines" aria-live="polite">
       {doing(activity, tabId)}

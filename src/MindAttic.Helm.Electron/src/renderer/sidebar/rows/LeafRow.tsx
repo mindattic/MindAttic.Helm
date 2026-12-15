@@ -23,7 +23,7 @@ import {
 import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
-import { setHoveredCli } from "../hoverPreview";
+import { hoveredCli, setHoveredCli } from "../hoverPreview";
 import { setCliColour, snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
 import { LOGIN_SWATCHES } from "../loginCards";
 import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
@@ -85,7 +85,8 @@ function Leaf({
           setHoveredCli(previewTab);
         }}
         onMouseLeave={() => {
-          setHoveredCli(undefined);
+          // Only its own preview: a Find highlight shown meanwhile stays (review fix, M.ORCH-T5129).
+          if (hoveredCli() === previewTab) setHoveredCli(undefined);
         }}
       >
         {inner}

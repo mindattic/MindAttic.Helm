@@ -19,12 +19,14 @@ internal static class TermHostInput
         try
         {
             if (submit)
-                await TermSendKeys.SendAsync(c => ConnectAsync(pipeName, CancellationTokenSource.CreateLinkedTokenSource(ct, c).Token), text).ConfigureAwait(false);
+                await TermSendKeys.SendAsync(c => ConnectLinkedAsync(pipeName, ct, c), text).ConfigureAwait(false);
             else
                 await KeysOnlyAsync(pipeName, text, ct).ConfigureAwait(false);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or OperationCanceledException && !ct.IsCancellationRequested)
+        // A pipe failure is false even when the caller has given up meanwhile; only the caller's own cancel is let through.
+        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException
+                                   || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             return false;
         }
@@ -44,6 +46,13 @@ internal static class TermHostInput
             if (kind == TermFrameKind.Live) break;
         }
         await stream.WriteAsync(TermProtocol.Frame(TermFrameKind.Input, Encoding.UTF8.GetBytes(text)), limit.Token).ConfigureAwait(false);
+    }
+
+    /// <summary>Connects under both tokens; the linked source only lives as long as the connect.</summary>
+    private static async Task<Stream> ConnectLinkedAsync(string pipeName, CancellationToken ct, CancellationToken connecting)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, connecting);
+        return await ConnectAsync(pipeName, linked.Token).ConfigureAwait(false);
     }
 
     private static async Task<Stream> ConnectAsync(string pipeName, CancellationToken ct)

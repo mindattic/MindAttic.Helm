@@ -161,13 +161,22 @@ export const snooze = (tabId: string, on: boolean, now = Date.now()): void => {
   setCliPrefs({ snoozed: withSnooze(current.snoozed, now, tabId, on ? now + SNOOZE_MS : undefined) });
 };
 
+// A snooze ends on its own: one shared minute tick looks again for every row (review fix, M.ORCH-T5129).
+const minuteListeners = new Set<() => void>();
+let minuteTicker: ReturnType<typeof setInterval> | undefined;
 const subscribeSnoozes = (listener: () => void): (() => void) => {
   const stop = onCliPrefs(listener);
-  // A snooze ends on its own: look again each minute.
-  const minute = setInterval(listener, 60_000);
+  minuteListeners.add(listener);
+  minuteTicker ??= setInterval(() => {
+    for (const each of minuteListeners) each();
+  }, 60_000);
   return () => {
     stop();
-    clearInterval(minute);
+    minuteListeners.delete(listener);
+    if (minuteListeners.size === 0 && minuteTicker !== undefined) {
+      clearInterval(minuteTicker);
+      minuteTicker = undefined;
+    }
   };
 };
 

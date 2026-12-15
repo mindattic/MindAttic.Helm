@@ -30,7 +30,12 @@ export function StuckWatcher() {
       try {
         const screens = new Map<string, string>();
         for (const tabId of latest.current) {
-          const lines = await peek.call({ tabId });
+          let lines: unknown;
+          try {
+            lines = await peek.call({ tabId });
+          } catch {
+            lines = undefined;
+          }
           // An unreadable CLI is left out, so it is never marked stuck on a failed read.
           if (Array.isArray(lines) && lines.length > 0) screens.set(tabId, lines.join("\n"));
         }

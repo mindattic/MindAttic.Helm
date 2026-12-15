@@ -61,13 +61,16 @@ public static partial class CliWindows
     /// <summary>The checks a quick reply's parameters must pass.</summary>
     internal static string[] ReplyProblems(string? tabId, string? text) =>
         string.IsNullOrWhiteSpace(tabId) ? ["A tab is needed."]
-        : string.IsNullOrWhiteSpace(text) ? ["Some text is needed."]
+        : string.IsNullOrWhiteSpace(text) || ReplyText(text).Length == 0 ? ["Some text is needed."]
         : text.Length > ReplyMaxLength ? [$"At most {ReplyMaxLength} characters."]
         : [];
 
-    /// <summary>A quick reply as it is typed: one line, its line breaks turned to spaces (a break would submit early), trimmed.</summary>
+    /// <summary>A quick reply as it is typed: one line of printable text. Line breaks and every other control character (Escape,
+    /// Ctrl+C, the end-of-paste marker's Escape) become spaces, so a reply can neither submit early, cancel the CLI's prompt nor
+    /// break out of a bracketed paste; runs of space close up and the ends are trimmed.</summary>
     internal static string ReplyText(string text) =>
-        string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(part => part.Trim()).Where(part => part.Length > 0));
+        string.Join(' ', new string([.. text.Select(c => char.IsControl(c) ? ' ' : c)])
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static async Task<bool> SendKeysAsync(DashboardModel model, string tabId, string? refusal, string text, bool submit, CancellationToken ct)
     {

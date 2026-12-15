@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceleratorOf,
+  slideSettingsChange,
   DEFAULT_SLIDE_SETTINGS,
   edgeDisplay,
   hotkeyLabel,
@@ -128,4 +129,22 @@ void test("the next-waiting hotkey is read like the other: trimmed, empty turns 
   assert.equal(slideSettingsOf({ nextHotkey: "" }).nextHotkey, "");
   assert.equal(slideSettingsOf({ nextHotkey: 7 }).nextHotkey, "Control+Alt+N");
   assert.equal(slideSettingsOf({}).nextHotkey, "Control+Alt+N");
+});
+
+void test("a settings write takes only rightly typed fields, and never one hotkey that the other already holds (review fix, M.ORCH-T5129)", () => {
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" };
+  assert.deepEqual(slideSettingsChange(current, { cover: true }), { cover: true });
+  // A wrongly typed field is left out rather than reset to its default.
+  assert.deepEqual(slideSettingsChange(current, { hotkey: 5, cover: "yes" }), {});
+  assert.deepEqual(slideSettingsChange(current, { hotkey: " Alt+F1 " }), { hotkey: "Alt+F1" });
+  // The other hotkey's keys aren't taken...
+  assert.deepEqual(slideSettingsChange(current, { nextHotkey: "Control+Alt+Space" }), {});
+  assert.deepEqual(slideSettingsChange(current, { hotkey: "Control+Alt+N" }), {});
+  // ...but swapping the two in one write is fine, and off is always allowed.
+  assert.deepEqual(slideSettingsChange(current, { hotkey: "Control+Alt+N", nextHotkey: "Control+Alt+Space" }), {
+    hotkey: "Control+Alt+N",
+    nextHotkey: "Control+Alt+Space",
+  });
+  assert.deepEqual(slideSettingsChange({ ...current, nextHotkey: "" }, { hotkey: "" }), { hotkey: "" });
+  assert.deepEqual(slideSettingsChange(current, null), {});
 });

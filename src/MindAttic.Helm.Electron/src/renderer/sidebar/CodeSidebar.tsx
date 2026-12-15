@@ -5,6 +5,7 @@ import { CliPreview } from "./CliPreview";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
 import { StuckWatcher } from "./StuckWatcher";
+import { EscapeOwner } from "./EscapeOwner";
 import { WaitingNotifier } from "./WaitingNotifier";
 import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
@@ -65,6 +66,7 @@ export function CodeSidebar() {
       <WaitingNotifier />
       <NextWaiting />
       <StuckWatcher />
+      <EscapeOwner />
       <CliFinder />
       {order.map((key) => panel(key))}
       <CliPreview />

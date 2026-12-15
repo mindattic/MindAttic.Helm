@@ -7,7 +7,7 @@ import { ADMIN_SHELL_CHANNEL, adminShellCommand } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, appBuildOf } from "../shared/appBuild";
 import { DEEP_LINK_SCHEME, DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared/deeplink";
 import { DOCK_LEFT_CHANNEL, dockLeftBounds } from "../shared/dock";
-import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, slideSettingsOf } from "../shared/slide";
+import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, slideSettingsChange } from "../shared/slide";
 import { readSlideSettings, writeSlideSettings } from "./slideSettings";
 import { carryOutInstruction, HOST_INSTRUCTION_CHANNEL, type HostActions } from "../shared/hostInstruction";
 import { PEER_CHAT_PATH, PEER_CHAT_STREAM, peerChatFirstFrame } from "../shared/peerChatWire";
@@ -180,13 +180,8 @@ void createApp({
   });
   ipcMain.handle(SLIDE_SETTINGS_SET_CHANNEL, (event, raw: unknown) => {
     if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
-    const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-    const checked = slideSettingsOf({ ...readSlideSettings(), ...asked });
-    return writeSlideSettings({
-      ...("cover" in asked ? { cover: checked.cover } : {}),
-      ...("hotkey" in asked ? { hotkey: checked.hotkey } : {}),
-      ...("nextHotkey" in asked ? { nextHotkey: checked.nextHotkey } : {}),
-    });
+    // Wrongly typed fields are left out rather than reset, and a hotkey the other one holds isn't taken (review fix).
+    return writeSlideSettings(slideSettingsChange(readSlideSettings(), raw));
   });
   // M.ORCH-T5028: Windows Terminal's colour schemes, so a CLIProxy draws in its repo's MindAttic-<repo> scheme.
   ipcMain.handle(TERMINAL_SCHEMES_CHANNEL, (event) => {

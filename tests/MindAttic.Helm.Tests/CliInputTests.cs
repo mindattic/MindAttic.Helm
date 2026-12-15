@@ -60,4 +60,13 @@ public sealed class CliInputTests
         Assert.That(CoreCliWindows.ReplyText("  yes, go on  "), Is.EqualTo("yes, go on"));
         Assert.That(CoreCliWindows.ReplyText("first\r\n\r\n  second\nthird "), Is.EqualTo("first second third"));
     }
+
+    [Test]
+    public void A_reply_carries_no_control_keys_so_it_cant_cancel_the_prompt_or_break_out_of_a_paste()
+    {
+        Assert.That(CoreCliWindows.ReplyText("go\u0003 on"), Is.EqualTo("go on"));
+        Assert.That(CoreCliWindows.ReplyText("a\u001b[201~b"), Is.EqualTo("a [201~b"));
+        Assert.That(CoreCliWindows.ReplyText("tab\there"), Is.EqualTo("tab here"));
+        Assert.That(CoreCliWindows.ReplyProblems("t1", "\u001b\u0003"), Is.EqualTo(new[] { "Some text is needed." }));
+    }
 }
