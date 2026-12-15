@@ -1,0 +1,31 @@
+# Slide-in sidebar: 20 more features (M.ORCH-T5129)
+
+The second round, after the Legion-voted first round (`SIDEBAR_IMPROVEMENTS_VOTE.md`) shipped as v99–v109. Each one is aimed
+at the same job: managing many CLIs, run by different people, from the sidebar without opening their windows. Ordered by
+value for the effort; **S/M/L** is the rough size.
+
+| # | Feature | What it does | Size |
+|---|---|---|---|
+| 1 | **Answer from the sidebar** | A CLI asking a yes/no permission question shows **Yes** / **No** on its row; one click answers without bringing its window | M |
+| 2 | **Quick reply** | A one-line box under a waiting CLI (and in Find with Tab) sends text to it, through its TermHost | M |
+| 3 | **Next waiting hotkey** | A second hotkey cycles through the CLIs waiting on you, oldest first, bringing each forward | S |
+| 4 | **Waiting for how long** | "asking 12m" on the row, so the longest wait is plain; rows over 10 minutes turn warm | S |
+| 5 | **Waiting first** | Option: within each person, CLIs waiting on you sort to the top | S |
+| 6 | **Pin** | Pin a CLI; pinned ones sit at the top of the tree under a Pinned heading | S |
+| 7 | **Nickname and colour** | Right-click › Rename gives a CLI a label of your own and a colour tag, kept across restarts | S |
+| 8 | **Ticket chip** | The ticket a CLI is working (from its session) shows as a chip on its row; click opens it in Tickets | M |
+| 9 | **What it's doing** | The CLI's current activity in a few words ("editing CliWindows.cs", "running build") under its title | M |
+| 10 | **Stuck warning** | A busy CLI with no screen change for N minutes (a Vault setting) gets a stuck mark and a restart action | M |
+| 11 | **Snooze** | Right-click › Snooze 30m silences one CLI's notifications and glow | S |
+| 12 | **Undo close** | For a minute after ×, a bar offers Reopen, which restarts it in the same repo and login | M |
+| 13 | **Broadcast** | Ctrl-click several CLIs, then send them one message (e.g. "quicksave") | M |
+| 14 | **Hand off** | Drag a CLI onto another person: quicksave it, then quickload it on their login | L |
+| 15 | **Keyboard tree** | Arrows move through the tree, Enter brings, Space previews, Delete asks to close | S |
+| 16 | **Group by repo** | Toggle between grouping by person and by repo (who is working on Helm right now?) | M |
+| 17 | **Done feed** | A short list at the foot of what finished lately: tickets closed, CLIs that went idle after working | M |
+| 18 | **Copy from preview** | The hover preview gets a Copy button for its lines, and a right-click "copy the last screen" | S |
+| 19 | **Pause work** | Right-click › Pause allocation / Resume, for a CLI running /allocate | S |
+| 20 | **Dense rows** | A density toggle in Slide-in settings fits about half as many again rows in the same height | S |
+
+The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
+command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.
