@@ -46,7 +46,7 @@ public static class DashboardPresence
     public static bool InInteractiveSession()
     {
         var sessions = new List<int>();
-        foreach (var p in AppExes.WpfNames.SelectMany(Process.GetProcessesByName))
+        foreach (var p in AppExes.DashboardNames.SelectMany(Process.GetProcessesByName))
             using (p)
                 try { sessions.Add(p.SessionId); }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }

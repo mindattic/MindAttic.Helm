@@ -28,6 +28,9 @@ public static class AppExes
     /// <summary>The WPF dashboard's process names, new and old, for a lookup by process name.</summary>
     public static readonly IReadOnlyList<string> WpfNames = [Wpf, LegacyWpf];
 
+    /// <summary>Every dashboard's process names, WPF and Electron, new and old (M.ORCH-T5207).</summary>
+    public static readonly IReadOnlyList<string> DashboardNames = [Wpf, LegacyWpf, Electron, MindAttic.Helm.Platform.HelmNames.LegacyElectron];
+
     /// <summary>Whether <paramref name="processName"/> (a process name, with or without <c>.exe</c>) is a dashboard: the WPF one under
     /// either name, or the Electron one under its Helm or Orchestrator name.</summary>
     public static bool IsDashboardProcess(string processName)

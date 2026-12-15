@@ -320,7 +320,7 @@ internal static partial class GatewayApp
     private static bool DashboardInteractive()
     {
         var any = false;
-        foreach (var p in AppExes.WpfNames.SelectMany(System.Diagnostics.Process.GetProcessesByName))
+        foreach (var p in AppExes.DashboardNames.SelectMany(System.Diagnostics.Process.GetProcessesByName))
             using (p)
                 try { any |= p.SessionId > 0; }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
