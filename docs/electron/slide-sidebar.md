@@ -16,6 +16,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes |
 | Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3 |
+| Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
 ### Find
 
@@ -55,6 +56,16 @@ windows are already open go first, then the rest in tree order, up to as many as
 from the screen's work area (`left + i × width / cols`). The cells therefore fill the area exactly and differ by a pixel at
 most. Each window is grown by its invisible resize border so the visible edges meet. On a 5120×1392 work area, 3x2 gives
 cells of 1706 or 1707 by 696 pixels. Every window stays its own process; drag one away and it simply leaves the grid.
+
+### Saved layouts
+
+**Save** keeps the CLIs whose windows are open (none open: every running CLI), each as its person and repo, together with the
+grid you last arranged with. If that grid is too small, it uses one that fits them all. The layout is named after its repos,
+for example "Helm, Docs, Prose". Up to eight are kept, newest first, and saving one with the same name replaces it.
+
+A layout's button reuses the running CLIs of the same person and repo, open windows first, and starts any that are missing
+the way **+ Add** would. It waits up to 20 seconds for those to appear, then arranges them all in the saved order. **×**
+forgets a layout. Layouts live in the renderer's localStorage (`orch.layouts`).
 
 ## Settings
 
@@ -98,10 +109,11 @@ These are packed away, not deleted. Each comes back with one switch:
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
+| Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).

@@ -304,6 +304,69 @@ body {
   }
 }
 
+/* Saved layouts (M.ORCH-T5124): Save, then one chip per layout with its × to forget it. */
+.orch-layouts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--ma-space-2);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.orch-layouts__save,
+.orch-layouts__open,
+.orch-layouts__forget {
+  height: 24px;
+  border: 1px solid var(--ma-control-border);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  font-size: var(--ma-text-sm);
+  cursor: pointer;
+}
+
+.orch-layouts__save {
+  padding: 0 var(--ma-space-2);
+  border-radius: var(--ma-radius-sm);
+}
+
+.orch-layouts__chip {
+  display: inline-flex;
+}
+
+.orch-layouts__open {
+  max-width: 200px;
+  overflow: hidden;
+  padding: 0 var(--ma-space-2);
+  border-radius: var(--ma-radius-sm) 0 0 var(--ma-radius-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-layouts__forget {
+  width: 22px;
+  border-left: 0;
+  border-radius: 0 var(--ma-radius-sm) var(--ma-radius-sm) 0;
+  color: var(--ma-muted);
+}
+
+.orch-layouts__save:hover:not(:disabled),
+.orch-layouts__open:hover:not(:disabled) {
+  background: var(--ma-hover);
+}
+
+.orch-layouts__forget:hover {
+  background: var(--ma-bad);
+  color: var(--ma-on-accent);
+}
+
+.orch-layouts button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .orch-arrange {
   display: flex;
   flex: none;

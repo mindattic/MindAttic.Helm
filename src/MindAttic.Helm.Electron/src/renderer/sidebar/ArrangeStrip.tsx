@@ -1,7 +1,20 @@
 import { toast, Tooltip } from "@mindattic/electron-react";
+import { useEffect, useRef, useState } from "react";
+import { providerChoices } from "../app/providers";
+import { OPEN_PROJECT_PROVIDER } from "../dialogs/openProject";
 import { host } from "../host";
 import { terminalTabsOf } from "./LoginMenu";
 import { ARRANGEMENTS, arrangementName, arrangeOrder } from "./arrange";
+import {
+  LAST_GRID_KEY,
+  LAYOUTS_KEY,
+  layoutFrom,
+  layoutsOf,
+  planRestore,
+  runningClis,
+  withLayout,
+  type SavedLayout,
+} from "./layouts";
 import { windowShownOf } from "./sidebarNodes";
 
 /**
@@ -20,37 +33,185 @@ export function ArrangeStrip() {
       toast({ kind: "info", title: "Arrange", message: "No CLI is running on this machine yet." });
       return;
     }
+    remember(LAST_GRID_KEY, JSON.stringify({ cols, rows }));
     const placed = await tile.call({ tabIds: order, cols, rows });
     if (typeof placed !== "number" || placed === 0)
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
   };
   return (
-    <div className="orch-arrange" role="toolbar" aria-label="Arrange CLI windows">
-      <span className="orch-arrange__label">Arrange</span>
-      {ARRANGEMENTS.map(({ cols, rows }) => {
-        const name = arrangementName(cols, rows);
-        return (
-          <Tooltip key={name} content={`${name}: ${String(cols)} across, ${String(rows)} down`}>
+    <>
+      <div className="orch-arrange" role="toolbar" aria-label="Arrange CLI windows">
+        <span className="orch-arrange__label">Arrange</span>
+        {ARRANGEMENTS.map(({ cols, rows }) => {
+          const name = arrangementName(cols, rows);
+          return (
+            <Tooltip key={name} content={`${name}: ${String(cols)} across, ${String(rows)} down`}>
+              <button
+                type="button"
+                className="orch-arrange__button"
+                aria-label={`Arrange CLI windows ${name}`}
+                disabled={tabIds.length === 0}
+                onClick={() => void arrange(cols, rows)}
+              >
+                <span
+                  className="orch-arrange__grid"
+                  style={{
+                    gridTemplateColumns: `repeat(${String(cols)}, 1fr)`,
+                    gridTemplateRows: `repeat(${String(rows)}, 1fr)`,
+                  }}
+                >
+                  {Array.from({ length: cols * rows }, (_, i) => (
+                    <span key={i} className="orch-arrange__cell" />
+                  ))}
+                </span>
+                <span className="orch-arrange__name">{name}</span>
+              </button>
+            </Tooltip>
+          );
+        })}
+      </div>
+      <SavedLayouts />
+    </>
+  );
+}
+
+/** Reads localStorage, or null where there is none. */
+function recall(key: string): string | null {
+  try {
+    return globalThis.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Writes localStorage; nothing where there is none. */
+function remember(key: string, value: string): void {
+  try {
+    globalThis.localStorage.setItem(key, value);
+  } catch {
+    // No storage: the layout lasts until Helm closes.
+  }
+}
+
+/** How long a restore waits for the CLIs it started to show up before arranging what it has. */
+const RESTORE_WAIT_MS = 20_000;
+
+/**
+ * Saved layouts (M.ORCH-T5124): Save keeps the CLIs whose windows are open, each as its person and repo, in the grid last
+ * arranged with; a layout's button reuses those running, starts the missing ones as + Add would, waits for them, then arranges
+ * them all in the saved order. × forgets a layout.
+ */
+function SavedLayouts() {
+  const machines = host.useHostState("sidebar")?.machines;
+  const tabs = host.useHostState("tabs");
+  const tile = host.useHostCall("cmd.cli.tile");
+  const open = host.useHostCall("cmd.project.open");
+  const [layouts, setLayouts] = useState<SavedLayout[]>(() => layoutsOf(recall(LAYOUTS_KEY)));
+  const [busy, setBusy] = useState<string | undefined>(undefined);
+  const running = runningClis(machines, tabs);
+  const latest = useRef(running);
+  useEffect(() => {
+    latest.current = running;
+  });
+
+  const keep = (next: SavedLayout[]) => {
+    setLayouts(next);
+    remember(LAYOUTS_KEY, JSON.stringify(next));
+  };
+
+  const save = () => {
+    const grid = ((): { cols: number; rows: number } | undefined => {
+      try {
+        const raw: unknown = JSON.parse(recall(LAST_GRID_KEY) ?? "null");
+        const o = raw as { cols?: unknown; rows?: unknown } | null;
+        return typeof o?.cols === "number" && typeof o.rows === "number" ? { cols: o.cols, rows: o.rows } : undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+    const layout = layoutFrom(running, grid);
+    if (!layout) {
+      toast({
+        kind: "info",
+        title: "Layouts",
+        message: "Open a CLI first; a layout keeps the CLIs whose windows are open.",
+      });
+      return;
+    }
+    keep(withLayout(layouts, layout));
+    toast({
+      kind: "success",
+      title: "Layout saved",
+      message: `${layout.name}, ${String(layout.cols)}x${String(layout.rows)}`,
+    });
+  };
+
+  const restore = async (layout: SavedLayout) => {
+    if (busy) return;
+    setBusy(layout.name);
+    try {
+      const kind = providerChoices()?.default ?? OPEN_PROJECT_PROVIDER;
+      for (const cli of planRestore(layout, latest.current).start) {
+        if ((await open.call({ login: cli.login, repo: cli.repo, kind })) === false)
+          toast({
+            kind: "warning",
+            title: "Layouts",
+            message: `${cli.repo} didn't start for ${cli.login}; the log says why.`,
+          });
+      }
+      // The started CLIs reach the tree a moment later: wait until every one is matched, or give up and arrange what's there.
+      const until = Date.now() + RESTORE_WAIT_MS;
+      let plan = planRestore(layout, latest.current);
+      while (plan.start.length > 0 && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        plan = planRestore(layout, latest.current);
+      }
+      const tabIds = plan.tabIds.filter((id): id is string => id !== undefined);
+      if (tabIds.length === 0) {
+        toast({ kind: "warning", title: "Layouts", message: "None of its CLIs is running; the log says why." });
+        return;
+      }
+      await tile.call({ tabIds, cols: layout.cols, rows: layout.rows });
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  return (
+    <div className="orch-layouts" role="toolbar" aria-label="Saved layouts">
+      <span className="orch-arrange__label">Layouts</span>
+      <Tooltip content="Save the CLIs whose windows are open, in the grid last arranged with">
+        <button type="button" className="orch-layouts__save" onClick={save} disabled={running.length === 0}>
+          Save
+        </button>
+      </Tooltip>
+      {layouts.map((layout) => (
+        <span key={layout.name} className="orch-layouts__chip">
+          <Tooltip
+            content={`${String(layout.cols)}x${String(layout.rows)}: ${layout.clis.map((c) => `${c.repo} (${c.login.split("@")[0] ?? c.login})`).join(", ")}`}
+          >
             <button
               type="button"
-              className="orch-arrange__button"
-              aria-label={`Arrange CLI windows ${name}`}
-              disabled={tabIds.length === 0}
-              onClick={() => void arrange(cols, rows)}
+              className="orch-layouts__open"
+              disabled={busy !== undefined}
+              aria-busy={busy === layout.name}
+              onClick={() => void restore(layout)}
             >
-              <span
-                className="orch-arrange__grid"
-                style={{ gridTemplateColumns: `repeat(${String(cols)}, 1fr)`, gridTemplateRows: `repeat(${String(rows)}, 1fr)` }}
-              >
-                {Array.from({ length: cols * rows }, (_, i) => (
-                  <span key={i} className="orch-arrange__cell" />
-                ))}
-              </span>
-              <span className="orch-arrange__name">{name}</span>
+              {busy === layout.name ? "Opening…" : layout.name}
             </button>
           </Tooltip>
-        );
-      })}
+          <button
+            type="button"
+            className="orch-layouts__forget"
+            aria-label={`Forget the layout ${layout.name}`}
+            onClick={() => {
+              keep(layouts.filter((l) => l.name !== layout.name));
+            }}
+          >
+            ×
+          </button>
+        </span>
+      ))}
     </div>
   );
 }
