@@ -183,6 +183,19 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* How many wait on you, on a person's card and this PC's row (M.ORCH-T5130). */
+.orch-login-card__waiting,
+.orch-machine-waiting {
+  flex: none;
+  color: var(--ma-warn);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.orch-machine-waiting {
+  margin-left: 6px;
+}
+
 /* Find's wait and ticket on each result (M.ORCH-T5130). */
 .orch-finder__meta {
   display: flex;
@@ -402,6 +415,16 @@ body {
 
 .orch-slide-settings button:hover {
   background: var(--ma-hover);
+}
+
+.orch-slide-settings select {
+  flex: 1;
+  height: 22px;
+  border: 1px solid var(--ma-field-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-surface);
+  color: var(--ma-text);
+  font: inherit;
 }
 
 .orch-slide-settings__capture {

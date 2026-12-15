@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   COLOURS_KEY,
+  DEFAULT_PREFS,
+  prunedPrefs,
+  STUCK_MINUTES_KEY,
+  WARM_MINUTES_KEY,
   DENSE_KEY,
   GROUP_BY_KEY,
   isSnoozed,
@@ -96,4 +100,42 @@ void test("a snooze lasts 15 minutes, 30 minutes, an hour, or until 8:00 the nex
     snoozeUntil("tomorrow", new Date(2026, 11, 16, 0, 10).getTime()),
     new Date(2026, 11, 17, 8, 0).getTime(),
   );
+});
+
+void test("the warm and stuck thresholds read back only as one of their choices (M.ORCH-T5130)", () => {
+  const read = (warm: string | null, stuck: string | null) =>
+    prefsOf((key) => (key === WARM_MINUTES_KEY ? warm : key === STUCK_MINUTES_KEY ? stuck : null));
+  assert.equal(read(null, null).warmMinutes, 10);
+  assert.equal(read(null, null).stuckMinutes, 15);
+  assert.equal(read("30", "0").warmMinutes, 30);
+  assert.equal(read("30", "0").stuckMinutes, 0);
+  assert.equal(read("7", "abc").warmMinutes, 10);
+  assert.equal(read("7", "abc").stuckMinutes, 15);
+});
+
+void test("pins, snoozes and colours of CLIs that are gone are dropped; nothing to drop changes nothing (M.ORCH-T5130)", () => {
+  const prefs = {
+    ...DEFAULT_PREFS,
+    pinned: new Set(["a", "gone"]),
+    snoozed: { gone: 5, a: 9 },
+    colours: { gone: "#2E7D32" },
+  };
+  const change = prunedPrefs(prefs, (tabId) => tabId !== "gone");
+  assert.ok(change);
+  assert.deepEqual([...(change.pinned ?? [])], ["a"]);
+  assert.deepEqual(change.snoozed, { a: 9 });
+  assert.deepEqual(change.colours, {});
+  assert.equal(
+    prunedPrefs(prefs, () => true),
+    undefined,
+  );
+});
+
+void test("Reset puts every preference back to how it starts", () => {
+  assert.equal(DEFAULT_PREFS.pinned.size, 0);
+  assert.deepEqual(DEFAULT_PREFS.snoozed, {});
+  assert.deepEqual(DEFAULT_PREFS.colours, {});
+  assert.equal(DEFAULT_PREFS.waitingFirst || DEFAULT_PREFS.dense || DEFAULT_PREFS.byRepo, false);
+  assert.equal(DEFAULT_PREFS.warmMinutes, 10);
+  assert.equal(DEFAULT_PREFS.stuckMinutes, 15);
 });

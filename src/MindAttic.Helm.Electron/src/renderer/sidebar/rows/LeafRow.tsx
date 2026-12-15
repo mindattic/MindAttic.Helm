@@ -26,7 +26,7 @@ import { useFocusMode } from "../focusMode";
 import { hoveredCli, setHoveredCli } from "../hoverPreview";
 import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
 import { LOGIN_SWATCHES } from "../loginCards";
-import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
+import { useWaitedMs, waitLabel } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
 import { providerChoices } from "../../app/providers";
 import { OPEN_PROJECT_PROVIDER } from "../../dialogs/openProject";
@@ -315,11 +315,12 @@ function TicketChip({ tabId }: { readonly tabId: string }) {
   );
 }
 
-/** How long a CLI has waited on you, on its row (M.ORCH-T5129): "asking 12m", warm from WARM_WAIT_MS. */
+/** How long a CLI has waited on you, on its row (M.ORCH-T5129): "asking 12m", warm from the warm-wait setting (M.ORCH-T5130). */
 function WaitMark({ tabId }: { readonly tabId: string }) {
   const waited = useWaitedMs(tabId);
+  const warmMs = useCliPrefs().warmMinutes * 60_000;
   if (waited === undefined) return null;
-  const warm = waited >= WARM_WAIT_MS;
+  const warm = waited >= warmMs;
   return (
     <span
       className={warm ? "orch-wait orch-wait--warm" : "orch-wait"}

@@ -8,6 +8,7 @@ import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
 import { NoFiveHourWindow, UsageBar } from "./UsageBar";
 import "./loginCard.css";
+import { waitingCountOf } from "./finder";
 
 /**
  * A login's card in the tree, as WPF's login tree header: its colour, its lock or off badge, its name and the last remote
@@ -61,6 +62,11 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
             <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
               {String(windows.clis)}
               {windows.windows > 0 && ` \u25A3${String(windows.windows)}`}
+            </span>
+          )}
+          {here && waitingCountOf(login.clis) > 0 && (
+            <span className="orch-login-card__waiting" title="CLIs waiting on you">
+              {`${String(waitingCountOf(login.clis))} waiting`}
             </span>
           )}
           {card?.apiSpend && (

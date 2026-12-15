@@ -1,8 +1,8 @@
-import { toast } from "@mindattic/electron-react";
+import { confirm, toast } from "@mindattic/electron-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { acceleratorOf, hotkeyLabel, type SlideSettings } from "../../shared/slide";
 import { orchestratorNative } from "../native";
-import { setCliPrefs, useCliPrefs } from "./cliPrefs";
+import { DEFAULT_PREFS, setCliPrefs, STUCK_CHOICES, useCliPrefs, WARM_CHOICES } from "./cliPrefs";
 
 /** One hotkey's row: its keys, Change (then press the keys) and Off. */
 function HotkeyRow({
@@ -163,6 +163,54 @@ export function SlideSettingsPanel() {
         />
         Group CLIs by repo (who works on what)
       </label>
+      <label className="orch-slide-settings__row">
+        <span className="orch-slide-settings__label">Warm after</span>
+        <select
+          value={prefs.warmMinutes}
+          onChange={(event) => {
+            setCliPrefs({ warmMinutes: Number(event.target.value) });
+          }}
+        >
+          {WARM_CHOICES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {`${String(minutes)} minutes waiting`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="orch-slide-settings__row">
+        <span className="orch-slide-settings__label">Stuck after</span>
+        <select
+          value={prefs.stuckMinutes}
+          onChange={(event) => {
+            setCliPrefs({ stuckMinutes: Number(event.target.value) });
+          }}
+        >
+          {STUCK_CHOICES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes === 0 ? "Off (don't watch)" : `${String(minutes)} minutes unchanged`}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="orch-slide-settings__row">
+        <button
+          type="button"
+          onClick={() =>
+            void (async () => {
+              const ok = await confirm({
+                title: "Reset sidebar preferences",
+                message:
+                  "Unpin, uncolour and wake every CLI, and set the switches and thresholds back? The hotkeys stay.",
+                confirmLabel: "Reset",
+              });
+              if (ok) setCliPrefs(DEFAULT_PREFS);
+            })()
+          }
+        >
+          Reset sidebar preferences
+        </button>
+      </div>
       <div className="orch-slide-settings__note">
         {"If another app already holds a hotkey, Helm can't take it; slide.log says so. Pick another."}
       </div>

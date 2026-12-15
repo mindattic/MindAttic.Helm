@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { NEXT_WAITING_EVENT } from "../../shared/slide";
 import { host } from "../host";
-import { cliPrefs, isSnoozed } from "./cliPrefs";
+import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs } from "./cliPrefs";
 import { findableClis } from "./finder";
 import { nextWaiting, noteStatuses, waitStarts } from "./waitClock";
+
+/** How long a CLI must be gone before its pin, snooze and colour are dropped (M.ORCH-T5130). */
+export const PRUNE_AFTER_MS = 10 * 60_000;
 
 /**
  * Keeps the waiting clock (M.ORCH-T5129) up to date with this PC's CLIs, and answers the next-waiting hotkey: each press brings
@@ -15,10 +18,29 @@ export function NextWaiting() {
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const clis = useMemo(() => findableClis(machines), [machines]);
   const last = useRef<string | undefined>(undefined);
+  // When each CLI with a preference was last seen running (M.ORCH-T5130): one gone for PRUNE_AFTER_MS loses its pin, snooze
+  // and colour. The grace stops a slow start or a restart, before every CLI is listed again, from wiping them.
+  const lastSeen = useRef(new Map<string, number>());
 
   useEffect(() => {
     if (machines) noteStatuses(clis);
   }, [machines, clis]);
+
+  useEffect(() => {
+    if (!machines) return;
+    const now = Date.now();
+    const running = new Set(
+      machines.flatMap((machine) => machine.logins.flatMap((login) => login.clis.map((cli) => cli.tabId))),
+    );
+    for (const tabId of running) lastSeen.current.set(tabId, now);
+    const change = prunedPrefs(cliPrefs(), (tabId) => {
+      if (running.has(tabId)) return true;
+      const seen = lastSeen.current.get(tabId);
+      if (seen === undefined) lastSeen.current.set(tabId, now);
+      return now - (seen ?? now) < PRUNE_AFTER_MS;
+    });
+    if (change) setCliPrefs(change);
+  }, [machines]);
 
   useEffect(() => {
     const onNext = () => {

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { cliPrefs } from "./cliPrefs";
 
 // The stuck warning (M.ORCH-T5129): a busy CLI whose screen hasn't changed for STUCK_MS is likely hung. The page reads each busy
 // CLI's last lines once every CHECK_MS (cmd.cli.peek, a one-shot that never joins its viewers) and notes when they last changed.
@@ -45,7 +46,9 @@ const listeners = new Set<() => void>();
 /** Notes the busy CLIs' screens just read. */
 export function noteScreens(screens: ReadonlyMap<string, string>, now = Date.now()): void {
   seen = seenOf(seen, screens, now);
-  const next = stuckOf(seen, now);
+  // How long is a setting (M.ORCH-T5130); 0 turns the watch off, so nothing is stuck.
+  const minutes = cliPrefs().stuckMinutes;
+  const next = minutes > 0 ? stuckOf(seen, now, minutes * 60_000) : new Set<string>();
   const same = next.size === stuck.size && [...next].every((id) => stuck.has(id));
   stuck = next;
   if (!same) for (const listener of listeners) listener();

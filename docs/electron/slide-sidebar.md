@@ -15,7 +15,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Answer from Find | With a waiting CLI highlighted, **Ctrl+Y** answers Yes and **Ctrl+N** answers No. **Tab** moves into the tree |
 | Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot under its name, person, wait and ticket, and read again every 3 s while you stay |
 | Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again. With nothing waiting it says so in a quiet notification |
-| See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
+| See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes (a setting) it turns warm. Each person's card and this PC's row say how many wait on you |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
 | Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
 | Quiet a CLI for a while | Right-click its row › **Snooze** › 15 minutes, 30 minutes, 1 hour or until 8:00 tomorrow. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
@@ -27,7 +27,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See which ticket a CLI is on | A small chip on its row (e.g. **T5129**): the newest ticket its notifications named. Click it to open the ticket |
 | See what a CLI is doing | Its row's tooltip, and the top of the hover preview, give the live activity summary when one is published for it |
 | See what finished lately | **Recent** at the sidebar's foot lists the newest ticket events and CLIs that went quiet, with how long ago. Click one to bring its CLI forward (or open its ticket) |
-| Spot a hung CLI | A busy CLI whose screen hasn't changed for 15 minutes shows **stuck?** after its name. Right-click › **Restart (looks stuck)** restarts it on the same login, resuming the same session |
+| Spot a hung CLI | A busy CLI whose screen hasn't changed for 15 minutes (a setting; it can be turned off) shows **stuck?** after its name. Right-click › **Restart (looks stuck)** restarts it on the same login, resuming the same session |
 | Hand a CLI to someone else | Right-click its row › **Hand off to** › a person (or drag its row onto theirs). It moves to their login once it's idle; locked logins aren't offered |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
@@ -111,10 +111,11 @@ The tray has the cover checkbox too, and the file can still be edited by hand.
 
 If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
 
-**List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs) and **Group CLIs by repo** are in
-Slide-in settings too.
+**List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs), **Group CLIs by repo**, **Warm
+after** (5, 10, 15 or 30 minutes), **Stuck after** (off, 10, 15, 30 or 60 minutes) and **Reset sidebar preferences** are in
+Slide-in settings too. Pins, snoozes and colours of a CLI gone for 10 minutes are dropped on their own.
 They, the pins and the snoozes are this window's own, in localStorage (`orch.waitingFirst`, `orch.dense`, `orch.pinned`,
-`orch.snoozed`, `orch.groupBy`, `orch.cliColours`), not in `slide.json`.
+`orch.snoozed`, `orch.groupBy`, `orch.cliColours`, `orch.warmMinutes`, `orch.stuckMinutes`), not in `slide.json`.
 
 ## Shuttered for now
 

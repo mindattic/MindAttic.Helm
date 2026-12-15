@@ -6,7 +6,7 @@ import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
 import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
 import { useCliPrefs } from "./cliPrefs";
-import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "./waitClock";
+import { useWaitedMs, waitLabel } from "./waitClock";
 import { useFocusMode } from "./focusMode";
 import { setHoveredCli } from "./hoverPreview";
 
@@ -153,11 +153,10 @@ export function CliFinder() {
   );
 }
 
-/** How long a Find result has waited (M.ORCH-T5130), warm past WARM_WAIT_MS. */
+/** How long a Find result has waited (M.ORCH-T5130), warm past the warm-wait setting. */
 function FoundWait({ tabId }: { readonly tabId: string }) {
   const waited = useWaitedMs(tabId);
+  const warmMs = useCliPrefs().warmMinutes * 60_000;
   if (waited === undefined) return null;
-  return (
-    <span className={waited >= WARM_WAIT_MS ? "orch-wait orch-wait--warm" : "orch-wait"}>{waitLabel(waited)}</span>
-  );
+  return <span className={waited >= warmMs ? "orch-wait orch-wait--warm" : "orch-wait"}>{waitLabel(waited)}</span>;
 }

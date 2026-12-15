@@ -10,6 +10,15 @@ export const WAITING_FIRST_KEY = "orch.waitingFirst";
 export const DENSE_KEY = "orch.dense";
 export const GROUP_BY_KEY = "orch.groupBy";
 export const COLOURS_KEY = "orch.cliColours";
+export const WARM_MINUTES_KEY = "orch.warmMinutes";
+export const STUCK_MINUTES_KEY = "orch.stuckMinutes";
+
+/** The warm-wait choices, in minutes, and the default (M.ORCH-T5130). */
+export const WARM_CHOICES: readonly number[] = [5, 10, 15, 30];
+export const DEFAULT_WARM_MINUTES = 10;
+/** The stuck choices, in minutes (0: the watch is off), and the default (M.ORCH-T5130). */
+export const STUCK_CHOICES: readonly number[] = [0, 10, 15, 30, 60];
+export const DEFAULT_STUCK_MINUTES = 15;
 
 /** How long Snooze silences a CLI. */
 export const SNOOZE_MS = 30 * 60_000;
@@ -26,6 +35,37 @@ export interface CliPrefs {
   readonly byRepo: boolean;
   /** Each CLI's colour tag ("#RRGGBB"), by tab id. */
   readonly colours: Readonly<Record<string, string>>;
+  /** From how many minutes a wait reads warm. */
+  readonly warmMinutes: number;
+  /** After how many minutes of an unchanged screen a busy CLI is marked stuck; 0 turns the watch off. */
+  readonly stuckMinutes: number;
+}
+
+/** Everything back to how it starts (M.ORCH-T5130's Reset): nothing pinned, snoozed or coloured, the switches off. */
+export const DEFAULT_PREFS: CliPrefs = {
+  pinned: new Set(),
+  snoozed: {},
+  waitingFirst: false,
+  dense: false,
+  byRepo: false,
+  colours: {},
+  warmMinutes: DEFAULT_WARM_MINUTES,
+  stuckMinutes: DEFAULT_STUCK_MINUTES,
+};
+
+/**
+ * <paramref name="prefs"/> without the pins, snoozes and colours of CLIs not in <paramref name="keep"/> (M.ORCH-T5130), so
+ * preferences of CLIs long gone don't pile up; undefined when nothing would change.
+ */
+export function prunedPrefs(prefs: CliPrefs, keep: (tabId: string) => boolean): Partial<CliPrefs> | undefined {
+  const pinned = new Set([...prefs.pinned].filter(keep));
+  const snoozed = Object.fromEntries(Object.entries(prefs.snoozed).filter(([id]) => keep(id)));
+  const colours = Object.fromEntries(Object.entries(prefs.colours).filter(([id]) => keep(id)));
+  const same =
+    pinned.size === prefs.pinned.size &&
+    Object.keys(snoozed).length === Object.keys(prefs.snoozed).length &&
+    Object.keys(colours).length === Object.keys(prefs.colours).length;
+  return same ? undefined : { pinned, snoozed, colours };
 }
 
 /** <paramref name="colours"/> with <paramref name="tabId"/>'s tag set to <paramref name="colour"/>, or taken off for null. */
@@ -74,6 +114,12 @@ export function orderClis<T extends { readonly tabId: string; readonly status: s
     .map((entry) => entry.cli);
 }
 
+/** A stored number that must be one of <paramref name="choices"/>; anything else is <paramref name="fallback"/>. */
+function choiceOf(raw: string | null, choices: readonly number[], fallback: number): number {
+  const value = raw === null ? Number.NaN : Number(raw);
+  return choices.includes(value) ? value : fallback;
+}
+
 /** Stored colour tags: only "#RRGGBB" strings are kept. */
 function coloursOf(raw: unknown): Record<string, string> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
@@ -106,6 +152,8 @@ export function prefsOf(read: (key: string) => string | null): CliPrefs {
     dense: read(DENSE_KEY) === "on",
     byRepo: read(GROUP_BY_KEY) === "repo",
     colours: coloursOf(json(COLOURS_KEY)),
+    warmMinutes: choiceOf(read(WARM_MINUTES_KEY), WARM_CHOICES, DEFAULT_WARM_MINUTES),
+    stuckMinutes: choiceOf(read(STUCK_MINUTES_KEY), STUCK_CHOICES, DEFAULT_STUCK_MINUTES),
   };
 }
 
@@ -133,6 +181,8 @@ export function setCliPrefs(change: Partial<CliPrefs>): void {
     if (change.waitingFirst !== undefined) store?.setItem(WAITING_FIRST_KEY, change.waitingFirst ? "on" : "off");
     if (change.dense !== undefined) store?.setItem(DENSE_KEY, change.dense ? "on" : "off");
     if (change.colours) store?.setItem(COLOURS_KEY, JSON.stringify(change.colours));
+    if (change.warmMinutes !== undefined) store?.setItem(WARM_MINUTES_KEY, String(change.warmMinutes));
+    if (change.stuckMinutes !== undefined) store?.setItem(STUCK_MINUTES_KEY, String(change.stuckMinutes));
     if (change.byRepo !== undefined) store?.setItem(GROUP_BY_KEY, change.byRepo ? "repo" : "person");
   } catch {
     // A full or blocked store keeps the change for this session only.

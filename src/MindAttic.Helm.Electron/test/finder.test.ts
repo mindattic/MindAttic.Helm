@@ -8,6 +8,7 @@ import {
   findClis,
   findHeading,
   finderKeyAction,
+  waitingCountOf,
   waitingNotices,
   newlyWaiting,
   snapshotOf,
@@ -204,4 +205,9 @@ void test("one CLI starting to wait gets its own notification; several at once g
   assert.equal(many[0].tabId, "a");
   const lots = waitingNotices(["a", "b", "c", "d", "e"].map((id) => cli(id, id.toUpperCase())));
   assert.equal(lots[0].body, "A (amy), B (amy), C (amy) and 2 more");
+});
+
+void test("the person and machine rows count only the CLIs asking (M.ORCH-T5130)", () => {
+  assert.equal(waitingCountOf([{ status: "asking" }, { status: "busy" }, { status: "asking" }, { status: null }]), 2);
+  assert.equal(waitingCountOf([]), 0);
 });

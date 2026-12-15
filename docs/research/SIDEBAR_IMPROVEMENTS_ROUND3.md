@@ -36,3 +36,6 @@ control keys, settings writes keep wrongly typed fields and refuse a duplicate h
 
 **Built (v124, not yet deployed):** 6 (nothing-waiting notice), 9 (live preview every 3 s), 10 (preview header), 11 (snooze
 lengths) and 16 (batched notifications).
+
+**Built (v125, not yet deployed):** 7 and 8 (waiting counts on the person card and this PC's row), 12 and 13 (warm and stuck
+thresholds as settings; stuck can be off), 18 (preferences of a CLI gone 10 minutes are dropped) and 19 (Reset).

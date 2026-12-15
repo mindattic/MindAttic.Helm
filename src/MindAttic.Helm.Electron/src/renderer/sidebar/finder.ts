@@ -21,6 +21,10 @@ export const FIND_LIMIT = 9;
 /** Whether a CLI is waiting on you. */
 export const waitingOnYou = (status: string | null): boolean => status === "asking";
 
+/** How many of <paramref name="clis"/> wait on you (M.ORCH-T5130): the person and machine rows say so. */
+export const waitingCountOf = (clis: readonly { readonly status: string | null }[]): number =>
+  clis.filter((cli) => waitingOnYou(cli.status)).length;
+
 /** This machine's terminal CLIs as the finder sees them, in tree order. */
 export function findableClis(machines: readonly SidebarMachine[] | undefined): FoundCli[] {
   return (machines ?? [])

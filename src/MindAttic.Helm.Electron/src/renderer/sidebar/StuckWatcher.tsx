@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { host } from "../host";
 import { findableClis } from "./finder";
 import { CHECK_MS, noteScreens } from "./stuckWatch";
+import { cliPrefs } from "./cliPrefs";
 
 /**
  * Reads each busy CLI's last lines once a minute and feeds the stuck warning (M.ORCH-T5129). Mounted outside the tree's panel,
@@ -29,7 +30,9 @@ export function StuckWatcher() {
       reading = true;
       try {
         const screens = new Map<string, string>();
-        for (const tabId of latest.current) {
+        // The watch is off (M.ORCH-T5130): read nothing, and clear any mark.
+        const busyNow = cliPrefs().stuckMinutes > 0 ? latest.current : [];
+        for (const tabId of busyNow) {
           let lines: unknown;
           try {
             lines = await peek.call({ tabId });
