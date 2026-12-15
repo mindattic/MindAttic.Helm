@@ -89,7 +89,8 @@ void test("another shell supplies its own native calls", () => {
 void test("the slide-in settings calls go through to the preload (M.ORCH-T5128)", async () => {
   const seen: unknown[] = [];
   const native = electronNative({
-    slideSettings: () => Promise.resolve({ cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0 }),
+    slideSettings: () =>
+      Promise.resolve({ cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0 }),
     setSlideSettings: (change) => {
       seen.push(change);
       return Promise.resolve({ cover: true, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0 });
@@ -99,11 +100,13 @@ void test("the slide-in settings calls go through to the preload (M.ORCH-T5128)"
     cover: false,
     hotkey: "Control+Alt+Space",
     nextHotkey: "Control+Alt+N",
+    slideMs: 0,
   });
   assert.deepEqual(await native?.setSlideSettings?.({ cover: true }), {
     cover: true,
     hotkey: "Control+Alt+Space",
     nextHotkey: "Control+Alt+N",
+    slideMs: 0,
   });
   assert.deepEqual(seen, [{ cover: true }]);
   assert.equal(electronNative({ carryOut: () => Promise.resolve(null) })?.slideSettings, undefined);
