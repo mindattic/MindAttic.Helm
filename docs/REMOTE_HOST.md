@@ -277,7 +277,7 @@ the host, by hand:
    the same elevated PowerShell (`<host-user>` is the Windows user the Orchestrator runs as):
 
    ```powershell
-   $dir = "$env:ProgramData\MindAttic\MindAttic.Helm\member-terms\erin-cli"   # the account's user name, lower case
+   $dir = "$env:ProgramData\MindAttic\MindAttic.SideBar\member-terms\erin-cli"   # the account's user name, lower case
    New-Item -ItemType Directory -Force $dir | Out-Null
    icacls $dir /inheritance:r /grant:r "SYSTEM:(OI)(CI)F" "Administrators:(OI)(CI)F" "<host-user>:(OI)(CI)M" "erin-cli:(OI)(CI)M"
    ```

@@ -20,20 +20,20 @@ $src = Join-Path $Repo 'src'
 
 # Files whose CLI starts run in the daemon (or the orchestrator CLI, marked), relative to src\.
 $allowed = @(
-    'MindAttic.Helm.Core\Sessions\TermLauncher.cs'          # the one launcher, guarded by CliStarters.Check
-    'MindAttic.Helm.Core\Sessions\CliStarters.cs'           # the guard
-    'MindAttic.Helm.Core\Engine\EngineCliOwner.cs'          # engine.cli.start and stop, in the daemon
-    'MindAttic.Helm.Core\Sessions\TermHostKill.cs'          # the one stop, called by EngineCliOwner
-    'MindAttic.Helm.Core\Ui\Dashboard\NewCli.cs'            # StartHere and StartPane, called by EngineCliOwner only
-    'MindAttic.Helm.Core\Scheduling\Dispatcher.cs'          # /allocate dispatch, in the daemon
-    'MindAttic.Helm.Core\Chats\ChatRafts.cs'                # the life rafts after a UiHost crash, in the daemon
-    'MindAttic.Helm.Core\Sessions\TermRelaunch.cs'          # relaunches, in the daemon
-    'MindAttic.Helm.Core\Sessions\CliLaunchSpec.cs'         # builds a spec, starts nothing
-    'MindAttic.Helm.Core\Budget\AccountSwitch.cs'           # claude auth login: a sign-in, not a CLI session
-    'MindAttic.Helm.Core\Sessions\LoginTokens.cs'           # claude auth status and setup-token: a sign-in, not a CLI session
+    'MindAttic.SideBar.Core\Sessions\TermLauncher.cs'          # the one launcher, guarded by CliStarters.Check
+    'MindAttic.SideBar.Core\Sessions\CliStarters.cs'           # the guard
+    'MindAttic.SideBar.Core\Engine\EngineCliOwner.cs'          # engine.cli.start and stop, in the daemon
+    'MindAttic.SideBar.Core\Sessions\TermHostKill.cs'          # the one stop, called by EngineCliOwner
+    'MindAttic.SideBar.Core\Ui\Dashboard\NewCli.cs'            # StartHere and StartPane, called by EngineCliOwner only
+    'MindAttic.SideBar.Core\Scheduling\Dispatcher.cs'          # /allocate dispatch, in the daemon
+    'MindAttic.SideBar.Core\Chats\ChatRafts.cs'                # the life rafts after a UiHost crash, in the daemon
+    'MindAttic.SideBar.Core\Sessions\TermRelaunch.cs'          # relaunches, in the daemon
+    'MindAttic.SideBar.Core\Sessions\CliLaunchSpec.cs'         # builds a spec, starts nothing
+    'MindAttic.SideBar.Core\Budget\AccountSwitch.cs'           # claude auth login: a sign-in, not a CLI session
+    'MindAttic.SideBar.Core\Sessions\LoginTokens.cs'           # claude auth status and setup-token: a sign-in, not a CLI session
 )
 # Projects that must start none, whatever the file.
-$forbidden = @('MindAttic.Helm.UiHost', 'MindAttic.Helm.Gateway', 'MindAttic.Helm.Electron')
+$forbidden = @('MindAttic.SideBar.UiHost', 'MindAttic.SideBar.Gateway', 'MindAttic.SideBar.Electron')
 
 $patterns = @(
     'TermLauncher\.Start(Elevated)?\s*\(',

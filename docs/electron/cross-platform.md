@@ -20,7 +20,7 @@ OS's build is made and deployed, and which task takes each row.
 
 ### Seams
 
-One new project, `src/MindAttic.Helm.Platform` (plain `net10.0`, M.ORCH-T3936), holds every seam's interface,
+One new project, `src/MindAttic.SideBar.Platform` (plain `net10.0`, M.ORCH-T3936), holds every seam's interface,
 its Windows implementation (today's code moved there) and its macOS and Linux implementations. `OsKind` says which OS
 this is, and the `Platform` registry hands out the implementation for it. Core, Term, TermHost and the hosts call the
 interfaces, never the OS APIs.
@@ -181,15 +181,15 @@ Facts that apply to many rows:
 
 ## Core
 
-`src/MindAttic.Helm.Core` (M.ORCH-T3878). Paths are relative to that folder.
+`src/MindAttic.SideBar.Core` (M.ORCH-T3878). Paths are relative to that folder.
 
 ### Project
 
 | Where | API | For | Seam | macOS/Linux |
 |---|---|---|---|---|
-| MindAttic.Helm.Core.csproj:4 | `net10.0-windows` TFM | the whole library | all | Needed: `net10.0` (or `net10.0;net10.0-windows`) once the rows below sit behind `OperatingSystem.IsWindows()` or a seam; the trial build compiled |
-| MindAttic.Helm.Core.csproj:9 | `AllowUnsafeBlocks` for `LibraryImport` | `CommandLineToArgvW` marshalling | process | Harmless on Unix; goes when the P/Invoke does |
-| MindAttic.Helm.Core.csproj:24 | `System.Management` package | WMI (rows under process) | process | The package loads on Unix but every call throws; keep it Windows-only behind the process seam |
+| MindAttic.SideBar.Core.csproj:4 | `net10.0-windows` TFM | the whole library | all | Needed: `net10.0` (or `net10.0;net10.0-windows`) once the rows below sit behind `OperatingSystem.IsWindows()` or a seam; the trial build compiled |
+| MindAttic.SideBar.Core.csproj:9 | `AllowUnsafeBlocks` for `LibraryImport` | `CommandLineToArgvW` marshalling | process | Harmless on Unix; goes when the P/Invoke does |
+| MindAttic.SideBar.Core.csproj:24 | `System.Management` package | WMI (rows under process) | process | The package loads on Unix but every call throws; keep it Windows-only behind the process seam |
 
 ### pty
 
@@ -269,9 +269,9 @@ Facts that apply to many rows:
 
 | Where | API | For | Seam | macOS/Linux |
 |---|---|---|---|---|
-| Activity/DiskGuard.cs:119-130 | `Mutex` `Global\MindAttic.Helm.DiskCleanup` | one disk cleanup across sessions | ipc | Works on Unix as is |
+| Activity/DiskGuard.cs:119-130 | `Mutex` `Global\MindAttic.SideBar.DiskCleanup` | one disk cleanup across sessions | ipc | Works on Unix as is |
 | Daemon.cs:653-681 | `Mutex` `Local\...FallbackViewers` | one daemon opens fallback viewers | ipc | Works on Unix as is |
-| Setup/DaemonHost.cs:6-100; Setup/Installer.cs:32, 147-148 | `Mutex` `Local\MindAttic.Helm.Daemon` | one daemon per session | ipc | Works on Unix as is |
+| Setup/DaemonHost.cs:6-100; Setup/Installer.cs:32, 147-148 | `Mutex` `Local\MindAttic.SideBar.Daemon` | one daemon per session | ipc | Works on Unix as is |
 | Sessions/LoginTokens.cs:127-139 | `Mutex` `Global\...LoginTokens.<hash>` | one token refresh per login | ipc | Works on Unix as is |
 | Sessions/FallbackViewers.cs:27, 64, 115-128, 294 | `Mutex.TryOpenExisting` `Local\...TermViewer.<id>` | is a viewer open for a session | ipc | Works on Unix; the viewer itself is WPF (desktop only) |
 | Sessions/FallbackViewers.cs:37, 66 | named `EventWaitHandle.TryOpenExisting` | asks a viewer to show itself | ipc | Throws on Unix: a pipe or socket message instead |
@@ -374,8 +374,8 @@ of their own: what they need is in Core and Term.
 
 | Where | API | For | Seam | macOS/Linux |
 |---|---|---|---|---|
-| Term/MindAttic.Helm.Term.csproj:9; TermHost/...csproj:10; Gateway/...csproj:17; UiHost/...csproj:12; Daemon/...csproj:10; Cli/...csproj:5; Rendezvous/...csproj:12 | `net10.0-windows` TFM | every host | all | Needed: `net10.0` once the rows below are guarded; UiHost, Daemon and Rendezvous are otherwise close to portable |
-| TermHost/MindAttic.Helm.TermHost.csproj:18 (and its `Microsoft.Windows.Console.ConPTY` package) | bundled `conpty.dll` | the pseudoconsole every CLI runs in | pty | Needed: a Unix pty (`openpty`/`forkpty`) behind one `IPseudoConsole`; the ConPTY package stays Windows-only. `DeBlasis.GhosttyVt`'s native parts need checking for Unix builds |
+| Term/MindAttic.SideBar.Term.csproj:9; TermHost/...csproj:10; Gateway/...csproj:17; UiHost/...csproj:12; Daemon/...csproj:10; Cli/...csproj:5; Rendezvous/...csproj:12 | `net10.0-windows` TFM | every host | all | Needed: `net10.0` once the rows below are guarded; UiHost, Daemon and Rendezvous are otherwise close to portable |
+| TermHost/MindAttic.SideBar.TermHost.csproj:18 (and its `Microsoft.Windows.Console.ConPTY` package) | bundled `conpty.dll` | the pseudoconsole every CLI runs in | pty | Needed: a Unix pty (`openpty`/`forkpty`) behind one `IPseudoConsole`; the ConPTY package stays Windows-only. `DeBlasis.GhosttyVt`'s native parts need checking for Unix builds |
 
 ### pty
 
@@ -459,8 +459,8 @@ of their own: what they need is in Core and Term.
 - Doc comments and help text spelling a portable `SpecialFolder` path the Windows way: Term/SetupConfig.cs:8, 27,
   43; Term/TempRoot.cs:16; Term/TermActivity.cs:56; Term/TermGateway.cs:9, 75; Term/TermSessionRecord.cs:18;
   Term/TermSessions.cs:18; TermHost/HostLog.cs:4; TermHost/Native.cs:7; Gateway/GatewayOptions.cs:27;
-  Gateway/GatewayTokens.cs:144; UiHost/MindAttic.Helm.UiHost.csproj:24; UiHost/UiHostOptions.cs:7, 12;
-  Daemon/MindAttic.Helm.Daemon.csproj:5; Cli/DbCutoverCommand.cs:27; Cli/SchedulingCommands.cs:64, 585.
+  Gateway/GatewayTokens.cs:144; UiHost/MindAttic.SideBar.UiHost.csproj:24; UiHost/UiHostOptions.cs:7, 12;
+  Daemon/MindAttic.SideBar.Daemon.csproj:5; Cli/DbCutoverCommand.cs:27; Cli/SchedulingCommands.cs:64, 585.
 - Portable folder lookups: Term/SetupConfig.cs:29; Term/TermGateway.cs:77; Term/TermSessions.cs:20;
   TermHost/HostLog.cs:10; Gateway/GatewayApp.cs:319; Cli/PaceWatchCommand.cs:67.
 - `Registry.` inside another name: Gateway/GatewayOptions.cs:154 (`RendezvousRegistry.MaxCandidates`).
@@ -538,7 +538,7 @@ PowerShell; on macOS and Linux the command is `pwsh`.
 ### Every fixed drive path
 
 Outside the tests. The test fixtures' `C:/repo`, `D:/Projects/...` and `D:\r\a.ts` strings
-(`src/MindAttic.Helm.ChatHost/test/*.test.ts`, `src/MindAttic.Helm.Electron/test/*.test.ts` and
+(`src/MindAttic.SideBar.ChatHost/test/*.test.ts`, `src/MindAttic.SideBar.Electron/test/*.test.ts` and
 `e2e/*.spec.ts`) are sample data and need no change.
 
 | Path | Where | What it is |
@@ -559,7 +559,7 @@ variables. None can stay a drive letter.
 
 ### ChatHost
 
-`src/MindAttic.Helm.ChatHost` is already written for all three OSes:
+`src/MindAttic.SideBar.ChatHost` is already written for all three OSes:
 
 - `src/paths.ts` picks `path.win32` or `path.posix` by platform, and finds the data folder as .NET's
   LocalApplicationData does: `%LOCALAPPDATA%`, `~/Library/Application Support`, or `$XDG_DATA_HOME`.
@@ -574,7 +574,7 @@ variables. None can stay a drive letter.
 ### Electron packaging
 
 - **Windows** is built by `run.ps1` through the kit's Windows-only release (the comment at
-  `src/MindAttic.Helm.Electron/electron-builder.config.js:4`).
+  `src/MindAttic.SideBar.Electron/electron-builder.config.js:4`).
 - **macOS and Linux:** `npm run dist:mac` and `npm run dist:linux` run `scripts/stage-backends.mjs`, which publishes
   UiHost for `osx-<arch>` or `linux-<arch>` and packages ChatHost for the same, and then
   `electron-builder --mac|--linux --config electron-builder.config.js`. The config refuses any other OS (line 16).

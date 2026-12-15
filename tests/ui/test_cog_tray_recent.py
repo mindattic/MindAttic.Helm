@@ -5,11 +5,11 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits, windows
 
-from helm import NEXT_HOTKEY, foreground
+from sidebar import NEXT_HOTKEY, foreground
 
 
-def _cog(helm):
-    return helm.all(name="Settings", control_type="Button")[0]
+def _cog(sidebar):
+    return sidebar.all(name="Settings", control_type="Button")[0]
 
 
 def test_cog_sits_in_the_upper_right_beside_find(shown):
@@ -57,8 +57,8 @@ def test_reset_buttons_exist_per_setting(shown):
     inputs.chord("esc")
 
 
-def test_tray_icon_tooltip_names_helm():
-    """The notification area lists Helm's icon by its tooltip (read through UIA; no input)."""
+def test_tray_icon_tooltip_names_sidebar():
+    """The notification area lists SideBar's icon by its tooltip (read through UIA; no input)."""
     from pywinauto import Desktop
     names = []
     for cls in ("Shell_TrayWnd", "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow"):
@@ -68,10 +68,10 @@ def test_tray_icon_tooltip_names_helm():
                           if b.element_info.control_type == "Button"]
             except Exception:
                 pass
-    hits = [n for n in names if n and n.startswith("MindAttic Helm")]
+    hits = [n for n in names if n and n.startswith("MindAttic SideBar")]
     if not hits:
-        pytest.skip("Helm's tray icon isn't in the visible notification area (it may be in the hidden overflow)")
-    assert all(re.match(r"^MindAttic Helm( - daemon (running|down))?( - \d+ waiting on you)?", h) for h in hits), hits
+        pytest.skip("SideBar's tray icon isn't in the visible notification area (it may be in the hidden overflow)")
+    assert all(re.match(r"^MindAttic SideBar( - daemon (running|down))?( - \d+ waiting on you)?", h) for h in hits), hits
 
 
 def test_recent_header_counts(shown):
@@ -95,16 +95,16 @@ def test_recent_row_click_brings_its_cli_forward(shown):
     assert fg is not None
 
 
-def test_next_waiting_hotkey(helm):
-    helm.slide_in()
-    waiting = helm.all(name_re=r"^Yes to ")
-    helm.slide_out()
+def test_next_waiting_hotkey(sidebar):
+    sidebar.slide_in()
+    waiting = sidebar.all(name_re=r"^Yes to ")
+    sidebar.slide_out()
     inputs.chord(NEXT_HOTKEY)
     time.sleep(1)
-    assert helm.is_out(), "the next-waiting hotkey slid the sidebar in"
+    assert sidebar.is_out(), "the next-waiting hotkey slid the sidebar in"
     if waiting:
         fg = waits.until(foreground, 3, what="a CLI forward")
-        assert fg.hwnd != helm.hwnd
+        assert fg.hwnd != sidebar.hwnd
 
 
 def test_panel_collapse_and_expand(shown):

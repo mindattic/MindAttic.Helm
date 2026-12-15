@@ -2,7 +2,7 @@
 
 Everything needed to start a vanilla CLI (claude.exe, or another provider's) for a login in a repo, and what each field
 becomes on its command line. The record is `CliLaunchSpec` in
-`src/MindAttic.Helm.Core/Sessions/CliLaunchSpec.cs`; this page is its contract.
+`src/MindAttic.SideBar.Core/Sessions/CliLaunchSpec.cs`; this page is its contract.
 
 Consumers: Claude panes launching claude.exe (M.ORCH-T3321), other providers, clone-on-open (M.ORCH-T3345) and
 start-on-a-peer (M.ORCH-T2868, `POST /sessions`).

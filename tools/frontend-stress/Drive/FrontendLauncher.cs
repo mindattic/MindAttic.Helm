@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using MindAttic.Helm.FrontendStress.Sampling;
+using MindAttic.SideBar.FrontendStress.Sampling;
 
-namespace MindAttic.Helm.FrontendStress.Drive;
+namespace MindAttic.SideBar.FrontendStress.Drive;
 
 /// <summary>A frontend the harness started: its process, the loopback port its page is debugged on and its throwaway
 /// profile folder. Disposing ends its whole process tree, then the WebView2 browser processes still using the folder (a

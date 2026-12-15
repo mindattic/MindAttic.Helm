@@ -8,7 +8,7 @@
     In order, each failing step exits 1 naming itself, and nothing after it runs:
       the Contract     npm ci (the Electron app links it and builds its generated code from it)
       the Electron app npm ci, typecheck, lint; with -Package `npm run release` (the kit's flat Release folder,
-                       <Repo>\artifacts\Release\MindAttic.Helm.Electron, versioned by version.ps1)
+                       <Repo>\artifacts\Release\MindAttic.SideBar.Electron, versioned by version.ps1)
       ChatHost         npm ci, typecheck, lint; with -Package `npm run package` (dist\MindAttic.Orchestrator.ChatHost.exe)
     Every npm ci is --offline: packages come from the npm cache and the kit's tgz files, never the network.
     No test suite runs (vitest, node --test, Playwright): the owner rules out tests until the frontends' Epic milestones.
@@ -34,7 +34,7 @@ param(
 )
 
 $src = Join-Path $Repo 'src'
-$contract = Join-Path $src 'MindAttic.Helm.Contract'
+$contract = Join-Path $src 'MindAttic.SideBar.Contract'
 $kitRelative = '../../../MindAttic.Components/'
 
 function Invoke-Npm([string]$Dir, [string]$What, [string[]]$NpmArgs) {
@@ -114,8 +114,8 @@ Write-Host "Checking the Electron stack in $src$(if ($Package) { ' and packaging
 Install-Contract
 
 $parts = @(
-    @{ Name = 'Electron app'; Dir = Join-Path $src 'MindAttic.Helm.Electron'; Package = 'release'; Lint = $true },
-    @{ Name = 'ChatHost'; Dir = Join-Path $src 'MindAttic.Helm.ChatHost'; Package = 'package'; Lint = $true }
+    @{ Name = 'Electron app'; Dir = Join-Path $src 'MindAttic.SideBar.Electron'; Package = 'release'; Lint = $true },
+    @{ Name = 'ChatHost'; Dir = Join-Path $src 'MindAttic.SideBar.ChatHost'; Package = 'package'; Lint = $true }
 )
 foreach ($part in $parts) {
     Invoke-Npm $part.Dir $part.Name @('ci', '--offline', '--no-audit', '--no-fund')

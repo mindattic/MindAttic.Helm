@@ -49,15 +49,15 @@ A node is a machine or a process on one. Ids are stable strings so a patch can a
 | Kind | Id | One per | Exists as |
 |---|---|---|---|
 | machine | `m:<nodeId>` | mesh node (or this machine outside a mesh) | `host.info.nodeId`; the `sidebar` slice's machines |
-| electron-main | `p:<nodeId>:electron` | machine and OS user | `src/MindAttic.Helm.Electron/src/main` |
+| electron-main | `p:<nodeId>:electron` | machine and OS user | `src/MindAttic.SideBar.Electron/src/main` |
 | renderer | `p:<nodeId>:renderer:<windowId>` | window | Electron child; reported by main |
-| uihost | `p:<nodeId>:uihost` | machine and OS user | `src/MindAttic.Helm.UiHost` |
-| chathost | `p:<nodeId>:chathost` | machine and OS user | `src/MindAttic.Helm.ChatHost` |
-| gateway | `p:<nodeId>:gateway` | machine | `src/MindAttic.Helm.Gateway` (7443) |
-| daemon | `p:<nodeId>:daemon` | machine | `src/MindAttic.Helm.Daemon` |
-| termhost | `p:<nodeId>:term:<sessionId>` | hosted CLI | `src/MindAttic.Helm.TermHost`; the `sessions` slice |
+| uihost | `p:<nodeId>:uihost` | machine and OS user | `src/MindAttic.SideBar.UiHost` |
+| chathost | `p:<nodeId>:chathost` | machine and OS user | `src/MindAttic.SideBar.ChatHost` |
+| gateway | `p:<nodeId>:gateway` | machine | `src/MindAttic.SideBar.Gateway` (7443) |
+| daemon | `p:<nodeId>:daemon` | machine | `src/MindAttic.SideBar.Daemon` |
+| termhost | `p:<nodeId>:term:<sessionId>` | hosted CLI | `src/MindAttic.SideBar.TermHost`; the `sessions` slice |
 | claude | `p:<nodeId>:claude:<chatId>` | open chat | started by ChatHost through the Agent SDK |
-| rendezvous | `x:rendezvous` | deployment | `src/MindAttic.Helm.Rendezvous` (rosters, relay) |
+| rendezvous | `x:rendezvous` | deployment | `src/MindAttic.SideBar.Rendezvous` (rosters, relay) |
 | sql | `x:sql` | deployment | the SQL Server behind `SqlReplicaSync` and the tickets database |
 
 Processes of a peer node appear only when that peer publishes them (section 5); a node reached only by its mesh link is
@@ -160,7 +160,7 @@ an edge's grade never colours its nodes.
 
 ## 5. Slices
 
-Three new slices on `/ui`, declared in the contract (`src/MindAttic.Helm.Contract/src/contract.ts`) by the task
+Three new slices on `/ui`, declared in the contract (`src/MindAttic.SideBar.Contract/src/contract.ts`) by the task
 that publishes each:
 
 | Slice | Contents | Changes when |

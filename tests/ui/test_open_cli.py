@@ -7,41 +7,41 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits, windows
 
-from helm import foreground, is_terminal
+from sidebar import foreground, is_terminal
 
 DIALOG = "Open Project"
 FILTER = "Filter"
 CONFIRM = r"^Stop .*\? Its CLI ends and its window closes\."
-OPEN_TIMEOUT = float(os.environ.get("HELM_UI_OPEN_TIMEOUT", "60"))
-STOP_TIMEOUT = float(os.environ.get("HELM_UI_STOP_TIMEOUT", "20"))
+OPEN_TIMEOUT = float(os.environ.get("SIDEBAR_UI_OPEN_TIMEOUT", "60"))
+STOP_TIMEOUT = float(os.environ.get("SIDEBAR_UI_STOP_TIMEOUT", "20"))
 
 
-def _first_add(helm):
+def _first_add(sidebar):
     """The first person's + Add: this machine is listed first, so it's the person who owns this machine's first login."""
-    adds = sorted(helm.all(name_re=r"^\+ Add"), key=lambda a: uia.rect_of(a).top)
+    adds = sorted(sidebar.all(name_re=r"^\+ Add"), key=lambda a: uia.rect_of(a).top)
     if not adds:
         pytest.skip("no + Add row (group by repo is on, or no login is signed in)")
     return adds[0]
 
 
-def _open_dialog(helm):
-    helm.click(_first_add(helm))
-    helm.find(name=DIALOG, timeout=5)
-    box = helm.find(name=FILTER, control_type="Edit")
+def _open_dialog(sidebar):
+    sidebar.click(_first_add(sidebar))
+    sidebar.find(name=DIALOG, timeout=5)
+    box = sidebar.find(name=FILTER, control_type="Edit")
     focused = uia.focused()
     if focused is None or focused.element_info.name != FILTER:
-        helm.click(box)
+        sidebar.click(box)
         waits.until(lambda: uia.focused() is not None and uia.focused().element_info.name == FILTER, 2,
                     what="the Filter box to take the keyboard")
     return box
 
 
-def _items(helm):
-    return [i for i in helm.all(control_type="TreeItem") if (i.element_info.name or "").strip()]
+def _items(sidebar):
+    return [i for i in sidebar.all(control_type="TreeItem") if (i.element_info.name or "").strip()]
 
 
-def _item_names(helm):
-    return [i.element_info.name.strip() for i in _items(helm)]
+def _item_names(sidebar):
+    return [i.element_info.name.strip() for i in _items(sidebar)]
 
 
 def _checked(item):
@@ -69,10 +69,10 @@ def test_add_opens_open_project_and_escape_starts_nothing(shown):
 
 @pytest.fixture
 def throwaway_repo(shown):
-    """A repo opened and stopped just for this run (HELM_UI_THROWAWAY_REPO = its roster name). Never anyone's real work."""
-    repo = os.environ.get("HELM_UI_THROWAWAY_REPO")
+    """A repo opened and stopped just for this run (SIDEBAR_UI_THROWAWAY_REPO = its roster name). Never anyone's real work."""
+    repo = os.environ.get("SIDEBAR_UI_THROWAWAY_REPO")
     if not repo:
-        pytest.skip("set HELM_UI_THROWAWAY_REPO to the name of a throwaway repo this run may open and stop")
+        pytest.skip("set SIDEBAR_UI_THROWAWAY_REPO to the name of a throwaway repo this run may open and stop")
     leaf = repo.split(".")[-1]
     if any(leaf.lower() in t.lower() for t in shown.cli_titles()):
         pytest.skip(f"a CLI for {repo} is already running; stop it first so the new one can be told apart")

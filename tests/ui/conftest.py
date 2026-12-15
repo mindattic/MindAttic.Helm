@@ -1,9 +1,9 @@
 """
-Fixtures for the Helm UI suite. Real input goes to the desktop: run it only on a machine nobody is using at the time.
+Fixtures for the SideBar UI suite. Real input goes to the desktop: run it only on a machine nobody is using at the time.
 Slam the mouse into a screen corner or hold Pause to stop a run (Auto.WindowsNav's safety abort).
 
 Opt-in groups (off by default): --run-disruptive (moves or minimises CLI windows, restored after), --run-destructive (needs a
-throwaway CLI named in HELM_UI_THROWAWAY_CLI: it is answered, replied to and stopped), --run-slow (waits of minutes).
+throwaway CLI named in SIDEBAR_UI_THROWAWAY_CLI: it is answered, replied to and stopped), --run-slow (waits of minutes).
 """
 import ctypes
 import os
@@ -14,9 +14,9 @@ import pytest
 
 from autowinnav import dpi, inputs, screen, waits, windows
 
-from helm import FIND_NAME, SLIDE_JSON, Helm
+from sidebar import FIND_NAME, SLIDE_JSON, SideBar
 
-SHOTS = os.environ.get("HELM_UI_SHOTS", os.path.join(os.path.dirname(__file__), "shots"))
+SHOTS = os.environ.get("SIDEBAR_UI_SHOTS", os.path.join(os.path.dirname(__file__), "shots"))
 # A Win32 popup menu in any process: the desktop's own right-click menu (View / Sort by / Refresh) is one (M.ORCH-T5232).
 WIN32_MENU_CLASS = "#32768"
 WM_CANCELMODE = 0x001F
@@ -24,12 +24,12 @@ MENU_ESCAPES = 3
 
 
 def open_menus():
-    """Every open menu on the desktop: Win32 menus in any process, then Helm's own Chromium menus."""
+    """Every open menu on the desktop: Win32 menus in any process, then SideBar's own Chromium menus."""
     try:
-        helm_menus = Helm().menus()
+        sidebar_menus = SideBar().menus()
     except LookupError:
-        helm_menus = []
-    return windows.find(class_name=WIN32_MENU_CLASS) + helm_menus
+        sidebar_menus = []
+    return windows.find(class_name=WIN32_MENU_CLASS) + sidebar_menus
 
 
 def describe_menus(menus):
@@ -107,7 +107,7 @@ def no_menu_left_open(request):
 @pytest.fixture(scope="session", autouse=True)
 def owners_slide_settings():
     """The owner's slide.json as it was before the run, written back at the end whatever failed, so a test that toggles a
-    setting and then fails before restoring it (M.ORCH-T5224) never leaves the owner's sidebar changed. Helm watches the
+    setting and then fails before restoring it (M.ORCH-T5224) never leaves the owner's sidebar changed. SideBar watches the
     file and applies it at once."""
     try:
         with open(SLIDE_JSON, "rb") as f:
@@ -129,16 +129,16 @@ def owners_slide_settings():
 
 
 @pytest.fixture(scope="session")
-def helm_session():
+def sidebar_session():
     dpi.enable()
     try:
-        h = Helm()
+        h = SideBar()
     except LookupError as e:
         pytest.skip(str(e))
     h.slide_in()
     if h.maybe(name=FIND_NAME) is None:
         h.slide_out()
-        pytest.fail("Helm's sidebar shows no accessibility tree over UI Automation (only empty panes). Electron has to "
+        pytest.fail("SideBar's sidebar shows no accessibility tree over UI Automation (only empty panes). Electron has to "
                     "turn renderer accessibility on: app.setAccessibilitySupportEnabled(true) in main, or start it with "
                     "--force-renderer-accessibility.")
     h.slide_out()
@@ -147,9 +147,9 @@ def helm_session():
 
 
 @pytest.fixture
-def helm(helm_session):
+def sidebar(sidebar_session):
     """The sidebar, put away before and after each test, with every menu closed and no key or button left held."""
-    h = helm_session
+    h = sidebar_session
     h.close_menus()
     if h.is_in():
         h.slide_out()
@@ -170,9 +170,9 @@ def helm(helm_session):
 
 
 @pytest.fixture
-def shown(helm):
+def shown(sidebar):
     """The sidebar slid in."""
-    return helm.slide_in()
+    return sidebar.slide_in()
 
 
 @pytest.fixture
@@ -193,10 +193,10 @@ def two_clis(shown):
 
 @pytest.fixture
 def throwaway(shown):
-    """A CLI the tester started for these tests alone (HELM_UI_THROWAWAY_CLI = its row title). Never anyone's real work."""
-    title = os.environ.get("HELM_UI_THROWAWAY_CLI")
+    """A CLI the tester started for these tests alone (SIDEBAR_UI_THROWAWAY_CLI = its row title). Never anyone's real work."""
+    title = os.environ.get("SIDEBAR_UI_THROWAWAY_CLI")
     if not title:
-        pytest.skip("set HELM_UI_THROWAWAY_CLI to the title of a CLI started just for this run")
+        pytest.skip("set SIDEBAR_UI_THROWAWAY_CLI to the title of a CLI started just for this run")
     if title not in shown.cli_titles():
-        pytest.fail(f"HELM_UI_THROWAWAY_CLI {title!r} isn't listed in the sidebar")
+        pytest.fail(f"SIDEBAR_UI_THROWAWAY_CLI {title!r} isn't listed in the sidebar")
     return title

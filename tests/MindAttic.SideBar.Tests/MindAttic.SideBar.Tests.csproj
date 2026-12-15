@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- SnapshotWriterProgram.Main: SnapshotFileTests start this assembly as separate writer processes. -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <StartupObject>MindAttic.SideBar.Tests.SnapshotWriterProgram</StartupObject>
+  </PropertyGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.Core\MindAttic.SideBar.Core.csproj" />
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.Cli\MindAttic.SideBar.Cli.csproj" />
+    <!-- TermHost's protocol, options and replay pieces (M.ORCH-T924, M.ORCH-T927). -->
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.Term\MindAttic.SideBar.Term.csproj" />
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.TermHost\MindAttic.SideBar.TermHost.csproj" />
+    <!-- The team gateway (M.ORCH-T933), on a TestServer. -->
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.Gateway\MindAttic.SideBar.Gateway.csproj" />
+    <!-- The Electron dashboard's UI host on the kit host (M.ORCH-T3643). -->
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.UiHost\MindAttic.SideBar.UiHost.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+    <!-- UiHost on the kit's in-memory ElectronTestHost (M.ORCH-T3818). -->
+    <PackageReference Include="MindAttic.Components.Electron.Host.Testing" Version="2.0.0" />
+  </ItemGroup>
+
+  <!-- linux-check.sh with its test switch builds the tests on Linux without the WPF app (M.ORCH-T4255). -->
+  <Import Project="..\..\tools\linux-check\tests.linux.props" Condition="'$(LinuxCheck)' == 'true'" />
+
+</Project>

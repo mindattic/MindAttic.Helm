@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds Helm's icons from its logo, assets\logo-255x255.png (the helm wheel, owner 2026-12-13, M.ORCH-T4933).
+    Builds SideBar's icons from its logo, assets\logo-255x255.png (the sidebar wheel, owner 2026-12-13, M.ORCH-T4933).
 
 .DESCRIPTION
     The logo is scaled onto a 256 white square (it is drawn on white, so it reads on a dark taskbar) and written as:

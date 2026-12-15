@@ -5,7 +5,7 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits
 
-from helm import foreground
+from sidebar import foreground
 
 
 def _wobble_click(x, y, wobble=2):

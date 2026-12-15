@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MindAttic.Helm.FrontendStress.Sampling;
+namespace MindAttic.SideBar.FrontendStress.Sampling;
 
 /// <summary>One process as the system reported it. CreateTime and CpuTicks are in 100 ns units; CpuTicks is kernel plus user
 /// time since the process started.</summary>

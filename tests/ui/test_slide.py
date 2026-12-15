@@ -3,27 +3,27 @@ import time
 
 from autowinnav import inputs, uia, waits
 
-from helm import DWELL_S, foreground
+from sidebar import DWELL_S, foreground
 
 
-def test_hotkey_slides_in(helm):
-    helm.hotkey()
-    helm.wait_in()
+def test_hotkey_slides_in(sidebar):
+    sidebar.hotkey()
+    sidebar.wait_in()
 
 
-def test_hotkey_again_slides_away(helm):
-    helm.slide_in()
-    helm.hotkey()
-    helm.wait_out()
+def test_hotkey_again_slides_away(sidebar):
+    sidebar.slide_in()
+    sidebar.hotkey()
+    sidebar.wait_out()
 
 
-def test_hotkey_toggles_repeatedly(helm):
+def test_hotkey_toggles_repeatedly(sidebar):
     for _ in range(3):
-        helm.hotkey()
-        helm.wait_in()
+        sidebar.hotkey()
+        sidebar.wait_in()
         time.sleep(0.3)
-        helm.hotkey()
-        helm.wait_out()
+        sidebar.hotkey()
+        sidebar.wait_out()
         time.sleep(0.3)
 
 
@@ -33,17 +33,17 @@ def test_slides_in_on_the_leftmost_screen_at_its_left_edge(shown):
     assert shown.rect.top >= m.top - 10 and shown.rect.bottom <= m.bottom + 10
 
 
-def test_left_edge_dwell_slides_in(helm):
-    helm.dwell_left_edge()
-    helm.wait_in()
+def test_left_edge_dwell_slides_in(sidebar):
+    sidebar.dwell_left_edge()
+    sidebar.wait_in()
 
 
-def test_a_brief_touch_of_the_edge_does_not(helm):
-    helm.dwell_left_edge(seconds=DWELL_S * 0.3)
-    m = helm.edge_monitor["bounds"]
+def test_a_brief_touch_of_the_edge_does_not(sidebar):
+    sidebar.dwell_left_edge(seconds=DWELL_S * 0.3)
+    m = sidebar.edge_monitor["bounds"]
     inputs.move(m.left + 400, m.top + m.height // 2)
     time.sleep(DWELL_S + 0.3)
-    assert helm.is_out()
+    assert sidebar.is_out()
 
 
 def test_escape_with_nothing_open_slides_away(shown):
@@ -64,7 +64,7 @@ def test_click_inside_keeps_it_in(shown):
 
 
 def test_sidebar_is_foreground_when_in(shown):
-    waits.until(lambda: foreground() and foreground().hwnd == shown.hwnd, 2, what="Helm in the foreground")
+    waits.until(lambda: foreground() and foreground().hwnd == shown.hwnd, 2, what="SideBar in the foreground")
 
 
 def test_find_takes_the_keyboard_on_slide_in(shown):
@@ -75,10 +75,10 @@ def test_find_takes_the_keyboard_on_slide_in(shown):
     inputs.chord("backspace")
 
 
-def test_slide_takes_about_the_configured_time(helm):
+def test_slide_takes_about_the_configured_time(sidebar):
     started = time.monotonic()
-    helm.hotkey()
-    helm.wait_in()
+    sidebar.hotkey()
+    sidebar.wait_in()
     assert time.monotonic() - started < 1.5
 
 

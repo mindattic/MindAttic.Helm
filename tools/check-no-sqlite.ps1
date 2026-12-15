@@ -21,14 +21,14 @@ $src = Join-Path $Repo 'src'
 
 # Files that may open a SQLite file, relative to src\, each for one of the reasons above.
 $allowed = @(
-    'MindAttic.Helm.Core\Settings\OrchestratorDb.cs'        # the file store: the no-SQL-Server fallback, and the file db back, migrate, status and RetireFiles use
-    'MindAttic.Helm.Core\OrchestratorLog.cs'                # the log's no-SQL-Server fallback and MoveFileToServer's retire move
-    'MindAttic.Helm.Cli\HealthWeekCommand.cs'               # health --week from the fallback log file when no SQL Server is configured
-    'MindAttic.Helm.Cli\DbCommands.cs'                      # orchestrator db back (ToSqlite), owner-run
-    'MindAttic.Helm.Cli\DbCutoverCommand.cs'                # the cutover's rollback copies the server back into the file, as db back does
+    'MindAttic.SideBar.Core\Settings\OrchestratorDb.cs'        # the file store: the no-SQL-Server fallback, and the file db back, migrate, status and RetireFiles use
+    'MindAttic.SideBar.Core\OrchestratorLog.cs'                # the log's no-SQL-Server fallback and MoveFileToServer's retire move
+    'MindAttic.SideBar.Cli\HealthWeekCommand.cs'               # health --week from the fallback log file when no SQL Server is configured
+    'MindAttic.SideBar.Cli\DbCommands.cs'                      # orchestrator db back (ToSqlite), owner-run
+    'MindAttic.SideBar.Cli\DbCutoverCommand.cs'                # the cutover's rollback copies the server back into the file, as db back does
 )
 # The one project that may reference Microsoft.Data.Sqlite.
-$sqliteProject = 'MindAttic.Helm.Core'
+$sqliteProject = 'MindAttic.SideBar.Core'
 
 $patterns = @(
     'new\s+SqliteConnection\s*\(',

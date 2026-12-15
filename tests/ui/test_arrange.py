@@ -7,37 +7,37 @@ import time
 import pytest
 from autowinnav import geometry, inputs, uia, waits
 
-from helm import restore_windows, snapshot_windows, terminal_windows
+from sidebar import restore_windows, snapshot_windows, terminal_windows
 
 GRID_NAME = r"^Arrange CLI windows: "
 
 
-def cell(helm, col, row):
-    return waits.for_element(helm.picker_root(), timeout=3.0, automation_id=f"orch-arrange-cell-{col}-{row}")
+def cell(sidebar, col, row):
+    return waits.for_element(sidebar.picker_root(), timeout=3.0, automation_id=f"orch-arrange-cell-{col}-{row}")
 
 
-def maybe_cell(helm, col, row):
-    return uia.find(helm.picker_root(), automation_id=f"orch-arrange-cell-{col}-{row}")
+def maybe_cell(sidebar, col, row):
+    return uia.find(sidebar.picker_root(), automation_id=f"orch-arrange-cell-{col}-{row}")
 
 
-def grid_label(helm):
-    return waits.for_element(helm.picker_root(), timeout=3.0, name_re=GRID_NAME, control_type="DataGrid").element_info.name
+def grid_label(sidebar):
+    return waits.for_element(sidebar.picker_root(), timeout=3.0, name_re=GRID_NAME, control_type="DataGrid").element_info.name
 
 
-def square_point(helm):
-    return uia.rect_of(helm.arrange_square()).center
+def square_point(sidebar):
+    return uia.rect_of(sidebar.arrange_square()).center
 
 
-def pitch(helm):
+def pitch(sidebar):
     """The picker's cell pitch on screen (24 page pixels at the page's zoom and the screen's scale)."""
-    a, b = uia.rect_of(cell(helm, 0, 0)), uia.rect_of(cell(helm, 1, 0))
+    a, b = uia.rect_of(cell(sidebar, 0, 0)), uia.rect_of(cell(sidebar, 1, 0))
     return b.center[0] - a.center[0]
 
 
-def open_by_click(helm):
+def open_by_click(sidebar):
     """Presses and lets go of the square without moving: the picker stays open for a click or the keys."""
-    inputs.click(*square_point(helm))
-    helm.wait_picker()
+    inputs.click(*square_point(sidebar))
+    sidebar.wait_picker()
 
 
 @pytest.fixture
@@ -55,10 +55,10 @@ def closes_picker(shown):
         shown.wait_picker_closed()
 
 
-def _assert_grid(helm, cols, rows, count):
-    if helm.all(name="Pinned"):
+def _assert_grid(sidebar, cols, rows, count):
+    if sidebar.all(name="Pinned"):
         pytest.skip("pinned CLIs change the free area; covered by CliWindowsPinTests")
-    area = helm.edge_monitor["work"]
+    area = sidebar.edge_monitor["work"]
     cells = geometry.grid_cells(area, cols, rows)[:count]
 
     def placed():
@@ -233,7 +233,7 @@ def test_a_pinned_window_stays_put_when_arranging(shown, two_clis, windows_kept)
     try:
         shown.click_row(pinned)
         time.sleep(0.5)
-        from helm import foreground
+        from sidebar import foreground
         pinned_rect = foreground().rect
         shown.slide_in()
         x, y = square_point(shown)
@@ -255,8 +255,8 @@ def test_a_pinned_window_stays_put_when_arranging(shown, two_clis, windows_kept)
 
 # ---- saved layouts ----------------------------------------------------------------------------------------------------
 
-def _forgets(helm):
-    return helm.all(name_re=r"^Forget the layout ")
+def _forgets(sidebar):
+    return sidebar.all(name_re=r"^Forget the layout ")
 
 
 def test_save_adds_a_layout_and_forget_removes_it(shown, cli_title):

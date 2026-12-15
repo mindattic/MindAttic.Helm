@@ -248,7 +248,7 @@ cutoff): nothing runs on it until it's unlocked (orchestrator org unlock <email>
 ## What guarantees cleanup: Job Objects
 
 A process tree the orchestrator starts is owned by a Windows Job Object with kill-on-close
-(`MindAttic.Helm.Term/JobObject.cs`). Windows ends every process in the job, children and grandchildren
+(`MindAttic.SideBar.Term/JobObject.cs`). Windows ends every process in the job, children and grandchildren
 included, the moment the job's last handle closes, and the only handle is held by the owner. So cleanup no longer
 depends on anyone walking parent pids in time.
 
@@ -266,7 +266,7 @@ depends on anyone walking parent pids in time.
   starts, not at creation, so a child born in those first moments would be missed; `Kill(entireProcessTree: true)`
   still runs at the timeout as the fallback.
 - **What may outlive its CLI (M.ORCH-T1691).** Only a process started with `CREATE_BREAKAWAY_FROM_JOB`, which the job
-  allows. One helper does that, `Breakaway.Start` (`MindAttic.Helm.Term/Breakaway.cs`), and everything the
+  allows. One helper does that, `Breakaway.Start` (`MindAttic.SideBar.Term/Breakaway.cs`), and everything the
   orchestrator starts to outlive its caller goes through it, because a deploy or a command run from a hosted CLI would
   otherwise lose what it started the moment that CLI's host ended:
   - a detached TermHost (`Native.SpawnDetached`), so a CLI opened by another CLI outlives it;

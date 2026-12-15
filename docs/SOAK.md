@@ -5,7 +5,7 @@ How a node decides whether one more CLI or subagent may start, every setting tha
 
 ## How admission decides
 
-There is one admission check, `NodeAdmission` (src/MindAttic.Helm.Core/Activity/NodeAdmission.cs,
+There is one admission check, `NodeAdmission` (src/MindAttic.SideBar.Core/Activity/NodeAdmission.cs,
 M.ORCH-T3155). Everything that starts work asks it: `next --claim`, /allocate, the dashboard, CLI starts, branch builds
 and milestones (M.ORCH-T3156), so none of them disagree.
 

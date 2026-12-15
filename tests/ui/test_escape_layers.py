@@ -4,10 +4,10 @@ import time
 from autowinnav import inputs
 
 
-def _escape_keeps_sidebar(helm):
+def _escape_keeps_sidebar(sidebar):
     inputs.chord("esc")
     time.sleep(0.4)
-    assert helm.is_in(), "Escape closed the sidebar, not just the layer on top"
+    assert sidebar.is_in(), "Escape closed the sidebar, not just the layer on top"
 
 
 def test_escape_in_right_click_menu(shown, cli_title):

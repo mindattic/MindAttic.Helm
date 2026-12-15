@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    One-click setup of a MindAttic Helm mesh node: this computer, the next one, and every one after
+    One-click setup of a MindAttic SideBar mesh node: this computer, the next one, and every one after
     (docs/MESH_ARCHITECTURE.md b and g, M.ORCH-T2559). Double-click Setup-Node.cmd, or on a fresh PC run in PowerShell:
 
-        irm https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main/setup-node.ps1 | iex
+        irm https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main/setup-node.ps1 | iex
 
     or, to set up and join the mesh in one pasted line (the dashboard's Add machine hands out this form, M.ORCH-T5017):
 
-        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main/setup-node.ps1))) -JoinCode <code> -Via <machine>
+        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main/setup-node.ps1))) -JoinCode <code> -Via <machine>
 
 .DESCRIPTION
     Every step checks first and does only what is missing, so it is safe to run again, and safe on a machine that already
@@ -37,7 +37,7 @@
          the punch port) on the Private and Domain profiles only (M.ORCH-T4478, docs/electron/mesh-transport.md 11.1).
       3. GitHub sign-in (a browser page), git settings, Claude Code.
       4. The workspace: the root repo (it carries mindattic-agent-standard), then the core repos (Vault, Tickets,
-         Launcher, Helm, Scheduler), each through mindattic-agent-standard\clone-repo.ps1. Every other repo tagged with the
+         Launcher, SideBar, Scheduler), each through mindattic-agent-standard\clone-repo.ps1. Every other repo tagged with the
          topic is cloned when first needed, or all of them now with -AllRepos.
       5. C:\LocalNuGet filled from the shared server's copy, or by cloning and packing the library repos, when it has no
          packages.
@@ -48,7 +48,7 @@
          reaches only the two shared databases, over the tailnet, with data rights only (never db_owner). An existing
          database.json is never overwritten: one that points at another server stops setup. The Orchestrator's own store
          stays SQLite.
-      7. MindAttic.Vault, MindAttic.Tickets, MindAttic.Helm, MindAttic.Launcher and MindAttic.Scheduler deployed,
+      7. MindAttic.Vault, MindAttic.Tickets, MindAttic.SideBar, MindAttic.Launcher and MindAttic.Scheduler deployed,
          each with its own run.ps1, and the Scheduler's install.ps1 registering its jobs (every node runs them; each job's
          scope says where it does work, M.SCHD-T150); then the
          owner step: the shared mesh schema and its row-ownership triggers applied as the server's administrator through
@@ -181,7 +181,7 @@ $ProgressPreference = 'SilentlyContinue'
 # account, so Register-ScheduledTask and icacls fail (M.ORCH-T2765). Take the domain from the signed-in identity itself; the
 # app installers setup starts inherit the corrected value.
 $env:USERDOMAIN = ([Security.Principal.WindowsIdentity]::GetCurrent().Name -split '\\')[0]
-$RawBase ='https://raw.githubusercontent.com/mindattic/MindAttic.Helm/main'
+$RawBase ='https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main'
 $LogDir = 'C:\MindAttic-Setup'
 $null = New-Item -ItemType Directory -Force -Path $LogDir
 
@@ -223,7 +223,7 @@ if (-not $MeshQuicPort -or -not $MeshPunchPort) {
     if (-not $MeshQuicPort) { $MeshQuicPort = $meshPorts.Quic }
     if (-not $MeshPunchPort) { $MeshPunchPort = $meshPorts.Punch }
 }
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Helm', 'MindAttic.Scheduler')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.SideBar', 'MindAttic.Scheduler')
 $TicketsCli = Join-Path $env:USERPROFILE '.dotnet\tools\tickets.exe'
 $VaultExe = Join-Path $env:LOCALAPPDATA 'MindAttic\Vault.Desktop\MindAttic.Vault.Desktop.Wpf.exe'
 $Tailscale = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
@@ -248,8 +248,8 @@ function Invoke-AdminPhase {
     Install-Package 'Python.Python.3.13' 'Python 3' '/quiet InstallAllUsers=1 PrependPath=1 Include_launcher=1' -tool 'python'
     $null = New-Item -ItemType Directory -Force -Path $Feed
     if ($ForUser) { & icacls $Feed /grant "${ForUser}:(OI)(CI)M" /T /C /Q | Out-Null }
-    # The engine's gateway keeps the Orchestrator's rule (M.ORCH-T4972); the Helm-named one an earlier setup added goes.
-    Remove-NetFirewallRule -DisplayName 'MindAttic Helm gateway (Tailscale)' -ErrorAction SilentlyContinue
+    # The engine's gateway keeps the Orchestrator's rule (M.ORCH-T4972); the SideBar-named one an earlier setup added goes.
+    Remove-NetFirewallRule -DisplayName 'MindAttic SideBar gateway (Tailscale)' -ErrorAction SilentlyContinue
     $rule = 'MindAttic Orchestrator gateway (Tailscale)'
     if (-not (Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue)) {
         New-NetFirewallRule -DisplayName $rule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $GatewayPort -InterfaceAlias 'Tailscale' | Out-Null
@@ -312,7 +312,7 @@ function Test-AdminWork {
     foreach ($c in 'git', 'gh', 'dotnet', 'node', 'python') { if (-not (Test-Tool $c)) { return $true } }
     if (-not (Test-Path $Feed)) { return $true }
     if (-not (Get-NetFirewallRule -DisplayName 'MindAttic Orchestrator gateway (Tailscale)' -ErrorAction SilentlyContinue)) { return $true }
-    if (Get-NetFirewallRule -DisplayName 'MindAttic Helm gateway (Tailscale)' -ErrorAction SilentlyContinue) { return $true }
+    if (Get-NetFirewallRule -DisplayName 'MindAttic SideBar gateway (Tailscale)' -ErrorAction SilentlyContinue) { return $true }
     if (-not (Test-MeshTransportFirewall $MeshQuicPort $MeshPunchPort)) { return $true }
     return $false
 }
@@ -844,7 +844,7 @@ function Ensure-NodeLogin {
     $cs = { param($db, $app) "Data Source=tcp:$address,1433;Initial Catalog=$db;User ID=$login;Connect Timeout=30;Encrypt=True;Trust Server Certificate=True;Application Name=$app" }
     $written = @()
     if (-not $mesh) {
-        Write-ConnectionFile $meshFile ([ordered]@{ SqlServer = (& $cs 'MindAttic.Mesh' 'MindAttic.Helm.Mesh'); Machine = $Machine; Server = $Server; ServerAddress = $address })
+        Write-ConnectionFile $meshFile ([ordered]@{ SqlServer = (& $cs 'MindAttic.Mesh' 'MindAttic.SideBar.Mesh'); Machine = $Machine; Server = $Server; ServerAddress = $address })
         $written += $meshFile
     }
     if (-not $tickets) {
@@ -859,11 +859,11 @@ function Ensure-NodeApps {
     $vaultMissing = -not (Test-Path $VaultExe)
     $schedulerMissing = -not (Test-Path (Join-Path $script:ReleaseFolder 'MindAttic.Scheduler\mindattic-scheduler.exe'))
     if ((Test-Path $OrchestratorCli) -and -not $Redeploy -and -not $vaultMissing -and -not $schedulerMissing) { Done 'Apps: installed already (-Redeploy runs their run.ps1 again).'; return }
-    $apps = if ($Redeploy -or -not (Test-Path $OrchestratorCli)) { @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Helm', 'MindAttic.Launcher', 'MindAttic.Scheduler') }
+    $apps = if ($Redeploy -or -not (Test-Path $OrchestratorCli)) { @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.SideBar', 'MindAttic.Launcher', 'MindAttic.Scheduler') }
         else { @(@('MindAttic.Vault') | Where-Object { $vaultMissing }) + @(@('MindAttic.Scheduler') | Where-Object { $schedulerMissing }) }
     foreach ($repo in $apps) { Install-App $repo }
     Update-PathFromRegistry
-    if (-not (Test-Path $OrchestratorCli)) { Fail "The Orchestrator CLI isn't at $OrchestratorCli after Helm's run.ps1." }
+    if (-not (Test-Path $OrchestratorCli)) { Fail "The Orchestrator CLI isn't at $OrchestratorCli after SideBar's run.ps1." }
     # M.ORCH-T2676 (M.SCHD-T150): every node runs the Scheduler's jobs; each job's scope in jobs.json decides whether it runs
     # here (machine), only on its pin (pinned) or on one node per firing (mesh, through the shared mesh database).
     if ($apps -contains 'MindAttic.Scheduler') { Install-App 'MindAttic.Scheduler' 'install.ps1' }
@@ -999,7 +999,7 @@ function Ensure-Gateway {
 
 function Ensure-Dashboard {
     Step 'Dashboard and daemon'
-    if (Get-Process -Name 'MindAttic.Helm.Electron', 'MindAttic.Orchestrator.Electron' -ErrorAction SilentlyContinue) { Done 'Dashboard: running.'; return }
+    if (Get-Process -Name 'MindAttic.SideBar.Electron', 'MindAttic.Orchestrator.Electron' -ErrorAction SilentlyContinue) { Done 'Dashboard: running.'; return }
     if ($NonInteractive) {
         # Over SSH a process started here has no desktop and ends with the session: start it in this user's signed-in session.
         $task = 'MindAttic Orchestrator dashboard (node install)'
@@ -1038,10 +1038,10 @@ if ($SqlHostAdmin) { Ensure-Tailscale; Invoke-SqlHostAdmin; return }
 Say "MindAttic mesh node setup on $env:COMPUTERNAME as $env:USERDOMAIN\$env:USERNAME" 'Cyan'
 Ensure-Tailscale
 Resolve-SetupFolders -ChooseFolders:$ChooseFolders
-# The engine installs into the Release folder, like every app (M.ORCH-T2669), as MindAttic.Orchestrator (M.ORCH-T4972); Helm's
-# dashboard, the Electron app, goes beside it in MindAttic.Helm\Electron (M.ORCH-T4939, M.ORCH-T4950).
+# The engine installs into the Release folder, like every app (M.ORCH-T2669), as MindAttic.Orchestrator (M.ORCH-T4972); SideBar's
+# dashboard, the Electron app, goes beside it in MindAttic.SideBar\Electron (M.ORCH-T4939, M.ORCH-T4950).
 $OrchestratorCli = Join-Path $ReleaseFolder 'MindAttic.Orchestrator\Cli\orchestrator.exe'
-$OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.Helm\Electron\MindAttic.Helm.Electron.exe'
+$OrchestratorExe = Join-Path $ReleaseFolder 'MindAttic.SideBar\Electron\MindAttic.SideBar.Electron.exe'
 Resolve-SetupSource
 Invoke-AdminPart
 Mount-MappedDrives

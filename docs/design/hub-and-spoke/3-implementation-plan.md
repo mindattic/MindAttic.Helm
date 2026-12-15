@@ -18,7 +18,7 @@ The design is in `2-plan.md`.
 
 **Code:**
 
-- New `src/MindAttic.Helm.Hub.Contracts` (net10.0, no dependencies, like `Term`):
+- New `src/MindAttic.SideBar.Hub.Contracts` (net10.0, no dependencies, like `Term`):
   - `HubProtocol` (`Version`, `Supported`, `Negotiate`, the same shape as `TermProtocol`);
   - `HubEnvelope` (`kind`, `v`, `seq`, `ack`, `at`, `payload`: `StatusEnvelope` plus sequencing);
   - payload records: `SpokeHello`, `HubWelcome`, `Heartbeat`, `LeaseGrant`, `LeaseRenewal`, `PolicySnapshot`,
@@ -63,7 +63,7 @@ remotely yet.
 
 **Code:**
 
-- New `src/MindAttic.Helm.Hub` (ASP.NET Core, Kestrel):
+- New `src/MindAttic.SideBar.Hub` (ASP.NET Core, Kestrel):
   - TLS from `GatewayCertificates`, moved to a shared helper or referenced;
   - hosts MindAttic.Authentication (`AddMindAtticAuthentication` over a `HubDbContext` with the auth schema; pepper and
     KEK from `MindAttic:Vault:Security:*` on the hub machine);
@@ -357,8 +357,8 @@ Total: about 12 to 17 weeks.
 | # | Phase | Ticket summary |
 |---|---|---|
 | 1 | 0 | Hub seams: `IClaims`, `IPolicySource`, `IMeterSink`, `IOrgDirectory`, `ISessionDirectory` with Local implementations over today's code, plus `OrchestratorSettings.Hub` (Mode `Off` by default); no behaviour change |
-| 2 | 0 | `MindAttic.Helm.Hub.Contracts`: a dependency-free library with `HubProtocol`, `HubEnvelope` and the payload records, with round-trip and version-skip tests |
-| 3 | 1 | `MindAttic.Helm.Hub` service: Kestrel TLS, MindAttic.Authentication sign-in, a devices table, `/enroll`, `/device/token` and a `/spoke` WebSocket with hello, welcome and heartbeat |
+| 2 | 0 | `MindAttic.SideBar.Hub.Contracts`: a dependency-free library with `HubProtocol`, `HubEnvelope` and the payload records, with round-trip and version-skip tests |
+| 3 | 1 | `MindAttic.SideBar.Hub` service: Kestrel TLS, MindAttic.Authentication sign-in, a devices table, `/enroll`, `/device/token` and a `/spoke` WebSocket with hello, welcome and heartbeat |
 | 4 | 1 | Spoke `HubLink`: a CNG device key, a signed-challenge token, a reconnecting control socket, a `hub_outbox`, and a `HubLinkSupervisor` in the daemon |
 | 5 | 1 | `orchestrator hub host\|join\|status\|leave\|devices` and a dashboard hub chip; a `HubSupervisor` runs the hub in Host mode |
 | 6 | 2 | Presence and meters: spokes push CLIs, masked sessions, meter readings and agent summaries; the hub merges them per login and serves `/org/presence` and `/org/usage` |

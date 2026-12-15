@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Publishes the mesh rendezvous (src/MindAttic.Helm.Rendezvous) and installs or updates it as a systemd service on a Linux
+    Publishes the mesh rendezvous (src/MindAttic.SideBar.Rendezvous) and installs or updates it as a systemd service on a Linux
     box, mindattic-01 by default (M.ORCH-T5157, docs/electron/rendezvous-runbook.md section "mindattic-01 (Linux)").
 
 .DESCRIPTION
@@ -47,7 +47,7 @@ $publish = Join-Path $work "app"
 $archive = Join-Path $work "app.tar.gz"
 if (-not $SkipPublish) {
     if (Test-Path $publish) { Remove-Item -Recurse -Force $publish }
-    dotnet publish (Join-Path $repo "src/MindAttic.Helm.Rendezvous") -c Release -r linux-x64 --self-contained false -o $publish -v q -nologo
+    dotnet publish (Join-Path $repo "src/MindAttic.SideBar.Rendezvous") -c Release -r linux-x64 --self-contained false -o $publish -v q -nologo
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 }
 if (Test-Path $archive) { Remove-Item -Force $archive }

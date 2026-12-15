@@ -4,31 +4,31 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits
 
-from helm import foreground
+from sidebar import foreground
 
 
-def _items(helm):
-    box = helm.maybe(name="CLIs found")
+def _items(sidebar):
+    box = sidebar.maybe(name="CLIs found")
     return [] if box is None else uia.find_all(box, control_type="ListItem")
 
 
-def _results(helm):
-    return [i.element_info.name for i in _items(helm)]
+def _results(sidebar):
+    return [i.element_info.name for i in _items(sidebar)]
 
 
-def _selected(helm):
-    return [i.element_info.name for i in _items(helm) if i.is_selected()]
+def _selected(sidebar):
+    return [i.element_info.name for i in _items(sidebar) if i.is_selected()]
 
 
-def _type(helm, text):
-    helm.finder()
+def _type(sidebar, text):
+    sidebar.finder()
     inputs.chord("ctrl+a")
     inputs.chord("backspace")
     inputs.type_text(text)
     time.sleep(0.4)
 
 
-def _clear(helm):
+def _clear(sidebar):
     inputs.chord("ctrl+a")
     inputs.chord("backspace")
 
@@ -129,7 +129,7 @@ def test_digit_picks_from_the_waiting_list(shown):
 
 @pytest.mark.disruptive
 def test_shift_enter_focuses_alone(shown, two_clis):
-    from helm import restore_windows, snapshot_windows, terminal_windows
+    from sidebar import restore_windows, snapshot_windows, terminal_windows
     snap = snapshot_windows(terminal_windows())
     try:
         _type(shown, two_clis[0])
@@ -172,6 +172,6 @@ def test_reply_sends_one_line_to_the_throwaway(shown, throwaway):
     shown.open_row_menu(throwaway)
     shown.choose("Reply...")
     shown.find(name_re=rf"^Reply to {throwaway}")
-    inputs.type_text("echo from the Helm UI suite")
+    inputs.type_text("echo from the SideBar UI suite")
     shown.click(shown.dialog_button("Send"))
     shown.gone(name_re=rf"^Reply to {throwaway}")

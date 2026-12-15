@@ -10,7 +10,7 @@ status: living
 
 ## 1. What this is
 A Windows daemon and CLI (the engine, which keeps the Orchestrator's runtime names: `MindAttic.Orchestrator.Daemon.exe`,
-the `orchestrator` CLI, its data folders) and a dashboard (Helm's Electron app, `MindAttic.Helm.Electron.exe`) that keep Claude agents working the workspace's tickets around the clock
+the `orchestrator` CLI, its data folders) and a dashboard (SideBar's Electron app, `MindAttic.SideBar.Electron.exe`) that keep Claude agents working the workspace's tickets around the clock
 (`/allocate`) and spend each 5-hour usage window to just under its limit, never over. It is for the owner and the
 org's logins on the owner's PC. `MindAttic.Orchestrator.SIDEBAR` was a second checkout of this repo and has no charter
 of its own.
@@ -33,7 +33,7 @@ of this milestone's epics in the queue (see §4).
   `docs/AGENTIC_ROADMAP.md` beyond it is a new milestone.
 
 ## 3. Done when (acceptance checks)
-1. build — `MindAttic.Helm.slnx` builds clean on main.
+1. build — `MindAttic.SideBar.slnx` builds clean on main.
 2. exists — `R:\MindAttic\Apps\MindAttic.Orchestrator\Release` holds the deployed dashboard and daemon, and
    `C:\Apps\MindAttic.Orchestrator` no longer exists.
 3. signoff — the owner leaves `/allocate` running for a week, checks in only over Tailscale + RDP, and finds every
@@ -98,4 +98,4 @@ MS-110 Orchestrator 3.0: the right agent on the right model, across repos), is i
 
 On a Mac with `pwsh`, Node and the Developer ID certificate in a keychain, and the Apple entry in the Vault store
 (`~/Library/Application Support/MindAttic/Apple/signing.json`: `identity`, `keyId`, `issuerId`, `privateKey`):
-`cd src/MindAttic.Helm.Electron; npm run dist:mac:signed`. Details in `docs/electron/cross-platform.md`.
+`cd src/MindAttic.SideBar.Electron; npm run dist:mac:signed`. Details in `docs/electron/cross-platform.md`.

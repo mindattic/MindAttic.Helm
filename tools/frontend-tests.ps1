@@ -29,12 +29,12 @@ $tests = Join-Path $repo 'tests'
 
 # Name, folder, command, what it covers. npm suites run their package's own script; .NET suites one project each.
 $suites = @(
-    @{ Name = 'electron-unit'; Folder = "$src\MindAttic.Helm.Electron"; Run = 'npm test'; Covers = 'the renderer and Electron main' },
-    @{ Name = 'electron-e2e'; Folder = "$src\MindAttic.Helm.Electron"; Run = 'npm run test:e2e'; Covers = 'the packaged Electron app against fake hosts' },
-    @{ Name = 'chathost'; Folder = "$src\MindAttic.Helm.ChatHost"; Run = 'npm test'; Covers = 'ChatHost, every frontend''s chats' },
-    @{ Name = 'contract'; Folder = "$src\MindAttic.Helm.Contract"; Run = 'npm test'; Covers = 'the UiHost protocol contract' },
-    @{ Name = 'core'; Folder = $repo; Run = "dotnet test `"$tests\MindAttic.Helm.Tests`" -m:1 --nologo"; Covers = 'Core and UiHost, every frontend''s backend' },
-    @{ Name = 'platform'; Folder = $repo; Run = "dotnet test `"$tests\MindAttic.Helm.Platform.Tests`" -m:1 --nologo"; Covers = 'the platform layer' }
+    @{ Name = 'electron-unit'; Folder = "$src\MindAttic.SideBar.Electron"; Run = 'npm test'; Covers = 'the renderer and Electron main' },
+    @{ Name = 'electron-e2e'; Folder = "$src\MindAttic.SideBar.Electron"; Run = 'npm run test:e2e'; Covers = 'the packaged Electron app against fake hosts' },
+    @{ Name = 'chathost'; Folder = "$src\MindAttic.SideBar.ChatHost"; Run = 'npm test'; Covers = 'ChatHost, every frontend''s chats' },
+    @{ Name = 'contract'; Folder = "$src\MindAttic.SideBar.Contract"; Run = 'npm test'; Covers = 'the UiHost protocol contract' },
+    @{ Name = 'core'; Folder = $repo; Run = "dotnet test `"$tests\MindAttic.SideBar.Tests`" -m:1 --nologo"; Covers = 'Core and UiHost, every frontend''s backend' },
+    @{ Name = 'platform'; Folder = $repo; Run = "dotnet test `"$tests\MindAttic.SideBar.Platform.Tests`" -m:1 --nologo"; Covers = 'the platform layer' }
 )
 $shared = @(
 )

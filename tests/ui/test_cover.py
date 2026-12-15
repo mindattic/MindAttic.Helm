@@ -4,35 +4,35 @@ import time
 import pytest
 from autowinnav import inputs, waits
 
-from helm import Rect, brightness, foreground
+from sidebar import Rect, brightness, foreground
 from test_slide_settings import COVER, checkbox, checked, open_slide_settings
 
 
 @pytest.fixture
-def cover_on(helm):
-    helm.slide_in()
-    open_slide_settings(helm)
-    was = checked(checkbox(helm, COVER))
+def cover_on(sidebar):
+    sidebar.slide_in()
+    open_slide_settings(sidebar)
+    was = checked(checkbox(sidebar, COVER))
     try:
         if not was:
-            helm.click(checkbox(helm, COVER))
-            waits.until(lambda: checked(checkbox(helm, COVER)), 2, what="cover on")
-        helm.click_outside()
-        helm.wait_out()
-        yield helm
+            sidebar.click(checkbox(sidebar, COVER))
+            waits.until(lambda: checked(checkbox(sidebar, COVER)), 2, what="cover on")
+        sidebar.click_outside()
+        sidebar.wait_out()
+        yield sidebar
     finally:
         # Restored even when setup or the test failed (M.ORCH-T5224).
-        helm.close_menus()
-        helm.slide_in()
-        open_slide_settings(helm)
-        if checked(checkbox(helm, COVER)) != was:
-            helm.click(checkbox(helm, COVER))
-        helm.click_outside()
-        helm.wait_out()
+        sidebar.close_menus()
+        sidebar.slide_in()
+        open_slide_settings(sidebar)
+        if checked(checkbox(sidebar, COVER)) != was:
+            sidebar.click(checkbox(sidebar, COVER))
+        sidebar.click_outside()
+        sidebar.wait_out()
 
 
-def _sample(helm):
-    m = helm.edge_monitor["bounds"]
+def _sample(sidebar):
+    m = sidebar.edge_monitor["bounds"]
     return Rect(m.right - 400, m.top + 200, m.right - 200, m.top + 400)
 
 
@@ -82,9 +82,9 @@ def test_cover_goes_with_escape(cover_on):
     waits.gone(cover_on.cover, 2, what="the cover to go")
 
 
-def test_no_cover_when_switched_off(helm):
-    helm.slide_in()
-    open_slide_settings(helm)
-    if checked(checkbox(helm, COVER)):
+def test_no_cover_when_switched_off(sidebar):
+    sidebar.slide_in()
+    open_slide_settings(sidebar)
+    if checked(checkbox(sidebar, COVER)):
         pytest.skip("the cover is on in this profile")
-    assert helm.cover() is None
+    assert sidebar.cover() is None

@@ -1,6 +1,6 @@
 # WCAG 2.2 AA in the slide-in sidebar
 
-M.ORCH-T5149 (tasks M.ORCH-T5154, M.ORCH-T5155, M.ORCH-T5156; kit M.COMP-T690, M.COMP-T691, M.COMP-T692). Scope: Helm's
+M.ORCH-T5149 (tasks M.ORCH-T5154, M.ORCH-T5155, M.ORCH-T5156; kit M.COMP-T690, M.COMP-T691, M.COMP-T692). Scope: SideBar's
 slide-in sidebar: Find, the Arrange strip and its picker, saved layouts, the machine/login/CLI tree and its rows, the
 login cards and usage bars, Resources, the done feed, Slide-in settings, the settings cog and the dialogs it opens. Themes
 checked: Dark (the default) and Cyberspace. The Light theme and the other kit themes were not audited.
@@ -27,9 +27,9 @@ installed kit's own `palette.css` and `themes/cyberspace.css`, so a token change
 | Accent bar fill on its track (ProgressBar, mid band) | Dark | MaAccent, 2.06 | MaAccentBorder, 4.81 | kit default tone (M.COMP-T691) |
 | Selected tree row's bar (on MaHoverStrong) | Dark | 2.06 | 4.81 | kit TreeView (M.COMP-T691) |
 | Accent fill and bar | Cyberspace | 7.98 | 10.45 | same tokens |
-| Picked arrange cells, Yes border, new-item dot (on MaChrome) | Dark | MaAccent, 2.90 | MaAccentBorder, 6.79 | Helm CSS |
+| Picked arrange cells, Yes border, new-item dot (on MaChrome) | Dark | MaAccent, 2.90 | MaAccentBorder, 6.79 | SideBar CSS |
 | Picked arrange cells | Cyberspace | 8.55 | 11.20 | same |
-| "Show everyone", settings headings and links (text on chrome / panel) | Dark | MaAccent, 2.90 / 2.46 | MaLink, 5.69 / 4.82 | Helm CSS |
+| "Show everyone", settings headings and links (text on chrome / panel) | Dark | MaAccent, 2.90 / 2.46 | MaLink, 5.69 / 4.82 | SideBar CSS |
 | Muted text on a selected row (on MaHoverStrong) | Dark | 4.26 | 5.53 | muted mixed 70% toward MaText on selected rows |
 | Muted text on a selected row | Cyberspace | 6.03 | 7.88 | same rule |
 | Good / warn / bad bar fills on the track | Dark | 4.89 / 5.71 / 4.63 | unchanged | already passed |
@@ -50,7 +50,7 @@ Two indicators, by kind of control:
   thickened by a 1px inset box-shadow inside it, so the field never changes size and nothing outside it is drawn. MaFocus,
   not MaAccent, is the colour: Dark's MaAccent is only 2.46:1 on the field fill, while MaFocus is 6.72:1 on the fill and
   7.93:1 on the chrome (Cyberspace 13.59 and 13.90). The kit's `.ma-field` and `.ma-select` already worked this way
-  (M.COMP-T692 states it and drops any outline); Helm's Find box and Slide-in settings selects now match it, and the
+  (M.COMP-T692 states it and drops any outline); SideBar's Find box and Slide-in settings selects now match it, and the
   kit's global `:focus-visible` ring no longer reaches them.
 - **Everything else keeps a ring.** Buttons, the settings cog, summaries, the Arrange picker (a 2px MaFocus shadow round
   the grid) and the tree's active row (the kit's 2px MaFocus outline, inset so the next row never covers it) keep the
@@ -94,7 +94,7 @@ whatever the slide-length setting says.
 
 ## Tests
 
-- `src/MindAttic.Helm.Electron/test/contrast.test.ts` (node:test, with `src/renderer/theme/contrast.ts`): every pair above,
+- `src/MindAttic.SideBar.Electron/test/contrast.test.ts` (node:test, with `src/renderer/theme/contrast.ts`): every pair above,
   per theme, from the real token files.
 - `tests/ui/test_a11y.py` (pytest, real input, see tests/ui/README.md): Tab from Find reaches Find, the Arrange picker and
   the tree. Each focus stop's pixels change between focused and unfocused. A text field's border changes colour while the
@@ -104,6 +104,6 @@ whatever the slide-length setting says.
 
 ## What still falls short
 
-- The Light theme and the kit's other themes were not audited. Helm's new rules only pick colours from the theme, so they
+- The Light theme and the kit's other themes were not audited. SideBar's new rules only pick colours from the theme, so they
   follow each theme's own token contrast.
 - Below the sidebar (pages, terminals, the chat view), nothing was checked in this pass.

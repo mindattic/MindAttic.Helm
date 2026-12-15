@@ -1,0 +1,447 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using MindAttic.SideBar.Sessions;
+using MindAttic.SideBar.Term;
+using MindAttic.SideBar.Ui.Dashboard.Tabs;
+
+namespace MindAttic.SideBar.Ui.Dashboard;
+
+/// <summary>Brings CLI tab <paramref name="TabId"/>'s own window forward, opening it when none is (M.ORCH-T4983), into a slot of
+/// the last arrangement held by a window not in <paramref name="Pinned"/> when it isn't on screen (M.ORCH-T5143); whether it is
+/// shown now.</summary>
+public sealed record CliFocusCommand(string TabId, IReadOnlyList<string>? Pinned = null)
+{
+    public const string Name = "cmd.cli.focus";
+}
+
+/// <summary>Tiles CLI tabs <paramref name="TabIds"/>' own windows in a <paramref name="Cols"/> x <paramref name="Rows"/> grid (none:
+/// picked from the count) on the screen being worked on (M.ORCH-T5115, M.ORCH-T5118), leaving <paramref name="Pinned"/>' windows
+/// where they are and filling the part of the screen they leave free (M.ORCH-T5144); how many were placed.</summary>
+public sealed record CliTileCommand(IReadOnlyList<string> TabIds, double? Cols = null, double? Rows = null, IReadOnlyList<string>? Pinned = null)
+{
+    public const string Name = "cmd.cli.tile";
+}
+
+/// <summary>Focus mode (M.ORCH-T5125): brings CLI tab <paramref name="TabId"/>'s window forward and minimises
+/// <paramref name="Others"/>' windows; whether its window is shown now.</summary>
+public sealed record CliSoloCommand(string TabId, IReadOnlyList<string> Others)
+{
+    public const string Name = "cmd.cli.solo";
+}
+
+/// <summary>The hover preview (M.ORCH-T5127): CLI tab <paramref name="TabId"/>'s last non-blank screen lines, read once from its
+/// TermHost; none when it has no host here or doesn't answer.</summary>
+public sealed record CliPeekCommand(string TabId)
+{
+    public const string Name = "cmd.cli.peek";
+}
+
+/// <summary>
+/// A CLI's own window as the sidebar and tabs see it (M.ORCH-T4983): <c>cmd.cli.focus</c> brings it forward, opening it
+/// (<see cref="CliVisibility.Set"/>) when none is, and every terminal tab of this machine carries whether its window is shown
+/// and that window's process id (<see cref="TabEntry.WindowShown"/>, <see cref="TabEntry.WindowPid"/>), laid over each tabs
+/// pass (<see cref="Laid"/>) and set at once when focus opens one. A TermViewer window is raised itself; a tab in its login's
+/// Windows Terminal window (M.ORCH-T4981) raises that window, by the tab's title when it is the one in front, else by sending
+/// the login's window a command, which summons it.
+/// </summary>
+public static partial class CliWindows
+{
+    internal static void Add(DashboardCommands commands, DashboardModel model)
+    {
+        commands.Declare<CliFocusCommand, bool>(CliFocusCommand.Name, "a sidebar CLI's click: its own window comes forward (M.ORCH-T4983)",
+            p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
+        commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId, p.Pinned ?? []));
+        commands.Declare<CliSoloCommand, bool>(CliSoloCommand.Name, "Focus mode: one CLI forward, the others minimised (M.ORCH-T5125)",
+            p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
+        commands.Handle<CliSoloCommand, bool>(CliSoloCommand.Name, p => Solo(model, p.TabId, p.Others ?? []));
+        commands.Declare<CliPeekCommand, IReadOnlyList<string>>(CliPeekCommand.Name, "A sidebar CLI's hover preview: its last screen lines (M.ORCH-T5127)",
+            p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
+        commands.Handle<CliPeekCommand, IReadOnlyList<string>>(CliPeekCommand.Name, async (p, ct) =>
+        {
+            try
+            {
+                var screen = await WallModel.ReadHostAsync(p.TabId, ct).ConfigureAwait(false);
+                return screen is null ? [] : PeekLines(screen.Lines, PeekLineCount);
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException or UnauthorizedAccessException)
+            {
+                return [];
+            }
+        });
+        AddInput(commands, model);
+        commands.Declare<CliTileCommand, double>(CliTileCommand.Name,
+            "Arrange CLIs: their own windows in a grid over the screen in use (M.ORCH-T5115, M.ORCH-T5118)",
+            p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
+        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p =>
+        {
+            var (cols, rows) = GridAsked(p.Cols, p.Rows);
+            return Tile(model, p.TabIds, cols, rows, p.Pinned);
+        });
+    }
+
+    /// <summary><paramref name="login"/>'s tabs with each terminal CLI of this machine's window state as of now.</summary>
+    public static LoginTabs Laid(LoginTabs login) =>
+        login with { Tabs = [.. login.Tabs.Select(Laid)] };
+
+    private static TabEntry Laid(TabEntry tab)
+    {
+        if (tab.Kind != TabKind.Terminal || tab.Node is not null) return tab;
+        var (shown, pid) = StateOf(tab.Id);
+        return tab with { WindowShown = shown, WindowPid = pid };
+    }
+
+    /// <summary>Whether tab <paramref name="tabId"/>'s own window is shown, and its process id when it was opened here.</summary>
+    public static (bool Shown, int? Pid) StateOf(string tabId)
+    {
+        var (shown, window) = CliVisibility.WindowOf(tabId);
+        int? pid = null;
+        try { pid = window?.Id; }
+        catch (InvalidOperationException) { }
+        return (shown, shown ? pid : null);
+    }
+
+    /// <summary>Brings tab <paramref name="tabId"/>'s window forward, opening it first when none is shown; whether it is shown
+    /// now. False, with why logged, for a tab that has none here (another machine's, a chat, no running session). Given the
+    /// sidebar's <paramref name="pinned"/> CLIs, a window that isn't on screen takes a slot of the last arrangement from an
+    /// unpinned window (<see cref="TakeSlot"/>, M.ORCH-T5143).</summary>
+    public static bool Focus(DashboardModel model, string tabId, IReadOnlyCollection<string>? pinned = null)
+    {
+        if (pinned is not null && TakeSlot(model, tabId, pinned, out var slotted))
+        {
+            Advertise(model, tabId, slotted);
+            return Publish(model, tabId);
+        }
+        var log = OrchestratorLog.For("Dashboard");
+        var opened = false;
+        if (!CliVisibility.WindowOf(tabId).Shown)
+        {
+            if (!CliVisibility.Set(model, tabId, true)) return Publish(model, tabId);
+            opened = true;
+        }
+        var (_, window) = CliVisibility.WindowOf(tabId);
+        var hwnd = WindowFor(tabId, window, opened);
+        var raised = hwnd != IntPtr.Zero && Forward(hwnd);
+        // Then show where focus went (M.ORCH-T5235): a ring around it, the pointer on it.
+        Advertise(model, tabId, hwnd);
+        log.Information("Focus CLI {Tab:l}: {What:l}", tabId,
+            opened ? "its own window opened" : raised ? "its own window came forward" : "its window is shown but couldn't be brought forward");
+        return Publish(model, tabId);
+    }
+
+    /// <summary>Focus mode (M.ORCH-T5125): every window of <paramref name="others"/> that's open is minimised (found without
+    /// summoning, so none flashes up first), then tab <paramref name="tabId"/>'s comes forward as <see cref="Focus"/> brings it;
+    /// whether it is shown now.</summary>
+    public static bool Solo(DashboardModel model, string tabId, IReadOnlyList<string> others)
+    {
+        var minimised = 0;
+        if (OperatingSystem.IsWindows())
+            foreach (var other in others.Where(o => !string.Equals(o, tabId, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var (shown, window) = CliVisibility.WindowOf(other);
+                if (shown && OpenWindowOf(other, window) is var hwnd && hwnd != IntPtr.Zero && !IsIconic(hwnd))
+                {
+                    ShowWindow(hwnd, 6 /* SW_MINIMIZE */);
+                    minimised++;
+                }
+            }
+        OrchestratorLog.For("Dashboard").Information("Focus mode on {Tab:l}: {Count} other CLI window(s) minimised", tabId, minimised);
+        return Focus(model, tabId);
+    }
+
+    /// <summary>Tab <paramref name="tabId"/>'s window as it is now (a TermViewer's own, else its Windows Terminal window by
+    /// title), never summoned; none when it isn't open.</summary>
+    private static IntPtr OpenWindowOf(string tabId, Process? window)
+    {
+        try
+        {
+            if (window is not null)
+            {
+                window.Refresh();
+                if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return window.MainWindowHandle;
+            }
+            if (TermSessions.Get(tabId) is not { } session) return IntPtr.Zero;
+            var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
+            return TerminalWindowTitled(FallbackViewers.TabTitle(look, session));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            return IntPtr.Zero;
+        }
+    }
+
+    /// <summary>Sets tab <paramref name="tabId"/>'s window state in the tabs slice now, not at the next pass; whether it's shown.</summary>
+    private static bool Publish(DashboardModel model, string tabId)
+    {
+        var (shown, pid) = StateOf(tabId);
+        model.Tabs.SetWindow(tabId, shown, pid);
+        return shown;
+    }
+
+    /// <summary>Tab <paramref name="tabId"/>'s top-level window: a TermViewer's own, else its Windows Terminal window found by
+    /// title, waited for when <paramref name="justOpened"/>, else summoned through its window name; none when it can't be found.</summary>
+    private static IntPtr WindowFor(string tabId, Process? window, bool justOpened)
+    {
+        if (!OperatingSystem.IsWindows()) return IntPtr.Zero;
+        try
+        {
+            if (window is not null)
+            {
+                window.Refresh();
+                if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return window.MainWindowHandle;
+            }
+            // No window of its own: the CLI's attach runs in its own Windows Terminal window (FallbackViewers.WindowName).
+            if (TermSessions.Get(tabId) is not { } session) return IntPtr.Zero;
+            var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
+            var title = FallbackViewers.TabTitle(look, session);
+            if (TerminalWindowTitled(title) is var front && front != IntPtr.Zero) return front;
+            // A window opened a moment ago is still drawing: wait for it, since summoning a name wt doesn't know yet would open a
+            // second, empty window.
+            if (justOpened) return WaitForTitle(title, 20);
+            if (FallbackViewers.WindowsTerminalExe() is not { } wt) return IntPtr.Zero;
+            // A command sent to the CLI's named window summons it; focus-pane on its only pane changes nothing else.
+            var psi = new ProcessStartInfo(wt) { UseShellExecute = false, CreateNoWindow = true };
+            foreach (var a in new[] { "-w", FallbackViewers.WindowName(session.Id), "focus-pane", "--target", "0" }) psi.ArgumentList.Add(a);
+            using (Process.Start(psi)) { }
+            return WaitForTitle(title, 10);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "CLI {Tab:l}: its window couldn't be found", tabId);
+            return IntPtr.Zero;
+        }
+    }
+
+    private static IntPtr WaitForTitle(string title, int tries)
+    {
+        for (var i = 0; i < tries; i++)
+        {
+            Thread.Sleep(150);
+            if (TerminalWindowTitled(title) is var found && found != IntPtr.Zero) return found;
+        }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Tiles <paramref name="tabIds"/>' own windows (M.ORCH-T5115, M.ORCH-T5118) in a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid (none given: one row for up to three, two for up to eight, three beyond): only as many as the grid holds, in the order
+    /// given, each opened when none is, then placed left to right and top to bottom. The grid is worked out from the work area of
+    /// the screen the pointer is on (the one the sidebar was used on), each cell's edges at <c>left + i * width / cols</c> so the
+    /// cells differ by a pixel at most, and each window is grown by its invisible resize border so the visible edges meet. Each
+    /// stays its own process and window; dragging one away detaches it. <paramref name="pinned"/> CLIs (M.ORCH-T5144) are never
+    /// moved: the grid fills the largest rectangle of that screen their open windows leave free, or another screen's when they
+    /// cover it (<see cref="FreeArea"/>). How many were placed.
+    /// </summary>
+    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null,
+        IReadOnlyCollection<string>? pinned = null)
+    {
+        if (!OperatingSystem.IsWindows()) return 0;
+        var pins = new HashSet<string>(pinned ?? [], StringComparer.OrdinalIgnoreCase);
+        var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t) && !pins.Contains(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (cols is > 0 && rows is > 0) wanted = [.. wanted.Take(cols.Value * rows.Value)];
+        var windows = new List<(string Tab, IntPtr Hwnd)>();
+        foreach (var tabId in wanted)
+        {
+            var opened = false;
+            if (!CliVisibility.WindowOf(tabId).Shown)
+            {
+                if (!CliVisibility.Set(model, tabId, true)) continue;
+                opened = true;
+            }
+            if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd != IntPtr.Zero) windows.Add((tabId, hwnd));
+        }
+        if (windows.Count == 0) return 0;
+        var monitor = GetCursorPos(out var pointer)
+            ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
+            : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+        if (AreaFor(monitor, PinnedFrames(pins)) is not { } area) return 0;
+        var n = windows.Count;
+        var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
+        for (var i = 0; i < n; i++) Place(windows[i].Hwnd, Cell(area, c, r, i));
+        Remember([.. windows.Select((w, i) => (w.Tab, Cell(area, c, r, i)))]);
+        // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
+        if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
+        foreach (var (tab, _) in windows) Publish(model, tab);
+        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}", n, c, r,
+            area.Right - area.Left, area.Bottom - area.Top);
+        return n;
+    }
+
+    /// <summary>Puts <paramref name="hwnd"/> in <paramref name="cell"/>, restored first, grown by its invisible resize border so
+    /// its visible edges meet the cell's.</summary>
+    private static void Place(IntPtr hwnd, Rect cell)
+    {
+        if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+        var (left, top, right, bottom) = Border(hwnd);
+        SetWindowPos(hwnd, IntPtr.Zero, cell.Left - left, cell.Top - top, cell.Right - cell.Left + left + right,
+            cell.Bottom - cell.Top + top + bottom, 0x0040 /* SWP_SHOWWINDOW */);
+    }
+
+    /// <summary>How many lines the hover preview shows.</summary>
+    internal const int PeekLineCount = 8;
+
+    /// <summary>The hover preview's lines: the last <paramref name="count"/> of <paramref name="lines"/> that aren't blank, each with
+    /// its trailing spaces cut, in screen order (M.ORCH-T5127).</summary>
+    internal static IReadOnlyList<string> PeekLines(IReadOnlyList<string> lines, int count) =>
+        [.. lines.Select(l => l.TrimEnd()).Where(l => l.Length > 0).TakeLast(Math.Max(0, count))];
+
+    /// <summary>The grid a cmd.cli.tile call asks for: 1-12 columns and 1-6 rows; anything else (or none) leaves that side to
+    /// <see cref="AutoGrid"/>, and a fraction is cut to its whole number.</summary>
+    internal static (int? Cols, int? Rows) GridAsked(double? cols, double? rows) =>
+        (cols is >= 1 and <= 12 ? (int)cols : null, rows is >= 1 and <= 6 ? (int)rows : null);
+
+    /// <summary>The grid picked for <paramref name="n"/> windows when none is asked for: one row up to three, two up to eight, three beyond.</summary>
+    internal static (int Cols, int Rows) AutoGrid(int n)
+    {
+        var rows = n <= 3 ? 1 : n <= 8 ? 2 : 3;
+        return ((n + rows - 1) / rows, rows);
+    }
+
+    /// <summary>Cell <paramref name="index"/> (left to right, then top to bottom) of a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid over <paramref name="area"/>: each edge at <c>start + k * size / count</c>, so the cells fill the area exactly and
+    /// differ by a pixel at most.</summary>
+    private static Rect Cell(Rect area, int cols, int rows, int index)
+    {
+        var (left, top, right, bottom) = GridCell(area.Left, area.Top, area.Right, area.Bottom, cols, rows, index);
+        return new Rect(left, top, right, bottom);
+    }
+
+    /// <summary><see cref="Cell"/>'s edges over the area from (<paramref name="areaLeft"/>, <paramref name="areaTop"/>) to
+    /// (<paramref name="areaRight"/>, <paramref name="areaBottom"/>), right and bottom exclusive.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) GridCell(int areaLeft, int areaTop, int areaRight, int areaBottom,
+        int cols, int rows, int index)
+    {
+        static int Edge(int start, int size, int count, int k) => start + (int)((long)k * size / count);
+        var col = index % cols;
+        var row = index / cols % rows;
+        var width = areaRight - areaLeft;
+        var height = areaBottom - areaTop;
+        return (Edge(areaLeft, width, cols, col), Edge(areaTop, height, rows, row), Edge(areaLeft, width, cols, col + 1),
+            Edge(areaTop, height, rows, row + 1));
+    }
+
+    /// <summary>How far <paramref name="hwnd"/>'s window rectangle reaches past its visible frame on each side (Windows 10/11's
+    /// invisible resize borders), from DWM's extended frame bounds; nothing when DWM doesn't say.</summary>
+    private static (int Left, int Top, int Right, int Bottom) Border(IntPtr hwnd)
+    {
+        if (!GetWindowRect(hwnd, out var outer)) return (0, 0, 0, 0);
+        if (DwmGetWindowAttribute(hwnd, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var frame, Marshal.SizeOf<Rect>()) != 0) return (0, 0, 0, 0);
+        return (Math.Max(0, frame.Left - outer.Left), Math.Max(0, frame.Top - outer.Top), Math.Max(0, outer.Right - frame.Right),
+            Math.Max(0, outer.Bottom - frame.Bottom));
+    }
+
+    /// <summary>The Windows Terminal window whose title (its tab in front) is <paramref name="title"/>, else none.</summary>
+    private static IntPtr TerminalWindowTitled(string title)
+    {
+        var hwnd = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "CASCADIA_HOSTING_WINDOW_CLASS", title);
+        return hwnd != IntPtr.Zero && IsWindowVisible(hwnd) ? hwnd : IntPtr.Zero;
+    }
+
+    /// <summary>Brings <paramref name="hwnd"/> to the front where it is (M.ORCH-T5111, M.ORCH-T5117): restored when minimised, else
+    /// left on its own screen at its own place and size (a maximised one stays so), since SideBar is now a sidebar that slides in
+    /// over the screens and away. UiHost runs in the background, so when Windows' foreground lock refuses
+    /// <c>SetForegroundWindow</c>, <c>SwitchToThisWindow</c> (Alt+Tab's way) does it.</summary>
+    private static bool Forward(IntPtr hwnd)
+    {
+        if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+        if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
+        SwitchToThisWindow(hwnd, true);
+        Thread.Sleep(100);
+        return GetForegroundWindow() == hwnd;
+    }
+
+    /// <summary>The part of SideBar's monitor's work area right of SideBar's window, when SideBar sits at that work area's left edge (docked
+    /// or placed there) and leaves at least half of it; null otherwise, and the CLI's window keeps its own place and size.</summary>
+    private static Rect? BesideSideBar()
+    {
+        foreach (var sidebar in Process.GetProcessesByName("MindAttic.SideBar.Electron"))
+        {
+            using (sidebar)
+            {
+                var hwnd = sidebar.MainWindowHandle;
+                if (hwnd == IntPtr.Zero || !IsWindowVisible(hwnd) || IsIconic(hwnd) || !GetWindowRect(hwnd, out var bounds)) continue;
+                var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+                if (!GetMonitorInfoW(MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) continue;
+                var work = info.Work;
+                // A window's frame reaches a few pixels past its visible edge, so "at the left edge" allows a little slack.
+                var atLeft = Math.Abs(bounds.Left - work.Left) <= 16;
+                var right = Math.Max(bounds.Right - 8, work.Left);
+                if (!atLeft || work.Right - right < (work.Right - work.Left) / 2) continue;
+                return new Rect(right, work.Top, work.Right, work.Bottom);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether <paramref name="window"/> lies within <paramref name="area"/>, allowing for the frame's few invisible pixels.</summary>
+    private static bool Inside(Rect window, Rect area) =>
+        window.Left >= area.Left - 16 && window.Top >= area.Top - 16 && window.Right <= area.Right + 16 && window.Bottom <= area.Bottom + 16;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Rect(int Left, int Top, int Right, int Bottom);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor;
+        public Rect Work;
+        public int Flags;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(IntPtr hwnd, out Rect rect);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Point(int X, int Y);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromPoint(Point point, int flags);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out Rect value, int size);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, int flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsZoomed(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial void SwitchToThisWindow(IntPtr hwnd, [MarshalAs(UnmanagedType.Bool)] bool altTab);
+
+    [LibraryImport("user32.dll", EntryPoint = "FindWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial IntPtr FindWindowExW(IntPtr parent, IntPtr after, string className, string title);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsIconic(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(IntPtr hwnd, int command);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(IntPtr hwnd);
+}

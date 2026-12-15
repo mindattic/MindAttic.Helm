@@ -4,7 +4,7 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits
 
-from helm import HOTKEY, NEXT_HOTKEY
+from sidebar import HOTKEY, NEXT_HOTKEY
 
 COVER = "Dim the desktop behind the sidebar"
 WAITING_FIRST = "List CLIs waiting on you first"
@@ -12,30 +12,30 @@ DENSE = "Dense rows (fit more CLIs)"
 GROUP = "Group CLIs by repo (who works on what)"
 
 
-def open_slide_settings(helm):
-    if helm.maybe(name="Change", control_type="Button") is None:
-        helm.click(helm.find(name="Slide-in settings"))
-    return helm.find(name="Change", control_type="Button")
+def open_slide_settings(sidebar):
+    if sidebar.maybe(name="Change", control_type="Button") is None:
+        sidebar.click(sidebar.find(name="Slide-in settings"))
+    return sidebar.find(name="Change", control_type="Button")
 
 
-def checkbox(helm, name):
-    return helm.find(name=name, control_type="CheckBox")
+def checkbox(sidebar, name):
+    return sidebar.find(name=name, control_type="CheckBox")
 
 
 def checked(box):
     return box.get_toggle_state() == 1
 
 
-def toggle_and_restore(helm, name, check):
-    box = checkbox(helm, name)
+def toggle_and_restore(sidebar, name, check):
+    box = checkbox(sidebar, name)
     before = checked(box)
-    helm.click(box)
+    sidebar.click(box)
     try:
-        waits.until(lambda: checked(checkbox(helm, name)) != before, 2, what=f"{name} to toggle")
+        waits.until(lambda: checked(checkbox(sidebar, name)) != before, 2, what=f"{name} to toggle")
         check(not before)
     finally:
-        if checked(checkbox(helm, name)) != before:
-            helm.click(checkbox(helm, name))
+        if checked(checkbox(sidebar, name)) != before:
+            sidebar.click(checkbox(sidebar, name))
 
 
 @pytest.fixture

@@ -12,11 +12,11 @@ are the Orchestrator's.
 ## 0. The contract
 
 One schema-first file declares the Orchestrator's methods, state paths and events (M.ORCH-T3644):
-`src/MindAttic.Helm.Contract/src/contract.ts` (package `@mindattic/orchestrator-contract`), written with the kit's
+`src/MindAttic.SideBar.Contract/src/contract.ts` (package `@mindattic/orchestrator-contract`), written with the kit's
 `t` schema builder and `defineContract`. Nothing else declares the wire shapes: Electron and ChatHost import it and call
 UiHost through the kit's `createTypedClient`, and `npm run build` there runs the kit's `mindattic-contract` generator
 with `--records-out` and `--methods-out`. It writes `Orchestrator.Contract.g.cs` (namespace
-`MindAttic.Helm.Ui.Contract`, needing only System.Text.Json: a record per params, result, state and event shape,
+`MindAttic.SideBar.Ui.Contract`, needing only System.Text.Json: a record per params, result, state and event shape,
 the enums, and the `OrchestratorMethodNames`, `OrchestratorStatePaths` and `OrchestratorEventNames` constants),
 `contract.schema.json`, the same contract as JSON Schema, and `Orchestrator.Methods.g.cs`, the `[HostMethod]` interface
 `IOrchestratorMethods` for the kit's `AddContract<TMethods, TImpl>()`. A shape used in more than one place is named with
@@ -58,9 +58,9 @@ with its parent, level, status, approval, priority, estimate, blocked flag, leaf
 it holds back, whether new work is held by hand and its last `GuardAction`s), and the four
 UiHost events.
 
-Where the generator writes (M.ORCH-T3789): `--records-out` is `src/MindAttic.Helm.Core/Ui/Contract`
+Where the generator writes (M.ORCH-T3789): `--records-out` is `src/MindAttic.SideBar.Core/Ui/Contract`
 (`Orchestrator.Contract.g.cs` and `contract.schema.json`), so the records compile in Core, which needs nothing from
-ASP.NET Core and stays UI-neutral and WPF-safe; `--methods-out` is `src/MindAttic.Helm.UiHost/Contract`
+ASP.NET Core and stays UI-neutral and WPF-safe; `--methods-out` is `src/MindAttic.SideBar.UiHost/Contract`
 (`Orchestrator.Methods.g.cs`, the one file that uses the kit host). The package keeps no generated copy. UiHost binds the
 interface with `builder.AddContract<IOrchestratorMethods, OrchestratorMethods>()` and keeps `host.info` in the kit's state
 store (`HostInfoService`: the machine name, this node's mesh NodeId or empty when it isn't enrolled, `vN` from the
@@ -73,7 +73,7 @@ commands only WPF runs answer the 2000-range errors of section 3.
 One codegen path (M.ORCH-T3719): the Contract package's `npm run build` is the only place the generator runs. The
 Electron app depends on that package (`@mindattic/orchestrator-contract`, a `file:` link) and imports its contract, and its
 `build` and `release` scripts run `gen:contract` (that package's build) first; run `npm ci` in the Contract package once
-before. The JSON Schema export is `src/MindAttic.Helm.Core/Ui/Contract/contract.schema.json`. Two drift checks
+before. The JSON Schema export is `src/MindAttic.SideBar.Core/Ui/Contract/contract.schema.json`. Two drift checks
 regenerate into a temp folder and compare with the checked-in files, failing when `contract.ts` changed without a build:
 `npm test` in the Contract package (`test/generated.test.ts`) and the NUnit `ContractDriftTests`.
 
@@ -128,7 +128,7 @@ The first frame from the client, within `UiHelloTimeoutSeconds`:
               "capabilities": ["state.patch", "resume"], "role": "electron" } }
 ```
 
-`role` (kit Electron Host 3.0.0, M.ORCH-T3801; `src/MindAttic.Helm.UiHost/CallerRoles.cs`) is what the caller is;
+`role` (kit Electron Host 3.0.0, M.ORCH-T3801; `src/MindAttic.SideBar.UiHost/CallerRoles.cs`) is what the caller is;
 a client that sends none has the role `""`, held to the same rules as `test`.
 
 | Role | Who | May call on UiHost |
@@ -162,7 +162,7 @@ one warning line naming the session id and the method, never the params. Every o
 The kit's own methods, `host.shutdown` and `state.*`, are not contract methods, so they are outside UiHost's check. A remote relay must therefore not declare the shutdown capability in its hello until the kit can refuse it
 by role (M.COMP-T666).
 
-**ChatHost's remote allow-list** (`remoteAllowed` in `src/MindAttic.Helm.ChatHost/src/roles.ts`, section 7):
+**ChatHost's remote allow-list** (`remoteAllowed` in `src/MindAttic.SideBar.ChatHost/src/roles.ts`, section 7):
 `chat.list`, `chat.subscribe`, `chat.unsubscribe`, `chat.history`, `chat.send`, `chat.permission.respond`, `chat.respond`,
 `chat.question.respond`. Left off on purpose: `chat.create` and `chat.reopen` (they start a session with a launch
 environment), `chat.searchFiles` (it reads the machine's files), `chat.rename`, `chat.close`, `chat.setMode`,
@@ -379,7 +379,7 @@ moving each WPF-fed one into Core (all required by the cut-over, M.ORCH-T3766):
 
 ## 6. `/term`
 
-UiHost's `/term` (M.ORCH-T3692, `src/MindAttic.Helm.UiHost/Term`) is one WebSocket per terminal page, attached to
+UiHost's `/term` (M.ORCH-T3692, `src/MindAttic.SideBar.UiHost/Term`) is one WebSocket per terminal page, attached to
 one TermHost session through the same frame stream the WPF TerminalView's `RelayConnection` uses: the session's pipe
 (its registry record's, else `TermProtocol.PipeName(id)`), opened with Core's `TermSendKeys.ConnectPipeAsync`. UiHost
 says an interactive owner's Hello with the page's size (120x30 when it gave none), as the dashboard does. TermHost and
@@ -412,7 +412,7 @@ its wire are unchanged.
 
 ## 7. ChatHost methods
 
-ChatHost (`src/MindAttic.Helm.ChatHost`, Node and the Claude Agent SDK) is its own host on the kit's NodeHost. Its
+ChatHost (`src/MindAttic.SideBar.ChatHost`, Node and the Claude Agent SDK) is its own host on the kit's NodeHost. Its
 wire types are `src/protocol/chat-rpc.ts` (methods) and `src/protocol/chat-events.ts` (events, no imports, so a UI can
 hold a copy). A chat is one SDK query in streaming input mode; it starts at the first `chat.send` and, when it ends, the
 next `chat.send` starts one that resumes the Claude session. An open chat lives in ChatHost's memory; each chat's events

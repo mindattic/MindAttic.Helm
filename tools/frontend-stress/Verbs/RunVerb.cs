@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Helm.FrontendStress.Drive;
-using MindAttic.Helm.FrontendStress.Sampling;
+using MindAttic.SideBar.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Sampling;
 
-namespace MindAttic.Helm.FrontendStress.Verbs;
+namespace MindAttic.SideBar.FrontendStress.Verbs;
 
 /// <summary>
 /// The whole matrix (M.ORCH-T4273): for each scenario and each of its CLI counts, the load verb starts that many fake CLIs at the

@@ -1,7 +1,7 @@
-# Helm UI and regression tests (real input)
+# SideBar UI and regression tests (real input)
 
-These tests drive the **deployed** Helm Electron app (`MindAttic.Helm.Electron.exe`, sidebar window
-`MindAttic Helm v<N> (Electron)`) with genuine mouse and keyboard input, through
+These tests drive the **deployed** SideBar Electron app (`MindAttic.SideBar.Electron.exe`, sidebar window
+`MindAttic SideBar v<N> (Electron)`) with genuine mouse and keyboard input, through
 [Auto.WindowsNav](https://github.com/mindattic/Auto.WindowsNav): Win32 SendInput at physical screen coordinates, elements
 found over UI Automation by the renderer's aria-labels, window state read through Win32 (`GetForegroundWindow`, window
 rects). Nothing is synthetic: the global hotkey, the left-edge dwell, the native right-click menus and focus changes all
@@ -17,39 +17,39 @@ pip install pytest
 pip install -e D:\Projects\MindAttic\Auto.WindowsNav
 ```
 
-Helm's renderer must expose its accessibility tree over UIA. Electron does that only once accessibility is on: Helm's main
-process has to call `app.setAccessibilitySupportEnabled(true)` (or Helm is started with `--force-renderer-accessibility`).
+SideBar's renderer must expose its accessibility tree over UIA. Electron does that only once accessibility is on: SideBar's main
+process has to call `app.setAccessibilitySupportEnabled(true)` (or SideBar is started with `--force-renderer-accessibility`).
 Without it the session fixture fails at once with that message.
 
 ## Running
 
 ```powershell
-cd D:\Projects\MindAttic\MindAttic.Helm
+cd D:\Projects\MindAttic\MindAttic.SideBar
 python -m pytest tests/ui -v                        # the safe set: nothing is moved, stopped or answered
 python -m pytest tests/ui -v --run-disruptive       # also arranges, hides, focuses alone (windows restored after)
-$env:HELM_UI_THROWAWAY_CLI = "<row title of a CLI you started for this run>"
+$env:SIDEBAR_UI_THROWAWAY_CLI = "<row title of a CLI you started for this run>"
 python -m pytest tests/ui -v --run-destructive      # also answers, replies to and finally stops that throwaway CLI
-$env:HELM_UI_THROWAWAY_REPO = "<roster name of a repo nobody works in, e.g. MindAttic.Scratch>"
+$env:SIDEBAR_UI_THROWAWAY_REPO = "<roster name of a repo nobody works in, e.g. MindAttic.Scratch>"
 python -m pytest tests/ui/test_open_cli.py -v --run-destructive  # opens a CLI for it with + Add, then stops it
 ```
 
-`HELM_UI_THROWAWAY_REPO` must not have a CLI running when the run starts (the test skips if it does, so the new one can be
+`SIDEBAR_UI_THROWAWAY_REPO` must not have a CLI running when the run starts (the test skips if it does, so the new one can be
 told apart). Each destructive test skips with a message when its variable is unset.
 
 `--run-slow` is reserved for tests that wait minutes (none yet). Failures save a full-desktop screenshot to `tests/ui/shots/`.
 
-Settings (environment): `HELM_UI_HOTKEY` (default `ctrl+alt+space`), `HELM_UI_NEXT_HOTKEY` (`ctrl+alt+n`),
-`HELM_UI_PROCESS`, `HELM_UI_SIDEBAR_TITLE` (regex), `HELM_UI_SLIDE_TIMEOUT` (s), `HELM_UI_DWELL_S` (0.5),
-`HELM_UI_SHOTS`, `HELM_UI_OPEN_TIMEOUT` (s, 60: a new CLI's row and window), `HELM_UI_STOP_TIMEOUT` (s, 20); Auto.WindowsNav's `AUTOWINNAV_STEP_DELAY`, `AUTOWINNAV_CLICK_HOLD`, `AUTOWINNAV_KEY_DELAY`.
+Settings (environment): `SIDEBAR_UI_HOTKEY` (default `ctrl+alt+space`), `SIDEBAR_UI_NEXT_HOTKEY` (`ctrl+alt+n`),
+`SIDEBAR_UI_PROCESS`, `SIDEBAR_UI_SIDEBAR_TITLE` (regex), `SIDEBAR_UI_SLIDE_TIMEOUT` (s), `SIDEBAR_UI_DWELL_S` (0.5),
+`SIDEBAR_UI_SHOTS`, `SIDEBAR_UI_OPEN_TIMEOUT` (s, 60: a new CLI's row and window), `SIDEBAR_UI_STOP_TIMEOUT` (s, 20); Auto.WindowsNav's `AUTOWINNAV_STEP_DELAY`, `AUTOWINNAV_CLICK_HOLD`, `AUTOWINNAV_KEY_DELAY`.
 
 ## Rules every test keeps
 
-- It starts and ends with the sidebar away, every menu closed and no key or button held (the `helm` fixture).
+- It starts and ends with the sidebar away, every menu closed and no key or button held (the `sidebar` fixture).
 - It puts back what it changes: pins, snoozes, colours, checkboxes, selects, hotkeys, saved layouts it added, the
   clipboard, and (disruptive tests) every terminal window's place, size and minimised state.
 - It never stops, answers or replies to a CLI it didn't start: Stop is only ever confirmed then **Cancel**led, except
-  on `HELM_UI_THROWAWAY_CLI` under `--run-destructive`. The throwaway is stopped by the last destructive test in
-  `test_rows.py`. The one CLI a test opens itself (`HELM_UI_THROWAWAY_REPO`, `test_open_cli.py`) is told apart from the
+  on `SIDEBAR_UI_THROWAWAY_CLI` under `--run-destructive`. The throwaway is stopped by the last destructive test in
+  `test_rows.py`. The one CLI a test opens itself (`SIDEBAR_UI_THROWAWAY_REPO`, `test_open_cli.py`) is told apart from the
   rest by comparing rows and terminal windows with the before-state, and only it is stopped.
 - A test that needs something the machine doesn't have (two CLIs, a waiting CLI, a chat row) skips and says why.
 

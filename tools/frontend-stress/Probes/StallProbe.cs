@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Drive;
 
-namespace MindAttic.Helm.FrontendStress.Probes;
+namespace MindAttic.SideBar.FrontendStress.Probes;
 
 /// <summary>What one window of the page's frames and long tasks showed. Frame times are the gaps between animation frames;
 /// the thresholds are the run's frameMs. ObserverCallMicros is what one frame callback of the observer costs, measured by

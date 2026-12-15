@@ -3,8 +3,8 @@
 The one record of a mesh node that the Orchestrator and MindAttic.Mesh share (M.ORCH-T3314, epic M.ORCH-T3308). It says
 who the node is, which overlay networks it is on and at what address, and which public keys prove it.
 
-- C#: `MindAttic.Helm.Mesh.MeshNodeIdentity` (with `MeshOverlay`) in
-  `src/MindAttic.Helm.Core/Mesh/MeshNodeIdentity.cs`; `ToJson()` writes it, `Parse()` reads it.
+- C#: `MindAttic.SideBar.Mesh.MeshNodeIdentity` (with `MeshOverlay`) in
+  `src/MindAttic.SideBar.Core/Mesh/MeshNodeIdentity.cs`; `ToJson()` writes it, `Parse()` reads it.
 - Schema: [`node-identity.schema.json`](node-identity.schema.json) (JSON Schema 2020-12).
 - Consumers: the MindAttic.Mesh coordinator registry, the mesh agent's local API, and the Orchestrator membership that
   publishes both overlay addresses.
@@ -28,7 +28,7 @@ who the node is, which overlay networks it is on and at what address, and which 
 
 ## Mesh keys and certificates (M.ORCH-T3694)
 
-The transport identity behind `keyNodeId`, in `src/MindAttic.Helm.Core/Mesh/Transport/` and designed in
+The transport identity behind `keyNodeId`, in `src/MindAttic.SideBar.Core/Mesh/Transport/` and designed in
 [`docs/electron/mesh-transport.md`](../electron/mesh-transport.md) section 3:
 
 - `NodeKeys`: the node's ECDSA P-256 key pair, a PKCS#8 file sealed with DPAPI (`CurrentUser`) at

@@ -1,4 +1,4 @@
-namespace MindAttic.Helm.FrontendStress.Probes;
+namespace MindAttic.SideBar.FrontendStress.Probes;
 
 /// <summary>One folder frontends are installed in: its files without the host folders inside it. Frontends installed side
 /// by side share one folder and one row.</summary>

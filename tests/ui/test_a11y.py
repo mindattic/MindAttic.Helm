@@ -7,7 +7,7 @@ import time
 import pytest
 from autowinnav import dpi, inputs, screen, uia, waits, windows
 
-from helm import ARRANGE_SQUARE
+from sidebar import ARRANGE_SQUARE
 
 TAB_LIMIT = 80
 TARGET_PX = 24
@@ -16,13 +16,13 @@ CHANGED = 40
 FIELD_TYPES = {"Edit", "ComboBox"}
 
 
-def _px(helm, css):
-    """css px on Helm's monitor, in physical pixels (UIA rects and screenshots are physical)."""
-    return dpi.to_physical(css, dpi.dpi_of_window(helm.hwnd))
+def _px(sidebar, css):
+    """css px on SideBar's monitor, in physical pixels (UIA rects and screenshots are physical)."""
+    return dpi.to_physical(css, dpi.dpi_of_window(sidebar.hwnd))
 
 
-def _inside(helm, rect):
-    r = helm.rect
+def _inside(sidebar, rect):
+    r = sidebar.rect
     return rect.width > 0 and rect.height > 0 and r.left <= rect.left and rect.right <= r.right and \
         r.top <= rect.top and rect.bottom <= r.bottom
 
@@ -47,10 +47,10 @@ def _grow(rect, by):
     return type(rect)(rect.left - by, rect.top - by, rect.right + by, rect.bottom + by)
 
 
-def _focus_stops(helm):
+def _focus_stops(sidebar):
     """Tab from Find through the sidebar until focus comes back round: each stop's element, rect and a screenshot of it
     (grown 6 css px) while focused, then the same rect once focus has moved on."""
-    helm.click(helm.finder())
+    sidebar.click(sidebar.finder())
     first = uia.focused()
     stops, seen = [], set()
     for _ in range(TAB_LIMIT):
@@ -62,7 +62,7 @@ def _focus_stops(helm):
         if key in seen:
             break
         seen.add(key)
-        area = _grow(rect, _px(helm, 6))
+        area = _grow(rect, _px(sidebar, 6))
         focused_shot = screen.grab(area)
         inputs.chord("tab")
         time.sleep(0.15)
@@ -181,7 +181,7 @@ def test_menu_key_opens_the_highlighted_rows_menu(shown, cli_title, keys):
                        and f, 2, 0.05, "focus in the tree")
     assert tree
     # Shift+F10 or the Menu key with the desktop in front opens Explorer's desktop menu, which then held the foreground
-    # from every later test (M.ORCH-T5232): send it only to Helm's sidebar.
+    # from every later test (M.ORCH-T5232): send it only to SideBar's sidebar.
     fg = windows.foreground()
     assert fg is not None and fg.hwnd == shown.hwnd, f"the sidebar isn't in front ({fg}); not sending {keys} to it"
     inputs.chord(keys)

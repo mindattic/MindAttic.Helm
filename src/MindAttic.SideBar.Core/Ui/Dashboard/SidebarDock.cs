@@ -1,0 +1,135 @@
+using System.Runtime.InteropServices;
+
+namespace MindAttic.SideBar.Ui.Dashboard;
+
+/// <summary>Pins or unpins the sidebar (M.ORCH-T5246): window <paramref name="Handle"/> (its HWND, decimal) as a left-edge app bar
+/// <paramref name="Width"/> device-independent pixels wide, or no longer one; null when done, else why not.</summary>
+public sealed record DockSidebarCommand(string Handle, bool Pinned, int Width)
+{
+    public const string CommandName = "cmd.sidebar.dock";
+}
+
+/// <summary>
+/// The pinned sidebar (M.ORCH-T5246) is a Windows app bar on its screen's left edge: Windows takes its strip out of that screen's
+/// work area, so maximized windows, Snap and every arrangement SideBar makes (<see cref="CliWindows"/> reads the work area) start at
+/// its right edge, and nothing goes under it. Unpinned, the strip is given back. Done on a per-monitor DPI aware thread, since
+/// UiHost isn't DPI aware and the bar's rectangle is in physical pixels.
+/// </summary>
+public static partial class SidebarDock
+{
+    private const uint AbmNew = 0, AbmRemove = 1, AbmQueryPos = 2, AbmSetPos = 3;
+    private const uint AbeLeft = 0;
+    /// <summary>The message Windows sends the bar about the shell's changes; the sidebar's window ignores it.</summary>
+    private const uint CallbackMessage = 0x8000 /* WM_APP */ + 0x246;
+
+    private static readonly Lock Gate = new();
+    private static IntPtr docked;
+
+    internal static void Add(DashboardCommands commands)
+    {
+        commands.Declare<DockSidebarCommand, string?>(DockSidebarCommand.CommandName, "Pin or unpin the sidebar as a left-edge app bar (M.ORCH-T5246)",
+            p => ParseHandle(p.Handle) is null ? ["The sidebar's window handle is needed."] : []);
+        commands.Handle<DockSidebarCommand, string?>(DockSidebarCommand.CommandName, (p, _) => Task.FromResult(Dock(p)));
+    }
+
+    internal static IntPtr? ParseHandle(string? handle) =>
+        ulong.TryParse(handle, out var value) && value != 0 ? (IntPtr)(long)value : null;
+
+    /// <summary>The bar's strip on a screen whose work area is <paramref name="work"/>: its left <paramref name="width"/> physical
+    /// pixels, full height, never wider than the screen.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) Strip((int Left, int Top, int Right, int Bottom) work, int width) =>
+        (work.Left, work.Top, work.Left + Math.Clamp(width, 1, Math.Max(1, work.Right - work.Left)), work.Bottom);
+
+    private static string? Dock(DockSidebarCommand p)
+    {
+        if (!OperatingSystem.IsWindows()) return "Pinning needs Windows.";
+        if (ParseHandle(p.Handle) is not { } hwnd || !IsWindow(hwnd)) return "The sidebar's window isn't there.";
+        string? result = null;
+        var thread = new Thread(() =>
+        {
+            SetThreadDpiAwarenessContext((IntPtr)(-4) /* DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 */);
+            lock (Gate) result = p.Pinned ? Pin(hwnd, p.Width) : Unpin(hwnd);
+        }) { IsBackground = true, Name = "Sidebar dock" };
+        thread.Start();
+        thread.Join();
+        OrchestratorLog.For("Dashboard").Information("Sidebar {What:l}: {Result:l}", p.Pinned ? "pin" : "unpin", result ?? "done");
+        return result;
+    }
+
+    private static string? Pin(IntPtr hwnd, int width)
+    {
+        if (docked != IntPtr.Zero && docked != hwnd) Unpin(docked);
+        var data = Data(hwnd);
+        if (docked != hwnd)
+        {
+            if (SHAppBarMessage(AbmNew, ref data) == 0) return "Windows refused the app bar.";
+            docked = hwnd;
+        }
+        var monitor = MonitorFromWindow(hwnd, 2 /* nearest */);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfoW(monitor, ref info)) return "The sidebar's screen couldn't be read.";
+        var pixels = (int)Math.Round(Math.Max(1, width) * GetDpiForWindow(hwnd) / 96.0);
+        // The whole screen's left edge, not the work area's: the work area already leaves out this bar's own strip once it's set.
+        var strip = Strip((info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom), pixels);
+        data.Edge = AbeLeft;
+        data.Rect = new Rect { Left = strip.Left, Top = strip.Top, Right = strip.Right, Bottom = strip.Bottom };
+        SHAppBarMessage(AbmQueryPos, ref data);
+        data.Rect.Right = data.Rect.Left + (strip.Right - strip.Left);
+        SHAppBarMessage(AbmSetPos, ref data);
+        MoveWindow(hwnd, data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, data.Rect.Bottom - data.Rect.Top, true);
+        return null;
+    }
+
+    private static string? Unpin(IntPtr hwnd)
+    {
+        if (docked == IntPtr.Zero) return null;
+        var data = Data(docked);
+        SHAppBarMessage(AbmRemove, ref data);
+        docked = IntPtr.Zero;
+        return null;
+    }
+
+    private static AppBarData Data(IntPtr hwnd) =>
+        new() { Size = Marshal.SizeOf<AppBarData>(), Window = hwnd, CallbackMessage = CallbackMessage };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AppBarData
+    {
+        public int Size;
+        public IntPtr Window;
+        public uint CallbackMessage;
+        public uint Edge;
+        public Rect Rect;
+        public IntPtr Param;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
+
+    [DllImport("shell32.dll")]
+    private static extern UIntPtr SHAppBarMessage(uint message, ref AppBarData data);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindow(IntPtr window);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(IntPtr window);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool MoveWindow(IntPtr window, int x, int y, int width, int height, [MarshalAs(UnmanagedType.Bool)] bool repaint);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+}

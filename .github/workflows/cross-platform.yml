@@ -29,11 +29,11 @@ jobs:
         shell: bash
         run: |
           for p in Core Platform Term TermHost Gateway Daemon Rendezvous UiHost; do
-            dotnet build "src/MindAttic.Helm.$p/MindAttic.Helm.$p.csproj" -c Release
+            dotnet build "src/MindAttic.SideBar.$p/MindAttic.SideBar.$p.csproj" -c Release
           done
 
       # M.ORCH-T3999: the owner has paused test runs until the Electron, Tauri and MAUI Epic milestones, so this step is off.
       # Enabling it is a separate ticket.
       - name: Platform tests
         if: false
-        run: dotnet test tests/MindAttic.Helm.Platform.Tests/MindAttic.Helm.Platform.Tests.csproj -c Release
+        run: dotnet test tests/MindAttic.SideBar.Platform.Tests/MindAttic.SideBar.Platform.Tests.csproj -c Release

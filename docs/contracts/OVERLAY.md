@@ -4,7 +4,7 @@ M.ORCH-T3317, part of M.ORCH-T3312 (every joint is a contract), epic M.ORCH-T330
 
 The overlay is the private network mesh nodes reach each other over. Today that is Tailscale; next it is MindAttic.Mesh
 (M.ORCH-T3363). Core, the gateway and the mesh agent's local API talk to the overlay only through
-`MindAttic.Helm.Term.IMeshOverlay` (`src/MindAttic.Helm.Term/IMeshOverlay.cs`), so the owner can cut over
+`MindAttic.SideBar.Term.IMeshOverlay` (`src/MindAttic.SideBar.Term/IMeshOverlay.cs`), so the owner can cut over
 by hand without anything above the seam changing. Both overlays can run on a node at once during the cut-over.
 
 ## The interface

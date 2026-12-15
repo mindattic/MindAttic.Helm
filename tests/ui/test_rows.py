@@ -4,13 +4,13 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits
 
-from helm import foreground, is_terminal
+from sidebar import foreground, is_terminal
 
 CONFIRM = r"^Stop .*\? Its CLI ends and its window closes\."
 
 
-def _brought_forward(helm, title):
-    fg = waits.until(lambda: foreground() if foreground() and foreground().hwnd != helm.hwnd else None, 3,
+def _brought_forward(sidebar, title):
+    fg = waits.until(lambda: foreground() if foreground() and foreground().hwnd != sidebar.hwnd else None, 3,
                      what=f"{title}'s window in the foreground")
     assert is_terminal(fg) or title.lower() in fg.title.lower(), fg
     return fg

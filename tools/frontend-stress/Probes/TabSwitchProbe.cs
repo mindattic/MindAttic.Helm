@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Drive;
 
-namespace MindAttic.Helm.FrontendStress.Probes;
+namespace MindAttic.SideBar.FrontendStress.Probes;
 
 /// <summary>One shortcut sent and how long the page took to paint what it changed. Ms is null when nothing in the page
 /// changed within a switch's interval.</summary>

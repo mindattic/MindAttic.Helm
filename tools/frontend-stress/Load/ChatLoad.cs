@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net.WebSockets;
 using System.Text.Json.Nodes;
-using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Drive;
 
-namespace MindAttic.Helm.FrontendStress.Load;
+namespace MindAttic.SideBar.FrontendStress.Load;
 
 /// <summary>The fake chats of one load (M.ORCH-T4777): a ChatHost started with --fake keeps its lock, chathost.json, token
 /// and chats in the stress folder (M.ORCH-T4775), so load opens stress-chat-N chats on it and leaves a chat driver sending

@@ -4,20 +4,20 @@ import time
 import pytest
 from autowinnav import inputs, uia, waits
 
-from helm import clipboard_text, foreground, restore_windows, set_clipboard_text, snapshot_windows, terminal_windows
+from sidebar import clipboard_text, foreground, restore_windows, set_clipboard_text, snapshot_windows, terminal_windows
 
 ROW_ITEMS = ["Rename...", "Copy its last lines", "Colour tag", "Snooze", "Stop"]
 SNOOZE_LENGTHS = ["15 minutes", "30 minutes", "1 hour", "Until tomorrow (8:00)"]
 COLOURS_NONE = "None"
 
 
-def _names(helm, menu=None):
-    return [i.element_info.name for i in helm.menu_items(menu)]
+def _names(sidebar, menu=None):
+    return [i.element_info.name for i in sidebar.menu_items(menu)]
 
 
-def _pinned_titles(helm):
-    pins = [uia.rect_of(p).center[1] for p in helm.all(name="Pinned")]
-    return [t for t, b in zip(helm.cli_titles(), helm.stop_buttons())
+def _pinned_titles(sidebar):
+    pins = [uia.rect_of(p).center[1] for p in sidebar.all(name="Pinned")]
+    return [t for t, b in zip(sidebar.cli_titles(), sidebar.stop_buttons())
             if any(abs(uia.rect_of(b).center[1] - y) < 14 for y in pins)]
 
 
@@ -212,14 +212,14 @@ def test_pause_allocate_item_is_offered_only_for_unattended_clis(shown, cli_titl
 
 # ---- the person card's menu -------------------------------------------------------------------------------------------
 
-def _person_card(helm):
-    adds = helm.all(name_re=r"^\+ Add")
+def _person_card(sidebar):
+    adds = sidebar.all(name_re=r"^\+ Add")
     if not adds:
         pytest.skip("no person card (group by repo is on?)")
     first_add = uia.rect_of(adds[0])
-    rows = [uia.rect_of(b) for b in helm.stop_buttons() if uia.rect_of(b).top < first_add.top]
+    rows = [uia.rect_of(b) for b in sidebar.stop_buttons() if uia.rect_of(b).top < first_add.top]
     top = min([r.top for r in rows] + [first_add.top])
-    return (helm.rect.left + helm.rect.width // 3, top - 24)
+    return (sidebar.rect.left + sidebar.rect.width // 3, top - 24)
 
 
 def test_person_menu_opens_at_the_pointer(shown):

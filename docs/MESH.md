@@ -201,7 +201,7 @@ You need a Windows 11 PC, an internet connection, and the owner's Tailscale and 
    (press Enter for `mindattic` and `wip`). Setup keeps them in `%LOCALAPPDATA%\MindAttic\Setup\setup.json` as
    `{GitHubOwner, Topic, Workspace}`; the Launcher reads that file to clone a repo the first time a CLI is opened for
    it. A PC that already has the workspace takes the defaults without asking.
-   The Orchestrator reads all four through one resolver, `SetupConfig` in MindAttic.Helm.Term (M.ORCH-T2623):
+   The Orchestrator reads all four through one resolver, `SetupConfig` in MindAttic.SideBar.Term (M.ORCH-T2623):
    the variables, then `setup.json`, then `D:\Projects\MindAttic` and `R:\`. Every default path it has is built from
    them: the temp root (`<Temp>\Temp`), backups (`<Temp>\Backup\MindAttic`), deployed apps such as the Launcher and
    Tickets Desktop (`<Temp>\MindAttic\Apps\<repo>\Release`), timelapse captures, the worktree root

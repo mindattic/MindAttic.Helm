@@ -62,9 +62,9 @@ it. Anything generic it finds missing is added to the kit first, then used.
 
 The Orchestrator owns:
 
-- **ChatHost** (`src/MindAttic.Helm.ChatHost`): the Claude Agent SDK engine. It speaks the kit's envelope and
+- **ChatHost** (`src/MindAttic.SideBar.ChatHost`): the Claude Agent SDK engine. It speaks the kit's envelope and
   hello, but its sessions, events, transcripts and launch rules are the Orchestrator's.
-- **DashboardModel** (`src/MindAttic.Helm.Core/Ui/Dashboard`): the UI-neutral model of everything the WPF
+- **DashboardModel** (`src/MindAttic.SideBar.Core/Ui/Dashboard`): the UI-neutral model of everything the WPF
   dashboard shows and does, extracted from the WPF view models one area at a time (M.ORCH-T3594). WPF and UiHost both
   hold one.
 - **The Orchestrator UI contract** (`Core/Ui/Protocol` and the generated `contract.ts`): its slices, `cmd.*` methods,
@@ -74,15 +74,15 @@ The Orchestrator owns:
 
 ## 2. Processes
 
-Each part runs under its own name (M.ORCH-T4955): the dashboard is Helm's, `MindAttic.Helm.Electron.exe`; the engine
+Each part runs under its own name (M.ORCH-T4955): the dashboard is SideBar's, `MindAttic.SideBar.Electron.exe`; the engine
 below it keeps the Orchestrator's names for good, `MindAttic.Orchestrator.UiHost.exe`, `.ChatHost.exe`, `.TermHost.exe`,
 `.Daemon.exe`, `.Gateway.exe` and `.Rendezvous.exe`, with the Orchestrator's data folders. The source projects are all
-`src\MindAttic.Helm.*`. The Tauri, WPF shell and MAUI rows below are the archived Orchestrator's and kept its names.
+`src\MindAttic.SideBar.*`. The Tauri, WPF shell and MAUI rows below are the archived Orchestrator's and kept its names.
 
 ```text
-+---------------------- MindAttic.Helm.Electron.exe ----------------------+
++---------------------- MindAttic.SideBar.Electron.exe ----------------------+
 | Electron main (@mindattic/electron-main)                                |
-|   windows, tray, helm:// links, single instance, logs                   |
+|   windows, tray, sidebar:// links, single instance, logs                   |
 |   starts or reuses UiHost and ChatHost; the only holder of their tokens |
 | preload (window.mindattic: typed IPC, no Node in the renderer)          |
 | renderer (React, sandboxed): shell, sidebar, panels, chat, terminals    |
@@ -114,12 +114,12 @@ below it keeps the Orchestrator's names for good, `MindAttic.Orchestrator.UiHost
 
 | Process | Exe | Started by | Instances | Lifetime | Listens on |
 |---|---|---|---|---|---|
-| Electron main | `MindAttic.Helm.Electron.exe`, productName `MindAttic Helm`, its own Electron profile | the person (shortcut, logon autostart once default, `helm://` link; `orchestrator://` links still open) | one per Windows user session (single-instance lock; a second start hands its args to the first and exits) | until Quit from the tray or menu; closing the last window hides to the tray | nothing |
+| Electron main | `MindAttic.SideBar.Electron.exe`, productName `MindAttic SideBar`, its own Electron profile | the person (shortcut, logon autostart once default, `sidebar://` link; `orchestrator://` links still open) | one per Windows user session (single-instance lock; a second start hands its args to the first and exits) | until Quit from the tray or menu; closing the last window hides to the tray | nothing |
 | Renderer | (Electron child) | Electron main, one per window | one per window | the window's; a crash is reloaded by main | nothing |
 | UiHost | `MindAttic.Orchestrator.UiHost.exe` | Electron main, detached; or reused | one per machine and Windows user | survives renderer reloads and main restarts; exits `UiHostIdleExitMinutes` (Vault setting, default 10) after its last client disconnects | `127.0.0.1:<free port>`, paths `/ui` and `/term` |
 | ChatHost | `MindAttic.Orchestrator.ChatHost.exe` (Node single-executable application) | Electron main, detached; or reused; the Gateway may also start it for a peer's chat | one per machine and Windows user | outlives the UI like TermHost: never exits while a chat is open or a turn is running; with no open chats and no clients it exits after `ChatHostIdleExitMinutes` (default 10) | `127.0.0.1:<free port>`, path `/chat` |
 | claude.exe | the login's own Claude Code | ChatHost through the SDK (`pathToClaudeCodeExecutable`) | one per open chat | the chat's; ended by `chat.close`, ChatHost exit, or an SDK error | stdio to ChatHost only |
-| TermHost | `MindAttic.Orchestrator.TermHost.exe` | the daemon only, through the Engine API's `engine.cli.start` (M.ORCH-T5044, T5045, T5047) | one per CLI | outlives every UI: a Helm or UiHost crash or restart never stops it, and a redeploy never does (ORCH-LAW-8) | its pipe `mindattic-term-<user>-<id>` |
+| TermHost | `MindAttic.Orchestrator.TermHost.exe` | the daemon only, through the Engine API's `engine.cli.start` (M.ORCH-T5044, T5045, T5047) | one per CLI | outlives every UI: a SideBar or UiHost crash or restart never stops it, and a redeploy never does (ORCH-LAW-8) | its pipe `mindattic-term-<user>-<id>` |
 | Daemon, Gateway | `.Daemon.exe`, `.Gateway.exe` | as today | as today | as today | the daemon also serves the Engine API at `127.0.0.1:<free port>/engine` (docs/SERVICES.md 1a, M.ORCH-T5042) |
 
 **Frontends.** The diagram and table show the Electron frontend. The other three take the place of the top box and attach
@@ -127,7 +127,7 @@ to the same UiHost sockets with the same hello; nothing below the top box change
 
 | Frontend | Exe (installed in) | UI | Shell kit (MindAttic.Components) | Ticket |
 |---|---|---|---|---|
-| Electron | `MindAttic.Helm.Electron.exe` (`Electron\`) | the React renderer | Electron kit | M.ORCH-T3575 |
+| Electron | `MindAttic.SideBar.Electron.exe` (`Electron\`) | the React renderer | Electron kit | M.ORCH-T3575 |
 | Tauri 2 | `MindAttic.Orchestrator.Tauri.exe` (`Tauri\`) | the same renderer in the system's WebView2; the Rust shell relays to UiHost | Tauri kit (M.COMP-T502) | M.ORCH-T3911 |
 | WPF shell | `MindAttic.Orchestrator.WpfShell.exe` (`WpfShell\`) | the same renderer in WebView2 | WPF WebShell kit | M.ORCH-T4333, T4578 |
 | MAUI | `MindAttic.Orchestrator.Maui.exe` (`Maui\`) | the same renderer in WinUI's WebView2 | MAUI WebShell kit | M.ORCH-T3927, T4578 |
@@ -284,7 +284,7 @@ and mobile shells answer each, is [frontends.md](frontends.md).
 - Sockets: loopback only, per-start token in a user-only file, hello within 5 s, protocol version checked, message size
   capped (1 MB text; `/term` frames 64 KB), per-connection send queue capped.
 - No secret reaches the renderer or a log. Vault stays the only key store; it is read by .NET (UiHost and Core) only.
-- `helm://` and `orchestrator://` links are parsed by main against a fixed route table (M.ORCH-T3750); an unknown route is logged and
+- `sidebar://` and `orchestrator://` links are parsed by main against a fixed route table (M.ORCH-T3750); an unknown route is logged and
   dropped, never passed to a shell.
 - Remote access is never through these sockets. A peer reaches chats and terminals on this machine only through the
   Gateway's `/sessions` and `/chats` routes with its peer key and the existing ACL and sharing rules (M.ORCH-T3711),

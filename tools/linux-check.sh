@@ -35,7 +35,7 @@ repo="${1:-$(cd "$here/.." && pwd)}"
 out="${2:-/tmp/linux-check}"
 wait_s="${LINUX_CHECK_WAIT:-20}"
 projects=(Core Term TermHost Gateway Daemon UiHost Cli Rendezvous)
-testprojects=(MindAttic.Helm.Tests MindAttic.Helm.Platform.Tests MindAttic.Orchestrator.Blazor.Tests)
+testprojects=(MindAttic.SideBar.Tests MindAttic.SideBar.Platform.Tests MindAttic.Orchestrator.Blazor.Tests)
 
 hosts_plan() {
     cat <<'PLAN'
@@ -54,7 +54,7 @@ if [ "$mode" = plan ]; then hosts_plan; exit 0; fi
 mkdir -p "$out"
 
 build_one() {
-    local p="$1" name="MindAttic.Helm.$1" log="$out/$1.log" code errors warnings
+    local p="$1" name="MindAttic.SideBar.$1" log="$out/$1.log" code errors warnings
     if [ "$selfc" = 1 ]; then
         dotnet publish "$repo/src/$name/$name.csproj" -c Release -r "$rid" --self-contained true \
             -p:EnableWindowsTargeting=true -o "$out/$p" >"$log" 2>&1
@@ -142,7 +142,7 @@ failed=0
 # ---- --test: build the tests off the WPF app with the normal HOME (restore needs the NuGet cache), run them isolated ----
 if [ "$mode" = test ]; then
     drop="$root/dropped-test-files.txt"
-    ( cd "$repo/tests/MindAttic.Helm.Tests" && grep -rlE --include='*.cs' \
+    ( cd "$repo/tests/MindAttic.SideBar.Tests" && grep -rlE --include='*.cs' \
         'MindAttic\.Orchestrator\.Wpf|MindAttic\.Orchestrator\.WpfShell|Orchestrator\.Term\.Wpf|TermViewer|System\.Windows|OffScreenWindow' . \
         | sed 's|^\./||' | sort ) >"$drop"
     echo "DROPPED $(wc -l <"$drop") test files that need the WPF app (list: $drop)"

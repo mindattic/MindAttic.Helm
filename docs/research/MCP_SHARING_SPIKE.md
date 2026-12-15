@@ -12,7 +12,7 @@ variables showed no saving above run-to-run noise. No config or code was changed
 
 A read-only walk of every `claude.exe` process tree (`Win32_Process` parent links, working set and private bytes per
 process) found one interactive CLI running (`claude.exe --dangerously-skip-permissions`, ~270 MB working set). Its
-children were bash/PowerShell tool shells, the `context-gate.py` hook and a Helm redeploy; **no MCP server process at
+children were bash/PowerShell tool shells, the `context-gate.py` hook and a SideBar redeploy; **no MCP server process at
 all**, in that CLI or anywhere else on the machine.
 
 The 2026-11-17 figure in the ticket (~254 MB of a ~1.24 GB tree for the `rea` MCP server, loaded in every CLI) is out of
@@ -63,7 +63,7 @@ private bytes of the whole `claude.exe` tree sampled every 150 ms:
 | mean | 320 MB | 313 MB |
 
 The 7 MB difference is far inside the 35-70 MB spread between runs of the same kind (hook processes come and go). No
-memory saving was measured, so the variables were not added to Helm's launch points (`ClaudeLaunchEnv.For`,
+memory saving was measured, so the variables were not added to SideBar's launch points (`ClaudeLaunchEnv.For`,
 `ClaudeLaunchEnv.HostEnvironment`/`PaneSetup`, `CliLaunchSpec.ToTermLaunchSpec`). `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
 also turns off telemetry, error reporting and feature-flag fetches, which is a behaviour change to make for its own reason,
 not for RAM.
@@ -80,4 +80,4 @@ Variables: **no measurable saving**.
 
 Nothing was changed, so there is nothing to roll back. Re-run this spike if a new MCP server is added at user scope (it
 then starts once per CLI): measure it with the tree walk above and, if it holds no per-client state, put it behind a
-single supervised host in Helm's service model with the port as a Vault setting.
+single supervised host in SideBar's service model with the port as a Vault setting.

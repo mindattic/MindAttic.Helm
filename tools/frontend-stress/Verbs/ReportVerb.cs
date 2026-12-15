@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace MindAttic.Helm.FrontendStress.Verbs;
+namespace MindAttic.SideBar.FrontendStress.Verbs;
 
 /// <summary>
 /// Turns a run into the comparison (M.ORCH-T4275): <c>report [run folder] [measure folder]</c> reads the run verb's run.json

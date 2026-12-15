@@ -21,7 +21,7 @@ value for the effort; **S/M/L** is the rough size.
 | 13 | **Broadcast** | Ctrl-click several CLIs, then send them one message (e.g. "quicksave") | M |
 | 14 | **Hand off** | Drag a CLI onto another person: quicksave it, then quickload it on their login | L |
 | 15 | **Keyboard tree** | Arrows move through the tree, Enter brings, Space previews, Delete asks to close | S |
-| 16 | **Group by repo** | Toggle between grouping by person and by repo (who is working on Helm right now?) | M |
+| 16 | **Group by repo** | Toggle between grouping by person and by repo (who is working on SideBar right now?) | M |
 | 17 | **Done feed** | A short list at the foot of what finished lately: tickets closed, CLIs that went idle after working | M |
 | 18 | **Copy from preview** | The hover preview gets a Copy button for its lines, and a right-click "copy the last screen" | S |
 | 19 | **Pause work** | Right-click › Pause allocation / Resume, for a CLI running /allocate | S |

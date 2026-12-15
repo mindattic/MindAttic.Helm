@@ -2,12 +2,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using MindAttic.Helm.FrontendStress.Drive;
-using MindAttic.Helm.FrontendStress.Load;
-using MindAttic.Helm.FrontendStress.Probes;
-using MindAttic.Helm.FrontendStress.Sampling;
+using MindAttic.SideBar.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Load;
+using MindAttic.SideBar.FrontendStress.Probes;
+using MindAttic.SideBar.FrontendStress.Sampling;
 
-namespace MindAttic.Helm.FrontendStress.Verbs;
+namespace MindAttic.SideBar.FrontendStress.Verbs;
 
 /// <summary>Times each frontend's start, repeats times, and sizes its install (M.ORCH-T4268). A start is cold with no host
 /// running and warm with the hosts up. With hosts running it measures warm only and ends none of them; with none it

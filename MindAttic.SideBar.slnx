@@ -1,0 +1,14 @@
+﻿<Solution>
+  <Project Path="src/MindAttic.SideBar.Core/MindAttic.SideBar.Core.csproj" />
+  <Project Path="src/MindAttic.SideBar.Cli/MindAttic.SideBar.Cli.csproj" />
+  <Project Path="src/MindAttic.SideBar.Platform/MindAttic.SideBar.Platform.csproj" />
+  <Project Path="src/MindAttic.SideBar.Term/MindAttic.SideBar.Term.csproj" />
+  <Project Path="src/MindAttic.SideBar.TermHost/MindAttic.SideBar.TermHost.csproj" />
+  <Project Path="src/MindAttic.SideBar.Gateway/MindAttic.SideBar.Gateway.csproj" />
+  <Project Path="src/MindAttic.SideBar.Daemon/MindAttic.SideBar.Daemon.csproj" />
+  <Project Path="src/MindAttic.SideBar.Rendezvous/MindAttic.SideBar.Rendezvous.csproj" />
+  <Project Path="src/MindAttic.SideBar.UiHost/MindAttic.SideBar.UiHost.csproj" />
+  <Project Path="tools/frontend-stress/MindAttic.SideBar.FrontendStress.csproj" />
+  <Project Path="tests/MindAttic.SideBar.Tests/MindAttic.SideBar.Tests.csproj" />
+  <Project Path="tests/MindAttic.SideBar.Platform.Tests/MindAttic.SideBar.Platform.Tests.csproj" />
+</Solution>

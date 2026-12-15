@@ -3,7 +3,7 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace MindAttic.Helm.FrontendStress.Drive;
+namespace MindAttic.SideBar.FrontendStress.Drive;
 
 /// <summary>The harness as a client of UiHost's /ui socket (M.ORCH-T4305, docs/electron/protocol.md): found by UiHost's
 /// discovery file and the token file beside it, it says hello, calls cmd.* commands and reads whole state snapshots. It

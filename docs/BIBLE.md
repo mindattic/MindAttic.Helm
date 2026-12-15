@@ -43,13 +43,13 @@ spends each 5-hour usage window to just under its limit, never over.
 ### 4.1 Projects
 | Project | Role |
 |---|---|
-| `MindAttic.Helm.Core` | budget and pacing, pace ledger, scheduling and allocate, sessions, activity, audit, health, installer, the hook scripts (`Setup/AgentGate.cs`) |
+| `MindAttic.SideBar.Core` | budget and pacing, pace ledger, scheduling and allocate, sessions, activity, audit, health, installer, the hook scripts (`Setup/AgentGate.cs`) |
 | `MindAttic.Orchestrator.Wpf` | the dashboard (`MindAttic.Orchestrator.Wpf.exe`, named `MindAttic.Orchestrator.Desktop.exe` before the Electron UI) |
 | `MindAttic.Orchestrator.Daemon` | the headless daemon: keeps budget, pace and hooks current |
 | `MindAttic.Orchestrator.Cli` | the `orchestrator` CLI (Spectre.Console) |
-| `MindAttic.Helm.Term`, `.TermHost`, `.Term.Wpf`, `.TermViewer` | hosted CLIs on ConPTY that outlive the dashboard, and their viewers |
+| `MindAttic.SideBar.Term`, `.TermHost`, `.Term.Wpf`, `.TermViewer` | hosted CLIs on ConPTY that outlive the dashboard, and their viewers |
 | `MindAttic.Orchestrator.Gateway` | team gateway serving hosted CLIs over TLS; off by default |
-| `tests/MindAttic.Helm.Tests` | NUnit tests, including the Python hooks run for real |
+| `tests/MindAttic.SideBar.Tests` | NUnit tests, including the Python hooks run for real |
 
 ### 4.2 Domain model
 Login (an account's token pool), window (5-hour and weekly), pace target and cutoff, allowance (subagent slots),
@@ -100,4 +100,4 @@ A change is done when the solution builds on `main`, the change is committed wit
 - **Hold / stop**: a delayed tool call / a refused one.
 - **Login**: one Claude account's token pool; each CLI runs on one.
 - **TermHost**: the process that owns a hosted CLI on a ConPTY.
-- **SIDEBAR**: `MindAttic.Helm.SIDEBAR`, a second checkout of this repo; it has no charter of its own.
+- **SIDEBAR**: `MindAttic.SideBar.SIDEBAR`, a second checkout of this repo; it has no charter of its own.

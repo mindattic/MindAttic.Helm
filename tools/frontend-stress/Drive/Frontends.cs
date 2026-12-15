@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
-namespace MindAttic.Helm.FrontendStress.Drive;
+namespace MindAttic.SideBar.FrontendStress.Drive;
 
 /// <summary>How each frontend is given a debugging port and a throwaway profile (M.ORCH-T4267). On Windows all four draw
 /// in Chromium, Electron in its own and Tauri, MAUI and the WPF shell in WebView2 (M.ORCH-T4537), so one DevTools driver

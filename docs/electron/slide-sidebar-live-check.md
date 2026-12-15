@@ -64,7 +64,7 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 ## Remembering
 
 - [ ] **Recent** shows each row's repo; new rows are marked after it's closed and reopened ("Recent (6, 2 new)").
-- [ ] Pins, colours and snoozes survive a Helm restart; Reset sidebar preferences clears them and leaves the hotkeys.
+- [ ] Pins, colours and snoozes survive a SideBar restart; Reset sidebar preferences clears them and leaves the hotkeys.
 - [ ] A remote machine going offline doesn't wipe the pins of its CLIs.
 
 ## Settings cog

@@ -2,8 +2,8 @@
 
 After a deploy, work through [slide-sidebar-live-check.md](slide-sidebar-live-check.md) once.
 
-Helm's everyday face (story M.ORCH-T5110). Every CLI is its own process, a TermHost, with its own Windows Terminal window.
-Helm is a separate process that only switches between them. It waits off screen. You call it in, pick a CLI, and it gets out
+SideBar's everyday face (story M.ORCH-T5110). Every CLI is its own process, a TermHost, with its own Windows Terminal window.
+SideBar is a separate process that only switches between them. It waits off screen. You call it in, pick a CLI, and it gets out
 of the way, so the screen stays free for the three or so CLIs you are working in. Any other CLI is under two seconds away.
 
 
@@ -17,7 +17,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 - Right-click menus on rows and person cards open at the pointer (the OS menu). Shift+F10 and the Menu key open the
   highlighted row's menu the same way, at the row. The kit's `<ContextMenu native>` reaches Main's menu host through
   `window.mindattic` (the preload's `@mindattic/electron-bridge/preload` import; createApp's `menus: {}` makes the host).
-  On Windows, Electron draws the menu as a Chromium menu window of Helm's own process (class `Chrome_WidgetWin_1`, no
+  On Windows, Electron draws the menu as a Chromium menu window of SideBar's own process (class `Chrome_WidgetWin_1`, no
   title, a second one per open submenu), not a Win32 `#32768` menu. It doesn't take focus, so the sidebar stays in while it
   is open, and Escape closes only the menu (M.ORCH-T5223).
 - Every icon is a rounded box, never a circle.
@@ -38,7 +38,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes (a setting) it turns warm. Each person's card and this PC's row say how many wait on you |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off. A pinned CLI's window also stays where it is when you Arrange, and a CLI brought forward never takes its place |
 | Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
-| Filter in Find | Type `is:idle`, `is:busy`, `is:waiting` or `is:pinned` for a state and `@amy` for a person, with or without other words (`@bo is:idle helm`). A misspelt `is:` matches nothing |
+| Filter in Find | Type `is:idle`, `is:busy`, `is:waiting` or `is:pinned` for a state and `@amy` for a person, with or without other words (`@bo is:idle sidebar`). A misspelt `is:` matches nothing |
 | Look at one person's work | Right-click their card › **Show only this person**. A strip at the top says whose CLIs show; **Show everyone** brings the rest back. It's remembered (`orch.onlyLogin`) |
 | Quiet a CLI for a while | Right-click its row › **Snooze** › 15 minutes, 30 minutes, 1 hour or until 8:00 tomorrow. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
 | Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
@@ -79,7 +79,7 @@ Find, the glow and the waiting list are the Legion panel's top three picks of tw
 
 When one of this PC's CLIs starts waiting on you, Windows shows a notification naming the CLI, its person and what it asks.
 Clicking it brings that CLI's window forward, with no need to slide the sidebar in. It fires once per CLI each time it
-starts waiting, and never for what was already waiting when Helm started. Several CLIs starting to wait at once give one
+starts waiting, and never for what was already waiting when SideBar started. Several CLIs starting to wait at once give one
 notification naming them; clicking it brings the first forward. A snoozed CLI gives none. To turn them off, set localStorage
 `orch.waitingNotifications` to `off`.
 
@@ -121,7 +121,7 @@ place, capped by how many run.
 - **Press without a drag:** the picker stays open and takes the keyboard. Hover sizes it and a click on a cell applies.
 - **Keyboard:** Enter or Space on the square opens it. The arrows grow and shrink the highlight, Home and End jump to 1 x 1
   and the cap, Enter applies, Escape cancels.
-- **Cancel:** Escape or a click anywhere else closes it. Neither slides the sidebar away, though a click outside Helm
+- **Cancel:** Escape or a click anywhere else closes it. Neither slides the sidebar away, though a click outside SideBar
   still puts the sidebar away as usual.
 
 The cells are 20 px on a 24 px pitch (the WCAG 2.5.8 spacing exception). Each cell is named by its size ("3 x 2"). The grid
@@ -138,7 +138,7 @@ or a pinned window's edges, so those are all that are tried. With two pinned win
 3840-wide screen, 3x1 lays three windows 640 wide over the right half. When the pinned windows leave less than a tenth of that
 screen free, the largest free rectangle of another screen is used. When every screen is covered, the grid goes over them.
 
-Helm remembers the last arrangement: which CLI sits in which cell (M.ORCH-T5143). Bringing forward a CLI whose window isn't
+SideBar remembers the last arrangement: which CLI sits in which cell (M.ORCH-T5143). Bringing forward a CLI whose window isn't
 on screen (closed or minimised, and not in a cell already) puts it in a cell held by an unpinned window, and that window is
 minimised. A cell whose window has gone is taken first; otherwise the cell given away longest ago, so a fresh arrangement
 gives up its last cell first and later ones go round in turn. A pinned CLI keeps its own place, and with no arrangement yet
@@ -148,7 +148,7 @@ the CLI comes forward where it is, as before.
 
 **Save** keeps the CLIs whose windows are open (none open: every running CLI), each as its person and repo, together with the
 grid you last arranged with. If that grid is too small, it uses one that fits them all. The layout is named after its repos,
-for example "Helm, Docs, Prose". Up to eight are kept, newest first, and saving one with the same name replaces it.
+for example "SideBar, Docs, Prose". Up to eight are kept, newest first, and saving one with the same name replaces it.
 
 A layout's button reuses the running CLIs of the same person and repo, open windows first, and starts any that are missing
 the way **+ Add** would. It waits up to 20 seconds for those to appear, then arranges them all in the saved order. **×**
@@ -156,7 +156,7 @@ forgets a layout. Layouts live in the renderer's localStorage (`orch.layouts`).
 
 ## Settings
 
-Kept in `%LOCALAPPDATA%\MindAttic\Helm\slide.json`. A change is picked up within a second, with no restart.
+Kept in `%LOCALAPPDATA%\MindAttic\SideBar\slide.json`. A change is picked up within a second, with no restart.
 
 ```json
 {
@@ -180,14 +180,14 @@ Moving the slider also writes `"slideMsChosen": true` (M.ORCH-T5221). Older buil
 `fadeMs: 120`) into the file, so without that marker a saved `slideMs` of 150 reads as unset (today's 0); `fadeMs` is ignored
 and dropped at the next write.
 
-If another app already holds a hotkey (or it isn't a key combination), Helm keeps running without it and tells you
+If another app already holds a hotkey (or it isn't a key combination), SideBar keeps running without it and tells you
 (M.ORCH-T5220): a Windows notification once per change, and a banner at the top of the sidebar for as long as it lasts,
 such as "Ctrl+Alt+Space is taken by another app, so the slide-in hotkey isn't working. Resting the pointer on a screen's
 left edge still slides the sidebar in." **Change** opens Slide-in settings capturing that hotkey. **Use …** saves the first
 free key of ``Control+Alt+` ``, `Control+Alt+H`, `Control+Alt+J`, `Control+Shift+Space`, `Control+Alt+S` (Main tries each
-with a register and unregister); Helm never rebinds your choice on its own. A change to taken keys keeps the old keys
+with a register and unregister); SideBar never rebinds your choice on its own. A change to taken keys keeps the old keys
 bound, and the banner says so. The banner goes once the keys slide.json names bind. The UI tests read the hotkeys from
-slide.json when `HELM_UI_HOTKEY` / `HELM_UI_NEXT_HOTKEY` are unset (`tests/ui/helm.py`).
+slide.json when `SIDEBAR_UI_HOTKEY` / `SIDEBAR_UI_NEXT_HOTKEY` are unset (`tests/ui/sidebar.py`).
 
 **List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs), **Group CLIs by repo**, **Warm
 after** (5, 10, 15 or 30 minutes), **Stuck after** (off, 10, 15, 30 or 60 minutes) and **Reset sidebar preferences** are in
@@ -202,7 +202,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 | What | Bring it back with |
 |---|---|
-| The full Helm window (tabs, title bar, status bar, Tickets, Flow) | Start Helm with `MINDATTIC_HELM_FULL_WINDOW=1` |
+| The full SideBar window (tabs, title bar, status bar, Tickets, Flow) | Start SideBar with `MINDATTIC_SIDEBAR_FULL_WINDOW=1` |
 | The phone (compact) layout | localStorage `orch.phoneLayout` = `on` |
 | Other machines in the tree | localStorage `orch.peers` = `on` |
 | The WPF fallback viewers ("lifeboats") | The daemon's `ShowFallbackViewers` (off) |
@@ -211,7 +211,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 | Part | Where |
 |---|---|
-| Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts`; Escape asks the page `escapeTakenScript()` (`shared/slide.ts`) before sliding away |
+| Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.SideBar.Electron/src/main/slide.ts`; Escape asks the page `escapeTakenScript()` (`shared/slide.ts`) before sliding away |
 | A hotkey that won't bind | `main/slide.ts` (`noteHotkey`: the probe, the notification, the page global); `shared/hotkeyTrouble.ts` (text, fallbacks, page script, tested in `test/hotkeyTrouble.test.ts`); `HotkeyBanner.tsx`; `SlideSettingsPanel.tsx` takes the banner's Change |
 | `slide.json` read, write and watch | `src/main/slideSettings.ts` (tested in `test/slideSettings.test.ts`) |
 | Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
@@ -234,11 +234,11 @@ These are packed away, not deleted. Each comes back with one switch:
 | Group by repo | `repoGroupNodes`, `repoGroupKeys` in `sidebarNodes.ts` (tested); `SidebarTree.tsx` keeps the groups open unless closed |
 | Message its CLIs | `useMessageClis` in `LoginMenu.tsx`, through the prompt queue (`cmd.prompts.queue`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
-| Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `CliWindows.Layout.cs` (the free area beside pinned windows and the slot a CLI brought forward takes, tested in `CliWindowsPinTests`; the renderer sends its pins with `withPins` in `cliPrefs.ts`, on every `cmd.cli.focus` and `cmd.cli.tile`), `NewCli.cs` (`OpenWindow`) |
+| Focus, + Add's window, Arrange in UiHost | `src/MindAttic.SideBar.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `CliWindows.Layout.cs` (the free area beside pinned windows and the slot a CLI brought forward takes, tested in `CliWindowsPinTests`; the renderer sends its pins with `withPins` in `cliPrefs.ts`, on every `cmd.cli.focus` and `cmd.cli.tile`), `NewCli.cs` (`OpenWindow`) |
 | Settings cog | `src/renderer/sidebar/SettingsCog.tsx` (the cog, the panel, the Slide-in sliders through the native bridge's `slideSettings`/`setSlideSettings`), `settingsList.ts` (grouping, search and the value check, tested in `test/settingsList.test.ts`), `theme/settingsCog.css`; `cmd.settings.list` is `SettingChange.List` in `Core/Ui/Dashboard/WorkCommands.cs` (tested in `DashboardWorkCommandsTests`), saved through `cmd.settings.set` |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |
 
-What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
+What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\SideBar\slide.log`.
 
 Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5132 (table-size picker), M.ORCH-T5216 (the picker on its own layer), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).

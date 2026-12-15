@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
-using MindAttic.Helm.FrontendStress.Drive;
+using MindAttic.SideBar.FrontendStress.Drive;
 
-namespace MindAttic.Helm.FrontendStress.Probes;
+namespace MindAttic.SideBar.FrontendStress.Probes;
 
 /// <summary>Input-to-echo through a frontend (M.ORCH-T4270): a marker typed into the focused terminal as keyboard events over
 /// DevTools, then Enter, timed from that Enter to the first frame presented after it that differs from the last one before it.

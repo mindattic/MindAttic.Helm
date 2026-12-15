@@ -3,7 +3,7 @@
     Signs a macOS app bundle with a Developer ID, notarises it and staples the ticket (M.ORCH-T3959).
 
 .DESCRIPTION
-    Runs on a Mac under pwsh, normally from electron-builder's afterSign hook (src\MindAttic.Helm.Electron\mac-after-sign.cjs)
+    Runs on a Mac under pwsh, normally from electron-builder's afterSign hook (src\MindAttic.SideBar.Electron\mac-after-sign.cjs)
     when `MINDATTIC_MAC_SIGN=1 npm run dist:mac`; or by hand: pwsh tools/mac-sign.ps1 -App path/to/App.app.
     Nothing here runs on Windows: it stops there with a clear error.
 
@@ -23,7 +23,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$App,
-    [string]$Entitlements = (Join-Path $PSScriptRoot '..\src\MindAttic.Helm.Electron\build\entitlements.mac.plist'),
+    [string]$Entitlements = (Join-Path $PSScriptRoot '..\src\MindAttic.SideBar.Electron\build\entitlements.mac.plist'),
     [string]$Profile = 'mindattic-notary'
 )
 

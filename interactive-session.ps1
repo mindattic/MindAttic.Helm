@@ -115,10 +115,10 @@ function Repair-InteractiveApps([string]$InstallDir, [int]$GatewayWaitSeconds = 
     }
     # M.ORCH-T4830: the frontend a remote deploy opens is Electron, the reference UI; the old WPF dashboard only when Electron
     # isn't installed. Before this the old WPF always opened, so a node showed the OLD icon with the new frontends installed.
-    # M.ORCH-T4972: the Electron app is Helm's, in <Release folder>\MindAttic.Helm\Electron beside the engine's install (M.ORCH-T4950).
-    $electronExe = Join-Path (Split-Path -Parent $InstallDir) 'MindAttic.Helm\Electron\MindAttic.Helm.Electron.exe'
+    # M.ORCH-T4972: the Electron app is SideBar's, in <Release folder>\MindAttic.SideBar\Electron beside the engine's install (M.ORCH-T4950).
+    $electronExe = Join-Path (Split-Path -Parent $InstallDir) 'MindAttic.SideBar\Electron\MindAttic.SideBar.Electron.exe'
     if (Test-Path -LiteralPath $electronExe) {
-        if (-not (Get-AppProcesses 'MindAttic.Helm.Electron' | Where-Object { $_.SessionId -gt 0 })) { $null = Start-Interactive $electronExe }
+        if (-not (Get-AppProcesses 'MindAttic.SideBar.Electron' | Where-Object { $_.SessionId -gt 0 })) { $null = Start-Interactive $electronExe }
     } elseif (-not (Test-DashboardUp) -and (Test-Path -LiteralPath $dashboardExe)) {
         $null = Start-Interactive $dashboardExe
     }
@@ -138,7 +138,7 @@ function Repair-InteractiveApps([string]$InstallDir, [int]$GatewayWaitSeconds = 
     }
     $daemons = @(Get-AppProcesses 'MindAttic.Orchestrator.Daemon')
     $gateways = @(Get-AppProcesses 'MindAttic.Orchestrator.Gateway')
-    $dashboards = @(@(Get-DashboardProcesses) + @(Get-AppProcesses 'MindAttic.Helm.Electron' | Select-Object -First 1) | Where-Object { $_.SessionId -gt 0 })
+    $dashboards = @(@(Get-DashboardProcesses) + @(Get-AppProcesses 'MindAttic.SideBar.Electron' | Select-Object -First 1) | Where-Object { $_.SessionId -gt 0 })
     $color = if ($daemons.Count -eq 1 -and $gateways.Count -eq 1 -and $dashboards.Count -ge 1) { 'Green' } else { 'Yellow' }
     Write-Host ("Now running: {0} daemon(s), {1} gateway(s), {2} dashboard(s) in a desktop session (sessions {3})." -f $daemons.Count, $gateways.Count, $dashboards.Count,
         ((@($daemons) + @($gateways) + @($dashboards) | ForEach-Object { $_.SessionId } | Sort-Object -Unique) -join ', ')) -ForegroundColor $color

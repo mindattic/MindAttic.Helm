@@ -1,6 +1,6 @@
 # ChatHost: credentials, hooks and billing
 
-`src\MindAttic.Helm.ChatHost` runs each chat as one Claude Agent SDK `query()` (M.ORCH-T3653). A chat's claude.exe
+`src\MindAttic.SideBar.ChatHost` runs each chat as one Claude Agent SDK `query()` (M.ORCH-T3653). A chat's claude.exe
 obeys the same rules as a dashboard Claude pane on the same login (story M.ORCH-T3587); this page says how.
 
 ## Credentials
