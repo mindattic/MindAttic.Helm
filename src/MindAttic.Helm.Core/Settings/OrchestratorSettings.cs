@@ -691,6 +691,10 @@ public sealed record OrchestratorSettings
     /// <summary>Seconds between UiHost's <c>chat.list</c> calls to ChatHost, so chats made elsewhere appear (M.ORCH-T4678).</summary>
     public int ChatHostListPollSeconds { get; init; } = 5;
 
+    /// <summary>Seconds an idle open chat may stay a twin of another open chat over the same Claude session before UiHost closes
+    /// it in ChatHost (archived, reopenable; <see cref="Ui.Dashboard.Chats.ChatSweep"/>, M.ORCH-T5146); zero: never.</summary>
+    public int StaleChatGraceSeconds { get; init; } = 120;
+
     /// <summary>Milliseconds between ChatHost's <c>flow.report</c> calls to UiHost, so its flow shows in <c>flow.metrics</c> (M.ORCH-T4697).</summary>
     public int ChatHostFlowReportMs { get; init; } = 2000;
 

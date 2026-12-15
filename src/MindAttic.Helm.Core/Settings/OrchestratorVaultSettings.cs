@@ -739,6 +739,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 600)]
     public int ChatHostListPollSeconds { get; set; } = 5;
 
+    /// <summary>Seconds an idle chat may stay a twin of another chat over the same Claude session before UiHost closes it (M.ORCH-T5146).</summary>
+    [Setting("Stale chat clean-up (seconds)", Group = "Dashboard", Order = 93,
+        Help = "Seconds an idle chat may stay open beside another chat that resumes the same Claude session (left behind when a CLI became a chat again) before UiHost closes it. It is archived, not deleted, and can be reopened. A running or waiting chat is never closed. Zero: never.")]
+    [SettingRange(0, 86400)]
+    public int StaleChatGraceSeconds { get; set; } = 120;
+
     /// <summary>Milliseconds between ChatHost's flow.report calls to UiHost (M.ORCH-T4697).</summary>
     [Setting("ChatHost flow report (ms)", Group = "Dashboard", Order = 93,
         Help = "Milliseconds between ChatHost reporting its open chats, running turns, held messages, waiting questions and event counts to UiHost, which the Flow view shows.")]
@@ -3006,6 +3012,7 @@ public sealed class OrchestratorVaultSettings
         ChatHostReconnectMinMs = s.ChatHostReconnectMinMs,
         ChatHostReconnectMaxMs = s.ChatHostReconnectMaxMs,
         ChatHostListPollSeconds = s.ChatHostListPollSeconds,
+        StaleChatGraceSeconds = s.StaleChatGraceSeconds,
         ChatHostFlowReportMs = s.ChatHostFlowReportMs,
         MeshMailRelaySeconds = s.MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = s.MeshMailWaitPollSeconds,
@@ -3512,6 +3519,7 @@ public sealed class OrchestratorVaultSettings
         ChatHostReconnectMinMs = Math.Clamp(ChatHostReconnectMinMs, 50, 60000),
         ChatHostReconnectMaxMs = Math.Clamp(ChatHostReconnectMaxMs, 100, 300000),
         ChatHostListPollSeconds = Math.Clamp(ChatHostListPollSeconds, 1, 600),
+        StaleChatGraceSeconds = Math.Clamp(StaleChatGraceSeconds, 0, 86400),
         ChatHostFlowReportMs = Math.Clamp(ChatHostFlowReportMs, 250, 60000),
         MeshMailRelaySeconds = MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = MeshMailWaitPollSeconds,

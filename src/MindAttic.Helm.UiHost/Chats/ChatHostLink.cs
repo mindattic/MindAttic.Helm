@@ -9,14 +9,15 @@ using MindAttic.Helm.Ui.Dashboard.Chats;
 namespace MindAttic.Helm.UiHost.Chats;
 
 /// <summary>How <see cref="ChatHostLink"/> paces itself, from <see cref="OrchestratorSettings.ChatHostReconnectMinMs"/>,
-/// <see cref="OrchestratorSettings.ChatHostReconnectMaxMs"/> and <see cref="OrchestratorSettings.ChatHostListPollSeconds"/>.</summary>
-public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan ReconnectMax, TimeSpan ListPoll)
+/// <see cref="OrchestratorSettings.ChatHostReconnectMaxMs"/>, <see cref="OrchestratorSettings.ChatHostListPollSeconds"/> and
+/// <see cref="OrchestratorSettings.StaleChatGraceSeconds"/> (zero: never sweep).</summary>
+public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan ReconnectMax, TimeSpan ListPoll, TimeSpan StaleChatGrace = default)
 {
     public static ChatHostLinkOptions From(OrchestratorSettings settings)
     {
         var min = Math.Clamp(settings.ChatHostReconnectMinMs, 50, 60000);
         return new(TimeSpan.FromMilliseconds(min), TimeSpan.FromMilliseconds(Math.Max(min, Math.Clamp(settings.ChatHostReconnectMaxMs, 100, 300000))),
-            TimeSpan.FromSeconds(Math.Clamp(settings.ChatHostListPollSeconds, 1, 600)));
+            TimeSpan.FromSeconds(Math.Clamp(settings.ChatHostListPollSeconds, 1, 600)), TimeSpan.FromSeconds(Math.Clamp(settings.StaleChatGraceSeconds, 0, 86400)));
     }
 }
 
@@ -27,7 +28,8 @@ public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan Reconne
 /// <see cref="ChatHostLinkOptions.ListPoll"/>, and on a close or failure calls <see cref="ChatsModel.Lost"/> and reconnects,
 /// waiting <see cref="ChatHostLinkOptions.ReconnectMin"/> and doubling up to <see cref="ChatHostLinkOptions.ReconnectMax"/>;
 /// before each wait it calls <paramref name="ensureChatHost"/> (<see cref="ChatHostStarter.EnsureRunning"/>), which starts ChatHost
-/// again when none is running (M.ORCH-T4722).
+/// again when none is running (M.ORCH-T4722). After each list it closes the chats <see cref="ChatsModel.Stale"/> names, logging
+/// why (M.ORCH-T5146); with ChatHost unreachable there is no list, so nothing is closed.
 /// </summary>
 public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats, Func<ChatHostLinkOptions> options, ILogger<ChatHostLink> log,
     Action? ensureChatHost = null)
@@ -183,6 +185,21 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
     {
         var listed = (await connection.CallAsync("chat.list", new JsonObject(), cancel)).Deserialize<List<ChatInfo>>(Json) ?? [];
         chats.Listed(listed);
+        var closed = false;
+        foreach (var (chatId, reason) in chats.Stale(DateTime.UtcNow, options().StaleChatGrace))
+        {
+            try
+            {
+                await connection.CallAsync("chat.close", new JsonObject { ["chatId"] = chatId }, cancel);
+                closed = true;
+                log.LogInformation("Closed stale chat {ChatId}: {Reason}", chatId, reason);
+            }
+            catch (ChatHostError ex)
+            {
+                log.LogWarning(ex, "ChatHost refused to close stale chat {ChatId}", chatId);
+            }
+        }
+        if (closed) connection.Relist();
         subscribed.IntersectWith(listed.Select(c => c.ChatId));
         foreach (var chat in listed.Where(c => !subscribed.Contains(c.ChatId)))
         {

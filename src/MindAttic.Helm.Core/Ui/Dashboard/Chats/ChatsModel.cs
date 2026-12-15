@@ -16,6 +16,7 @@ public sealed class ChatsModel
 {
     private readonly Lock gate = new();
     private readonly Dictionary<string, string> lastActivity = [];
+    private readonly Dictionary<string, DateTime> redundantSince = [];
     private IReadOnlyList<ChatInfo> listed = [];
 
     /// <summary>The slice at <see cref="OrchestratorStatePaths.Chats"/>; ChatHost unavailable until the first list.</summary>
@@ -45,6 +46,18 @@ public sealed class ChatsModel
     {
         lock (gate) lastActivity[chatId] = at;
         Publish(true);
+    }
+
+    /// <summary>The chats of the last <see cref="Listed"/> to close now (<see cref="ChatSweep"/>, M.ORCH-T5146), each with why: idle
+    /// twins of another open chat over the same Claude session, redundant for <paramref name="grace"/>. Call it only right after a
+    /// <see cref="Listed"/>, so it never acts on a list ChatHost didn't just give.</summary>
+    public IReadOnlyList<(string ChatId, string Reason)> Stale(DateTime nowUtc, TimeSpan grace)
+    {
+        lock (gate)
+        {
+            var redundant = ChatSweep.Redundant(listed, lastActivity);
+            return [.. ChatSweep.Due(redundant, redundantSince, nowUtc, grace).Select(id => (id, redundant[id]))];
+        }
     }
 
     /// <summary>ChatHost stopped answering.</summary>
