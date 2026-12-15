@@ -1,11 +1,11 @@
-# MindAttic.SideBar
+# MindAttic.Orchestrator
 
-SideBar (formerly MindAttic.Orchestrator, renamed in M.ORCH-T4930) is a daemon, an Electron dashboard and a CLI that keep Claude agents working the workspace's tickets around the clock and spend each 5-hour usage window to just under its limit, never over.
+MindAttic.Orchestrator (this repo, the successor of the archived MindAttic.Orchestrator.Legacy, M.ORCH-T5276; its projects are still named `MindAttic.SideBar.*`) is a daemon, an Electron dashboard named SideBar and a CLI that keep Claude agents working the workspace's tickets around the clock and spend each 5-hour usage window to just under its limit, never over.
 
 [![C#](https://img.shields.io/badge/C%23-.NET%2010-512BD4)](https://dotnet.microsoft.com/) [![Platform](https://img.shields.io/badge/platform-Electron-47848F)](https://www.electronjs.org/) [![License](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](#license) [![Status](https://img.shields.io/badge/status-in%20daily%20use-2ea44f)](USER_STORIES.md)
 
 ```text
- Claude Code (every CLI, tab, subagent)                MindAttic.SideBar
+ Claude Code (every CLI, tab, subagent)                MindAttic.Orchestrator
  ---------------------------------------               -------------------------------------------
  statusline  --> ~/.claude/claude-usage.json  ---->    Daemon (Scheduler job, every 15s)
  transcripts --> ~/.claude/projects/**/*.jsonl ---->     measure: Claude's own 5-hour percent

@@ -4,13 +4,17 @@ Read the shared protocol at ..\mindattic-agent-standard\AGENTS.md and this proje
 documentation. Common prompt commands are implemented by the shared runner; do not add a second
 copy under a provider-specific command folder.
 
-## SideBar is the Orchestrator's successor (M.ORCH-T4930)
+## This repo is MindAttic.Orchestrator (M.ORCH-T4930, M.ORCH-T5276)
 
-MindAttic.SideBar continues MindAttic.Orchestrator and carries its history. The Orchestrator repo is archived; all new work
-is filed and done here. SideBar's tickets use the `SIDEBAR` prefix, and an old `M.ORCH-T…` ID still resolves to its `SIDEBAR-T…`
-ticket. SideBar is the Electron stack alone: the Electron app and its React renderer, UiHost, ChatHost, the daemon, Core, the
-CLI, CliHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri, Blazor and the WebView bundle stayed
-behind in the archive; UI work goes into the Electron renderer.
+This repo is MindAttic.Orchestrator (https://github.com/mindattic/MindAttic.Orchestrator, checked out as
+`MindAttic.Orchestrator` in the workspace), the successor of the archived MindAttic.Orchestrator.Legacy, whose history it
+carries. It was named MindAttic.Helm, then MindAttic.SideBar, before taking the Orchestrator's name; all new work is filed
+and done here. Its projects, folders, namespaces and solution are still named `MindAttic.SideBar.*` / `MindAttic.SideBar.slnx`,
+and its Electron UI is named SideBar. Code that finds this repo's checkout by folder name looks for `MindAttic.Orchestrator`
+first and `MindAttic.SideBar` / `MindAttic.Helm` only as fallbacks (`SideBarNames.Repo`, `RepoFolders`, `RepoCheckout`), and
+never creates a folder under an old name. The repo is the Electron stack alone: the Electron app and its React renderer,
+UiHost, ChatHost, the daemon, Core, the CLI, CliHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri,
+Blazor and the WebView bundle stayed behind in the archive; UI work goes into the Electron renderer.
 
 ## The engine keeps the Orchestrator's names; SideBar is the UI (M.ORCH-T4955)
 
@@ -39,7 +43,7 @@ What says SideBar:
 
 - The Electron dashboard: `MindAttic.SideBar.Electron.exe`, its productName and window title `MindAttic SideBar`, the `sidebar://`
   links (`orchestrator://` links still open), and the UI's own Electron profile.
-- The repo, its solution `MindAttic.SideBar.slnx`, its projects, folders and namespaces, and its docs.
+- The solution `MindAttic.SideBar.slnx`, the projects, their folders and namespaces (the repo itself is MindAttic.Orchestrator).
 
 Don't give an engine part a SideBar name or move its data; a new engine name takes the Orchestrator's, and only the UI takes SideBar's.
 

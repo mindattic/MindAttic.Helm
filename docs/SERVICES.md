@@ -8,7 +8,8 @@ ticket: M.ORCH-T4977
 Story M.ORCH-T4961 (one owner per fact), under M.ORCH-T4957 and epic M.ORCH-T4955. The engine is the Orchestrator and keeps
 its runtime names (`MindAttic.Orchestrator.*` exes, the `orchestrator` CLI, its pipes and data folders); SideBar is the UI
 (M.ORCH-T4955). This page lists every service that takes part, what it owns, the contract others reach it by, and who
-reads that contract. Then it names, for each fact, the one service that owns it, and lists the places where one
+reads that contract. The repo is MindAttic.Orchestrator (projects still `src/MindAttic.SideBar.*`, M.ORCH-T5276); SideBar names
+only the Electron UI. Then it names, for each fact, the one service that owns it, and lists the places where one
 service does several jobs or two services do the same job, each with the ticket that draws its boundary.
 
 The rule: a fact has one owner. Everyone else reads it through the owner's contract (the app bus, an `orchestrator`
