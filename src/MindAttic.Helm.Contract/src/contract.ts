@@ -644,6 +644,28 @@ export default defineContract({
     'cmd.welcome.workspace.startEmpty': command(t.object({ folder: t.string() }), done, 'Makes an empty folder the workspace; false when a step is already running.'),
     'cmd.welcome.workspace.use': command(t.object({ folder: t.string() }), done, 'Makes a folder that already holds repos the workspace; false when a step is already running.'),
     'cmd.welcome.repo.create': command(
+    'cmd.settings.list': command(
+      none(),
+      t.array(
+        t
+          .object({
+            name: t.string().describe('The Vault property name cmd.settings.set takes.'),
+            label: t.string(),
+            section: t.string().describe('The Vault group the row sits under; General when it names none.'),
+            kind: t.string().describe('bool, int, number or text: the editor the value takes.'),
+            value: t.nullable(t.string().describe('The value as text as the settings hold it now; null when empty.')),
+            defaultValue: t.nullable(t.string().describe("A fresh install's value as text; null when empty.")),
+            nullable: t.boolean().describe('Whether an empty value is allowed.'),
+            min: t.nullable(t.number()),
+            max: t.nullable(t.number()),
+            choices: t.nullable(t.array(t.string()).describe('The only values a text setting takes.')),
+            description: t.nullable(t.string().describe("The Vault row's help text.")),
+            readOnly: t.boolean(),
+          })
+          .named('SettingInfo'),
+      ),
+      "The settings cog (M.ORCH-T5131): every Vault setting cmd.settings.set can set, in the Vault's group and order, with its value, default, range, choices and help.",
+    ),
       t.object({ name: t.string(), isPrivate: t.boolean(), description: t.nullable(t.string()) }),
       done,
       'Creates the first repo on GitHub and clones it into the workspace; false when a step is already running.',

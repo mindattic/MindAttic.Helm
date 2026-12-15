@@ -562,6 +562,26 @@ public sealed record CmdSettingsSetParams(
     [property: JsonPropertyName("value"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Value = null);
 
 public sealed record CmdWelcomeRecheckParams();
+public sealed record CmdSettingsListParams();
+
+/// <param name="Name">The Vault property name cmd.settings.set takes.</param>
+/// <param name="Section">The Vault group the row sits under; General when it names none.</param>
+/// <param name="Kind">bool, int, number or text: the editor the value takes.</param>
+/// <param name="Nullable">Whether an empty value is allowed.</param>
+public sealed record SettingInfo(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("label")] string Label,
+    [property: JsonPropertyName("section")] string Section,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("value")] string? Value,
+    [property: JsonPropertyName("defaultValue")] string? DefaultValue,
+    [property: JsonPropertyName("nullable")] bool Nullable,
+    [property: JsonPropertyName("min")] double? Min,
+    [property: JsonPropertyName("max")] double? Max,
+    [property: JsonPropertyName("choices")] IReadOnlyList<string>? Choices,
+    [property: JsonPropertyName("description")] string? Description,
+    [property: JsonPropertyName("readOnly")] bool ReadOnly);
+
 
 public sealed record CmdWelcomeToolsInstallParams();
 
@@ -1855,6 +1875,7 @@ public static class OrchestratorMethodNames
     public const string CmdLoginSetCliWindows = "cmd.login.setCliWindows";
     public const string CmdSettingsSet = "cmd.settings.set";
     public const string CmdWelcomeRecheck = "cmd.welcome.recheck";
+    public const string CmdSettingsList = "cmd.settings.list";
     public const string CmdWelcomeToolsInstall = "cmd.welcome.tools.install";
     public const string CmdWelcomeGithubConnect = "cmd.welcome.github.connect";
     public const string CmdWelcomeClaudeSignIn = "cmd.welcome.claude.signIn";

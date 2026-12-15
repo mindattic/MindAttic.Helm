@@ -119,7 +119,7 @@ With no SQL Server configured (another machine, a test's scratch store), everyth
 | Ticket claims | the mesh authority (`Mesh/MeshClaims.cs`, `mesh_claims`) | `mesh_claims`; this machine's `claims` row; the ticket's `working` field | `orchestrator next --claim` | three records of one claim, joined into one authority by M.ORCH-T2547 |
 | Tickets | the Tickets library | `Tickets.db`, SQL `MindAttic.Tickets` | the `tickets` CLI and library; the bus `ticket` kind | none (the daemon only commits its dumps, section 3) |
 | The project roster: projects, tab colours, aliases, agent providers | engine (`Sessions/ProjectRoster.cs`) | `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\agent-settings.json` (seeded once from the Launcher's, M.ORCH-T3441) | read in-process by UiHost and the CLI | Launcher's own `settings.json` (M.LNCH-T262) |
-| Settings | Vault | the `Orchestrator` AppId's settings | Vault.Desktop, `orchestrator settings` | none |
+| Settings | Vault | the `Orchestrator` AppId's settings | Vault.Desktop, `orchestrator settings`; in Helm, the sidebar's settings cog lists them through `cmd.settings.list` (every setting `cmd.settings.set` takes, with its section, kind, value, default, range, choices and help, M.ORCH-T5131) and saves through `cmd.settings.set` | none |
 | A window's selected CLI and open modal | that window (UiHost, per client) | in memory | none; never replicated (M.ORCH-T3756) | none |
 
 ## 3. Responsibilities tangled inside the daemon

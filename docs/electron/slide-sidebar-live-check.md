@@ -50,3 +50,12 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 - [ ] **Recent** shows each row's repo; new rows are marked after it's closed and reopened ("Recent (6, 2 new)").
 - [ ] Pins, colours and snoozes survive a Helm restart; Reset sidebar preferences clears them and leaves the hotkeys.
 - [ ] A remote machine going offline doesn't wipe the pins of its CLIs.
+
+## Settings cog
+
+- [ ] The cog sits in the sidebar's upper right beside Find and opens Settings; Escape closes it and leaves the sidebar in.
+- [ ] Every section and setting shows with its value, default and help; Find a setting narrows them.
+- [ ] A switch, a choice, a number and a text setting each save; a number out of range shows the engine's reason under it;
+      Reset brings the default back.
+- [ ] Slide speed and Overlay fade show their ms, save on release, and the next slide uses them.
+- [ ] Open in Vault app opens MindAttic.Vault.Desktop (or says it isn't installed).

@@ -2,6 +2,7 @@ import { host } from "../host";
 import { ArrangeStrip } from "./ArrangeStrip";
 import { CliFinder } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
+import { SettingsCog } from "./SettingsCog";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
 import { StuckWatcher } from "./StuckWatcher";
@@ -66,6 +67,7 @@ export function CodeSidebar() {
       <NextWaiting />
       <StuckWatcher />
       <CliFinder />
+      <SettingsCog />
       {order.map((key) => panel(key))}
       <CliPreview />
       <DoneFeed />

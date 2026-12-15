@@ -1,0 +1,166 @@
+/* The sidebar's settings cog and its panel (M.ORCH-T5131, M.ORCH-T5139): the cog sits in the upper right, beside Find. */
+
+.orch-code-sidebar:has(> .orch-settings-cog__button) {
+  position: relative;
+}
+
+.orch-code-sidebar:has(> .orch-settings-cog__button) > .orch-finder {
+  padding-right: calc(var(--ma-space-2) * 2 + 26px);
+}
+
+.orch-settings-cog__button {
+  position: absolute;
+  top: 8px;
+  right: var(--ma-space-2);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-chrome);
+  color: var(--ma-muted);
+  cursor: pointer;
+}
+
+.orch-settings-cog__button:hover,
+.orch-settings-cog__button[aria-expanded="true"] {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.orch-settings-cog__button:focus-visible,
+.orch-settings-cog__close:focus-visible,
+.orch-settings-cog__reset:focus-visible,
+.orch-settings-cog__link:focus-visible {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
+}
+
+.orch-settings-cog__panel {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  padding: var(--ma-space-2);
+  background: var(--ma-chrome);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-settings-cog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-2);
+}
+
+.orch-settings-cog__title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.orch-settings-cog__close {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-muted);
+  cursor: pointer;
+}
+
+.orch-settings-cog__close:hover {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.orch-settings-cog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.orch-settings-cog__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ma-space-2);
+  padding-bottom: var(--ma-space-2);
+  border-bottom: 1px solid var(--ma-chrome-border);
+  margin-bottom: var(--ma-space-2);
+}
+
+.orch-settings-cog__heading {
+  margin: 0;
+  color: var(--ma-accent);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.orch-settings-cog__setting {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.orch-settings-cog__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-2);
+}
+
+.orch-settings-cog__row > :last-child {
+  flex: 0 1 50%;
+  min-width: 0;
+}
+
+.orch-settings-cog__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.orch-settings-cog__muted {
+  margin: 0;
+  color: var(--ma-muted);
+}
+
+.orch-settings-cog__error {
+  margin: 0;
+  color: var(--ma-bad);
+}
+
+.orch-settings-cog__reset,
+.orch-settings-cog__link {
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--ma-radius-xs);
+  background: transparent;
+  color: var(--ma-accent);
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.orch-settings-cog__reset {
+  margin-left: var(--ma-space-2);
+}
+
+.orch-settings-cog__reset:hover,
+.orch-settings-cog__link:hover {
+  background: var(--ma-hover);
+}
+
+.orch-settings-cog__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--ma-space-2);
+  border-top: 1px solid var(--ma-chrome-border);
+}

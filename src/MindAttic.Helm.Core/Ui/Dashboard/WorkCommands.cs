@@ -149,6 +149,13 @@ public sealed record SetSettingCommand(string Setting, string? Value)
     public const string Name = "cmd.settings.set";
 }
 
+/// <summary>The settings cog (M.ORCH-T5131): every setting <see cref="SetSettingCommand"/> can set, with its value, default,
+/// range, choices and help (<see cref="SettingChange.List"/>).</summary>
+public sealed record ListSettingsCommand
+{
+    public const string Name = "cmd.settings.list";
+}
+
 /// <summary>The settings <see cref="SetSettingCommand"/> can set (M.ORCH-T3783): every scalar Vault setting of
 /// <see cref="OrchestratorVaultSettings"/> but the two resolved against Vault Global, checked against its own
 /// <see cref="SettingRangeAttribute"/> and <see cref="SettingChoicesAttribute"/>.</summary>
@@ -228,6 +235,51 @@ public static class SettingChange
         if (type == typeof(long)) return number is >= long.MinValue and <= long.MaxValue ? (long)number : Fail($"{name} is too large: {text}.", out problem);
         return number;
     }
+
+    /// <summary>Every setting <see cref="Find"/> takes, as the settings cog lists it (M.ORCH-T5131): groups in the order they first
+    /// appear, rows in each by their Vault order then declaration, each with <paramref name="current"/>'s value and a fresh
+    /// install's.</summary>
+    public static IReadOnlyList<Contract.SettingInfo> List(OrchestratorSettings current)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        var values = OrchestratorVaultSettings.From(current);
+        var defaults = new OrchestratorVaultSettings();
+        var rows = typeof(OrchestratorVaultSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => Find(p.Name) == p)
+            .OrderBy(p => p.MetadataToken)
+            .Select(p => (Property: p, Setting: p.GetCustomAttribute<SettingAttribute>()!))
+            .ToList();
+        var groups = rows.Select(r => GroupOf(r.Setting)).Distinct(StringComparer.Ordinal).ToList();
+        return [.. rows
+            .Select((r, i) => (r.Property, r.Setting, Index: i))
+            .OrderBy(r => groups.IndexOf(GroupOf(r.Setting))).ThenBy(r => r.Setting.Order).ThenBy(r => r.Index)
+            .Select(r => Info(r.Property, r.Setting, values, defaults))];
+    }
+
+    private static string GroupOf(SettingAttribute setting) => string.IsNullOrWhiteSpace(setting.Group) ? "General" : setting.Group;
+
+    private static Contract.SettingInfo Info(PropertyInfo property, SettingAttribute setting, OrchestratorVaultSettings values, OrchestratorVaultSettings defaults)
+    {
+        var underlying = Nullable.GetUnderlyingType(property.PropertyType);
+        var type = underlying ?? property.PropertyType;
+        var kind = type == typeof(bool) ? "bool" : type == typeof(int) || type == typeof(long) ? "int" : type == typeof(double) ? "number" : "text";
+        var range = property.GetCustomAttribute<SettingRangeAttribute>();
+        var choices = Choices(property);
+        var nullable = underlying is not null || (type == typeof(string) && (choices is null || choices.Contains("")));
+        return new Contract.SettingInfo(property.Name, setting.Label, GroupOf(setting), kind, Text(property.GetValue(values)), Text(property.GetValue(defaults)),
+            nullable, range?.Min, range?.Max, choices, string.IsNullOrWhiteSpace(setting.Help) ? null : setting.Help, setting.ReadOnly);
+    }
+
+    /// <summary>A setting's value as the text <see cref="SetSettingCommand"/> takes back; null when empty.</summary>
+    internal static string? Text(object? value) => value switch
+    {
+        null => null,
+        bool flag => flag ? "true" : "false",
+        double number => number.ToString("R", CultureInfo.InvariantCulture),
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        string text => text.Length == 0 ? null : text,
+        _ => value.ToString(),
+    };
 
     private static IReadOnlyList<string>? Choices(PropertyInfo property) => property.GetCustomAttribute<SettingChoicesAttribute>()?.Choices;
 

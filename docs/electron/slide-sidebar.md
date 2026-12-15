@@ -51,6 +51,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes. For a minute its toast offers **Reopen**, which starts it again in the same repo on the same login |
 | Lay CLI windows out | Drag (or hover) across the **Arrange** picker from its top-left, for example 3 right and 2 down, and release (or click): the label says "3 x 2 · 6 CLIs". Arrows size it, Enter applies. **Waiting** lays out just the CLIs waiting on you |
+| Change any setting | Click the **cog** in the sidebar's upper right, beside Find. Every Vault setting is listed by section with its value, default and help; type in **Find a setting** to narrow it. A switch, number, choice or text box saves as you change it (a number or text when you leave it or press Enter); a value the engine refuses says why under the row, and **Reset** puts the default back. **Slide-in** at the top sets the slide speed and the overlay fade (ms). **Open in Vault app** opens MindAttic.Vault.Desktop. Escape closes it |
 | Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
 ### Find
@@ -172,6 +173,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Message its CLIs | `useMessageClis` in `LoginMenu.tsx`, through the prompt queue (`cmd.prompts.queue`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
+| Settings cog | `src/renderer/sidebar/SettingsCog.tsx` (the cog, the panel, the Slide-in sliders through the native bridge's `slideSettings`/`setSlideSettings`), `settingsList.ts` (grouping, search and the value check, tested in `test/settingsList.test.ts`), `theme/settingsCog.css`; `cmd.settings.list` is `SettingChange.List` in `Core/Ui/Dashboard/WorkCommands.cs` (tested in `DashboardWorkCommandsTests`), saved through `cmd.settings.set` |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.

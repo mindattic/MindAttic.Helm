@@ -2783,6 +2783,127 @@
         "properties": {},
         "required": [],
         "additionalProperties": false
+    "cmd.settings.list": {
+      "description": "The settings cog (M.ORCH-T5131): every Vault setting cmd.settings.set can set, in the Vault's group and order, with its value, default, range, choices and help.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The Vault property name cmd.settings.set takes."
+            },
+            "label": {
+              "type": "string"
+            },
+            "section": {
+              "type": "string",
+              "description": "The Vault group the row sits under; General when it names none."
+            },
+            "kind": {
+              "type": "string",
+              "description": "bool, int, number or text: the editor the value takes."
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The value as text as the settings hold it now; null when empty."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "defaultValue": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "A fresh install's value as text; null when empty."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "nullable": {
+              "type": "boolean",
+              "description": "Whether an empty value is allowed."
+            },
+            "min": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "max": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "choices": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The only values a text setting takes."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "description": "The Vault row's help text."
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "readOnly": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "label",
+            "section",
+            "kind",
+            "value",
+            "defaultValue",
+            "nullable",
+            "min",
+            "max",
+            "choices",
+            "description",
+            "readOnly"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
       },
       "result": {
         "type": "boolean"

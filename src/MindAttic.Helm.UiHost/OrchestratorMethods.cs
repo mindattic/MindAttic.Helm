@@ -264,6 +264,7 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
 
 
     public Task<bool> CmdSettingsSetAsync(CmdSettingsSetParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdSettingsSet, parameters, cancellationToken);
+    public Task<IReadOnlyList<SettingInfo>> CmdSettingsListAsync(CmdSettingsListParams parameters, CancellationToken cancellationToken) => RunAsync<IReadOnlyList<SettingInfo>>(OrchestratorMethodNames.CmdSettingsList, parameters, cancellationToken);
 
     public Task<ChatLaunch> ChatLaunchEnvAsync(ChatLaunchEnvParams parameters, CancellationToken cancellationToken) => Task.FromResult(chatLaunch.LaunchEnv(parameters));
 

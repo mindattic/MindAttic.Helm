@@ -411,6 +411,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdSettingsSet)]
     Task<bool> CmdSettingsSetAsync(CmdSettingsSetParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>The settings cog (M.ORCH-T5131): every Vault setting cmd.settings.set can set, in the Vault's group and order, with its value, default, range, choices and help.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdSettingsList)]
+    Task<IReadOnlyList<SettingInfo>> CmdSettingsListAsync(CmdSettingsListParams parameters, CancellationToken cancellationToken);
+
     /// <summary>The Welcome reads every step again; false when a step is already running.</summary>
     [HostMethod(OrchestratorMethodNames.CmdWelcomeRecheck)]
     Task<bool> CmdWelcomeRecheckAsync(CmdWelcomeRecheckParams parameters, CancellationToken cancellationToken);

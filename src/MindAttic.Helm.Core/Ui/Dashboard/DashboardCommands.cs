@@ -343,6 +343,8 @@ public sealed class DashboardCommands
         WallModel.Add(commands, model);
         commands.Declare<SetSettingCommand, bool>(SetSettingCommand.Name, "the Orchestrator's settings (Vault; the dashboard's own switches)", SettingChange.Check);
         commands.Handle<SetSettingCommand, bool>(SetSettingCommand.Name, p => SettingChange.Apply(model.Store, p));
+        commands.Declare<ListSettingsCommand, IReadOnlyList<Ui.Contract.SettingInfo>>(ListSettingsCommand.Name, "the settings cog's list of every Vault setting (M.ORCH-T5131)", _ => []);
+        commands.Handle<ListSettingsCommand, IReadOnlyList<Ui.Contract.SettingInfo>>(ListSettingsCommand.Name, _ => SettingChange.List(model.Store.LoadSettings()));
         Tickets.TicketTreeCommands.Add(commands, model.TicketTree);
         Unattended.UnattendedCommands.Add(commands, model.Store, Unattended.UnattendedModel.For(model), () => model.MeshFeed.Last);
         Guard.GuardCommands.Add(commands, Guard.GuardModel.For(model));

@@ -1,6 +1,7 @@
 import "@mindattic/electron-react/styles.css";
 import "@mindattic/electron-shell/styles.css";
 import "./theme/orchestrator.css";
+import "./theme/settingsCog.css";
 import { createBridge, platform } from "@mindattic/electron-react";
 import { mountOrchestrator } from "./mount";
 import { electronNative } from "./native";

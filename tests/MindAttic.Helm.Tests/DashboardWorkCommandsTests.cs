@@ -30,7 +30,7 @@ public sealed class DashboardWorkCommandsTests
         Assert.That(NewModel().Commands.All.Select(c => c.Name), Is.SupersetOf(new[]
         {
             NewCliCommand.Name, CloseTabCommand.Name, RenameTabCommand.Name, RestartTabCommand.Name, MoveTabCommand.Name, RestartDaemonCommand.Name,
-            OpenProjectCommand.Name, RefreshProjectsCommand.Name, StartCommitCommand.Name, SetLoginColourCommand.Name, SetSettingCommand.Name,
+            OpenProjectCommand.Name, RefreshProjectsCommand.Name, StartCommitCommand.Name, SetLoginColourCommand.Name, SetSettingCommand.Name, ListSettingsCommand.Name,
         }));
     }
 
@@ -113,5 +113,46 @@ public sealed class DashboardWorkCommandsTests
 
         Assert.That(set.Ok, Is.True, string.Join(" ", set.Problems));
         Assert.That(model.Store.LoadSettings().WarnPercent, Is.EqualTo(65));
+    }
+
+    [Test]
+    public void The_settings_cog_lists_exactly_the_settings_set_takes_with_their_metadata()
+    {
+        var rows = SettingChange.List(new JsonStore(Path.Combine(temps.New(), "store")).LoadSettings());
+
+        Assert.That(rows, Is.Not.Empty);
+        Assert.That(rows.Select(r => r.Name), Is.Unique);
+        Assert.That(rows.All(r => SettingChange.Find(r.Name) is not null), Is.True);
+        Assert.That(rows.Select(r => r.Name), Has.None.EqualTo("WorkspaceRoot").And.None.EqualTo("PsstAlertTo"));
+        var warn = rows.Single(r => r.Name == "WarnPercent");
+        Assert.That((warn.Kind, warn.Section, warn.Min, warn.Max, warn.Nullable), Is.EqualTo(("int", "Budget", 1d, 100d, false)));
+        Assert.That(warn.Label, Is.EqualTo("Warn at (%)"));
+        Assert.That(warn.Description, Is.Not.Null.And.Not.Empty);
+        Assert.That(rows.Single(r => r.Name == "BlockBudget").Nullable, Is.True);
+        var sections = rows.Select(r => r.Section).ToList();
+        Assert.That(sections.Distinct().Count(), Is.EqualTo(sections.Select((s, i) => i == 0 || sections[i - 1] != s).Count(b => b)), "each section's rows sit together");
+    }
+
+    [Test]
+    public async Task A_listed_setting_shows_the_value_set_saved()
+    {
+        var model = NewModel();
+        var commands = model.Commands;
+        Assert.That((await commands.InvokeAsync(SetSettingCommand.Name, new SetSettingCommand("WarnPercent", "65"))).Ok, Is.True);
+
+        var warn = SettingChange.List(model.Store.LoadSettings()).Single(r => r.Name == "WarnPercent");
+
+        Assert.That(warn.Value, Is.EqualTo("65"));
+        Assert.That(warn.DefaultValue, Is.EqualTo(SettingChange.Text(new OrchestratorVaultSettings().WarnPercent)));
+    }
+
+    [Test]
+    public void Values_read_back_as_the_text_set_takes()
+    {
+        Assert.That(SettingChange.Text(true), Is.EqualTo("true"));
+        Assert.That(SettingChange.Text(2.5), Is.EqualTo("2.5"));
+        Assert.That(SettingChange.Text(12L), Is.EqualTo("12"));
+        Assert.That(SettingChange.Text(""), Is.Null);
+        Assert.That(SettingChange.Text(null), Is.Null);
     }
 }
