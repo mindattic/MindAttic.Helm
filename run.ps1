@@ -657,7 +657,9 @@ function Grant-GatewayFirewall([string]$Root, [string]$Exe) {
     } catch { Write-Host "  Firewall: couldn't allow the new Gateway: $($_.Exception.Message)" -ForegroundColor DarkYellow }
 }
 
-function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs) {
+# $Project names the project file when it isn't MindAttic.SideBar.<Name>.csproj: TermHost installs under its old name but
+# builds from MindAttic.SideBar.CliHost.csproj since the CliHost rename (M.ORCH-T5271, M.ORCH-T5293).
+function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs, [string]$Project = "MindAttic.SideBar.$Name.csproj") {
     $root = Join-Path $appDir $Name
     $newest = Get-NewestInstalled $Name $ExeName
     $from = if ($Staged) { Join-Path $Staged $Name } else { $null }
@@ -672,7 +674,7 @@ function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
     Write-Host "Publishing $Name -> $root" -ForegroundColor Cyan
     if ($from) { Copy-Item -LiteralPath $from -Destination $stage -Recurse; $global:LASTEXITCODE = 0 }
-    else { dotnet publish (Join-Path $ProjectDir "MindAttic.SideBar.$Name.csproj") --configuration Release --output $stage | Out-Host }
+    else { dotnet publish (Join-Path $ProjectDir $Project) --configuration Release --output $stage | Out-Host }
     $stageExe = Join-Path $stage $ExeName
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $stageExe)) { Write-Host "Publishing $Name FAILED." -ForegroundColor Red; $script:failed = $true }
     else {
@@ -1518,7 +1520,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     else {
         # Each part's list holds every project it references, directly or through another (M.ORCH-T4834): the Gateway takes Core,
         # and Core and Term take Platform, so a change there that only those dirs held never republished it.
-        Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe' @($cliHostDir, $termDir, $platformDir) # legacy runtime name, kept so live CLIs and v163 peers keep working
+        Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe' @($cliHostDir, $termDir, $platformDir) 'MindAttic.SideBar.CliHost.csproj' # legacy runtime name, kept so live CLIs and v163 peers keep working
         Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe' @($gatewayDir, $termDir, $coreDir, $platformDir)
     }
 
