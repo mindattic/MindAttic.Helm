@@ -252,7 +252,8 @@ export function sidebarNodes(
 export function expandedKeysOf(slice: SidebarSlice | undefined, local: ReadonlySet<string> = new Set()): Set<string> {
   const keys = new Set(local);
   for (const machine of slice?.machines ?? []) {
-    if (machine.expanded) keys.add(sidebarKeys.machine(machine));
+    // This machine stays open (M.ORCH-T5117): its users and their CLIs are what the slide-in sidebar is for.
+    if (machine.expanded || machine.isThis) keys.add(sidebarKeys.machine(machine));
     for (const login of machine.logins) if (login.expanded) keys.add(sidebarKeys.login(machine, login));
   }
   return keys;
