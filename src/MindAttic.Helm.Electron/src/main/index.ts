@@ -17,6 +17,7 @@ import { CAPTURE_WINDOW_CHANNEL, framePng } from "../shared/timelapse";
 import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle";
 import { chatHostEndpoint } from "./chatHost";
 import { dataFolder, discoveryAppName, engineProduct, orchestratorExe } from "./dataFolder";
+import { installArrangePicker } from "./arrangePicker";
 import { installSlide, slideModeOn } from "./slide";
 import { installTray } from "./tray";
 
@@ -121,7 +122,9 @@ void createApp({
   // M.ORCH-T3751: the tray with WPF's menu; closing or minimizing the window hides it there.
   installTray(app);
   // M.ORCH-T5117: the window waits off screen and slides in from the left edge (a 500 ms rest on its leftmost column).
-  if (slideModeOn()) installSlide(() => app.mainWindow);
+  const slider = slideModeOn() ? installSlide(() => app.mainWindow) : undefined;
+  // M.ORCH-T5216: the Arrange picker's own window over everything; a click elsewhere that leaves Helm slides the sidebar away.
+  installArrangePicker(app, () => slider?.focusLeft());
   // M.ORCH-T4031: the HostInstruction a cmd.* returns, handed over by the renderer's carryOut.
   const actions: HostActions = {
     openPath: (path) => shell.openPath(path),

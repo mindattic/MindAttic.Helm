@@ -1,0 +1,193 @@
+// The Arrange picker's own layer (M.ORCH-T5216): a small window Main opens over everything, outside the sidebar, at the
+// sidebar's Arrange square. It starts as one cell and grows outward toward the pointer, as a rich-text editor's table picker
+// does. Its sizes and channels live here, apart from Electron and React, so Main, the page and the tests share them.
+
+/** A grid size: columns x rows. */
+export interface GridSize {
+  readonly cols: number;
+  readonly rows: number;
+}
+
+/** A point or rectangle in screen or page pixels. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+export interface Rect extends Point {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The largest grid the engine lays out (CliWindows.GridAsked): 12 columns by 6 rows. */
+export const GRID_MAX: GridSize = { cols: 12, rows: 6 };
+
+/** The picker window's title, which UI Automation finds it by. */
+export const ARRANGE_PICKER_TITLE = "Arrange CLI windows";
+
+/** A cell is 20px on a 24px pitch, so a 24px circle on every cell clears its neighbours (WCAG 2.5.8's spacing exception). */
+export const PICKER_CELL = 20;
+export const PICKER_PITCH = 24;
+/** The panel's padding around the cells; the first cell sits this far in, over the sidebar's Arrange square. */
+export const PICKER_PAD = 8;
+/** Room for the label under the cells: "12 x 6 · 72 CLIs" at the small text size. */
+export const PICKER_LABEL_WIDTH = 128;
+export const PICKER_LABEL_HEIGHT = 22;
+
+/** The cells the picker shows: one column and one row past the selection, inviting it to grow, held to the cap. */
+export const visibleGrid = (selection: GridSize, cap: GridSize): GridSize => ({
+  cols: Math.max(1, Math.min(cap.cols, selection.cols + 1)),
+  rows: Math.max(1, Math.min(cap.rows, selection.rows + 1)),
+});
+
+/** The picker's panel for a selection, in page pixels: its size, the cells it shows, and where the label sits. */
+export interface PickerLayout {
+  readonly visible: GridSize;
+  readonly width: number;
+  readonly height: number;
+  /** The label's top-left: under the cells, at the selection's last column, so it follows the pointer. */
+  readonly label: Point;
+}
+
+export function pickerLayout(selection: GridSize, cap: GridSize): PickerLayout {
+  const visible = visibleGrid(selection, cap);
+  const cellsWidth = visible.cols * PICKER_PITCH - (PICKER_PITCH - PICKER_CELL);
+  const cellsHeight = visible.rows * PICKER_PITCH - (PICKER_PITCH - PICKER_CELL);
+  const labelLeft = PICKER_PAD + (Math.min(selection.cols, visible.cols) - 1) * PICKER_PITCH;
+  return {
+    visible,
+    width: Math.max(PICKER_PAD * 2 + cellsWidth, labelLeft + PICKER_LABEL_WIDTH + PICKER_PAD),
+    height: PICKER_PAD + cellsHeight + 4 + PICKER_LABEL_HEIGHT + PICKER_PAD,
+    label: { x: labelLeft, y: PICKER_PAD + cellsHeight + 4 },
+  };
+}
+
+/**
+ * The size the pointer at a page point picks: every cell from the top-left to the one under it, held to the cap, so the
+ * pointer past the last cell keeps the cap. Undefined above or left of the first cell, or more than a cell past the cap:
+ * a release there cancels.
+ */
+export function cellAt(point: Point, cap: GridSize): GridSize | undefined {
+  const dx = point.x - PICKER_PAD;
+  const dy = point.y - PICKER_PAD;
+  if (dx < 0 || dy < 0) return undefined;
+  const col = Math.floor(dx / PICKER_PITCH);
+  const row = Math.floor(dy / PICKER_PITCH);
+  if (col > cap.cols || row > cap.rows) return undefined;
+  return { cols: Math.min(cap.cols, col + 1), rows: Math.min(cap.rows, row + 1) };
+}
+
+/**
+ * The cap for a picker whose first cell is at <paramref name="anchor"/> on screen: the largest grid up to
+ * <paramref name="max"/> whose panel, at the page's zoom, still fits the work area right of and below it. At least 1 x 1.
+ */
+export function pickerCap(anchor: Point, work: Rect, zoom: number, max: GridSize = GRID_MAX): GridSize {
+  const left = anchor.x - PICKER_PAD * zoom;
+  const top = anchor.y - PICKER_PAD * zoom;
+  const fits = (size: GridSize) => {
+    const { width, height } = pickerLayout(size, size);
+    return {
+      cols: left + width * zoom <= work.x + work.width,
+      rows: top + height * zoom <= work.y + work.height,
+    };
+  };
+  let cols = max.cols;
+  while (cols > 1 && !fits({ cols, rows: 1 }).cols) cols -= 1;
+  let rows = max.rows;
+  while (rows > 1 && !fits({ cols: 1, rows }).rows) rows -= 1;
+  return { cols, rows };
+}
+
+/**
+ * The picker window's screen bounds for a panel of <paramref name="size"/> page pixels: its first cell over the anchor,
+ * scaled by the page's zoom, and held inside the work area.
+ */
+export function pickerBounds(
+  anchor: Point,
+  size: { readonly width: number; readonly height: number },
+  zoom: number,
+  work: Rect,
+): Rect {
+  const width = Math.min(work.width, Math.ceil(size.width * zoom));
+  const height = Math.min(work.height, Math.ceil(size.height * zoom));
+  const x = Math.round(anchor.x - PICKER_PAD * zoom);
+  const y = Math.round(anchor.y - PICKER_PAD * zoom);
+  return {
+    x: Math.max(work.x, Math.min(x, work.x + work.width - width)),
+    y: Math.max(work.y, Math.min(y, work.y + work.height - height)),
+    width,
+    height,
+  };
+}
+
+/** A screen point as a page point in a window whose content starts at <paramref name="content"/>, at the page's zoom. */
+export const pagePoint = (screenPoint: Point, content: Point, zoom: number): Point => ({
+  x: (screenPoint.x - content.x) / zoom,
+  y: (screenPoint.y - content.y) / zoom,
+});
+
+/** What the picker page starts with: how many CLIs run (for the label), its cap, and whether a drag opened it. */
+export interface PickerParams {
+  readonly running: number;
+  readonly cap: GridSize;
+  readonly dragging: boolean;
+}
+
+/** The hash route the picker page loads on. */
+export const ARRANGE_PICKER_ROUTE = "/arrange-picker";
+
+/** The picker page's hash route with its params. */
+export const pickerRoute = ({ running, cap, dragging }: PickerParams): string =>
+  `${ARRANGE_PICKER_ROUTE}?running=${String(running)}&cols=${String(cap.cols)}&rows=${String(cap.rows)}&drag=${dragging ? "1" : "0"}`;
+
+const whole = (raw: string | null, min: number, max: number, fallback: number): number => {
+  const n = Number(raw);
+  return raw !== null && Number.isInteger(n) ? Math.max(min, Math.min(max, n)) : fallback;
+};
+
+/** The params in a page's location hash, or undefined when it isn't the picker's route. */
+export function pickerParamsOf(hash: string): PickerParams | undefined {
+  const route = hash.startsWith("#") ? hash.slice(1) : hash;
+  const [path, query = ""] = route.split("?", 2);
+  if (path !== ARRANGE_PICKER_ROUTE) return undefined;
+  const q = new URLSearchParams(query);
+  return {
+    running: whole(q.get("running"), 0, 10_000, 0),
+    cap: {
+      cols: whole(q.get("cols"), 1, GRID_MAX.cols, GRID_MAX.cols),
+      rows: whole(q.get("rows"), 1, GRID_MAX.rows, GRID_MAX.rows),
+    },
+    dragging: q.get("drag") === "1",
+  };
+}
+
+/** A grid size from IPC, held to 1..max, or undefined when it isn't one. */
+export function gridSizeOf(raw: unknown, max: GridSize = GRID_MAX): GridSize | undefined {
+  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : undefined;
+  if (typeof o?.cols !== "number" || typeof o.rows !== "number") return undefined;
+  if (!Number.isFinite(o.cols) || !Number.isFinite(o.rows)) return undefined;
+  return {
+    cols: Math.max(1, Math.min(max.cols, Math.trunc(o.cols))),
+    rows: Math.max(1, Math.min(max.rows, Math.trunc(o.rows))),
+  };
+}
+
+/** What the sidebar asks for when it opens the picker: its Arrange square in page pixels, the CLIs running, and how. */
+export interface PickerOpen {
+  readonly anchor: Rect;
+  readonly running: number;
+  readonly dragging: boolean;
+}
+
+/** What Main sends the picker page during a drag that started in the sidebar, which holds the pointer until release. */
+export type PickerInput =
+  { readonly kind: "point"; readonly x: number; readonly y: number } | { readonly kind: "release" };
+
+/** The sidebar opens, releases (the drag let go) and closes (Escape) the picker; Main tells it what was picked. */
+export const ARRANGE_OPEN_CHANNEL = "orchestrator:arrange-open";
+export const ARRANGE_RELEASE_CHANNEL = "orchestrator:arrange-release";
+export const ARRANGE_CLOSE_CHANNEL = "orchestrator:arrange-close";
+export const ARRANGE_PICKED_EVENT = "orchestrator:arrange-picked";
+/** The picker page asks for its size and says what it picked (null: cancelled); Main sends it the drag's input. */
+export const ARRANGE_RESIZE_CHANNEL = "orchestrator:arrange-resize";
+export const ARRANGE_DONE_CHANNEL = "orchestrator:arrange-done";
+export const ARRANGE_INPUT_EVENT = "orchestrator:arrange-input";

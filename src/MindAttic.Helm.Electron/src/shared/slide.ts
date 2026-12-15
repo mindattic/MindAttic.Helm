@@ -68,8 +68,9 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
 }
 
 /** What takes an Escape before the sidebar does (review fix, M.ORCH-T5129): a dialog (Reply, Stop's confirm, a prompt), an open
- * menu, or the hotkey capture. */
-export const ESCAPE_TAKERS = '[role="dialog"], [role="alertdialog"], [role="menu"], .orch-slide-settings__capture';
+ * menu, the hotkey capture, or the Arrange square while its picker is open (M.ORCH-T5216), whose Escape closes the picker. */
+export const ESCAPE_TAKERS =
+  '[role="dialog"], [role="alertdialog"], [role="menu"], .orch-slide-settings__capture, .orch-arrange__open[aria-expanded="true"]';
 
 /** The page script Main runs on Escape: true when a shown escape taker is open. It runs before the page sees the key, so a
  * dialog Escape is about to close is still there; a hidden one (no box) doesn't count. */

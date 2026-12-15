@@ -55,6 +55,8 @@ export interface Slider {
   readonly reveal: () => void;
   readonly conceal: () => void;
   readonly toggle: () => void;
+  /** Slides it away when focus is outside Helm: neither the sidebar nor a window it owns (the Arrange picker) has it. */
+  readonly focusLeft: () => void;
   readonly dispose: () => void;
 }
 
@@ -265,11 +267,10 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
     window.setMinimumSize(Math.min(300, SLIDE_WIDTH), 400);
     window.webContents.on("before-input-event", pageEscape(window));
-    // Focus left Helm (a CLI's window came forward, or the cover was clicked): put it away.
+    // Focus left Helm (a CLI's window came forward, or the cover was clicked): put it away. A window the sidebar owns taking
+    // focus (the Arrange picker, M.ORCH-T5216) keeps it in.
     window.on("blur", () => {
-      setTimeout(() => {
-        if (BrowserWindow.getFocusedWindow() !== window) conceal();
-      }, 30);
+      setTimeout(focusLeft, 30);
     });
     // The page shows the tree alone (html.orch-slide); set again on every load, so a reload keeps it.
     const mark = () => {
@@ -285,6 +286,12 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   const toggle = () => {
     if (shown) conceal();
     else reveal();
+  };
+
+  const focusLeft = () => {
+    const window = wired ?? getWindow();
+    const focused = BrowserWindow.getFocusedWindow();
+    if (focused !== window && (!focused || focused.getParentWindow() !== window)) conceal();
   };
 
   // A global hotkey: registered now, and again whenever slide.json names another one.
@@ -399,6 +406,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     },
     conceal,
     toggle,
+    focusLeft,
     dispose: () => {
       clearInterval(poll);
       stopWatching();

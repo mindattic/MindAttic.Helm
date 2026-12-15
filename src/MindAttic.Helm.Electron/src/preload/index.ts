@@ -2,6 +2,18 @@ import "@mindattic/electron-bridge/preload";
 import { contextBridge, ipcRenderer } from "electron";
 import { ADMIN_SHELL_CHANNEL } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, type AppBuild } from "../shared/appBuild";
+import {
+  ARRANGE_CLOSE_CHANNEL,
+  ARRANGE_DONE_CHANNEL,
+  ARRANGE_INPUT_EVENT,
+  ARRANGE_OPEN_CHANNEL,
+  ARRANGE_PICKED_EVENT,
+  ARRANGE_RELEASE_CHANNEL,
+  ARRANGE_RESIZE_CHANNEL,
+  type GridSize,
+  type PickerInput,
+  type PickerOpen,
+} from "../shared/arrangePicker";
 import { DOCK_LEFT_CHANNEL } from "../shared/dock";
 import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, type SlideSettings } from "../shared/slide";
 import { HOST_INSTRUCTION_CHANNEL } from "../shared/hostInstruction";
@@ -34,4 +46,30 @@ contextBridge.exposeInMainWorld("orchestrator", {
   slideSettings: (): Promise<SlideSettings> => ipcRenderer.invoke(SLIDE_SETTINGS_GET_CHANNEL),
   setSlideSettings: (change: Partial<SlideSettings>): Promise<SlideSettings> =>
     ipcRenderer.invoke(SLIDE_SETTINGS_SET_CHANNEL, change),
+  // M.ORCH-T5216: the Arrange picker's own window; the sidebar opens, releases and closes it and hears the pick.
+  openArrangePicker: (open: PickerOpen): Promise<void> => ipcRenderer.invoke(ARRANGE_OPEN_CHANNEL, open),
+  releaseArrangePicker: (): Promise<void> => ipcRenderer.invoke(ARRANGE_RELEASE_CHANNEL),
+  closeArrangePicker: (): Promise<void> => ipcRenderer.invoke(ARRANGE_CLOSE_CHANNEL),
+  onArrangePicked: (listener: (size: GridSize | null) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, size: GridSize | null) => {
+      listener(size);
+    };
+    ipcRenderer.on(ARRANGE_PICKED_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(ARRANGE_PICKED_EVENT, handler);
+    };
+  },
+  // The picker page's side: its size, its pick, and the input of a drag the sidebar holds.
+  resizeArrangePicker: (size: { width: number; height: number }): Promise<void> =>
+    ipcRenderer.invoke(ARRANGE_RESIZE_CHANNEL, size),
+  arrangePickerDone: (size: GridSize | null): Promise<void> => ipcRenderer.invoke(ARRANGE_DONE_CHANNEL, size),
+  onArrangePickerInput: (listener: (input: PickerInput) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, input: PickerInput) => {
+      listener(input);
+    };
+    ipcRenderer.on(ARRANGE_INPUT_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(ARRANGE_INPUT_EVENT, handler);
+    };
+  },
 });

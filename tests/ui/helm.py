@@ -19,6 +19,8 @@ DWELL_S = float(os.environ.get("HELM_UI_DWELL_S", "0.5"))
 TERMINAL_PROCESSES = {"windowsterminal.exe", "openconsole.exe", "conhost.exe"}
 
 FIND_NAME = "Find a CLI by repo, person, ticket or what it's doing"
+ARRANGE_SQUARE = "Pick a grid to arrange CLI windows"
+PICKER_TITLE = r"^Arrange CLI windows$"
 NATIVE_MENU_CLASS = "#32768"
 
 
@@ -118,6 +120,25 @@ class Helm:
 
     def finder(self):
         return self.find(name=FIND_NAME)
+
+    # ---- the Arrange picker (M.ORCH-T5216): its own window over everything, opened from the sidebar's square --------------
+
+    def arrange_square(self):
+        return self.find(name=ARRANGE_SQUARE, control_type="Button")
+
+    def picker_window(self):
+        """The Arrange picker's window (same process, titled 'Arrange CLI windows'), or None while it's closed."""
+        found = windows.find(title=PICKER_TITLE, process=PROCESS, visible_only=True)
+        return found[0] if found else None
+
+    def wait_picker(self, timeout=3.0):
+        return waits.until(self.picker_window, timeout, 0.05, "the Arrange picker to open")
+
+    def wait_picker_closed(self, timeout=3.0):
+        return waits.until(lambda: self.picker_window() is None, timeout, 0.05, "the Arrange picker to close")
+
+    def picker_root(self):
+        return uia.window(handle=self.wait_picker().hwnd)
 
     def stop_buttons(self):
         """This PC's CLI rows, one × each (aria-label 'Stop <title>'), top to bottom."""

@@ -7,6 +7,8 @@ import time
 import pytest
 from autowinnav import dpi, inputs, screen, uia, waits
 
+from helm import ARRANGE_SQUARE
+
 TAB_LIMIT = 80
 TARGET_PX = 24
 # A changed pixel differs from its unfocused self by more than this in some channel.
@@ -81,11 +83,11 @@ def stops(shown):
     return found
 
 
-def test_tab_reaches_find_the_arrange_picker_and_the_tree(stops):
+def test_tab_reaches_find_the_arrange_square_and_the_tree(stops):
     types = {s[0].element_info.control_type for s in stops}
     names = [s[0].element_info.name for s in stops]
     assert "Edit" in types, names
-    assert any(n.startswith("Arrange CLI windows: ") for n in names), names
+    assert ARRANGE_SQUARE in names, names
     assert types & {"Tree", "TreeItem"}, names
 
 
@@ -135,15 +137,22 @@ def test_every_visible_button_is_a_24px_target(shown):
 
 
 def test_arrange_cells_keep_a_24px_pitch(shown):
-    a = shown.maybe(automation_id="orch-arrange-cell-0-0")
-    b = shown.maybe(automation_id="orch-arrange-cell-1-0")
-    c = shown.maybe(automation_id="orch-arrange-cell-0-1")
-    if None in (a, b, c):
-        pytest.skip("the arrange picker isn't showing")
-    ra, rb, rc = uia.rect_of(a), uia.rect_of(b), uia.rect_of(c)
-    assert rb.center[0] - ra.center[0] >= _px(shown, TARGET_PX) - 1, (ra, rb)
-    assert rc.center[1] - ra.center[1] >= _px(shown, TARGET_PX) - 1, (ra, rc)
-    assert min(ra.width, ra.height) >= _px(shown, 20) - 1, ra
+    """The picker opens on its own window (M.ORCH-T5216): its cells keep the 24px pitch and a name each."""
+    inputs.click(*uia.rect_of(shown.arrange_square()).center)
+    try:
+        root = shown.picker_root()
+        a, b, c = (waits.for_element(root, timeout=3.0, automation_id=f"orch-arrange-cell-{col}-{row}")
+                   for col, row in ((0, 0), (1, 0), (0, 1)))
+        ra, rb, rc = uia.rect_of(a), uia.rect_of(b), uia.rect_of(c)
+        assert rb.center[0] - ra.center[0] >= _px(shown, TARGET_PX) - 1, (ra, rb)
+        assert rc.center[1] - ra.center[1] >= _px(shown, TARGET_PX) - 1, (ra, rc)
+        assert min(ra.width, ra.height) >= _px(shown, 20) - 1, ra
+        assert a.element_info.name == "1 x 1", a.element_info.name
+        grid = waits.for_element(root, timeout=3.0, control_type="DataGrid")
+        assert grid.element_info.name.startswith("Arrange CLI windows: "), grid.element_info.name
+    finally:
+        inputs.chord("esc")
+        shown.wait_picker_closed()
 
 
 def test_every_control_has_a_name(shown):

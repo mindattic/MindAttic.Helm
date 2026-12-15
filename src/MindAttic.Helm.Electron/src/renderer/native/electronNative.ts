@@ -24,6 +24,13 @@ export function electronNative(
     dockLeft,
     slideSettings,
     setSlideSettings,
+    openArrangePicker,
+    releaseArrangePicker,
+    closeArrangePicker,
+    onArrangePicked,
+    resizeArrangePicker,
+    arrangePickerDone,
+    onArrangePickerInput,
   } = preload;
   return {
     ...(carryOut && { carryOut: (instruction) => carryOut(instruction) }),
@@ -37,5 +44,12 @@ export function electronNative(
     ...(dockLeft && { dockLeft: () => dockLeft() }),
     ...(slideSettings && { slideSettings: () => slideSettings() }),
     ...(setSlideSettings && { setSlideSettings: (change) => setSlideSettings(change) }),
+    ...(openArrangePicker && { openArrangePicker: (open) => openArrangePicker(open) }),
+    ...(releaseArrangePicker && { releaseArrangePicker: () => releaseArrangePicker() }),
+    ...(closeArrangePicker && { closeArrangePicker: () => closeArrangePicker() }),
+    ...(onArrangePicked && { onArrangePicked: (listener) => onArrangePicked(listener) }),
+    ...(resizeArrangePicker && { resizeArrangePicker: (size) => resizeArrangePicker(size) }),
+    ...(arrangePickerDone && { arrangePickerDone: (size) => arrangePickerDone(size) }),
+    ...(onArrangePickerInput && { onArrangePickerInput: (listener) => onArrangePickerInput(listener) }),
   };
 }

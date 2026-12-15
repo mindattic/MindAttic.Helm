@@ -169,8 +169,14 @@ void test("two hotkeys that differ only in case or spaces are the same keys, and
   assert.deepEqual(slideSettingsChange(current, { hotkey: "control+alt+n" }), {});
 });
 
-void test("Escape is looked for in the page's open dialogs, menus and hotkey capture, shown ones only (review fix)", () => {
-  for (const taker of ['[role="dialog"]', '[role="alertdialog"]', '[role="menu"]', ".orch-slide-settings__capture"])
+void test("Escape is looked for in the page's open dialogs, menus, hotkey capture and open Arrange picker, shown ones only", () => {
+  for (const taker of [
+    '[role="dialog"]',
+    '[role="alertdialog"]',
+    '[role="menu"]',
+    ".orch-slide-settings__capture",
+    '.orch-arrange__open[aria-expanded="true"]',
+  ])
     assert.ok(ESCAPE_TAKERS.includes(taker), taker);
   const script = escapeTakenScript();
   assert.ok(script.includes(JSON.stringify(ESCAPE_TAKERS)));

@@ -3,17 +3,26 @@ import "@mindattic/electron-shell/styles.css";
 import "./theme/orchestrator.css";
 import "./theme/settingsCog.css";
 import { createBridge, platform } from "@mindattic/electron-react";
+import { pickerParamsOf } from "../shared/arrangePicker";
 import { mountOrchestrator } from "./mount";
 import { electronNative } from "./native";
 
 // Dev builds log renderer tasks over 50 ms (M.ORCH-T4694); packaged builds leave the module out.
 if (import.meta.env.DEV) void import("./perf/longtasks").then(({ logLongTasks }) => logLongTasks());
 
-// Electron's entry: the kit's ShellApi over the preload, the preload's native calls and the Bridge through Main.
-const native = electronNative();
-void mountOrchestrator({
-  shell: platform(),
-  ...(native && { native }),
-  title: { platform: "Electron" },
-  bridge: createBridge({ role: "electron" }),
-});
+// M.ORCH-T5216: Main's Arrange picker window loads this page on the picker's route and shows the picker alone.
+const picker = pickerParamsOf(location.hash);
+if (picker) {
+  void import("./sidebar/ArrangePicker").then(({ mountArrangePicker }) => {
+    mountArrangePicker(picker);
+  });
+} else {
+  // Electron's entry: the kit's ShellApi over the preload, the preload's native calls and the Bridge through Main.
+  const native = electronNative();
+  void mountOrchestrator({
+    shell: platform(),
+    ...(native && { native }),
+    title: { platform: "Electron" },
+    bridge: createBridge({ role: "electron" }),
+  });
+}

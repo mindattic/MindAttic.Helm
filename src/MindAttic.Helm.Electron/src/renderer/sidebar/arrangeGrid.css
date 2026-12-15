@@ -1,25 +1,75 @@
-/* The Arrange strip's table-size picker (M.ORCH-T5132): small rounded cells highlighted from the top-left. Each cell is 20px
-   on a 24px pitch, so a 24px circle on every cell clears its neighbours (WCAG 2.5.8's spacing exception); the arrows and
-   Enter pick a size from the keyboard. */
+/* The Arrange picker (M.ORCH-T5132), on its own layer since M.ORCH-T5216: the sidebar shows one square, and the picker opens
+   in Main's own window over everything. Each cell is 20px on a 24px pitch (PICKER_CELL, PICKER_PITCH in
+   shared/arrangePicker.ts), so a 24px circle on every cell clears its neighbours (WCAG 2.5.8's spacing exception); the
+   arrows and Enter pick a size from the keyboard. */
 .orch-arrange {
   flex-wrap: wrap;
 }
 
-.orch-arrange-grid {
+/* The sidebar's square: one cell, as the picker starts. */
+.orch-arrange__open {
   display: inline-flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.orch-arrange__open:hover:not(:disabled),
+.orch-arrange__open[aria-expanded="true"] {
+  border-color: var(--ma-chrome-border);
+}
+
+.orch-arrange__open:focus-visible {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
+}
+
+.orch-arrange__open:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.orch-arrange__square {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--ma-accent-border);
+  border-radius: var(--ma-radius-xs);
+  background: var(--ma-chrome);
+}
+
+.orch-arrange__open[aria-expanded="true"] .orch-arrange__square {
+  background: var(--ma-accent-border);
+}
+
+/* The picker window: transparent around its panel. */
+html.orch-arrange-picker-page,
+html.orch-arrange-picker-page body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.orch-arrange-picker {
+  position: relative;
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-chrome);
+  box-shadow: inset 0 0 0 1px var(--ma-chrome-border);
+  touch-action: none;
+  user-select: none;
 }
 
 .orch-arrange-grid__cells {
+  position: absolute;
   display: grid;
   gap: 4px;
-  justify-content: start;
-  padding: 2px;
-  border-radius: var(--ma-radius-sm);
   outline: none;
-  touch-action: none;
-  user-select: none;
 }
 
 .orch-arrange-grid__row {
@@ -31,6 +81,7 @@
 }
 
 .orch-arrange-grid__cell {
+  box-sizing: border-box;
   width: 20px;
   height: 20px;
   border: 1px solid var(--ma-control-border);
@@ -39,29 +90,21 @@
   cursor: pointer;
 }
 
-.orch-arrange-grid__cell:hover {
-  background: var(--ma-hover);
-}
-
 .orch-arrange-grid__cell[aria-selected="true"] {
   border-color: var(--ma-accent-border);
   background: var(--ma-accent-border);
 }
 
-.orch-arrange-grid__cells[aria-disabled="true"] {
-  opacity: 0.4;
-}
-
-.orch-arrange-grid__cells[aria-disabled="true"] .orch-arrange-grid__cell {
-  cursor: default;
+/* The cell the keyboard is on: the grid's active descendant gets its own ring. */
+.orch-arrange-grid__cells:focus-visible .orch-arrange-grid__cell--active {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
 }
 
 .orch-arrange-grid__label {
-  color: var(--ma-muted);
-  font-size: var(--ma-text-sm);
-  white-space: nowrap;
-}
-
-.orch-arrange-grid__cells:not([aria-disabled="true"]) ~ .orch-arrange-grid__label {
+  position: absolute;
   color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+  line-height: 22px;
+  white-space: nowrap;
 }

@@ -53,7 +53,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes. For a minute its toast offers **Reopen**, which starts it again in the same repo on the same login |
-| Lay CLI windows out | Drag (or hover) across the **Arrange** picker from its top-left, for example 3 right and 2 down, and release (or click): the label says "3 x 2 · 6 CLIs". Arrows size it, Enter applies. **Waiting** lays out just the CLIs waiting on you. Pinned CLIs are left where they are and the grid fills the screen they leave free |
+| Lay CLI windows out | Press the **Arrange** square and drag, for example 3 right and 2 down, then let go: the picker opens over everything, grows with the pointer and its label says "3 x 2 · 6 CLIs". A press without a drag (or Enter on the square) leaves it open for a click; arrows size it, Enter applies, Escape or a click elsewhere cancels. **Waiting** lays out just the CLIs waiting on you. Pinned CLIs are left where they are and the grid fills the screen they leave free |
 | Change any setting | Click the **cog** in the sidebar's upper right, beside Find. Every Vault setting is listed by section with its value, default and help; type in **Find a setting** to narrow it. A switch, number, choice or text box saves as you change it (a number or text when you leave it or press Enter); a value the engine refuses says why under the row, and **Reset** puts the default back. **Slide-in** at the top sets the slide speed and the overlay fade (ms). **Sidebar** under it sets when a wait turns warm and when a busy CLI counts as stuck. **Open in Vault app** opens MindAttic.Vault.Desktop. Escape closes it |
 | Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
@@ -91,10 +91,26 @@ Other machines (Omni and peers) are shuttered for now, because they can't be rea
 
 ### Arrange
 
-The picker is a grid of small cells, like a rich-text editor's table picker. It shows 6 x 3 at first and grows one past the
-selection up to 12 x 6, the most the engine lays out. Its label says the size and how many CLIs it will place, capped by
-how many run. Releasing a drag, or clicking a cell, lays this machine's CLI windows out in that many columns and rows over
-the screen the pointer is on. CLIs whose windows are already open go first, then the rest in tree order, up to as many as the grid holds. Each cell is worked out
+The sidebar shows one small square (M.ORCH-T5216). Pressing it opens the picker on its own layer: a separate window over
+everything, the sidebar and the cover included, not held inside the sidebar's width. Its first cell sits over the square.
+The picker works like a rich-text editor's table picker (Confluence, Word). It starts as one highlighted cell and grows
+outward as the pointer moves right and down. It always shows one more column and one more row than the highlight, so there
+is room to grow. It grows up to 12 x 6, the most the engine lays out, or less when the screen's work area runs out right of
+or below the square. The label under the cells follows the pointer's column. It says the size and how many CLIs it will
+place, capped by how many run.
+
+- **Drag:** press the square, move, let go. Letting go over a cell lays out that size. Letting go well outside the cells
+  cancels.
+- **Press without a drag:** the picker stays open and takes the keyboard. Hover sizes it and a click on a cell applies.
+- **Keyboard:** Enter or Space on the square opens it. The arrows grow and shrink the highlight, Home and End jump to 1 x 1
+  and the cap, Enter applies, Escape cancels.
+- **Cancel:** Escape or a click anywhere else closes it. Neither slides the sidebar away, though a click outside Helm
+  still puts the sidebar away as usual.
+
+The cells are 20 px on a 24 px pitch (the WCAG 2.5.8 spacing exception). Each cell is named by its size ("3 x 2"). The grid
+is a `grid` with `aria-multiselectable`, and the keyboard's cell carries a focus ring. The picker window is titled
+"Arrange CLI windows", so UI Automation finds it. Applying lays this machine's CLI windows out in that many columns and
+rows over the screen the pointer is on. CLIs whose windows are already open go first, then the rest in tree order, up to as many as the grid holds. Each cell is worked out
 from the screen's work area (`left + i × width / cols`). The cells therefore fill the area exactly and differ by a pixel at
 most. Each window is grown by its invisible resize border so the visible edges meet. On a 5120×1392 work area, 3x2 gives
 cells of 1706 or 1707 by 696 pixels. Every window stays its own process; drag one away and it simply leaves the grid.
@@ -180,7 +196,8 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (matching and keys, `finderKeyAction`, tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` and `waitingNotices` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
-| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx` (the table-size picker `GridPicker`, with **Waiting**), `arrangeGrid.css`, `arrange.ts` (picker maths and order, tested in `test/arrange.test.ts`) |
+| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx` (the square `ArrangeButton`, with **Waiting**), `arrangeGrid.css`, `arrange.ts` (keys, label and order, tested in `test/arrange.test.ts`) |
+| Arrange picker's layer | `src/main/arrangePicker.ts`: a frameless, transparent, always-on-top window owned by the sidebar, at the square, sized with the grid and held to the work area. During a drag the sidebar keeps the pointer, so Main reads it and hands it to the picker. `src/renderer/sidebar/ArrangePicker.tsx` is the page, loaded on the `#/arrange-picker` route (`main.tsx`). Sizes, cap, clamp and channels are in `src/shared/arrangePicker.ts` (tested in `test/arrange.test.ts`). The open square is an escape taker (`shared/slide.ts`), and the sidebar's blur rule ignores a window it owns |
 | Tray waiting count | `NextWaiting.tsx` reports `waitingCountOf` over `trayWaiting` (`TRAY_WAITING_CHANNEL`); `main/tray.ts` changes the tooltip in place (`trayToolTip`, tested in `test/tray.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
@@ -198,7 +215,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5132 (table-size picker), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5132 (table-size picker), M.ORCH-T5216 (the picker on its own layer), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).
 
 The tests are written to be run with `/test`; none runs on its own.

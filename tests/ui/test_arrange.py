@@ -1,5 +1,6 @@
-"""The Arrange table-size picker, Waiting, and saved layouts. Arranging moves real CLI windows: those tests are
-disruptive (opt-in) and put every terminal window back where it was."""
+"""The Arrange table-size picker, Waiting, and saved layouts. The sidebar shows one square; pressing or dragging from it
+opens the picker on its own window over everything (M.ORCH-T5216), which starts as one cell and grows with the pointer.
+Arranging moves real CLI windows: those tests are disruptive (opt-in) and put every terminal window back where it was."""
 import re
 import time
 
@@ -12,11 +13,31 @@ GRID_NAME = r"^Arrange CLI windows: "
 
 
 def cell(helm, col, row):
-    return helm.find(automation_id=f"orch-arrange-cell-{col}-{row}")
+    return waits.for_element(helm.picker_root(), timeout=3.0, automation_id=f"orch-arrange-cell-{col}-{row}")
+
+
+def maybe_cell(helm, col, row):
+    return uia.find(helm.picker_root(), automation_id=f"orch-arrange-cell-{col}-{row}")
 
 
 def grid_label(helm):
-    return helm.find(name_re=GRID_NAME, control_type="DataGrid").element_info.name
+    return waits.for_element(helm.picker_root(), timeout=3.0, name_re=GRID_NAME, control_type="DataGrid").element_info.name
+
+
+def square_point(helm):
+    return uia.rect_of(helm.arrange_square()).center
+
+
+def pitch(helm):
+    """The picker's cell pitch on screen (24 page pixels at the page's zoom and the screen's scale)."""
+    a, b = uia.rect_of(cell(helm, 0, 0)), uia.rect_of(cell(helm, 1, 0))
+    return b.center[0] - a.center[0]
+
+
+def open_by_click(helm):
+    """Presses and lets go of the square without moving: the picker stays open for a click or the keys."""
+    inputs.click(*square_point(helm))
+    helm.wait_picker()
 
 
 @pytest.fixture
@@ -24,6 +45,14 @@ def windows_kept():
     snap = snapshot_windows(terminal_windows())
     yield
     restore_windows(snap)
+
+
+@pytest.fixture
+def closes_picker(shown):
+    yield shown
+    if shown.picker_window() is not None:
+        inputs.chord("esc")
+        shown.wait_picker_closed()
 
 
 def _assert_grid(helm, cols, rows, count):
@@ -38,49 +67,96 @@ def _assert_grid(helm, cols, rows, count):
     waits.until(placed, 6, 0.2, f"{count} windows in a {cols}x{rows} grid")
 
 
-def test_picker_starts_6_by_3(shown):
-    cell(shown, 5, 2)
-    assert shown.maybe(automation_id="orch-arrange-cell-6-0") is None
+def test_the_sidebar_shows_one_square_and_no_grid(shown):
+    square = shown.arrange_square()
+    assert shown.maybe(automation_id="orch-arrange-cell-0-0") is None
+    assert shown.picker_window() is None
+    r = uia.rect_of(square)
+    assert r.width < 60 and r.height < 60, r
 
 
-def test_hover_sizes_the_label(shown):
-    inputs.move(*uia.rect_of(cell(shown, 1, 0)).center)
-    waits.until(lambda: re.search(r"2 x 1", grid_label(shown)), 2, what="label 2 x 1")
-    inputs.move(*shown.outside_point())
+def test_pressing_the_square_opens_the_picker_as_one_cell_outside_the_sidebar(closes_picker):
+    shown = closes_picker
+    open_by_click(shown)
+    assert "1 x 1" in grid_label(shown)
+    assert uia.find(shown.picker_root(), automation_id="orch-arrange-cell-1-1") is not None  # one past, to invite growth
+    assert maybe_cell(shown, 2, 0) is None
+    first = uia.rect_of(cell(shown, 0, 0))
+    assert first.close_to(uia.rect_of(shown.arrange_square()), 16) or first.left >= shown.rect.left
+    assert shown.is_in(), "the picker taking focus must not slide the sidebar away"
 
 
-def test_drag_label_reads_3_by_2_and_cli_count(shown):
+def test_the_picker_grows_with_the_pointer(closes_picker):
+    shown = closes_picker
+    open_by_click(shown)
+    for col, row in ((1, 0), (1, 1), (2, 1)):
+        inputs.move(*uia.rect_of(cell(shown, col, row)).center, steps=4)
+        time.sleep(0.1)
+    waits.until(lambda: maybe_cell(shown, 3, 2), 2, what="one column and one row past 3 x 2")
+    waits.until(lambda: re.search(r"3 x 2", grid_label(shown)), 2, what="label 3 x 2")
+
+
+def test_drag_label_reads_3_by_2_and_cli_count(closes_picker):
+    shown = closes_picker
     n = len(shown.cli_titles())
     if n == 0:
         pytest.skip("no CLI is running on this PC")
-    inputs.move(*uia.rect_of(cell(shown, 0, 0)).center)
+    x, y = square_point(shown)
+    inputs.move(x, y)
     inputs.press()
     try:
-        inputs.move(*uia.rect_of(cell(shown, 2, 1)).center, steps=10)
+        shown.wait_picker()
+        step = pitch(shown)
+        inputs.move(x + step, y + step // 2, steps=4)
+        inputs.move(x + 2 * step, y + step, steps=6)
         label = waits.until(lambda: re.search(r"3 x 2 · (\d+) CLIs?", grid_label(shown)), 2, what="label 3 x 2")
         assert int(label.group(1)) == min(6, n), label.group(0)
     finally:
-        inputs.move(*shown.outside_point())  # leave the picker before letting go: nothing is arranged
+        inputs.move(*shown.outside_point())  # let go well outside the cells: nothing is arranged
         inputs.release()
+    shown.wait_picker_closed()
 
 
-def test_picker_grows_near_its_edge(shown):
-    inputs.move(*uia.rect_of(cell(shown, 5, 2)).center)
-    waits.until(lambda: shown.maybe(automation_id="orch-arrange-cell-6-0"), 2, what="the picker to grow a column")
-    waits.until(lambda: shown.maybe(automation_id="orch-arrange-cell-0-3"), 2, what="the picker to grow a row")
-    inputs.move(*shown.outside_point())
-
-
-def test_picker_never_grows_past_12_by_6(shown):
-    for col, row in ((5, 2), (6, 3), (7, 4), (8, 5), (9, 5), (10, 5), (11, 5)):
-        el = shown.maybe(automation_id=f"orch-arrange-cell-{col}-{row}")
+def test_the_picker_never_grows_past_12_by_6(closes_picker):
+    shown = closes_picker
+    open_by_click(shown)
+    for col, row in ((1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 5), (7, 5), (8, 5), (9, 5), (10, 5), (11, 5)):
+        el = maybe_cell(shown, col, row)
         if el is None:
             break
         inputs.move(*uia.rect_of(el).center, steps=3)
         time.sleep(0.15)
-    assert shown.maybe(automation_id="orch-arrange-cell-12-0") is None
-    assert shown.maybe(automation_id="orch-arrange-cell-0-6") is None
-    inputs.move(*shown.outside_point())
+    assert maybe_cell(shown, 12, 0) is None
+    assert maybe_cell(shown, 0, 6) is None
+
+
+def test_escape_cancels_and_keeps_the_sidebar_in(shown):
+    open_by_click(shown)
+    inputs.chord("esc")
+    shown.wait_picker_closed()
+    assert shown.is_in(), "Escape closed the picker, not the sidebar"
+    assert shown.arrange_square().is_enabled()
+
+
+def test_a_click_elsewhere_cancels(shown):
+    open_by_click(shown)
+    inputs.click(*uia.rect_of(shown.finder()).center)
+    shown.wait_picker_closed()
+    assert shown.is_in()
+
+
+def test_keyboard_opens_the_picker_and_arrows_size_it(closes_picker):
+    shown = closes_picker
+    shown.arrange_square().set_focus()
+    inputs.chord("enter")
+    shown.wait_picker()
+    for key in ("right", "right", "down"):
+        inputs.chord(key)
+        time.sleep(0.1)
+    assert "3 x 2" in grid_label(shown)
+    inputs.chord("left")
+    time.sleep(0.1)
+    assert "2 x 2" in grid_label(shown)
 
 
 def test_waiting_button_is_disabled_with_nothing_waiting(shown):
@@ -95,16 +171,30 @@ def test_drag_3_right_2_down_lays_out_a_3x2_grid(shown, windows_kept):
     n = len(shown.cli_titles())
     if n < 2:
         pytest.skip("needs CLIs to arrange")
-    inputs.drag(uia.rect_of(cell(shown, 0, 0)).center, uia.rect_of(cell(shown, 2, 1)).center, steps=12)
+    x, y = square_point(shown)
+    inputs.move(x, y)
+    inputs.press()
+    try:
+        shown.wait_picker()
+        step = pitch(shown)
+        inputs.move(x + step, y + step // 2, steps=4)
+        inputs.move(x + 2 * step, y + step, steps=6)
+        waits.until(lambda: re.search(r"3 x 2", grid_label(shown)), 2, what="label 3 x 2")
+    finally:
+        inputs.release()
+    shown.wait_picker_closed()
     _assert_grid(shown, 3, 2, min(6, n))
 
 
 @pytest.mark.disruptive
-def test_hover_and_click_lays_out_the_same(shown, windows_kept):
+def test_press_then_click_lays_out_the_same(shown, windows_kept):
     n = len(shown.cli_titles())
     if n < 2:
         pytest.skip("needs CLIs to arrange")
+    open_by_click(shown)
+    inputs.move(*uia.rect_of(cell(shown, 1, 0)).center, steps=4)
     inputs.click(*uia.rect_of(cell(shown, 1, 0)).center)
+    shown.wait_picker_closed()
     _assert_grid(shown, 2, 1, min(2, n))
 
 
@@ -113,13 +203,15 @@ def test_arrows_size_and_enter_applies(shown, windows_kept):
     n = len(shown.cli_titles())
     if n < 2:
         pytest.skip("needs CLIs to arrange")
-    shown.click(shown.find(name_re=GRID_NAME, control_type="DataGrid"))
-    shown.slide_in()
+    shown.arrange_square().set_focus()
+    inputs.chord("enter")
+    shown.wait_picker()
     for key in ("right", "right", "down"):
         inputs.chord(key)
         time.sleep(0.1)
     assert "3 x 2" in grid_label(shown)
     inputs.chord("enter")
+    shown.wait_picker_closed()
     _assert_grid(shown, 3, 2, min(6, n))
 
 
@@ -144,7 +236,15 @@ def test_a_pinned_window_stays_put_when_arranging(shown, two_clis, windows_kept)
         from helm import foreground
         pinned_rect = foreground().rect
         shown.slide_in()
-        inputs.drag(uia.rect_of(cell(shown, 0, 0)).center, uia.rect_of(cell(shown, 1, 0)).center, steps=8)
+        x, y = square_point(shown)
+        inputs.move(x, y)
+        inputs.press()
+        try:
+            shown.wait_picker()
+            inputs.move(x + pitch(shown), y, steps=8)
+            time.sleep(0.2)
+        finally:
+            inputs.release()
         time.sleep(1.5)
         assert any(w.rect.close_to(pinned_rect, 2) for w in terminal_windows())
     finally:

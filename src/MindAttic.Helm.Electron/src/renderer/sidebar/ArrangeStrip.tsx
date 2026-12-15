@@ -1,10 +1,11 @@
 import { toast, Tooltip } from "@mindattic/electron-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { providerChoices } from "../app/providers";
 import { OPEN_PROJECT_PROVIDER } from "../dialogs/openProject";
 import { host } from "../host";
+import { orchestratorNative } from "../native";
 import { terminalTabsOf } from "./LoginMenu";
-import { arrangeOrder, gridAt, gridLabel, gridStep, visibleGrid, type GridSize } from "./arrange";
+import { arrangeOrder, type GridSize } from "./arrange";
 import "./arrangeGrid.css";
 import { cliPrefs, withPins } from "./cliPrefs";
 import { findableClis, waitingOnYou } from "./finder";
@@ -21,8 +22,8 @@ import {
 import { windowShownOf } from "./sidebarNodes";
 
 /**
- * The sidebar's Arrange strip (M.ORCH-T5118): a table-size picker (M.ORCH-T5132) whose pick lays this machine's CLI windows
- * out in that many columns and rows over the screen being worked on (cmd.cli.tile with cols and rows; UiHost works the cells
+ * The sidebar's Arrange strip (M.ORCH-T5118): a table-size picker (M.ORCH-T5132, on its own layer since M.ORCH-T5216) whose
+ * pick lays this machine's CLI windows out in that many columns and rows over the screen being worked on (cmd.cli.tile with cols and rows; UiHost works the cells
  * out from the screen's resolution), the open ones first; each stays its own window and process. Pinned CLIs (M.ORCH-T5144)
  * are left out and passed as pinned, so their windows stay put and the grid fills the screen they leave free.
  */
@@ -63,7 +64,7 @@ export function ArrangeStrip() {
     <>
       <div className="orch-arrange" role="toolbar" aria-label="Arrange CLI windows">
         <span className="orch-arrange__label">Arrange</span>
-        <GridPicker running={tabIds.length} onPick={(size) => void arrange(size.cols, size.rows)} />
+        <ArrangeButton running={tabIds.length} onPick={(size) => void arrange(size.cols, size.rows)} />
         <Tooltip
           content={
             waitingIds.length === 0
@@ -88,93 +89,84 @@ export function ArrangeStrip() {
 }
 
 /**
- * The table-size picker (M.ORCH-T5132): hover or drag from the top-left to highlight columns x rows, as a rich-text editor's
- * table picker does, and click or release to arrange that many CLIs. The visible cells grow toward 12 x 6 as the selection
- * nears their edge. Arrows grow and shrink the selection, Home and End jump to 1 x 1 and 12 x 6, Enter applies.
+ * The Arrange square (M.ORCH-T5216): one square in the sidebar that opens the table-size picker on its own layer, over
+ * everything and outside the sidebar (Main's window, ArrangePicker.tsx). Pressing it and dragging grows the grid with the
+ * pointer and the release applies; a press without a drag, or Enter or Space, leaves the picker open for a click or the
+ * arrows. Escape here, while the picker is open, closes it.
  */
-function GridPicker({ running, onPick }: { running: number; onPick: (size: GridSize) => void }) {
-  const [selection, setSelection] = useState<GridSize | undefined>(undefined);
-  const [dragging, setDragging] = useState(false);
-  const latest = useRef(selection);
+function ArrangeButton({ running, onPick }: { running: number; onPick: (size: GridSize) => void }) {
+  // Read once: each call makes a new object, which would subscribe again on every render.
+  const [native] = useState(orchestratorNative);
+  const [open, setOpen] = useState(false);
+  const square = useRef<HTMLSpanElement>(null);
+  const pick = useRef(onPick);
   useEffect(() => {
-    latest.current = selection;
+    pick.current = onPick;
   });
-  // A drag released outside the cells still applies what it highlighted.
+  useEffect(
+    () =>
+      native?.onArrangePicked?.((size) => {
+        setOpen(false);
+        if (size) pick.current(size);
+      }),
+    [native],
+  );
   useEffect(() => {
-    if (!dragging) return;
-    const up = () => {
-      setDragging(false);
-      if (latest.current) onPick(latest.current);
-    };
-    globalThis.addEventListener("pointerup", up);
-    return () => {
-      globalThis.removeEventListener("pointerup", up);
-    };
-  }, [dragging, onPick]);
-
-  const disabled = running === 0;
-  const visible = visibleGrid(selection);
-  const label = selection ? gridLabel(selection, running) : disabled ? "No CLI running" : "Drag to pick a grid";
-  const cellId = (col: number, row: number) => `orch-arrange-cell-${String(col)}-${String(row)}`;
-
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.key === "Enter" || e.key === " ") && selection) {
+    if (!open) return;
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
       e.preventDefault();
-      onPick(selection);
-      return;
-    }
-    const next = gridStep(selection, e.key);
-    if (!next) return;
-    e.preventDefault();
-    setSelection(next);
-  };
+      void native?.closeArrangePicker?.();
+    };
+    globalThis.addEventListener("keydown", key);
+    return () => {
+      globalThis.removeEventListener("keydown", key);
+    };
+  }, [open, native]);
 
+  if (!native?.openArrangePicker) return null;
+  const disabled = running === 0;
+  const openPicker = (dragging: boolean) => {
+    const rect = square.current?.getBoundingClientRect();
+    if (!rect || !native.openArrangePicker) return;
+    setOpen(true);
+    if (dragging) {
+      const release = () => {
+        globalThis.removeEventListener("pointerup", release);
+        globalThis.removeEventListener("pointercancel", release);
+        void native.releaseArrangePicker?.();
+      };
+      globalThis.addEventListener("pointerup", release);
+      globalThis.addEventListener("pointercancel", release);
+    }
+    void native.openArrangePicker({
+      anchor: { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      running,
+      dragging,
+    });
+  };
   return (
-    <div className="orch-arrange-grid">
-      <div
-        className="orch-arrange-grid__cells"
-        role="grid"
-        aria-multiselectable="true"
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled}
-        aria-label={`Arrange CLI windows: ${label}`}
-        aria-activedescendant={selection ? cellId(selection.cols - 1, selection.rows - 1) : undefined}
-        style={{ gridTemplateColumns: `repeat(${String(visible.cols)}, auto)` }}
-        onKeyDown={disabled ? undefined : onKeyDown}
-        onPointerLeave={() => {
-          if (!dragging) setSelection(undefined);
+    <Tooltip content={disabled ? "No CLI running" : "Press and drag to pick a grid"}>
+      <button
+        type="button"
+        className="orch-arrange__open"
+        aria-label="Pick a grid to arrange CLI windows"
+        aria-haspopup="grid"
+        aria-expanded={open}
+        disabled={disabled}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          openPicker(true);
         }}
-        onBlur={() => {
-          if (!dragging) setSelection(undefined);
+        onClick={(e) => {
+          // A pointer's press opened it already; Enter and Space click with no pointer (detail 0).
+          if (e.detail === 0) openPicker(false);
         }}
       >
-        {Array.from({ length: visible.rows }, (_, row) => (
-          <div key={row} role="row" className="orch-arrange-grid__row">
-            {Array.from({ length: visible.cols }, (_, col) => (
-              <div
-                key={col}
-                id={cellId(col, row)}
-                role="gridcell"
-                aria-selected={selection !== undefined && col < selection.cols && row < selection.rows}
-                className="orch-arrange-grid__cell"
-                onPointerEnter={() => {
-                  if (!disabled) setSelection(gridAt(col, row));
-                }}
-                onPointerDown={(e) => {
-                  if (disabled || e.button !== 0) return;
-                  e.preventDefault();
-                  setSelection(gridAt(col, row));
-                  setDragging(true);
-                }}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      <span className="orch-arrange-grid__label" aria-hidden="true">
-        {label}
-      </span>
-    </div>
+        <span ref={square} className="orch-arrange__square" aria-hidden="true" />
+      </button>
+    </Tooltip>
   );
 }
 
