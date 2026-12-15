@@ -337,11 +337,16 @@ export function sidebarNodes(
 }
 
 /** The machine and login keys the slice has expanded, plus `local` (the Agents nodes, which only this window opens). */
-export function expandedKeysOf(slice: SidebarSlice | undefined, local: ReadonlySet<string> = new Set()): Set<string> {
+export function expandedKeysOf(
+  slice: SidebarSlice | undefined,
+  local: ReadonlySet<string> = new Set(),
+  thisClosed = false,
+): Set<string> {
   const keys = new Set(local);
   for (const machine of slice?.machines ?? []) {
-    // This machine stays open (M.ORCH-T5117): its users and their CLIs are what the slide-in sidebar is for.
-    if (machine.expanded || machine.isThis) keys.add(sidebarKeys.machine(machine));
+    // This machine starts open (M.ORCH-T5117): its users and their CLIs are what the slide-in sidebar is for. Its chevron
+    // still folds it to its one line (M.ORCH-T5251), and it stays folded here (`thisClosed`) until opened again.
+    if (machine.isThis ? !thisClosed : machine.expanded) keys.add(sidebarKeys.machine(machine));
     for (const login of machine.logins) if (login.expanded) keys.add(sidebarKeys.login(machine, login));
   }
   return keys;

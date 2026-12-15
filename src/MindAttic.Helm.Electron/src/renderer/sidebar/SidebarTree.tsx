@@ -33,6 +33,9 @@ import {
 } from "./sidebarNodes";
 
 /** A login row as a drop target for a CLI tab dragged from the tab strip: the drop moves the CLI to this login. */
+/** Where this machine's fold is kept (M.ORCH-T5251): "1" when its chevron folded it. */
+const THIS_CLOSED_KEY = "orch.thisMachineClosed";
+
 /** Other machines' sections are shuttered (M.ORCH-T5117); localStorage orch.peers = "on" brings them back. */
 const peersOn = (): boolean => {
   try {
@@ -145,6 +148,8 @@ export function SidebarTree() {
   const openPeerTab = host.useHostCall("cmd.mesh.openPeerTab");
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const [localOpen, setLocalOpen] = useState<ReadonlySet<string>>(new Set());
+  // This machine folded by its chevron (M.ORCH-T5251), kept across restarts.
+  const [thisClosed, setThisClosed] = useState(() => localStorage.getItem(THIS_CLOSED_KEY) === "1");
   const route = useRoute();
   const runDrop = useRunDrop();
   const prefs = useCliPrefs();
@@ -164,10 +169,10 @@ export function SidebarTree() {
   const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
   const groupKeys = useMemo(() => repoGroupKeys(nodes), [nodes]);
   const expandedKeys = useMemo(() => {
-    const keys = expandedKeysOf(slice, localOpen);
+    const keys = expandedKeysOf(slice, localOpen, thisClosed);
     for (const key of groupKeys) if (!closedGroups.has(key)) keys.add(key);
     return keys;
-  }, [slice, localOpen, groupKeys, closedGroups]);
+  }, [slice, localOpen, thisClosed, groupKeys, closedGroups]);
   const selectedKeys = useMemo(() => {
     const tabId = route.params.tabId;
     if (!tabId || !slice) return new Set<string>();
@@ -186,6 +191,12 @@ export function SidebarTree() {
 
   const onExpandedChange = (keys: ReadonlySet<string>) => {
     setLocalOpen(localExpandedKeys(keys));
+    const here = slice?.machines.find((machine) => machine.isThis);
+    if (here) {
+      const closed = !keys.has(sidebarKeys.machine(here));
+      setThisClosed(closed);
+      localStorage.setItem(THIS_CLOSED_KEY, closed ? "1" : "0");
+    }
     setClosedGroups(new Set(groupKeys.filter((key) => !keys.has(key))));
     for (const change of expansionChanges(slice, keys)) void setExpanded.call(change);
   };

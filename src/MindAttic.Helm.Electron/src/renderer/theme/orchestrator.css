@@ -1186,3 +1186,14 @@ html.orch-slide .ma-sidebar {
 .orch-title-tip {
   white-space: pre-line;
 }
+
+/* No blue box (M.ORCH-T5251): clicking a row gives the tree keyboard focus, and the kit then ringed the whole tree and the row
+   under the keyboard. The row under the keyboard shows by the hover shade instead. */
+.orch-sidebar-tree.ma-treeview:focus-visible {
+  outline: none;
+}
+
+.orch-sidebar-tree.ma-treeview:focus-visible .ma-treeview__row--active {
+  outline: none;
+  background: var(--ma-hover);
+}
