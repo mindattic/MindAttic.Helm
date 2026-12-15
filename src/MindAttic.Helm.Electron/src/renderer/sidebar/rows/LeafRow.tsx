@@ -14,6 +14,7 @@ import {
 } from "../sidebarNodes";
 import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
+import { useFocusMode } from "../focusMode";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -95,7 +96,11 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
     <span
       className={shown ? "orch-sidebar-leaf__window orch-sidebar-leaf__window--shown" : "orch-sidebar-leaf__window"}
       data-window={shown ? "shown" : "hidden"}
-      title={shown ? `${title}'s window is open; right-click the row to bring it forward` : `${title} runs without a window; right-click the row to show it`}
+      title={
+        shown
+          ? `${title}'s window is open; right-click the row to bring it forward`
+          : `${title} runs without a window; right-click the row to show it`
+      }
       aria-label={shown ? "Window open" : "No window"}
     >
       {shown ? "\u25A3" : "\u25A1"}
@@ -112,7 +117,11 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
 function useStopCli(cli: SidebarCli): () => Promise<void> {
   const close = host.useHostCall("cmd.tab.close");
   return async () => {
-    const ok = await confirm({ title: "Stop CLI", message: `Stop ${cli.title}? Its CLI ends and its window closes.`, confirmLabel: "Stop" });
+    const ok = await confirm({
+      title: "Stop CLI",
+      message: `Stop ${cli.title}? Its CLI ends and its window closes.`,
+      confirmLabel: "Stop",
+    });
     if (ok && (await close.call({ tabId: cli.tabId })) === false)
       toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
   };
@@ -145,22 +154,54 @@ function StopButton({ cli, stop }: { readonly cli: SidebarCli; readonly stop: ()
 function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<void>): MenuItem[] {
   const visible = host.useHostCall("cmd.cli.visible");
   const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusMode = useFocusMode();
   const focus = async () => {
     if ((await focusWindow.call({ tabId: cli.tabId })) !== true)
-      toast({ kind: "warning", title: "Window not shown", message: `${cli.title}'s own window couldn't open; the log says why.` });
+      toast({
+        kind: "warning",
+        title: "Window not shown",
+        message: `${cli.title}'s own window couldn't open; the log says why.`,
+      });
   };
   const setShown = async (show: boolean) => {
     const now = await visible.call({ tabId: cli.tabId, visible: show });
     if (show && now !== true)
-      toast({ kind: "warning", title: "Window not opened", message: `${cli.title}'s own window couldn't open; the log says why.` });
+      toast({
+        kind: "warning",
+        title: "Window not opened",
+        message: `${cli.title}'s own window couldn't open; the log says why.`,
+      });
   };
   return [
     ...(shown
       ? [
-          { id: "cli.focusWindow", label: "Bring window forward", toolTip: "Bring its own window to the front", onSelect: () => void focus() },
-          { id: "cli.hideWindow", label: "Hide window", toolTip: "Close its window; the CLI runs on headless", onSelect: () => void setShown(false) },
+          {
+            id: "cli.focusWindow",
+            label: "Bring window forward",
+            toolTip: "Bring its own window to the front",
+            onSelect: () => void focus(),
+          },
+          {
+            id: "cli.focusMode",
+            label: "Focus on this alone",
+            toolTip: "Bring its window forward and minimise every other CLI window",
+            onSelect: () => void focusMode(cli.tabId, cli.title),
+          },
+          {
+            id: "cli.hideWindow",
+            label: "Hide window",
+            toolTip: "Close its window; the CLI runs on headless",
+            onSelect: () => void setShown(false),
+          },
         ]
-      : [{ id: "cli.showWindow", label: "Show window", toolTip: "Open the CLI in its own window", onSelect: () => void setShown(true) }]),
+      : [
+          {
+            id: "cli.showWindow",
+            label: "Show window",
+            toolTip: "Open the CLI in its own window",
+            onSelect: () => void setShown(true),
+          },
+        ]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
     { type: "separator" },
     { id: "cli.stop", label: "Stop", onSelect: () => void stop() },
@@ -168,7 +209,13 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
 }
 
 /** This machine's terminal CLI row: its status, window mark and presence marks, and its window menu (M.ORCH-T4984). */
-function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "cli" }>; readonly icon: ReactNode }) {
+function TerminalCliRow({
+  row,
+  icon,
+}: {
+  readonly row: Extract<SidebarRow, { kind: "cli" }>;
+  readonly icon: ReactNode;
+}) {
   const tabs = host.useHostState("tabs");
   const shown = windowShownOf(tabs, row.cli.tabId);
   const stop = useStopCli(row.cli);
@@ -180,7 +227,7 @@ function TerminalCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kin
       label={row.cli.title}
       title={withHeld(
         withAsking(
-          `Open ${row.cli.title}'s Virtual CLI; right-click for its own window`,
+          `Bring ${row.cli.title}'s window forward; right-click for more`,
           row.cli.status === "asking" ? row.cli.askingText : null,
         ),
         row.cli.heldText,
@@ -229,7 +276,10 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           label={row.cli.title}
           title={
             row.machine.isThis
-              ? withHeld(withAsking("", row.cli.status === "asking" ? row.cli.askingText : null), row.cli.heldText).trim() || undefined
+              ? withHeld(
+                  withAsking("", row.cli.status === "asking" ? row.cli.askingText : null),
+                  row.cli.heldText,
+                ).trim() || undefined
               : withHeld(
                   withAsking(
                     peerChat
@@ -242,7 +292,11 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           }
           className={peerChat ? "orch-sidebar-row--dim" : undefined}
           trailing={trailing}
-          menu={row.machine.isThis ? [{ id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) }] : undefined}
+          menu={
+            row.machine.isThis
+              ? [{ id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) }]
+              : undefined
+          }
           menuLabel={`${row.cli.title}'s menu`}
         />
       );

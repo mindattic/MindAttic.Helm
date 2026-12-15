@@ -4,16 +4,18 @@ import { SLIDE_IN_EVENT } from "../../shared/slide";
 import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, type FoundCli } from "./finder";
+import { useFocusMode } from "./focusMode";
 
 /**
  * The slide-in sidebar's Find (M.ORCH-T5121): it takes the keyboard each time the sidebar slides in. With nothing typed it
  * lists the CLIs waiting on you, across every person; typing narrows every CLI here by repo or person. Enter (or a click)
- * brings the highlighted CLI's window forward, the arrows move the highlight, and with nothing typed 1-9 pick one straight
- * away. The sidebar slides away once the CLI's window takes the focus.
+ * brings the highlighted CLI's window forward (Shift+Enter: alone, every other CLI window minimised), the arrows move the
+ * highlight, and with nothing typed 1-9 pick one straight away. The sidebar slides away once the CLI's window takes the focus.
  */
 export function CliFinder() {
   const machines = host.useHostState("sidebar")?.machines;
   const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusMode = useFocusMode();
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -45,7 +47,10 @@ export function CliFinder() {
       setHighlight(found.length === 0 ? 0 : (at + step + found.length) % found.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      bring(found[at]);
+      const cli = found[at];
+      // Shift+Enter: focus mode, that CLI alone with every other CLI window minimised (M.ORCH-T5125).
+      if (event.shiftKey && cli) void focusMode(cli.tabId, cli.title);
+      else bring(cli);
     } else if (query === "" && /^[1-9]$/.test(event.key)) {
       event.preventDefault();
       bring(found[Number(event.key) - 1]);

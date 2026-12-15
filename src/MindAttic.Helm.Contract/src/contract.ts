@@ -369,6 +369,11 @@ export default defineContract({
       t.boolean(),
       "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
     ),
+    'cmd.cli.solo': command(
+      t.object({ tabId: t.string(), others: t.array(t.string().describe("This machine's other CLI tabs, whose windows are minimised.")) }),
+      t.boolean(),
+      "Focus mode (M.ORCH-T5125): one CLI's window forward, the others minimised; whether it is shown now.",
+    ),
     'cmd.cli.tile': command(
       t.object({
         tabIds: t.array(t.string()),

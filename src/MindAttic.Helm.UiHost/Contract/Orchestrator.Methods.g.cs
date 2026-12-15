@@ -239,6 +239,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliFocus)]
     Task<bool> CmdCliFocusAsync(CmdCliFocusParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>Focus mode (M.ORCH-T5125): one CLI's window forward, the others minimised; whether it is shown now.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliSolo)]
+    Task<bool> CmdCliSoloAsync(CmdCliSoloParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Tile CLIs (M.ORCH-T5115, M.ORCH-T5118): each CLI's own window, opened when none is, laid out in an even cols x rows grid computed from the screen's work area; how many were placed.</summary>
     [HostMethod(OrchestratorMethodNames.CmdCliTile)]
     Task<double> CmdCliTileAsync(CmdCliTileParams parameters, CancellationToken cancellationToken);

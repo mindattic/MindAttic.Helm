@@ -20,6 +20,13 @@ public sealed record CliTileCommand(IReadOnlyList<string> TabIds, double? Cols =
     public const string Name = "cmd.cli.tile";
 }
 
+/// <summary>Focus mode (M.ORCH-T5125): brings CLI tab <paramref name="TabId"/>'s window forward and minimises
+/// <paramref name="Others"/>' windows; whether its window is shown now.</summary>
+public sealed record CliSoloCommand(string TabId, IReadOnlyList<string> Others)
+{
+    public const string Name = "cmd.cli.solo";
+}
+
 /// <summary>
 /// A CLI's own window as the sidebar and tabs see it (M.ORCH-T4983): <c>cmd.cli.focus</c> brings it forward, opening it
 /// (<see cref="CliVisibility.Set"/>) when none is, and every terminal tab of this machine carries whether its window is shown
@@ -35,6 +42,9 @@ public static partial class CliWindows
         commands.Declare<CliFocusCommand, bool>(CliFocusCommand.Name, "a sidebar CLI's click: its own window comes forward (M.ORCH-T4983)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
         commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId));
+        commands.Declare<CliSoloCommand, bool>(CliSoloCommand.Name, "Focus mode: one CLI forward, the others minimised (M.ORCH-T5125)",
+            p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
+        commands.Handle<CliSoloCommand, bool>(CliSoloCommand.Name, p => Solo(model, p.TabId, p.Others ?? []));
         commands.Declare<CliTileCommand, double>(CliTileCommand.Name,
             "Arrange CLIs: their own windows in a grid over the screen in use (M.ORCH-T5115, M.ORCH-T5118)",
             p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
@@ -82,6 +92,47 @@ public static partial class CliWindows
         log.Information("Focus CLI {Tab:l}: {What:l}", tabId,
             opened ? "its own window opened" : raised ? "its own window came forward" : "its window is shown but couldn't be brought forward");
         return Publish(model, tabId);
+    }
+
+    /// <summary>Focus mode (M.ORCH-T5125): every window of <paramref name="others"/> that's open is minimised (found without
+    /// summoning, so none flashes up first), then tab <paramref name="tabId"/>'s comes forward as <see cref="Focus"/> brings it;
+    /// whether it is shown now.</summary>
+    public static bool Solo(DashboardModel model, string tabId, IReadOnlyList<string> others)
+    {
+        var minimised = 0;
+        if (OperatingSystem.IsWindows())
+            foreach (var other in others.Where(o => !string.Equals(o, tabId, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var (shown, window) = CliVisibility.WindowOf(other);
+                if (shown && OpenWindowOf(other, window) is var hwnd && hwnd != IntPtr.Zero && !IsIconic(hwnd))
+                {
+                    ShowWindow(hwnd, 6 /* SW_MINIMIZE */);
+                    minimised++;
+                }
+            }
+        OrchestratorLog.For("Dashboard").Information("Focus mode on {Tab:l}: {Count} other CLI window(s) minimised", tabId, minimised);
+        return Focus(model, tabId);
+    }
+
+    /// <summary>Tab <paramref name="tabId"/>'s window as it is now (a TermViewer's own, else its Windows Terminal window by
+    /// title), never summoned; none when it isn't open.</summary>
+    private static IntPtr OpenWindowOf(string tabId, Process? window)
+    {
+        try
+        {
+            if (window is not null)
+            {
+                window.Refresh();
+                if (!window.HasExited && window.MainWindowHandle != IntPtr.Zero) return window.MainWindowHandle;
+            }
+            if (TermSessions.Get(tabId) is not { } session) return IntPtr.Zero;
+            var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
+            return TerminalWindowTitled(FallbackViewers.TabTitle(look, session));
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException)
+        {
+            return IntPtr.Zero;
+        }
     }
 
     /// <summary>Sets tab <paramref name="tabId"/>'s window state in the tabs slice now, not at the next pass; whether it's shown.</summary>
