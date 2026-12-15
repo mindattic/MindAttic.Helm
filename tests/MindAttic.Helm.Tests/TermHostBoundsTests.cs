@@ -91,7 +91,7 @@ public sealed class TermHostBoundsTests
     [Test, CancelAfter(60_000)]
     public void A_host_exits_when_its_CLI_exits_and_no_viewer_is_left_to_see_it()
     {
-        var exe = Path.Combine(AppContext.BaseDirectory, "MindAttic.Helm.TermHost.exe");
+        var exe = Path.Combine(AppContext.BaseDirectory, MindAttic.Helm.Platform.HelmNames.TermHost + ".exe");
         Assert.That(File.Exists(exe), Is.True, "the host is built beside the tests");
         var id = "bounds-" + Guid.NewGuid().ToString("N")[..12];
         var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() };

@@ -68,7 +68,7 @@ public sealed class LegacyExeMigrationTests
         var link = new Shortcut(@"C:\Users\u\Desktop\Orchestrator.lnk", OldExe, "", Dir, OldExe + ",0");
         var steps = Plan(Dir, [link], [], Present([NewExe, .. OldFiles()]), oldExeRunning: true);
         Assert.That(steps.OfType<DeleteFile>(), Is.Empty);
-        Assert.That(steps.OfType<RewriteShortcut>(), Has.Count.EqualTo(1));
+        Assert.That(steps.OfType<RewriteShortcut>().ToList(), Has.Count.EqualTo(1));
     }
 
     [Test]

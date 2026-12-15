@@ -62,7 +62,8 @@ public sealed class TimelapseCommandsTests
         await timelapse.SaveAsync(Png(), CancellationToken.None);
         at = Now.AddMinutes(30);
         await timelapse.SaveAsync(Png(), CancellationToken.None);
-        Assert.That(await timelapse.DueAsync(CancellationToken.None), Is.True);
+        // A frame was saved this very minute, so none is due (the interval is 15), and the window is still running: no GIF yet.
+        Assert.That(await timelapse.DueAsync(CancellationToken.None), Is.False);
         Assert.That(Directory.GetFiles(root, "*.gif"), Is.Empty);
 
         reset = reset.AddHours(5);

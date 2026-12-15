@@ -116,7 +116,8 @@ public static class QueueCommands
     {
         if (model.LoginsFeed.Last is not { } cards) return (null, null);
         var plan = Scheduler.Plan(cards.Snapshot, cards.Settings, model.Store.LoadAssignments());
-        return (cards, plan.Queue.FirstOrDefault(q => string.Equals(q.Id, id, StringComparison.OrdinalIgnoreCase)));
+        // An unapproved ticket waits outside the queue (Plan.AwaitingApproval): found there so Start can say it waits for approval.
+        return (cards, plan.Queue.Concat(plan.AwaitingApproval).FirstOrDefault(q => string.Equals(q.Id, id, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static QueueActed? Held(DashboardModel model, string id) => model.Tabs.Moves.ForTicket(id) is { } m

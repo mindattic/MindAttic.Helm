@@ -261,7 +261,7 @@ public sealed class TermRegistryTests
 
         Assert.That(spec.CommandLine, Is.EqualTo(request.ProcessCommandLine("pane-pipe")));
         Assert.That((spec.Directory, spec.Title, spec.Repo, spec.Login), Is.EqualTo((@"D:\Projects\Repo", "RD: Repo [Claude]", "Repo", (string?)null)));
-        Assert.That(spec.Environment, Is.Empty);
+        Assert.That(spec.Environment, Is.EqualTo(new Dictionary<string, string?> { [AccountDirs.EnvVar] = null }), "only CLAUDE_CONFIG_DIR removed (M.ORCH-T5101)");
         Assert.That(spec.IsMenu, Is.False, "not the Launcher's own menu");
     }
 

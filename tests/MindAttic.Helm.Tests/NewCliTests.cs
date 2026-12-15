@@ -26,7 +26,7 @@ public sealed class NewCliTests
     }
 
     private static readonly IReadOnlyList<CliProviderChoice> Providers =
-        [new("Claude", "Claude Code", ["claude-sonnet-5-5"]), new("Codex", "OpenAI Codex", []), new("Kimi", "Kimi Code", [])];
+        [new("Claude", "Claude Code", ["claude-sonnet-5-5"]), new("Codex", "OpenAI Codex", []), new("Kimi", "Kimi Code", []), new("Cursor", "Cursor Agent", [])];
 
     [Test]
     public void A_known_provider_terminal_or_chat_for_Claude_passes()
@@ -45,7 +45,7 @@ public sealed class NewCliTests
         Assert.Multiple(() =>
         {
             Assert.That(NewCli.Problems(new NewCliCommand("a@b.com", "Repo") { Provider = "Nope" }, Providers).Single(), Does.Contain("Not a provider"));
-            Assert.That(NewCli.Problems(new NewCliCommand("a@b.com", "Repo") { Provider = "Kimi", Kind = NewCli.Chat }, Providers).Single(), Does.Contain("Only Claude"));
+            Assert.That(NewCli.Problems(new NewCliCommand("a@b.com", "Repo") { Provider = "Cursor", Kind = NewCli.Chat }, Providers).Single(), Does.Contain("Only Claude"));
             Assert.That(NewCli.Problems(new NewCliCommand("a@b.com", "Repo") { Kind = "window" }, Providers).Single(), Does.Contain("page kind"));
             Assert.That(NewCli.Problems(new NewCliCommand("a@b.com", "Repo") { Model = "two words" }, Providers).Single(), Does.Contain("model"));
         });

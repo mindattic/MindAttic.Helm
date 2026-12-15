@@ -288,7 +288,9 @@ public sealed class CliCommandTests
     {
         // M.ORCH-T751: the dashboard's terminal panes are gone, and "Where CLIs open" with them.
         Assert.That(Run("settings"), Is.Zero);
-        Assert.That(output.ToString(), Does.Contain("CLIs open in Windows Terminal, a window per person").And.Not.Contain("panes"));
+        // The console wraps the line at its width, so compare with the line breaks folded to single spaces.
+        Assert.That(System.Text.RegularExpressions.Regex.Replace(output.ToString(), @"\s+", " "),
+            Does.Contain("CLIs open in Windows Terminal, a window per person").And.Not.Contain("panes"));
         Assert.That(typeof(OrchestratorSettings).GetProperty("TerminalHost"), Is.Null);
     }
 

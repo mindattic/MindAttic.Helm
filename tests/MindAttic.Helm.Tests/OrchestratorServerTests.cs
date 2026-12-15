@@ -37,14 +37,14 @@ public sealed class OrchestratorServerTests
         foreach (var (table, columns, _) in OrchestratorServer.Tables)
         {
             var sqlite = Sql.Read(c, null, $"PRAGMA table_info({table});", r => r.GetString(1));
-            var server = columns.Split(',').Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
+            var server = Regex.Split(columns, @",(?![^()]*\))").Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
             Assert.That(server, Is.EqualTo(sqlite), table);
         }
         // A machine-keyed table (M.ORCH-T5094) is its SQLite table's columns in order, with the machine it is on.
         foreach (var (table, columns, _) in OrchestratorServer.MachineTables)
         {
             var sqlite = Sql.Read(c, null, $"PRAGMA table_info({OrchestratorServer.SqliteTable(table)});", r => r.GetString(1));
-            var server = columns.Split(',').Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
+            var server = Regex.Split(columns, @",(?![^()]*\))").Select(d => Regex.Match(d.Trim(), "^\"?(\\w+)\"?").Groups[1].Value).ToList();
             Assert.That(server, Does.Contain("machine"), table);
             Assert.That(server.Where(n => n != "machine"), Is.EqualTo(sqlite), table);
         }
@@ -231,8 +231,8 @@ public sealed class OrchestratorServerTests
         Assert.That(file.LoadUsageSamples(), Is.Empty);
         Assert.That(file.LoadLedger(), Is.Empty);
         Assert.That(file.LoadTicketCosts(), Is.Empty);
-        // What the hooks still read from this file is untouched.
-        Assert.That(new JsonStore(store.Directory, file).LoadSettings().MaxSessionsPerRepo, Is.EqualTo(3));
+        // M.ORCH-T5096: the hooks read SQL Server too and nothing is mirrored, so the file's settings are cleared as well.
+        Assert.That(new JsonStore(store.Directory, file).LoadSettings().MaxSessionsPerRepo, Is.EqualTo(new OrchestratorSettings().MaxSessionsPerRepo));
     }
 
     [Test]

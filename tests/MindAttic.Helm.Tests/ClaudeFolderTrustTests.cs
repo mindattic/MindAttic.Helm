@@ -218,6 +218,7 @@ public sealed class ClaudeFolderTrustTests
     {
         var request = new PaneRequest("Shell", Checkout) { Command = ["pwsh"] };
 
-        Assert.That(TermLaunchSpec.From(request).Environment, Is.Empty);
+        // M.ORCH-T5101: the one entry is CLAUDE_CONFIG_DIR removed, so the host never inherits its starter's login folder.
+        Assert.That(TermLaunchSpec.From(request).Environment, Is.EqualTo(new Dictionary<string, string?> { [AccountDirs.EnvVar] = null }));
     }
 }
