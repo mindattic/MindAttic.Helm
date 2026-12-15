@@ -590,14 +590,16 @@ function Test-ClisIdle([string]$BusyExe = $cliExe) {
 # deployed CLI's `spawn` starts it outside the job instead (M.ORCH-T1691). A CLI from before that verb (a first deploy),
 # or none, answers non-zero without starting anything, and Start-Process does it as before. From session 0 (over SSH) it starts in
 # the signed-in user's desktop session instead, where it is seen (M.ORCH-T2817).
-function Start-Outliving([string]$path) {
+function Start-Outliving([string]$path, [string]$workingDirectory = '') {
     if (Test-SessionZero) { $null = Start-Interactive $path; return }
     if (Test-Path $cliExe) {
         try {
-            & $cliExe spawn -- $path *> $null
+            if ($workingDirectory) { & $cliExe spawn --cwd $workingDirectory -- $path *> $null }
+            else { & $cliExe spawn -- $path *> $null }
             if ($LASTEXITCODE -eq 0) { return }
         } catch { }
     }
+    if ($workingDirectory) { Start-Process -FilePath $path -WorkingDirectory $workingDirectory | Out-Null; return }
     Start-Process -FilePath $path
 }
 
@@ -787,7 +789,7 @@ function Install-StagedUiHost {
 # folder's UiHost is touched, never a TermHost. The token is never logged.
 # M.ORCH-T4819: full paths, since a frontend may start it as <install>\Tauri\..\UiHost\..., which a plain StartsWith misses.
 function Restart-UiHost {
-    $running = @(Get-Process -Name 'MindAttic.Orchestrator.UiHost*' -ErrorAction SilentlyContinue |
+    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'MindAttic.Orchestrator.UiHost*' } |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($uiHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     $discoveryDir = Get-DiscoveryDir
     $discovery = Join-Path $discoveryDir 'uihost.json'
@@ -963,7 +965,7 @@ function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Ex
                 }
                 $script:packagedDeployed = $true
             }
-            finally { if ($wasRunning -and (Test-Path -LiteralPath $installed)) { Start-Process -FilePath $installed -WorkingDirectory $To | Out-Null } }
+            finally { if ($wasRunning -and (Test-Path -LiteralPath $installed)) { Start-Outliving $installed $To } }
             # ChatHost's exe is a copy of node.exe and carries its version, not vN.
             $version = if ($ExeOnly) { '' } else { " (v$((Get-Item -LiteralPath $installed).VersionInfo.FileMajorPart))" }
             Write-Host "Deployed $installed$version" -ForegroundColor Green
@@ -980,7 +982,7 @@ function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Ex
 # build starts when it next exits, since UiHost starts a missing ChatHost. -ForceChatHost stops it then with host.shutdown,
 # forced after 10 seconds. Only that folder's ChatHost is touched. The token is never logged.
 function Restart-ChatHost {
-    $running = @(Get-Process -Name 'MindAttic.Orchestrator.ChatHost*' -ErrorAction SilentlyContinue |
+    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'MindAttic.Orchestrator.ChatHost*' } |
         Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path).StartsWith($chatHostOut + $sep, [System.StringComparison]::OrdinalIgnoreCase) })
     if (-not $running.Count) { return }
     $discoveryDir = Get-DiscoveryDir
@@ -1050,16 +1052,16 @@ function Restart-ChatHost {
     }
     Write-Host "The old ChatHost has exited$(if ($drained) { ' with no turn running' })." -ForegroundColor DarkGray
     if (Test-SessionZero) { Write-Host 'Session 0: ChatHost is left for UiHost to start.' -ForegroundColor DarkGray; return }
-    $installed = Join-Path $chatHostOut $chatHostExe
+    $chatHostPath = Join-Path $chatHostOut $chatHostExe
     $said = $null
     if (Test-Path $cliExe) {
-        try { $said = (& $cliExe spawn --no-window -- $installed 2> $null) -join "`n"; if ($LASTEXITCODE -ne 0) { $said = $null } } catch { $said = $null }
+        try { $said = (& $cliExe spawn --no-window -- $chatHostPath 2> $null) -join "`n"; if ($LASTEXITCODE -ne 0) { $said = $null } } catch { $said = $null }
     }
     if ($null -eq $said) {
-        try { $said = "(pid $((Start-Process -FilePath $installed -WorkingDirectory $chatHostOut -WindowStyle Hidden -PassThru -ErrorAction Stop).Id))" }
+        try { $said = "(pid $((Start-Process -FilePath $chatHostPath -WorkingDirectory $chatHostOut -WindowStyle Hidden -PassThru -ErrorAction Stop).Id))" }
         catch { Write-Host "Starting ChatHost FAILED: $($_.Exception.Message); UiHost starts it again." -ForegroundColor Red; return }
     }
-    Write-Host "Started $installed $(if ($said -match '\(pid \d+\)') { $Matches[0] }); it restores the open chats, each resuming its session." -ForegroundColor Green
+    Write-Host "Started $chatHostPath $(if ($said -match '\(pid \d+\)') { $Matches[0] }); it restores the open chats, each resuming its session." -ForegroundColor Green
 }
 
 # ── -DashboardOnly: Helm's dashboard beside the running Orchestrator (M.ORCH-T4950) ──
