@@ -1,6 +1,6 @@
 import { host } from "../host";
 import { TooltipDelaySync } from "../tooltips/TooltipDelay";
-import { ArrangeSquare, SavedLayouts } from "./ArrangeStrip";
+import { ArrangeSquare } from "./ArrangeStrip";
 import { FindButton } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
 import { PinButton } from "./PinButton";
@@ -33,11 +33,21 @@ export function CodeSidebar() {
   const { order, isCollapsed, toggleCollapsed, dragPropsFor } = usePanelGroup(PANELS.map((panel) => panel.key));
 
   const shown = (key: string) => key !== "orgs" || orgs?.hasOrgs === true;
-  const reorderable = order.filter(shown).length > 1;
+  // The machines have no panel header of their own (M.ORCH-T5249): each machine folds by its own
+  // chevron, so only Organizations is a panel, and with one panel there's nothing to reorder.
+  const reorderable = false;
 
   const panel = (key: string) => {
     const title = PANELS.find((entry) => entry.key === key)?.title ?? key;
     if (!shown(key)) return null;
+    if (key === "machines")
+      return (
+        <section key={key} className="orch-panel orch-panel--grow orch-panel--bare" aria-label="Machines">
+          <div className="orch-panel__body">
+            <SidebarTree />
+          </div>
+        </section>
+      );
     return (
       <SidebarPanel
         key={key}
@@ -46,20 +56,10 @@ export function CodeSidebar() {
         onToggleCollapsed={() => {
           toggleCollapsed(key);
         }}
-        className={key === "machines" ? "orch-panel--grow" : undefined}
         reorderable={reorderable}
         {...dragPropsFor(key)}
       >
-        {key === "orgs" ? (
-          <OrgStrip />
-        ) : (
-          // M.ORCH-T5117: Resources moved inside this machine's listing in the tree, and Add machine… is shuttered while Helm is
-          // scaled down to the slide-in tree (both components are kept for when they come back).
-          <>
-            <SavedLayouts />
-            <SidebarTree />
-          </>
-        )}
+        <OrgStrip />
       </SidebarPanel>
     );
   };
