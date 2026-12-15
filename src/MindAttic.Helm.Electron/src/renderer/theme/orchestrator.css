@@ -211,6 +211,75 @@ body {
   opacity: 0.55;
 }
 
+/* The ticket a CLI is on (M.ORCH-T5129), a chip on its row. */
+.orch-ticket-chip {
+  flex: none;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.orch-ticket-chip:hover {
+  color: var(--ma-text);
+  background: var(--ma-hover);
+}
+
+/* The done feed (M.ORCH-T5129) at the sidebar's foot. */
+.orch-done {
+  flex: none;
+  padding: 4px var(--ma-space-2) 6px;
+  border-top: 1px solid var(--ma-chrome-border);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-done > summary {
+  color: var(--ma-muted);
+  cursor: pointer;
+}
+
+.orch-done__list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-done__item {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.orch-done__item:hover {
+  background: var(--ma-hover);
+}
+
+.orch-done__title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-done__ago {
+  flex: none;
+  color: var(--ma-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* A CLI's own colour tag (M.ORCH-T5129), before its name. */
 .orch-cli-tag {
   display: inline-block;
@@ -345,6 +414,15 @@ body {
   font-size: 11px;
   line-height: 1.35;
   white-space: pre;
+}
+
+.orch-preview__doing {
+  margin-bottom: 4px;
+  overflow: hidden;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orch-preview__empty {

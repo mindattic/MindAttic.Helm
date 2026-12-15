@@ -31,6 +31,8 @@ import { allocateAction, allocateOf } from "../../pacing/pacing";
 import { providerChoices } from "../../app/providers";
 import { OPEN_PROJECT_PROVIDER } from "../../dialogs/openProject";
 import { runningClis } from "../layouts";
+import { carryOut } from "../../app/hostInstruction";
+import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -282,6 +284,33 @@ function AnswerButtons({ cli }: { readonly cli: SidebarCli }) {
   );
 }
 
+/** The ticket a CLI is on, as a chip on its row (M.ORCH-T5129): the newest one its notifications named; a click opens it. */
+function TicketChip({ tabId }: { readonly tabId: string }) {
+  const rows = host.useHostState("notifications")?.toasts.map((toast) => toast.row);
+  const openTicket = host.useHostCall("cmd.tickets.open");
+  const ticket = ticketsByTab(rows ?? []).get(tabId);
+  if (!ticket) return null;
+  const hold = (event: MouseEvent | PointerEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+  return (
+    <button
+      type="button"
+      className="orch-ticket-chip"
+      title={`On ${ticket}: open it`}
+      onMouseDown={hold}
+      onPointerDown={hold}
+      onKeyDown={hold}
+      onClick={(event) => {
+        event.stopPropagation();
+        void openTicket.call({ id: ticket }).then((instruction) => carryOut(instruction));
+      }}
+    >
+      {ticketChipText(ticket)}
+    </button>
+  );
+}
+
 /** How long a CLI has waited on you, on its row (M.ORCH-T5129): "asking 12m", warm from WARM_WAIT_MS. */
 function WaitMark({ tabId }: { readonly tabId: string }) {
   const waited = useWaitedMs(tabId);
@@ -462,6 +491,8 @@ function TerminalCliRow({
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(row.cli.tabId);
   const snoozed = useIsSnoozed(row.cli.tabId);
+  // What it's doing (M.ORCH-T5129), in its tooltip: the live-activity summary, when one is published for it.
+  const doing = doingBySession(host.useHostState("activity")?.rows ?? []).get(row.cli.tabId);
   return (
     <Leaf
       previewTab={row.cli.tabId}
@@ -488,7 +519,7 @@ function TerminalCliRow({
       }
       title={withHeld(
         withAsking(
-          `Bring ${row.cli.title}'s window forward; right-click for more`,
+          `${doing ? `Doing: ${doing}\n` : ""}Bring ${row.cli.title}'s window forward; right-click for more`,
           row.cli.status === "asking" ? row.cli.askingText : null,
         ),
         row.cli.heldText,
@@ -496,6 +527,7 @@ function TerminalCliRow({
       trailing={
         <span className="orch-sidebar-leaf__trail">
           {row.cli.status === "asking" && <AnswerButtons cli={row.cli} />}
+          <TicketChip tabId={row.cli.tabId} />
           <WaitMark tabId={row.cli.tabId} />
           <CliMarks tabId={row.cli.tabId} />
           <WindowMark shown={shown} title={row.cli.title} />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { host } from "../host";
 import { PEEK_DELAY_MS, useHoveredCli } from "./hoverPreview";
+import { doingBySession } from "./cliActivity";
 
 /**
  * The hover preview (M.ORCH-T5127, the Legion panel's sixth pick): at the sidebar's foot, the last screen lines of the CLI the
@@ -10,6 +11,7 @@ import { PEEK_DELAY_MS, useHoveredCli } from "./hoverPreview";
 export function CliPreview() {
   const tabId = useHoveredCli();
   const peek = host.useHostCall("cmd.cli.peek");
+  const activity = host.useHostState("activity")?.rows;
   const [shown, setShown] = useState<{ readonly tabId: string; readonly lines: readonly string[] } | undefined>(
     undefined,
   );
@@ -33,6 +35,7 @@ export function CliPreview() {
   if (tabId === undefined || shown?.tabId !== tabId) return null;
   return (
     <section className="orch-preview" aria-label="The hovered CLI's last lines" aria-live="polite">
+      {doing(activity, tabId)}
       {shown.lines.length === 0 ? (
         <div className="orch-preview__empty">Nothing on its screen yet</div>
       ) : (
@@ -40,4 +43,10 @@ export function CliPreview() {
       )}
     </section>
   );
+}
+
+/** What the hovered CLI is doing (M.ORCH-T5129), over its lines, when the live activity names it. */
+function doing(rows: readonly { readonly sessionId: string; readonly summary: string }[] | undefined, tabId: string) {
+  const summary = doingBySession(rows ?? []).get(tabId);
+  return summary ? <div className="orch-preview__doing">{summary}</div> : null;
 }

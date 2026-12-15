@@ -53,5 +53,12 @@ CLI groups under its new name).
 **Built (v117, not yet deployed):** 7's colour tag (Colour tag on a CLI row's menu, the login palette's twelve colours; a dot
 before the name). With Rename, 7 is done.
 
+**Built (v118, not yet deployed):** 8 (ticket chip: the newest ticket the CLI's shared notifications named, not yet its
+session's own claim), 9 (what it's doing: the live-activity summary, which the engine publishes only for a session no ticket is
+attributed to; in the row's tooltip and over the hover preview) and 17 (Recent: the newest `tickets` and `quiet`
+notifications). All three read slices the engine already publishes; none needed a new command.
+
+**Still to build:** 10 (stuck warning) and 14 (hand off).
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.
