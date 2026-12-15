@@ -39,6 +39,13 @@
   line-height: 16px;
 }
 
+/* A locked login's lock (M.ORCH-T5233): bare, after the name, its line no taller than the name's so nothing shifts. */
+.orch-login-card__lock {
+  flex: none;
+  font-size: 10px;
+  line-height: 1;
+}
+
 /* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
 .orch-login-card__clis {
   flex: none;

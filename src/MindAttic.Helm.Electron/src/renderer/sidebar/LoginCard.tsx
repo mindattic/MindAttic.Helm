@@ -58,9 +58,14 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       <Avatar name={login.name} size="xs" square title={tip || login.name} aria-hidden className="orch-sidebar-login__icon" />
       <span className="orch-login-card__body">
         <span className="orch-login-card__top">
-          {login.locked && <Badge kind={tabStatusKind("locked")} label={login.statusWord || "Locked"} />}
           {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
           <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
+          {/* Locked (M.ORCH-T5233): a small bare lock after the name, no badge circle, sized to sit inside the name's line. */}
+          {login.locked && (
+            <span className="orch-login-card__lock" role="img" aria-label={login.statusWord || "Locked"} title={login.statusWord || "Locked"}>
+              {"\u{1F512}"}
+            </span>
+          )}
           {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
           {here && windows.clis > 0 && (
             <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
