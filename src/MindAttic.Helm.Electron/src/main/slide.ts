@@ -1,3 +1,5 @@
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { BrowserWindow, screen, type Display, type Input, type Rectangle } from "electron";
 import { SLIDE_CLASS } from "../shared/slide";
 
@@ -17,6 +19,17 @@ const SLIDE_MS = 140;
 const SLIDE_STEPS = 7;
 /** The cover's shade. */
 const COVER = "rgba(8, 10, 14, 0.55)";
+
+/** What the slide does and what fails, one line each, in %LOCALAPPDATA%\\MindAttic\\Helm\\slide.log. */
+function say(line: string): void {
+  try {
+    const folder = join(process.env.LOCALAPPDATA ?? ".", "MindAttic", "Helm");
+    mkdirSync(folder, { recursive: true });
+    appendFileSync(join(folder, "slide.log"), `${new Date().toISOString()} ${line}\n`);
+  } catch {
+    // Logging never stops the slide.
+  }
+}
 
 /** Whether slide mode is on: always, unless MINDATTIC_HELM_FULL_WINDOW=1. */
 export const slideModeOn = (): boolean => process.env.MINDATTIC_HELM_FULL_WINDOW !== "1";
@@ -112,6 +125,15 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     const window = getWindow();
     if (!window || shown) return;
     shown = true;
+    try {
+      revealOn(window, display);
+    } catch (error) {
+      shown = false;
+      say(`reveal failed: ${String(error)}`);
+    }
+  };
+
+  const revealOn = (window: BrowserWindow, display?: Display) => {
     work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
     const shade = coverWindow();
     shade.setBounds(work);
@@ -123,6 +145,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     window.show();
     window.focus();
     animate(1);
+    say(`revealed on ${JSON.stringify(work)}`);
   };
 
   const conceal = () => {
@@ -153,12 +176,23 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   };
 
   let wired: BrowserWindow | undefined;
+  let saidNoWindow = false;
+  say("installed");
   const poll = setInterval(() => {
     const window = getWindow();
-    if (!window || window.isDestroyed()) return;
+    if (!window || window.isDestroyed()) {
+      if (!saidNoWindow) say("no main window yet");
+      saidNoWindow = true;
+      return;
+    }
     if (window !== wired) {
       wired = window;
-      wire(window);
+      try {
+        wire(window);
+        say("wired the main window");
+      } catch (error) {
+        say(`wiring failed: ${String(error)}`);
+      }
     }
     if (shown) {
       restingSince = undefined;
@@ -174,6 +208,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     restingSince ??= now;
     if (now - restingSince >= DWELL_MS) {
       restingSince = undefined;
+      say(`rested on the left edge at ${JSON.stringify(point)}`);
       reveal(display);
     }
   }, POLL_MS);
