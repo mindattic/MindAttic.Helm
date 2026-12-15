@@ -319,7 +319,9 @@ export function SettingsCog() {
           <header className="orch-settings-cog__header">
             <h2 className="orch-settings-cog__title">Settings</h2>
             <button type="button" className="orch-settings-cog__close" aria-label="Close settings" onClick={close}>
-              ×
+              <span className="ma-icon" aria-hidden="true">
+                {"\uE8BB"}
+              </span>
             </button>
           </header>
           <Textbox ref={search} type="search" placeholder="Find a setting" value={query} onValueChange={setQuery} />

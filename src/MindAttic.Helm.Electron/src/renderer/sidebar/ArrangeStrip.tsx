@@ -310,7 +310,9 @@ function SavedLayouts() {
               keep(layouts.filter((l) => l.name !== layout.name));
             }}
           >
-            ×
+            <span className="ma-icon" aria-hidden="true">
+              {"\uE8BB"}
+            </span>
           </button>
         </span>
       ))}

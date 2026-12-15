@@ -426,7 +426,7 @@ body {
 }
 
 .orch-slide-settings button {
-  height: 22px;
+  height: var(--ma-control-height);
   padding: 0 var(--ma-space-2);
   border: 1px solid var(--ma-control-border);
   border-radius: var(--ma-radius-sm);
@@ -442,7 +442,7 @@ body {
 
 .orch-slide-settings select {
   flex: 1;
-  height: 22px;
+  height: var(--ma-control-height);
   border: 1px solid var(--ma-field-border);
   border-radius: var(--ma-radius-sm);
   background: var(--ma-surface);
@@ -531,7 +531,7 @@ body {
 
 .orch-finder__input {
   width: 100%;
-  height: 30px;
+  height: var(--ma-control-height);
   padding: 0 var(--ma-space-2);
   border: 1px solid var(--ma-field-border);
   border-radius: var(--ma-radius-sm);
@@ -654,7 +654,7 @@ body {
 .orch-layouts__save,
 .orch-layouts__open,
 .orch-layouts__forget {
-  height: 24px;
+  height: var(--ma-control-height);
   border: 1px solid var(--ma-control-border);
   background: transparent;
   color: var(--ma-text);
@@ -682,8 +682,14 @@ body {
 }
 
 .orch-layouts__forget {
-  width: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ma-control-height);
+  padding: 0;
   border-left: 0;
+  font-size: var(--ma-text-xs);
+  line-height: 1;
   border-radius: 0 var(--ma-radius-sm) var(--ma-radius-sm) 0;
   color: var(--ma-muted);
 }
@@ -722,8 +728,10 @@ body {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
-  padding: 3px 4px;
+  min-height: var(--ma-control-height);
+  padding: 3px var(--ma-space-4);
   border: 1px solid transparent;
   border-radius: var(--ma-radius-sm);
   background: transparent;
