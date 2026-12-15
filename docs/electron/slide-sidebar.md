@@ -20,6 +20,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
 | Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |
 | Tell all of someone's CLIs the same thing | Their person row's menu › **Message its CLIs…**. The message is queued on each and sent as soon as that CLI is idle (e.g. "quicksave") |
+| Pause a CLI's /allocate | Right-click its row › **Pause /allocate** (its subagents finish, then it stops taking tickets); **Resume /allocate** starts it again. Shown only for a CLI the unattended page lists |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |

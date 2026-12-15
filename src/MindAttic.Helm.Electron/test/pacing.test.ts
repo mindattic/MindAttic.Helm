@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   allocateAction,
+  allocateOf,
   allocateText,
   allowAction,
   allowanceText,
@@ -49,4 +50,17 @@ void test("a CLI's /allocate button turns it off while on and on while off, for 
     label: "/allocate on",
     params: { sessionIds: ["s2"], on: true },
   });
+});
+
+void test("a sidebar CLI finds its /allocate state by its tab id, across every login (M.ORCH-T5129)", () => {
+  const slice = {
+    logins: [
+      { clis: [{ sessionId: "a1", allocate: true }] },
+      { clis: [{ sessionId: "b1", allocate: false }, { sessionId: "b2", allocate: true }] },
+    ],
+  } as unknown as Parameters<typeof allocateOf>[0];
+  assert.equal(allocateOf(slice, "b1")?.allocate, false);
+  assert.equal(allocateOf(slice, "a1")?.allocate, true);
+  assert.equal(allocateOf(slice, "zz"), undefined);
+  assert.equal(allocateOf(undefined, "a1"), undefined);
 });

@@ -26,6 +26,7 @@ import { useFocusMode } from "../focusMode";
 import { setHoveredCli } from "../hoverPreview";
 import { snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
 import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
+import { allocateAction, allocateOf } from "../../pacing/pacing";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -263,6 +264,9 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
   const snoozed = useIsSnoozed(cli.tabId);
   const peek = host.useHostCall("cmd.cli.peek");
   const reply = useReply(cli);
+  // M.ORCH-T5129: a CLI running /allocate can be paused (its subagents finish, then it stops taking tickets) or resumed here.
+  const allocation = allocateOf(host.useHostState("unattended"), cli.tabId);
+  const setAllocate = host.useHostCall("cmd.allocate.set");
   // M.ORCH-T5129: its last screen lines to the clipboard, read once from its TermHost as the hover preview reads them.
   const copyLines = async () => {
     const lines = await peek.call({ tabId: cli.tabId });
@@ -336,6 +340,18 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
             label: "Reply...",
             toolTip: "Type a line into it and press Enter, without bringing its window forward",
             onSelect: () => void reply(),
+          },
+        ]
+      : []),
+    ...(allocation
+      ? [
+          {
+            id: "cli.allocate",
+            label: allocation.allocate ? "Pause /allocate" : "Resume /allocate",
+            toolTip: allocation.allocate
+              ? "Its subagents finish, then it stops taking tickets"
+              : "It starts taking its repo's tickets again",
+            onSelect: () => void setAllocate.call(allocateAction(allocation).params),
           },
         ]
       : []),

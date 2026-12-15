@@ -60,6 +60,11 @@ export function allowanceText(login: Pick<UnattendedLogin, "allowedPastWeek">): 
   return login.allowedPastWeek ? "Allowed past its weekly target until the reset" : "Stops at its weekly cutoff";
 }
 
+/** CLI tab <paramref name="tabId"/>'s /allocate state from the unattended slice, or undefined when it isn't listed there
+ * (M.ORCH-T5129): a terminal CLI's session id is its tab id. */
+export const allocateOf = (slice: UnattendedSlice | undefined, tabId: string): UnattendedCli | undefined =>
+  slice?.logins.flatMap((login) => login.clis).find((cli) => cli.sessionId === tabId);
+
 /** A CLI's /allocate as its row reads it: off, on for its own repo, or on for the repos it names. */
 export function allocateText(cli: Pick<UnattendedCli, "allocate" | "allocateRepos">): string {
   if (!cli.allocate) return "/allocate off";

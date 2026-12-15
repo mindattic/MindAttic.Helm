@@ -42,5 +42,7 @@ idle and never answers a question.
 **Built (v113, not yet deployed):** 13 (broadcast, as **Message its CLIs…** on a person's menu rather than Ctrl-click, which
 would fight a click bringing a CLI forward; it queues through the existing prompt queue, so each CLI gets it once idle).
 
+**Built (v114, not yet deployed):** 19 (Pause / Resume /allocate on a CLI row's menu, through `cmd.allocate.set`).
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.
