@@ -29,13 +29,18 @@ python -m pytest tests/ui -v                        # the safe set: nothing is m
 python -m pytest tests/ui -v --run-disruptive       # also arranges, hides, focuses alone (windows restored after)
 $env:HELM_UI_THROWAWAY_CLI = "<row title of a CLI you started for this run>"
 python -m pytest tests/ui -v --run-destructive      # also answers, replies to and finally stops that throwaway CLI
+$env:HELM_UI_THROWAWAY_REPO = "<roster name of a repo nobody works in, e.g. MindAttic.Scratch>"
+python -m pytest tests/ui/test_open_cli.py -v --run-destructive  # opens a CLI for it with + Add, then stops it
 ```
+
+`HELM_UI_THROWAWAY_REPO` must not have a CLI running when the run starts (the test skips if it does, so the new one can be
+told apart). Each destructive test skips with a message when its variable is unset.
 
 `--run-slow` is reserved for tests that wait minutes (none yet). Failures save a full-desktop screenshot to `tests/ui/shots/`.
 
 Settings (environment): `HELM_UI_HOTKEY` (default `ctrl+alt+space`), `HELM_UI_NEXT_HOTKEY` (`ctrl+alt+n`),
 `HELM_UI_PROCESS`, `HELM_UI_SIDEBAR_TITLE` (regex), `HELM_UI_SLIDE_TIMEOUT` (s), `HELM_UI_DWELL_S` (0.5),
-`HELM_UI_SHOTS`; Auto.WindowsNav's `AUTOWINNAV_STEP_DELAY`, `AUTOWINNAV_CLICK_HOLD`, `AUTOWINNAV_KEY_DELAY`.
+`HELM_UI_SHOTS`, `HELM_UI_OPEN_TIMEOUT` (s, 60: a new CLI's row and window), `HELM_UI_STOP_TIMEOUT` (s, 20); Auto.WindowsNav's `AUTOWINNAV_STEP_DELAY`, `AUTOWINNAV_CLICK_HOLD`, `AUTOWINNAV_KEY_DELAY`.
 
 ## Rules every test keeps
 
@@ -44,7 +49,8 @@ Settings (environment): `HELM_UI_HOTKEY` (default `ctrl+alt+space`), `HELM_UI_NE
   clipboard, and (disruptive tests) every terminal window's place, size and minimised state.
 - It never stops, answers or replies to a CLI it didn't start: Stop is only ever confirmed then **Cancel**led, except
   on `HELM_UI_THROWAWAY_CLI` under `--run-destructive`. The throwaway is stopped by the last destructive test in
-  `test_rows.py`.
+  `test_rows.py`. The one CLI a test opens itself (`HELM_UI_THROWAWAY_REPO`, `test_open_cli.py`) is told apart from the
+  rest by comparing rows and terminal windows with the before-state, and only it is stopped.
 - A test that needs something the machine doesn't have (two CLIs, a waiting CLI, a chat row) skips and says why.
 
 ## What is covered
@@ -61,6 +67,7 @@ Settings (environment): `HELM_UI_HOTKEY` (default `ctrl+alt+space`), `HELM_UI_NE
 | `test_slide_settings.py` | every control present, capture + Escape, capture ignores a plain letter, a new hotkey works at once (restored), duplicate refusal both ways with the old keys still working, cover toggle, dense rows shrink the row pitch, group by repo, waiting first, every Warm/Stuck choice, Reset (destructive) |
 | `test_cog_tray_recent.py` | cog upper right beside Find, Close settings, Find a setting narrows, sliders in ms, Reset per setting, tray tooltip text, Recent header count and row click, the next-waiting hotkey, panel collapse/expand |
 | `test_a11y.py` | WCAG 2.2 AA (docs/research/WCAG_2_2_AA_SIDEBAR.md): Tab from Find reaches every control and each shows focus, text fields by their border colour with no ring outside, 24 px targets and the picker's 24 px pitch, every control named, button height equals the Find box's, Shift+F10 and the Menu key open a row's menu |
+| `test_open_cli.py` | + Add under the first person opens Open Project with the Filter focused, Escape closes it and nothing starts; typing narrows from the first character, ticking the throwaway repo and Add gives a new row under that person and a new terminal window, its row brings that window forward, × then Stop ends only it (throwaway repo) |
 | `test_drag_threshold.py` | a click with a 2 px wobble is a click (row and panel handle), a real panel drag reorders and is put back, a row drag onto nothing changes nothing |
 
 ## Located by coordinates, not names
