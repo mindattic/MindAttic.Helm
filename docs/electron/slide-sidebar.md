@@ -16,6 +16,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again |
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
+| Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
 | Quiet a CLI for a while | Right-click its row › **Snooze 30 minutes**. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
 | Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
 | Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |
@@ -106,7 +107,7 @@ If another app already holds the hotkey, Helm keeps running without it and says 
 **List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs) and **Group CLIs by repo** are in
 Slide-in settings too.
 They, the pins and the snoozes are this window's own, in localStorage (`orch.waitingFirst`, `orch.dense`, `orch.pinned`,
-`orch.snoozed`, `orch.groupBy`), not in `slide.json`.
+`orch.snoozed`, `orch.groupBy`, `orch.cliColours`), not in `slide.json`.
 
 ## Shuttered for now
 

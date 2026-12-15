@@ -24,7 +24,8 @@ import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
 import { setHoveredCli } from "../hoverPreview";
-import { snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
+import { setCliColour, snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
+import { LOGIN_SWATCHES } from "../loginCards";
 import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
 import { providerChoices } from "../../app/providers";
@@ -408,6 +409,32 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
       },
     },
     {
+      id: "cli.colour",
+      type: "submenu",
+      label: "Colour tag",
+      submenu: [
+        ...LOGIN_SWATCHES.map(([name, hex]) => ({
+          id: `cli.colour.${name}`,
+          type: "radio" as const,
+          label: name,
+          checked: prefs.colours[cli.tabId] === hex,
+          onSelect: () => {
+            setCliColour(cli.tabId, hex);
+          },
+        })),
+        { type: "separator" as const },
+        {
+          id: "cli.colour.none",
+          type: "radio" as const,
+          label: "None",
+          checked: prefs.colours[cli.tabId] === undefined,
+          onSelect: () => {
+            setCliColour(cli.tabId, null);
+          },
+        },
+      ],
+    },
+    {
       id: "cli.snooze",
       label: snoozed ? "Wake (notify me again)" : "Snooze 30 minutes",
       toolTip: "No notification, no glow, and the next-waiting hotkey skips it",
@@ -443,6 +470,9 @@ function TerminalCliRow({
       icon={icon}
       label={
         <>
+          {prefs.colours[row.cli.tabId] !== undefined && (
+            <span className="orch-cli-tag" style={{ background: prefs.colours[row.cli.tabId] }} aria-hidden />
+          )}
           {pinned && (
             <span className="orch-pin" title="Pinned" aria-label="Pinned">
               {"\u{1F4CC}"}

@@ -211,6 +211,17 @@ body {
   opacity: 0.55;
 }
 
+/* A CLI's own colour tag (M.ORCH-T5129), before its name. */
+.orch-cli-tag {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 1px 0;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
 /* Grouped by repo (M.ORCH-T5129): a heading per repo with how many CLIs work in it. */
 .orch-repo-group {
   display: flex;

@@ -9,6 +9,7 @@ export const SNOOZED_KEY = "orch.snoozed";
 export const WAITING_FIRST_KEY = "orch.waitingFirst";
 export const DENSE_KEY = "orch.dense";
 export const GROUP_BY_KEY = "orch.groupBy";
+export const COLOURS_KEY = "orch.cliColours";
 
 /** How long Snooze silences a CLI. */
 export const SNOOZE_MS = 30 * 60_000;
@@ -23,6 +24,19 @@ export interface CliPrefs {
   readonly dense: boolean;
   /** This machine's CLIs grouped by repo rather than by person. */
   readonly byRepo: boolean;
+  /** Each CLI's colour tag ("#RRGGBB"), by tab id. */
+  readonly colours: Readonly<Record<string, string>>;
+}
+
+/** <paramref name="colours"/> with <paramref name="tabId"/>'s tag set to <paramref name="colour"/>, or taken off for null. */
+export function withColour(
+  colours: Readonly<Record<string, string>>,
+  tabId: string,
+  colour: string | null,
+): Record<string, string> {
+  const kept = Object.entries(colours).filter(([id]) => id !== tabId);
+  if (colour !== null && /^#[0-9a-f]{6}$/i.test(colour)) kept.push([tabId, colour.toUpperCase()]);
+  return Object.fromEntries(kept);
 }
 
 /** <paramref name="pinned"/> with <paramref name="tabId"/> pinned if it wasn't, unpinned if it was. */
@@ -60,6 +74,16 @@ export function orderClis<T extends { readonly tabId: string; readonly status: s
     .map((entry) => entry.cli);
 }
 
+/** Stored colour tags: only "#RRGGBB" strings are kept. */
+function coloursOf(raw: unknown): Record<string, string> {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string" && /^#[0-9a-f]{6}$/i.test(entry[1]),
+    ),
+  );
+}
+
 /** Stored preferences, as read from <paramref name="read"/>; anything missing or broken is its default. */
 export function prefsOf(read: (key: string) => string | null): CliPrefs {
   const json = (key: string): unknown => {
@@ -81,6 +105,7 @@ export function prefsOf(read: (key: string) => string | null): CliPrefs {
     waitingFirst: read(WAITING_FIRST_KEY) === "on",
     dense: read(DENSE_KEY) === "on",
     byRepo: read(GROUP_BY_KEY) === "repo",
+    colours: coloursOf(json(COLOURS_KEY)),
   };
 }
 
@@ -107,6 +132,7 @@ export function setCliPrefs(change: Partial<CliPrefs>): void {
     if (change.snoozed) store?.setItem(SNOOZED_KEY, JSON.stringify(change.snoozed));
     if (change.waitingFirst !== undefined) store?.setItem(WAITING_FIRST_KEY, change.waitingFirst ? "on" : "off");
     if (change.dense !== undefined) store?.setItem(DENSE_KEY, change.dense ? "on" : "off");
+    if (change.colours) store?.setItem(COLOURS_KEY, JSON.stringify(change.colours));
     if (change.byRepo !== undefined) store?.setItem(GROUP_BY_KEY, change.byRepo ? "repo" : "person");
   } catch {
     // A full or blocked store keeps the change for this session only.
@@ -148,3 +174,8 @@ const subscribeSnoozes = (listener: () => void): (() => void) => {
 /** Whether <paramref name="tabId"/> is snoozed now, re-rendering when that changes. */
 export const useIsSnoozed = (tabId: string): boolean =>
   useSyncExternalStore(subscribeSnoozes, () => isSnoozed(current.snoozed, tabId, Date.now()));
+
+/** Sets or takes off a CLI's colour tag. */
+export const setCliColour = (tabId: string, colour: string | null): void => {
+  setCliPrefs({ colours: withColour(current.colours, tabId, colour) });
+};

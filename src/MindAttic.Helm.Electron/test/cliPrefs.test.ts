@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  COLOURS_KEY,
   DENSE_KEY,
   GROUP_BY_KEY,
   isSnoozed,
@@ -13,6 +14,7 @@ import {
   SNOOZED_KEY,
   togglePinned,
   WAITING_FIRST_KEY,
+  withColour,
   withSnooze,
 } from "../src/renderer/sidebar/cliPrefs.ts";
 
@@ -67,4 +69,17 @@ void test("stored preferences read back, and anything missing or broken is its d
   assert.equal(broken.waitingFirst, false);
   assert.equal(broken.dense, false);
   assert.equal(broken.byRepo, false);
+});
+
+void test("a colour tag is set, replaced and taken off, and only #RRGGBB is kept (M.ORCH-T5129)", () => {
+  const one = withColour({}, "a", "#2e7d32");
+  assert.deepEqual(one, { a: "#2E7D32" });
+  assert.deepEqual(withColour(one, "a", "#1565C0"), { a: "#1565C0" });
+  assert.deepEqual(withColour(one, "b", "#C62828"), { a: "#2E7D32", b: "#C62828" });
+  assert.deepEqual(withColour(one, "a", null), {});
+  assert.deepEqual(withColour(one, "a", "red"), {});
+  assert.deepEqual(
+    prefsOf((key) => (key === COLOURS_KEY ? JSON.stringify({ a: "#2E7D32", b: "blue", c: 5 }) : null)).colours,
+    { a: "#2E7D32" },
+  );
 });
