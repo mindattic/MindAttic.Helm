@@ -58,7 +58,7 @@ public static class HeavyGate
 
     /// <summary>
     /// The Python spliced into the pace gate. It needs <c>json</c>, <c>os</c>, <c>re</c>, <c>time</c> and <c>Path</c>, and
-    /// from the script around it <c>local_db</c>, <c>db_connect</c>, <c>orch_settings</c>, <c>cli_pid</c> and
+    /// from the script around it <c>local_db</c>, <c>db_connect</c>, <c>has_db</c>, <c>orch_settings</c>, <c>cli_pid</c> and
     /// <c>process_started</c>. <c>heavy_gate(data)</c> returns the refusal for a tool call, or None to let it through
     /// (holding a lease when the command is heavy).
     /// </summary>

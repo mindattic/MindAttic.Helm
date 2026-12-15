@@ -28,6 +28,8 @@ public sealed class HeavyLeaseTests
         def db_connect(timeout, path=None, **kw):
             import sqlite3
             return sqlite3.connect(path or ORCH_DB, timeout=timeout, **kw)
+        def has_db(path):
+            return os.path.isfile(path)
         def orch_settings():
             return {}
         def cli_pid(names=()):

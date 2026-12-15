@@ -14,7 +14,6 @@ public sealed class DashboardHostCommandsTests
 {
     private static readonly string[] HostRun =
     [
-        SessionsQuickSaveAllCommand.Name, SessionsQuickLoadAllCommand.Name,
         SetBillingCommand.Name,
     ];
 
@@ -37,6 +36,8 @@ public sealed class DashboardHostCommandsTests
         var commands = NewCommands();
 
         Assert.That(HostRun.Select(n => commands.Find(n)?.Handled), Has.All.EqualTo(false));
+        // Quick Save All and Quick Load All are run by Core itself now (OpenCliSaveAll, OpenCliLoadAll).
+        Assert.That(new[] { SessionsQuickSaveAllCommand.Name, SessionsQuickLoadAllCommand.Name }.Select(n => commands.Find(n)?.Handled), Has.All.EqualTo(true));
     }
 
     [Test]

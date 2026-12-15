@@ -553,6 +553,7 @@ public sealed record OrchestratorSettings
 
     /// <summary>Seconds between the dashboard's reads of each roster member's stored email-account credential state for the users
     /// slice (M.ORCH-T4025); never the password.</summary>
+    [MeshShared]
     public int UsersCredentialReadSeconds { get; init; } = 60;
 
     /// <summary>Seconds between the daemon's publishes of this machine's live CLIs to the shared <c>mesh_agents</c> directory (M.ORCH-T2716).</summary>
@@ -670,33 +671,42 @@ public sealed record OrchestratorSettings
     public int MeshRendezvousRegisterSeconds { get; init; } = 25;
 
     /// <summary>GB of RAM a mesh node must have free to be placed a ready leaf (M.ORCH-T3775, <see cref="Mesh.LeafPlacement"/>).</summary>
+    [MachineLocal]
     public double MeshPlacementMinFreeRamGb { get; init; } = 4;
 
     /// <summary>The CPU load above which a mesh node is placed no ready leaf (M.ORCH-T3775).</summary>
+    [MachineLocal]
     public double MeshPlacementMaxCpuPercent { get; init; } = 90;
 
     /// <summary>Minutes the Electron dashboard's UiHost keeps running with no client connected before it exits (M.ORCH-T3643).</summary>
+    [MeshShared]
     public int UiHostIdleExitMinutes { get; init; } = 10;
 
     /// <summary>Milliseconds UiHost gathers a burst of changes to one dashboard slice into one state patch (M.ORCH-T3646).</summary>
+    [MeshShared]
     public int UiHostSliceCoalesceMs { get; init; } = 33;
 
     /// <summary>Milliseconds UiHost first waits before reaching ChatHost again after losing it; each failed try doubles it up to
     /// <see cref="ChatHostReconnectMaxMs"/> (M.ORCH-T4678).</summary>
+    [MeshShared]
     public int ChatHostReconnectMinMs { get; init; } = 500;
 
     /// <summary>The longest UiHost waits between tries to reach ChatHost (M.ORCH-T4678).</summary>
+    [MeshShared]
     public int ChatHostReconnectMaxMs { get; init; } = 10000;
 
     /// <summary>Seconds between UiHost's <c>chat.list</c> calls to ChatHost, so chats made elsewhere appear (M.ORCH-T4678).</summary>
+    [MeshShared]
     public int ChatHostListPollSeconds { get; init; } = 5;
 
     /// <summary>Seconds an idle open chat may stay a twin of another open chat over the same Claude session before UiHost closes
     /// it in ChatHost (archived, reopenable; <see cref="Ui.Dashboard.Chats.ChatSweep"/>, M.ORCH-T5146); zero: never.</summary>
+    [MeshShared]
     public int StaleChatGraceSeconds { get; init; } = 120;
 
     /// <summary>Minutes an idle open chat may go with nothing sent or done in it before UiHost closes it in ChatHost (archived,
     /// reopenable; <see cref="Ui.Dashboard.Chats.ChatSweep.Unused"/>, M.ORCH-T5215); zero: never.</summary>
+    [MeshShared]
     public int IdleChatCloseMinutes { get; init; } = DefaultIdleChatCloseMinutes;
 
     /// <summary>The default <see cref="IdleChatCloseMinutes"/>.</summary>
@@ -706,6 +716,7 @@ public sealed record OrchestratorSettings
     public const int MaxIdleChatCloseMinutes = 10080;
 
     /// <summary>Milliseconds between ChatHost's <c>flow.report</c> calls to UiHost, so its flow shows in <c>flow.metrics</c> (M.ORCH-T4697).</summary>
+    [MeshShared]
     public int ChatHostFlowReportMs { get; init; } = 2000;
 
     /// <summary>Seconds between the daemon's passes taking this machine's cross-machine mail (<c>mesh_mail</c>) into its local
@@ -969,10 +980,12 @@ public sealed record OrchestratorSettings
     /// M.ORCH-T4926): off by default, so a CLI runs headless and shows only in its CLIProxy page. A login's own entry in
     /// <see cref="ShowCliWindowsByLogin"/> wins over it (<see cref="ShowsCliWindow"/>). Not mesh-shared: it opens windows on
     /// this machine's screen.</summary>
+    [MachineLocal]
     public bool ShowCliWindows { get; init; }
 
     /// <summary>Per-login overrides of <see cref="ShowCliWindows"/>, by email (matched ignoring case), set in the login's
     /// User Settings (M.ORCH-T4926). A login with no entry follows the global setting.</summary>
+    [MachineLocal]
     public Dictionary<string, bool> ShowCliWindowsByLogin { get; init; } = [];
 
     /// <summary>Whether a CLI started on <paramref name="login"/> opens its own window: the login's override when it has one,
@@ -1750,40 +1763,52 @@ public sealed record OrchestratorSettings
     public double HealthSampleSeconds { get; init; } = 30;
 
     /// <summary>Milliseconds each Flow rate is taken over, and between the Flow sampler's samples (M.ORCH-T3907).</summary>
+    [MeshShared]
     public int FlowSampleMs { get; init; } = 1000;
 
     /// <summary>Minutes of Flow rates each edge keeps in its history ring (M.ORCH-T3907).</summary>
+    [MeshShared]
     public int FlowHistoryMinutes { get; init; } = 15;
 
     /// <summary>Seconds an edge may hold queued data with nothing sent before flow.health reads it degraded (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowStallDegradedSeconds { get; init; } = 10;
 
     /// <summary>Seconds an edge may hold queued data with nothing sent before flow.health reads it unhealthy (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowStallUnhealthySeconds { get; init; } = 30;
 
     /// <summary>Minutes a chat turn may run with no chat event before flow.health reads it degraded (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowChatSilentDegradedMinutes { get; init; } = 5;
 
     /// <summary>Minutes a chat turn may run with no chat event before flow.health reads it unhealthy (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowChatSilentUnhealthyMinutes { get; init; } = 15;
 
     /// <summary>Percentage points under a login's cutoff at which flow.health reads it degraded (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowLoginMarginPercent { get; init; } = 5;
 
     /// <summary>Seconds after a host starts during which flow.health reads it restarting, degraded (M.ORCH-T3964).</summary>
+    [MeshShared]
     public int FlowHostRestartSeconds { get; init; } = 60;
 
     /// <summary>Seconds a Flow node, edge or login must stay unhealthy before the person gets a notice about it (M.ORCH-T3982).</summary>
+    [MeshShared]
     public int FlowNoticeAfterSeconds { get; init; } = 30;
 
     /// <summary>Seconds UiHost waits after starting ChatHost before it starts one again, the first restart's wait (M.ORCH-T4723).</summary>
+    [MeshShared]
     public int ChatHostRestartSeconds { get; init; } = 30;
 
     /// <summary>Longest wait in seconds between ChatHost restarts while each one exits soon after starting; a ChatHost that runs longer
     /// than this resets the wait to <see cref="ChatHostRestartSeconds"/> (M.ORCH-T4723).</summary>
+    [MeshShared]
     public int ChatHostRestartMaxSeconds { get; init; } = 300;
 
     /// <summary>The most times a second the team wall reads one watched terminal tab's screen text (M.ORCH-T4072).</summary>
+    [MeshShared]
     public int WallReadsPerSecond { get; init; } = 4;
 
     /// <summary>Growth per day (MB) in a machine-health figure such as the daemon's working set that <see cref="Health.LeakTrend"/> flags as a leak; 0 turns the test off.</summary>
@@ -1916,6 +1941,7 @@ public sealed record OrchestratorSettings
 
     /// <summary>Longest the daemon's start spends moving the rows left in data/orchestrator.db and orchestrator.local.db into SQL
     /// Server before it gives up for this start, leaving both files as they are (M.ORCH-T5097).</summary>
+    [MachineLocal]
     public double SqliteRetireSeconds { get; init; } = 120;
 
     /// <summary>Minutes between tries of <c>tickets db sync</c> when the ticket database has changed.</summary>

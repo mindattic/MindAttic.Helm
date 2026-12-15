@@ -92,7 +92,7 @@ public sealed class SliceAdapterTests
             Assert.That(slice!.Logins.Select(l => l.Login), Is.EqualTo(new[] { "a@example.com", "b@example.com" }));
             Assert.That(slice.Logins[0].Tabs.Select(t => t.Id), Is.EqualTo(new[] { "t1", "t2" }));
             Assert.That(slice.Logins[1].Tabs[0], Is.EqualTo(new TabEntry("t3", TabKind.Terminal, "Three", TabState.Busy, "#112233",
-                slice.Logins[1].Tabs[0].Order, null, null, null)));
+                slice.Logins[1].Tabs[0].Order, null, null, null, WindowShown: false)));
             Assert.That(slice.PendingMoves, Is.Empty);
         });
 
@@ -118,6 +118,9 @@ public sealed class SliceAdapterTests
                 OrchestratorStatePaths.Presence, OrchestratorStatePaths.Sidebar, OrchestratorStatePaths.Assigned,
                 OrchestratorStatePaths.Agents, OrchestratorStatePaths.Repos, OrchestratorStatePaths.Users, OrchestratorStatePaths.Orgs, OrchestratorStatePaths.TicketTree, OrchestratorStatePaths.Unattended, OrchestratorStatePaths.Guard, OrchestratorStatePaths.Broadcast,
                 OrchestratorStatePaths.Projects, OrchestratorStatePaths.Layout, OrchestratorStatePaths.Audit,
+                OrchestratorStatePaths.Chats, OrchestratorStatePaths.MeshJoins, OrchestratorStatePaths.Preferences,
+                OrchestratorStatePaths.Wall, OrchestratorStatePaths.Welcome,
+                OrchestratorStatePaths.FlowHealth, OrchestratorStatePaths.FlowMetrics, OrchestratorStatePaths.FlowTopology,
             }));
             foreach (var path in paths) Assert.That(state.Seq(path), Is.GreaterThanOrEqualTo(1), path);
             Assert.That(state.Get<HostStatsSlice>(OrchestratorStatePaths.HostStats)!.Drives, Is.Empty);
@@ -287,7 +290,11 @@ public sealed class SliceAdapterTests
         UiHostStartup.Configure(builder, new UiHostOptions(TimeSpan.FromMinutes(10)));
         builder.Services.AddSingleton(LaunchToken.FromValue(Token));
         var dir = temps.New();
-        builder.Services.AddSingleton(new DashboardModel(new ThreadPoolUiScheduler(), new JsonStore(Path.Combine(dir, "store")), new OrchestratorOptions { WorkspaceRoot = dir }));
+        builder.Services.AddSingleton(new DashboardModel(new ThreadPoolUiScheduler(), new JsonStore(Path.Combine(dir, "store")), new OrchestratorOptions { WorkspaceRoot = dir })
+        {
+            // The logins feed UiHost starts would otherwise read this machine's real logins over the ones a test puts in.
+            ReadLoginCards = _ => null,
+        });
         var app = builder.Build();
         app.MapElectronHost();
         await app.StartAsync();

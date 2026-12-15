@@ -61,14 +61,23 @@ public sealed class UiHostPeerTermSocketTests
         read = Read(listed: false, canInteract: true);
         second.Dispose();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        var closing = socket.ReceiveAsync(new byte[1024], timeout.Token);
-        while (!closing.IsCompleted)
+        // Each drop writes the page a "Reconnecting to ..." notice (binary) first; the socket's last message is its close.
+        var notices = 0;
+        Task<WebSocketReceiveResult> closing;
+        while (true)
         {
-            model.MeshFeed.Tick();
-            await Task.WhenAny(closing, Task.Delay(50));
+            closing = socket.ReceiveAsync(new byte[1024], timeout.Token);
+            while (!closing.IsCompleted)
+            {
+                model.MeshFeed.Tick();
+                await Task.WhenAny(closing, Task.Delay(50));
+            }
+            if (closing.Result.MessageType != WebSocketMessageType.Binary) break;
+            notices++;
         }
         Assert.Multiple(() =>
         {
+            Assert.That(notices, Is.GreaterThanOrEqualTo(1), "the page was told the stream dropped");
             Assert.That(closing.Result.MessageType, Is.EqualTo(WebSocketMessageType.Close));
             Assert.That(socket.CloseStatus, Is.EqualTo(WebSocketCloseStatus.NormalClosure));
         });

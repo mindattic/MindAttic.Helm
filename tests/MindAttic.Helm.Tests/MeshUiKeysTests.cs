@@ -10,7 +10,7 @@ public sealed class MeshUiKeysTests
 {
     [Test]
     public void The_registry_lists_exactly_the_shared_families() =>
-        Assert.That(MeshUiKeys.Families, Is.EqualTo(new[] { "sidebar/", "login/", "tab/", "group/", "setting/", "banner/", "badge/", "presence/", "queue/", "queueimg/" }));
+        Assert.That(MeshUiKeys.Families, Is.EqualTo(new[] { "sidebar/", "login/", "tab/", "group/", "setting/", "banner/", "badge/", "presence/", "chats/", "queue/", "queueimg/" }));
 
     private static readonly string[] SharedKeys =
     [
@@ -33,6 +33,7 @@ public sealed class MeshUiKeysTests
         MeshUiKeys.BannerKey("weekly-90"),
         MeshUiKeys.BadgeKey("ryan@example.com", "limit"),
         MeshUiKeys.PresenceKey("rig"),
+        MeshUiKeys.ChatsKey("rig"),
         MeshUiKeys.QueueItem("4f2a", "9c1e"),
         MeshUiKeys.QueueImageKey("4f2a", "ab12cd"),
         MeshUiKeys.SidebarLoginOrder("rig", "ryan@example.com"),

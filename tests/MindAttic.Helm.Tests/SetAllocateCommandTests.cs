@@ -65,6 +65,9 @@ public sealed class SetAllocateCommandTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "allocset-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
+        // The marks go to a scratch database of this test's own: the live one is SQL Server on a configured machine, which a test never reaches.
+        var live = CliMarks.Db;
+        CliMarks.Db = () => new Settings.OrchestratorDb(Settings.OrchestratorDb.StatePath(dir));
         try
         {
             CliMarks.Db().Open().Dispose();
@@ -79,6 +82,7 @@ public sealed class SetAllocateCommandTests
         }
         finally
         {
+            CliMarks.Db = live;
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
         }
     }

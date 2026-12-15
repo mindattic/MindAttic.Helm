@@ -36,7 +36,8 @@ public sealed class DashboardCommandsTests
 
         Assert.That(model.Commands, Is.SameAs(model.Commands));
         Assert.That(all.Select(c => c.Name), Is.Unique);
-        Assert.That(all.Select(c => c.Name), Has.All.Match(@"^cmd\.[A-Za-z]+\.[A-Za-z]+$"));
+        // The welcome wizard groups its steps one level deeper: cmd.welcome.<step>.<verb> (cmd.welcome.tools.install).
+        Assert.That(all.Select(c => c.Name), Has.All.Match(@"^cmd\.(?:welcome\.[A-Za-z]+|[A-Za-z]+)\.[A-Za-z]+$"));
         Assert.That(all.Select(c => c.Origin), Has.None.Empty);
         Assert.That(all.Select(c => c.Name), Is.SupersetOf(new[]
         {
@@ -87,7 +88,8 @@ public sealed class DashboardCommandsTests
         var fromJson = await commands.InvokeAsync(OpenTicketCommand.Name, Json("""{ "id": "M.ORCH-T1" }"""));
         var refused = await commands.InvokeAsync(OpenTicketCommand.Name, new OpenTicketCommand("not a ticket"));
 
-        Assert.That(opened.ResultAs<HostInstruction>(), Is.EqualTo(new HostInstruction(HostInstruction.OpenTicket, "M.ORCH-T3691")));
+        // Core also names the program that opens it (TicketsDesktop.OpenLaunch: where Tickets is installed on this machine), so only the kind and target are fixed.
+        Assert.That(opened.ResultAs<HostInstruction>(), Has.Property(nameof(HostInstruction.Kind)).EqualTo(HostInstruction.OpenTicket).And.Property(nameof(HostInstruction.Target)).EqualTo("M.ORCH-T3691"));
         Assert.That(fromJson.ResultAs<HostInstruction>()?.Target, Is.EqualTo("M.ORCH-T1"));
         Assert.That(refused.Ok, Is.False);
         Assert.That(refused.Problems.Single(), Does.Contain("Not a ticket id"));

@@ -492,16 +492,7 @@ internal static partial class GatewayApp
                 ? Results.NotFound()
                 : Results.Json(paths()));
 
-        // What this machine's links and channels carried (M.ORCH-T4117): only from loopback, and only the owner's own interact
-        // token, never a peer's, as POST /mesh/deploy. Totals and rates only; nothing of what was carried.
-        app.MapGet(MindAttic.Helm.Flow.MeshFlow.Route, (HttpContext http) =>
-        {
-            if (http.Connection.RemoteIpAddress is not { } address || !IPAddress.IsLoopback(address)) return Results.NotFound();
-            if (Authenticate(http, g) is not { } who) { AuditRefusal(g, "", RemoteOf(http), TokenRefusal(http)); return Results.Unauthorized(); }
-            if (!CanProbe(g, who) || who.Peer is not null) return Results.StatusCode(StatusCodes.Status403Forbidden);
-            return g.MeshFlow is { } flow ? Results.Json(flow()) : Results.NotFound();
-        });
-
+        // The owner's mesh-flow route is mapped with the peer's one, below (M.ORCH-T4117, M.ORCH-T4706).
         app.MapPost(GatewayMeshDeploy.Route, async (MeshDeployRequest? request, HttpContext http) =>
         {
             try
@@ -816,18 +807,28 @@ internal static partial class GatewayApp
             }
         });
 
-        app.MapGet(Mesh.Transport.FlowExchange.Route, (HttpContext http) =>
+        // GET /mesh/flow answers two callers (M.ORCH-T4117 and M.ORCH-T4706): the owner's own token from loopback reads this machine's
+        // links (above), a peer's token from off the machine reads this node's Flow summary. One route, so one handler decides.
+        static bool IsLoopback(HttpContext http) => http.Connection.RemoteIpAddress is { } a && IPAddress.IsLoopback(a);
+        app.MapGet(MindAttic.Helm.Flow.MeshFlow.Route, (HttpContext http) =>
         {
             try
             {
+                if (!IsLoopback(http))
+                {
+                    if (http.Connection.RemoteIpAddress is null) return Results.NotFound();
+                    if (Authenticate(http, g) is not { } peerWho) { AuditRefusal(g, "", RemoteOf(http), TokenRefusal(http)); return Results.Unauthorized(); }
+                    if (PeerOf(peerWho) is null) return Results.NotFound();
+                    var answer = Mesh.Transport.FlowExchange.Answer(Mesh.Transport.FlowBook.Default, DateTime.UtcNow, http.Request.Query["watch"] == "1");
+                    return answer is null ? Results.NoContent() : Results.Text(answer.ToJsonString(), "application/json");
+                }
                 if (Authenticate(http, g) is not { } who) { AuditRefusal(g, "", RemoteOf(http), TokenRefusal(http)); return Results.Unauthorized(); }
-                if (PeerOf(who) is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
-                var answer = Mesh.Transport.FlowExchange.Answer(Mesh.Transport.FlowBook.Default, DateTime.UtcNow, http.Request.Query["watch"] == "1");
-                return answer is null ? Results.NoContent() : Results.Text(answer.ToJsonString(), "application/json");
+                if (!CanProbe(g, who) || who.Peer is not null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+                return g.MeshFlow is { } flow ? Results.Json(flow()) : Results.NotFound();
             }
             catch (Exception ex)
             {
-                g.Log.Error(ex, "answering a peer's Flow summary failed; contained");
+                g.Log.Error(ex, "answering a Flow request failed; contained");
                 return Results.StatusCode(StatusCodes.Status500InternalServerError);
             }
         });

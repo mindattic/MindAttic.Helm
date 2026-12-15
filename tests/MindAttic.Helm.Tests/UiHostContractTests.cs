@@ -41,7 +41,9 @@ public sealed class UiHostContractTests
             Assert.That(info.Build, Is.EqualTo(BuildKind.Release));
 #endif
             Assert.That(info.UptimeSeconds, Is.GreaterThanOrEqualTo(0));
-            Assert.That(info, Is.EqualTo(host.Service<IElectronState>().Get<HostInfo>(OrchestratorStatePaths.HostInfo)));
+            // HostInfo carries lists, which a record compares by reference: the same value is the same JSON.
+            Assert.That(JsonSerializer.Serialize(info, HostJson.Options),
+                Is.EqualTo(JsonSerializer.Serialize(host.Service<IElectronState>().Get<HostInfo>(OrchestratorStatePaths.HostInfo), HostJson.Options)));
             Assert.That(JsonSerializer.SerializeToNode(info, HostJson.Options)!.AsObject().Select(p => p.Key),
                 Is.EquivalentTo(new[] { "machine", "nodeId", "appVersion", "build", "uptimeSeconds", "capabilities", "shells" }));
         });
@@ -92,7 +94,8 @@ public sealed class UiHostContractTests
         var reply = await UiHostTestHost.ReceiveAsync(socket, frame => (int?)frame["id"] == 3);
         var instruction = reply["result"].Deserialize<HostInstruction>(HostJson.Options);
 
-        Assert.That(instruction, Is.EqualTo(new HostInstruction(HostInstructionKind.OpenTicket, "M.ORCH-T3645")), reply.ToJsonString());
+        // Core also names the program that opens it (where Tickets is installed here), so only the kind and target are fixed.
+        Assert.That((instruction?.Kind, instruction?.Target), Is.EqualTo((HostInstructionKind.OpenTicket, "M.ORCH-T3645")), reply.ToJsonString());
     }
 
     [Test]
@@ -139,6 +142,10 @@ public sealed class UiHostContractTests
         await ElectronTestHost.SendAsync(socket, $$$"""{"jsonrpc":"2.0","id":3,"method":"{{{OrchestratorMethodNames.CmdSessionsPage}}}","params":{"path":"/code/cli/abc","login":"ann@x"}}""");
         var reply = await UiHostTestHost.ReceiveAsync(socket, frame => (int?)frame["id"] == 3);
         Assert.That((bool?)reply["result"], Is.True, reply.ToJsonString());
+
+        // The slice adapter gathers a change for SliceCoalesceMs before it publishes: subscribe once the store holds the page.
+        var published = host.Service<IElectronState>();
+        for (var wait = 0; wait < 100 && published.Get<SessionsSlice>(OrchestratorStatePaths.Sessions)?.Page is null; wait++) await Task.Delay(50);
 
         await ElectronTestHost.SendAsync(socket, """{"jsonrpc":"2.0","id":4,"method":"state.subscribe","params":{"paths":["sessions"]}}""");
         var snapshot = await UiHostTestHost.ReceiveAsync(socket, frame => (string?)frame["method"] == "state.snapshot");
