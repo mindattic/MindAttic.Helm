@@ -152,8 +152,14 @@ body {
 }
 
 .orch-sidebar-tree {
+  /* Muted text on a selected row's MaHoverStrong, lifted toward MaText to keep 4.5:1 (Dark's muted is 4.26:1 there). */
+  --orch-muted-selected: color-mix(in srgb, var(--ma-muted) 70%, var(--ma-text));
   flex: 1;
   background: var(--ma-chrome);
+}
+
+.orch-sidebar-tree .ma-treeview__row--selected {
+  --ma-muted: var(--orch-muted-selected);
 }
 
 /* The machines' Resources under the tree (M.ORCH-T4907): each machine's kit ProgressBars (text before and after) in its tint,

@@ -60,6 +60,7 @@ Settings (environment): `HELM_UI_HOTKEY` (default `ctrl+alt+space`), `HELM_UI_NE
 | `test_arrange.py` | picker 6x3, hover label, drag label "3 x 2 · 6 CLIs", growth toward and cap at 12x6, Waiting disabled; drag 3x2 and click 2x1 lay windows out in the exact grid of the work area, arrows + Enter, Waiting, a pinned window stays put; saved layouts save/forget/reopen |
 | `test_slide_settings.py` | every control present, capture + Escape, capture ignores a plain letter, a new hotkey works at once (restored), duplicate refusal both ways with the old keys still working, cover toggle, dense rows shrink the row pitch, group by repo, waiting first, every Warm/Stuck choice, Reset (destructive) |
 | `test_cog_tray_recent.py` | cog upper right beside Find, Close settings, Find a setting narrows, sliders in ms, Reset per setting, tray tooltip text, Recent header count and row click, the next-waiting hotkey, panel collapse/expand |
+| `test_a11y.py` | WCAG 2.2 AA (docs/research/WCAG_2_2_AA_SIDEBAR.md): Tab from Find reaches every control and each shows focus, text fields by their border colour with no ring outside, 24 px targets and the picker's 24 px pitch, every control named, button height equals the Find box's, Shift+F10 and the Menu key open a row's menu |
 | `test_drag_threshold.py` | a click with a 2 px wobble is a click (row and panel handle), a real panel drag reorders and is put back, a row drag onto nothing changes nothing |
 
 ## Located by coordinates, not names
