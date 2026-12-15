@@ -90,29 +90,29 @@ function HotkeyRow({
  * The sidebar's Slide-in settings (M.ORCH-T5128, the Legion panel's picks 15 and 17): the slide-in hotkey and the next-waiting
  * hotkey (press the keys you want, or turn one off), the cover behind the sidebar, and (M.ORCH-T5129) whether CLIs waiting on
  * you sort first and whether rows are dense. Main writes the hotkeys and the cover to slide.json, which the slide-in and the
- * tray pick up within a second; the other two are this window's own. Closed until opened; absent outside Electron.
+ * tray pick up within a second; the other two are this window's own. Absent outside Electron.
+ *
+ * M.ORCH-T5260: it is the settings window's first section, no longer a fold at the sidebar's foot. `ask` is the hotkey the
+ * banner's Change asked for while the window was shut, which this section captures as soon as it shows.
  */
-export function SlideSettingsPanel() {
+export function SlideSettingsPanel({ ask }: { readonly ask?: HotkeyName } = {}) {
   const native = orchestratorNative();
   const prefs = useCliPrefs();
   const [settings, setSettings] = useState<SlideSettings | undefined>(undefined);
   const [asked, setAsked] = useState<{ readonly which: HotkeyName; readonly times: number }>({
-    which: "hotkey",
-    times: 0,
+    which: ask ?? "hotkey",
+    times: ask ? 1 : 0,
   });
-  const details = useRef<HTMLDetailsElement>(null);
+  const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
     void native?.slideSettings?.().then(setSettings);
-    // M.ORCH-T5220: Main re-reads the hotkeys after each change (the banner's Use too), and the banner's Change opens this
-    // panel capturing that hotkey.
+    // M.ORCH-T5220: Main re-reads the hotkeys after each change (the banner's Use too), and the banner's Change has this
+    // section capture that hotkey.
     const reread = () => void native?.slideSettings?.().then(setSettings);
     const capture = (event: Event) => {
       const which = (event as CustomEvent<unknown>).detail === "nextHotkey" ? "nextHotkey" : "hotkey";
-      if (details.current) {
-        details.current.open = true;
-        details.current.scrollIntoView({ block: "nearest" });
-      }
+      section.current?.scrollIntoView({ block: "nearest" });
       setAsked((before) => ({ which, times: before.times + 1 }));
     };
     globalThis.addEventListener(HOTKEY_TROUBLE_EVENT, reread);
@@ -149,8 +149,8 @@ export function SlideSettingsPanel() {
   };
 
   return (
-    <details ref={details} className="orch-slide-settings">
-      <summary>Slide-in settings</summary>
+    <section ref={section} className="orch-settings-cog__section orch-slide-settings" aria-label="Slide-in settings">
+      <h3 className="orch-settings-cog__heading">Slide-in settings</h3>
       <HotkeyRow
         label="Slide in"
         hotkey={settings.hotkey}
@@ -254,6 +254,6 @@ export function SlideSettingsPanel() {
           "If another app already holds a hotkey, SideBar can't take it; a banner at the top says so and offers a free one."
         }
       </div>
-    </details>
+    </section>
   );
 }

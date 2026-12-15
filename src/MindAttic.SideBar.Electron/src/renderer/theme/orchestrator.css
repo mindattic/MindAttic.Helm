@@ -287,8 +287,7 @@ body {
   font-size: var(--ma-text-sm);
 }
 
-.orch-done > summary,
-.orch-slide-settings > summary {
+.orch-done > summary {
   min-height: var(--ma-control-height-sm);
   color: var(--ma-muted);
   line-height: var(--ma-control-height-sm);
@@ -411,11 +410,8 @@ body {
   border-color: var(--ma-accent-border);
 }
 
-/* The sidebar's Slide-in settings (M.ORCH-T5128): closed at the foot until opened. */
+/* The Slide-in settings (M.ORCH-T5128): the settings window's first section (M.ORCH-T5260). */
 .orch-slide-settings {
-  flex: none;
-  padding: 4px var(--ma-space-2) 6px;
-  border-top: 1px solid var(--ma-chrome-border);
   font-size: var(--ma-text-sm);
 }
 

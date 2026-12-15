@@ -1,5 +1,6 @@
 import { NumberBox, Range, Select, Textbox, Toggle, toast, useFocusTrap } from "@mindattic/electron-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { HOTKEY_CAPTURE_EVENT, type HotkeyName } from "../../shared/hotkeyTrouble";
 import { SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
@@ -21,6 +22,7 @@ import {
   placesOf,
   sliderOf,
 } from "./settingsList";
+import { SlideSettingsPanel } from "./SlideSettingsPanel";
 
 /** The cog: a rounded-box gear. */
 function CogIcon() {
@@ -278,6 +280,20 @@ function SettingEditor({ row, onSave }: { readonly row: SettingRow; readonly onS
 export function SettingsCog() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // M.ORCH-T5260: the hotkey banner's Change opens this window on the Slide-in section, capturing that hotkey.
+  const [ask, setAsk] = useState<HotkeyName | undefined>(undefined);
+  useEffect(() => {
+    const capture = (event: Event) => {
+      if (open) return; // The section, already showing, takes it itself.
+      setQuery("");
+      setAsk((event as CustomEvent<unknown>).detail === "nextHotkey" ? "nextHotkey" : "hotkey");
+      setOpen(true);
+    };
+    globalThis.addEventListener(HOTKEY_CAPTURE_EVENT, capture);
+    return () => {
+      globalThis.removeEventListener(HOTKEY_CAPTURE_EVENT, capture);
+    };
+  }, [open]);
   const [failed, setFailed] = useState<{ readonly name: string; readonly message?: string } | undefined>(undefined);
   const list = host.useHostCall("cmd.settings.list");
   const set = host.useHostCall("cmd.settings.set");
@@ -309,6 +325,7 @@ export function SettingsCog() {
 
   const close = () => {
     setOpen(false);
+    setAsk(undefined);
     setFailed(undefined);
   };
 
@@ -352,6 +369,7 @@ export function SettingsCog() {
           <div className="orch-settings-cog__body">
             {query.trim() === "" && (
               <>
+                <SlideSettingsPanel ask={ask} />
                 <SlideSection />
                 <SidebarSection />
               </>

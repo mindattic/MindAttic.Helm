@@ -5,7 +5,6 @@ import { FindButton } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
 import { PinButton } from "./PinButton";
 import { SettingsCog } from "./SettingsCog";
-import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
 import { HotkeyBanner } from "./HotkeyBanner";
 import { StuckWatcher } from "./StuckWatcher";
@@ -83,7 +82,6 @@ export function CodeSidebar() {
       {order.map((key) => panel(key))}
       <CliPreview />
       <DoneFeed />
-      <SlideSettingsPanel />
       <UserSettingsHost />
     </div>
   );
