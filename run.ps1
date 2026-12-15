@@ -853,7 +853,9 @@ function Restart-UiHost {
     $spawned = $false
     if (Test-Path $cliExe) {
         try {
-            $said = (& $cliExe spawn --no-window -- $uiHostExe 2> $null) -join "`n"
+            # In its own install folder (M.ORCH-T5276), never this repo's: a UiHost started here held the checkout, so the repo's
+            # folder couldn't be renamed while it ran.
+            $said = (& $cliExe spawn --no-window --cwd (Split-Path $uiHostExe) -- $uiHostExe 2> $null) -join "`n"
             if ($LASTEXITCODE -eq 0) {
                 $spawned = $true
                 if ($said -match '\(pid (\d+)\)') { $p = Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue }
@@ -862,7 +864,7 @@ function Restart-UiHost {
     }
     if ($spawned -and -not $p) { Write-Host "UiHost started but exited at once; a frontend starts one when it opens." -ForegroundColor Yellow; return }
     if (-not $spawned) {
-        try { $p = Start-Process -FilePath $uiHostExe -WindowStyle Hidden -PassThru -ErrorAction Stop }
+        try { $p = Start-Process -FilePath $uiHostExe -WorkingDirectory (Split-Path $uiHostExe) -WindowStyle Hidden -PassThru -ErrorAction Stop }
         catch { Write-Host "Starting UiHost FAILED: $($_.Exception.Message); a frontend starts it when it opens." -ForegroundColor Red; return }
     }
     Write-Host "Started $uiHostExe (pid $($p.Id)); waiting for it to answer..." -ForegroundColor DarkGray
