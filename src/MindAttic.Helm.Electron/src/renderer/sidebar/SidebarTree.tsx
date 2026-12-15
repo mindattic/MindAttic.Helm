@@ -104,7 +104,8 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
         </span>
       );
     case "resource":
-      // Clustered (M.ORCH-T5238): the row's bars stacked tight, together in half the space one row each took.
+      // Every bar in one block (M.ORCH-T5238, M.ORCH-T5242), drawn by the first row over the empty rows that keep its room.
+      if (row.bars.length === 0) return null;
       return (
         <span className="orch-resources__cluster">
           {row.bars.map((bar) => (

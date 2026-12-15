@@ -819,29 +819,32 @@ body {
   line-height: 1;
 }
 
-/* Resources bars in its machine's listing in the tree (M.ORCH-T5117), clustered two to a row (M.ORCH-T5238): stacked with no
-   gap, small text on a tight line, the same columns so every bar starts and ends at the same x. */
+/* Resources bars in its machine's listing in the tree (M.ORCH-T5117): one block, every bar on a 12px line with no gap between
+   (M.ORCH-T5238, M.ORCH-T5242), drawn from the top of the first resource row over the empty rows that keep its room. One grid
+   for all of them (each bar's parts join it): the label column, the bars, and the text column as wide as the longest text, so
+   the bars shorten and every text's last character stays in view. */
 .orch-resources__cluster {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-auto-rows: 12px;
+  align-items: center;
+  align-self: flex-start;
+  column-gap: var(--ma-space-2);
   min-width: 0;
-  height: 100%;
-}
-
-.orch-resources__bar--row {
-  --ma-progress-before: 2.4em;
-  --ma-progress-after: 8.5em;
-  flex: none;
-  min-width: 0;
-  min-height: 0;
+  margin-top: 4px;
   padding-right: var(--ma-space-2);
   font-size: 10px;
   line-height: 12px;
 }
 
+.orch-resources__cluster > .ma-progress {
+  display: contents;
+}
+
+.orch-resources__cluster .ma-progress__after {
+  white-space: nowrap;
+}
 
 .orch-sidebar-row {
   display: flex;
