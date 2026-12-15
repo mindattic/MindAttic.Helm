@@ -19,7 +19,9 @@ public static class TabActions
     internal static void Add(DashboardCommands commands, DashboardModel model)
     {
         commands.Handle<CloseTabCommand, bool>(CloseTabCommand.Name, (p, ct) => Task.Run(() => Close(model.Tabs, p.TabId), ct));
-        commands.Handle<RenameTabCommand, bool>(RenameTabCommand.Name, p => model.Tabs.Rename(p.TabId, p.Title.Trim()));
+        // Renamed here, the CLI is told too; renamed in the CLI, its node follows (M.ORCH-T5247).
+        commands.Handle<RenameTabCommand, bool>(RenameTabCommand.Name, p => CliTitles.Rename(model, p.TabId, p.Title));
+        CliTitles.Watch(model);
         commands.Handle<ReorderTabCommand, bool>(ReorderTabCommand.Name, p =>
         {
             if (!Reorder(model.Tabs, p.TabId, p.After, p.Before)) return false;

@@ -89,6 +89,8 @@ function Leaf({
     ) : (
       <span
         className="orch-sidebar-leaf__hover"
+        // F2 on the tree renames the CLI under the keyboard (M.ORCH-T5247): this names it.
+        data-cli-tab={previewTab}
         onMouseOver={() => {
           setHoveredCli(previewTab);
         }}

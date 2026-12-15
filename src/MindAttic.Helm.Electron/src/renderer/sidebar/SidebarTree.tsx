@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactN
 import { openRoute } from "../app/routes";
 import { openPeerChat } from "../chat/peerChat";
 import { openOpenProjectDialog } from "../dialogs/OpenProjectDialog";
+import { renameCli } from "../app/keymap";
 import { host } from "../host";
 import { tabDropPlan, treeDropPlan } from "../tabs/drops";
 import { loginOfTab } from "../tabs/tabStrip";
@@ -293,6 +294,15 @@ export function SidebarTree() {
                 clientY: box.top + box.height / 2,
               }),
             );
+            return;
+          }
+          // F2 renames the CLI under the keyboard (M.ORCH-T5247), as its right-click Rename... does.
+          if (event.key === "F2") {
+            const tabId = row?.querySelector<HTMLElement>("[data-cli-tab]")?.dataset.cliTab;
+            if (!tabId) return;
+            event.preventDefault();
+            event.stopPropagation();
+            void renameCli(tabId);
             return;
           }
           if (event.key !== "Delete") return;
