@@ -4,6 +4,9 @@ import { SLIDE_IN_EVENT } from "../../shared/slide";
 import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
+import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
+import { useCliPrefs } from "./cliPrefs";
+import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "./waitClock";
 import { useFocusMode } from "./focusMode";
 import { setHoveredCli } from "./hoverPreview";
 
@@ -17,12 +20,26 @@ export function CliFinder() {
   const machines = host.useHostState("sidebar")?.machines;
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const focusMode = useFocusMode();
+  const answer = host.useHostCall("cmd.cli.answer");
+  const notices = host.useHostState("notifications")?.toasts;
+  const activity = host.useHostState("activity")?.rows;
+  const prefs = useCliPrefs();
+  const tickets = useMemo(() => ticketsByTab((notices ?? []).map((toast) => toast.row)), [notices]);
+  const doing = useMemo(() => doingBySession(activity ?? []), [activity]);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
   const all = useMemo(() => findableClis(machines), [machines]);
-  const found = useMemo(() => findClis(all, query), [all, query]);
+  const found = useMemo(
+    () =>
+      findClis(all, query, {
+        ticketOf: (tabId) => tickets.get(tabId),
+        doingOf: (tabId) => doing.get(tabId),
+        pinned: prefs.pinned,
+      }),
+    [all, query, tickets, doing, prefs.pinned],
+  );
   const at = Math.min(highlight, Math.max(0, found.length - 1));
 
   // The highlighted CLI's last lines show at the sidebar's foot (M.ORCH-T5127) while Find lists any.
@@ -48,7 +65,22 @@ export function CliFinder() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const action = finderKeyAction(event.key, event.shiftKey, query, at, found.length);
+    const action = finderKeyAction(event.key, event.shiftKey, query, at, found.length, { ctrl: event.ctrlKey });
+    if (action?.kind === "toTree") {
+      // Tab into the tree (M.ORCH-T5130): its arrows and Enter take over.
+      const tree = document.querySelector<HTMLElement>(".orch-sidebar-tree");
+      if (tree) {
+        event.preventDefault();
+        tree.focus();
+      }
+      return;
+    }
+    if (action?.kind === "answer") {
+      event.preventDefault();
+      const cli = found[action.index];
+      if (cli?.status === "asking") void answer.call({ tabId: cli.tabId, yes: action.yes });
+      return;
+    }
     // Enter and the number keys are Find's own even when nothing is listed, so they never type into the box.
     if (action || event.key === "Enter" || (query === "" && /^[1-9]$/.test(event.key))) event.preventDefault();
     if (action?.kind === "move") setHighlight(action.to);
@@ -65,8 +97,9 @@ export function CliFinder() {
         ref={input}
         className="orch-finder__input"
         type="search"
-        placeholder="Find a CLI by repo or person"
-        aria-label="Find a CLI by repo or person"
+        placeholder="Find a CLI by repo, person or ticket"
+        aria-label="Find a CLI by repo, person, ticket or what it's doing"
+        title="Enter brings it forward, Shift+Enter alone; Ctrl+Y / Ctrl+N answer it; Tab moves into the tree"
         aria-controls="orch-finder-list"
         value={query}
         spellCheck={false}
@@ -104,6 +137,12 @@ export function CliFinder() {
                     <span className="orch-finder__person">{cli.person}</span>
                     {cli.asking && <span className="orch-finder__asking">{cli.asking}</span>}
                   </span>
+                  <span className="orch-finder__meta">
+                    <FoundWait tabId={cli.tabId} />
+                    {tickets.has(cli.tabId) && (
+                      <span className="orch-finder__ticket">{ticketChipText(tickets.get(cli.tabId) ?? "")}</span>
+                    )}
+                  </span>
                 </button>
               </li>
             );
@@ -111,5 +150,14 @@ export function CliFinder() {
         </ul>
       )}
     </div>
+  );
+}
+
+/** How long a Find result has waited (M.ORCH-T5130), warm past WARM_WAIT_MS. */
+function FoundWait({ tabId }: { readonly tabId: string }) {
+  const waited = useWaitedMs(tabId);
+  if (waited === undefined) return null;
+  return (
+    <span className={waited >= WARM_WAIT_MS ? "orch-wait orch-wait--warm" : "orch-wait"}>{waitLabel(waited)}</span>
   );
 }

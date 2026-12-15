@@ -27,3 +27,6 @@ better: quicker to reach from the keyboard, clearer at a glance, quieter when no
 | 20 | **Arrange the waiting** | The Arrange strip gets **Waiting**: lay out just the CLIs waiting on you |
 
 Built in that order where it is cheap, with tests for every pure piece. Nothing deploys until the owner says so.
+
+**Built (v122, not yet deployed):** 1–5 (Find matches tickets and activity, shows waits and tickets, lists pinned after
+waiting, answers with Ctrl+Y / Ctrl+N, and Tab moves into the tree).

@@ -40,11 +40,20 @@ export function findableClis(machines: readonly SidebarMachine[] | undefined): F
     );
 }
 
+/** What else Find knows about each CLI (M.ORCH-T5130): its ticket and what it's doing, which typing also matches, and which
+ * CLIs are pinned, which list right after the waiting ones. */
+export interface FindExtras {
+  readonly ticketOf?: (tabId: string) => string | undefined;
+  readonly doingOf?: (tabId: string) => string | undefined;
+  readonly pinned?: ReadonlySet<string>;
+}
+
 /**
- * What the finder lists for <paramref name="query"/>: nothing typed, the CLIs waiting on you; typed, every CLI whose title or
- * person holds each word typed (any case), those waiting on you first. At most FIND_LIMIT.
+ * What the finder lists for <paramref name="query"/>: nothing typed, the CLIs waiting on you; typed, every CLI whose title,
+ * person, ticket or doing holds each word typed (any case). Those waiting on you first, then pinned ones, then the rest. At most
+ * FIND_LIMIT.
  */
-export function findClis(clis: readonly FoundCli[], query: string): FoundCli[] {
+export function findClis(clis: readonly FoundCli[], query: string, extras: FindExtras = {}): FoundCli[] {
   const words = query
     .toLowerCase()
     .split(/\s+/)
@@ -53,12 +62,15 @@ export function findClis(clis: readonly FoundCli[], query: string): FoundCli[] {
     words.length === 0
       ? clis.filter((cli) => waitingOnYou(cli.status))
       : clis.filter((cli) => {
-          const text = `${cli.title} ${cli.person}`.toLowerCase();
+          const text =
+            `${cli.title} ${cli.person} ${extras.ticketOf?.(cli.tabId) ?? ""} ${extras.doingOf?.(cli.tabId) ?? ""}`.toLowerCase();
           return words.every((word) => text.includes(word));
         });
+  const pinned = extras.pinned ?? new Set<string>();
   return [
     ...matches.filter((cli) => waitingOnYou(cli.status)),
-    ...matches.filter((cli) => !waitingOnYou(cli.status)),
+    ...matches.filter((cli) => !waitingOnYou(cli.status) && pinned.has(cli.tabId)),
+    ...matches.filter((cli) => !waitingOnYou(cli.status) && !pinned.has(cli.tabId)),
   ].slice(0, FIND_LIMIT);
 }
 
@@ -102,6 +114,9 @@ export type FinderKeyAction =
   | { readonly kind: "move"; readonly to: number }
   | { readonly kind: "bring"; readonly index: number }
   | { readonly kind: "solo"; readonly index: number }
+  // M.ORCH-T5130: Ctrl+Y / Ctrl+N answer the highlighted CLI's question; Tab moves into the tree.
+  | { readonly kind: "answer"; readonly index: number; readonly yes: boolean }
+  | { readonly kind: "toTree" }
   | undefined;
 
 /**
@@ -115,7 +130,11 @@ export function finderKeyAction(
   query: string,
   at: number,
   count: number,
+  mods: { readonly ctrl?: boolean } = {},
 ): FinderKeyAction {
+  if (mods.ctrl === true && (key === "y" || key === "Y" || key === "n" || key === "N"))
+    return count === 0 ? undefined : { kind: "answer", index: Math.min(at, count - 1), yes: key.toLowerCase() === "y" };
+  if (key === "Tab" && !shift) return { kind: "toTree" };
   if (key === "ArrowDown" || key === "ArrowUp") {
     if (count === 0) return { kind: "move", to: 0 };
     return { kind: "move", to: (at + (key === "ArrowDown" ? 1 : -1) + count) % count };

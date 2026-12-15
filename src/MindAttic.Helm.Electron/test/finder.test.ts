@@ -152,3 +152,39 @@ void test("with nothing typed 1-9 bring that place's CLI; once something is type
   assert.equal(finderKeyAction("1", false, "mind", 0, 3), undefined);
   assert.equal(finderKeyAction("a", false, "", 0, 3), undefined);
 });
+
+void test("typing also matches a CLI's ticket and what it's doing; pinned ones list after the waiting ones (M.ORCH-T5130)", () => {
+  const clis = [
+    { tabId: "a", title: "Helm", person: "amy", status: "idle", asking: null },
+    { tabId: "b", title: "Docs", person: "jordan", status: "idle", asking: null },
+    { tabId: "c", title: "Prose", person: "erin", status: "asking", asking: "ok?" },
+  ];
+  const extras = {
+    ticketOf: (tabId: string) => (tabId === "b" ? "M.ORCH-T5130" : undefined),
+    doingOf: (tabId: string) => (tabId === "a" ? "editing CliWindows.cs" : undefined),
+    pinned: new Set(["b"]),
+  };
+  assert.deepEqual(
+    findClis(clis, "t5130", extras).map((cli) => cli.tabId),
+    ["b"],
+  );
+  assert.deepEqual(
+    findClis(clis, "cliwindows", extras).map((cli) => cli.tabId),
+    ["a"],
+  );
+  // Waiting first, then pinned, then the rest.
+  assert.deepEqual(
+    findClis(clis, "o", { pinned: new Set(["b"]) }).map((cli) => cli.tabId),
+    ["c", "b"],
+  );
+});
+
+void test("Ctrl+Y and Ctrl+N answer the highlighted CLI, and Tab moves into the tree (M.ORCH-T5130)", () => {
+  assert.deepEqual(finderKeyAction("y", false, "", 1, 3, { ctrl: true }), { kind: "answer", index: 1, yes: true });
+  assert.deepEqual(finderKeyAction("N", true, "", 5, 3, { ctrl: true }), { kind: "answer", index: 2, yes: false });
+  assert.equal(finderKeyAction("y", false, "", 0, 0, { ctrl: true }), undefined);
+  // Without Ctrl, y is typing.
+  assert.equal(finderKeyAction("y", false, "", 0, 3), undefined);
+  assert.deepEqual(finderKeyAction("Tab", false, "", 0, 3), { kind: "toTree" });
+  assert.equal(finderKeyAction("Tab", true, "", 0, 3), undefined);
+});

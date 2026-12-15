@@ -183,6 +183,21 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* Find's wait and ticket on each result (M.ORCH-T5130). */
+.orch-finder__meta {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.orch-finder__ticket {
+  color: var(--ma-muted);
+  font-size: 10px;
+}
+
 /* Round two (M.ORCH-T5129): how long a CLI has waited, pins, snoozes and dense rows. */
 .orch-wait {
   flex: none;

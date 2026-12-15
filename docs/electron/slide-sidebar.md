@@ -11,7 +11,8 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Bring the sidebar in | Rest the pointer on the leftmost pixel column of the leftmost screen for 0.5 s, or press the hotkey (Ctrl+Alt+Space by default) |
 | Put it away | Press Escape, press the hotkey again, or click anywhere outside it |
 | See what's waiting on you | Just bring the sidebar in. **Find** at the top lists every CLI waiting on you, across all people, with what it asks |
-| Jump to a CLI by name | Start typing part of its repo or its person's name, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list |
+| Jump to a CLI by name | Start typing part of its repo, its person's name, its ticket or what it's doing, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list. Each result shows its wait and ticket; pinned CLIs list right after the waiting ones |
+| Answer from Find | With a waiting CLI highlighted, **Ctrl+Y** answers Yes and **Ctrl+N** answers No. **Tab** moves into the tree |
 | Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot |
 | Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again |
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
