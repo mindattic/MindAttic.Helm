@@ -14,7 +14,7 @@
     "dist:linux": "npm run build && node scripts/stage-backends.mjs && electron-builder --linux --config electron-builder.config.js",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
     "lint": "eslint .",
-    "test": "node --test test/*.test.ts",
+    "test": "node --import ./test/register.mjs --test test/*.test.ts",
     "test:e2e": "playwright test -c e2e",
     "format": "prettier --write .",
     "gen:contract": "npm --prefix ../MindAttic.Helm.Contract run build"
