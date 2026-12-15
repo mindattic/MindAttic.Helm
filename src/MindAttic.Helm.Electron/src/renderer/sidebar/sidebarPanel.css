@@ -5,7 +5,7 @@
 }
 
 .orch-panel--drop-target {
-  outline: 1px dashed var(--ma-accent);
+  outline: 1px dashed var(--ma-accent-border);
   outline-offset: -1px;
 }
 
@@ -42,7 +42,7 @@
   border: none;
   background: transparent;
   color: var(--ma-muted);
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
   cursor: pointer;
 }
 

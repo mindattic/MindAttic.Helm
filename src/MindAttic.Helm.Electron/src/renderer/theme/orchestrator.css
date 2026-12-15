@@ -30,6 +30,13 @@ body {
   --orch-node-10: #aed581;
   --orch-node-11: #ff8a65;
   --orch-node-12: #9575cd;
+
+  /* A status badge's glyph: dark on the bright state fills (4.5:1 or better on each in Dark and Cyberspace). */
+  --orch-on-status: var(--ma-chrome);
+}
+
+[data-theme="light"] {
+  --orch-on-status: var(--ma-on-accent);
 }
 
 /* Tab-status badges: WPF's 18px MaTag, filled with the state's colour, its glyph in --ma-on-accent. */
@@ -40,7 +47,7 @@ body {
   padding: 0 var(--ma-space-1);
   border: 0;
   background: var(--ma-badge-tone);
-  color: var(--ma-on-accent);
+  color: var(--orch-on-status);
 }
 
 .ma-badge.orch-badge--busy,
@@ -61,7 +68,7 @@ body {
 }
 
 .orch-badge .ma-badge__spinner {
-  color: var(--ma-on-accent);
+  color: var(--orch-on-status);
 }
 
 .orch-badge .ma-badge__icon {
@@ -208,7 +215,7 @@ body {
 
 .orch-finder__ticket {
   color: var(--ma-muted);
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
 }
 
 /* Round two (M.ORCH-T5129): how long a CLI has waited, pins, snoozes and dense rows. */
@@ -227,7 +234,7 @@ body {
 .orch-pin,
 .orch-snoozed {
   margin: 0 4px 0 0;
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
 }
 
 .orch-snoozed {
@@ -235,29 +242,29 @@ body {
 }
 
 .orch-sidebar-leaf--snoozed .ma-badge.orch-badge--asking {
+  --ma-badge-tone: var(--orch-task-quiet);
   animation: none;
-  opacity: 0.55;
 }
 
 /* A busy CLI whose screen hasn't changed for 15 minutes (M.ORCH-T5129). */
 .orch-stuck {
   margin-left: 5px;
   color: var(--ma-bad);
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
   font-weight: 600;
 }
 
 /* The ticket a CLI is on (M.ORCH-T5129), a chip on its row. */
 .orch-ticket-chip {
   flex: none;
-  height: 16px;
+  height: 18px;
   padding: 0 4px;
   border: 1px solid var(--ma-control-border);
   border-radius: var(--ma-radius-sm);
   background: transparent;
   color: var(--ma-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
   cursor: pointer;
 }
 
@@ -330,7 +337,7 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--ma-accent);
+  background: var(--ma-accent-border);
 }
 
 .orch-done__ago {
@@ -390,7 +397,7 @@ body {
 }
 
 .orch-answer--yes {
-  border-color: var(--ma-accent);
+  border-color: var(--ma-accent-border);
 }
 
 /* The sidebar's Slide-in settings (M.ORCH-T5128): closed at the foot until opened. */
@@ -763,7 +770,7 @@ body {
 }
 
 .orch-arrange__name {
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
   line-height: 1;
 }
 
@@ -805,7 +812,7 @@ body {
 }
 
 .orch-sidebar-row--dim {
-  opacity: 0.55;
+  color: var(--ma-muted);
 }
 
 .orch-sidebar-row--heading {
@@ -881,12 +888,10 @@ body {
 .orch-sidebar-leaf__window {
   color: var(--ma-muted);
   font-size: var(--ma-text-sm);
-  opacity: 0.6;
 }
 
 .orch-sidebar-leaf__window--shown {
   color: var(--ma-text);
-  opacity: 1;
 }
 
 /* Slide-in sidebar (M.ORCH-T5117): only the tree shows; the title bar, menus, area tabs, page area, panels and status bar are
@@ -927,13 +932,10 @@ html.orch-slide .ma-sidebar {
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
-  /* Always there to see (M.ORCH-T5133), brighter on the row's hover. */
-  opacity: 0.8;
 }
 
-.orch-sidebar-row:hover .orch-sidebar-leaf__stop,
-.orch-sidebar-leaf__stop:focus-visible {
-  opacity: 1;
+.orch-sidebar-row:hover .orch-sidebar-leaf__stop {
+  color: var(--ma-text);
 }
 
 .orch-sidebar-leaf__stop:hover {
@@ -1036,7 +1038,7 @@ html.orch-slide .ma-sidebar {
 }
 
 .orch-tab-drop--over > * {
-  outline: 1px dashed var(--ma-accent);
+  outline: 1px dashed var(--ma-accent-border);
   outline-offset: -1px;
 }
 
@@ -1070,7 +1072,7 @@ html.orch-slide .ma-sidebar {
 .orch-only__all {
   border: 0;
   background: none;
-  color: var(--ma-accent);
+  color: var(--ma-link);
   cursor: pointer;
   font: inherit;
 }

@@ -42,7 +42,7 @@
 /* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
 .orch-login-card__clis {
   flex: none;
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
 }
 
 /* Readable at a glance (M.ORCH-T5112): each bar's percent and the time to its reset in 11px text on a 14px line. */
@@ -63,13 +63,13 @@
 
 .orch-usage-bar__label {
   flex: none;
-  font-size: 10px;
+  font-size: var(--ma-text-sm);
 }
 
 .orch-usage-bar__percent {
   flex: none;
   min-width: 4ch;
-  font-size: 9px;
+  font-size: var(--ma-text-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -114,8 +114,6 @@
 .orch-usage-bar__progress {
   min-width: 0;
 }
-
-
 
 .orch-login-card .orch-sidebar-login__name {
   flex: 0 1 auto;

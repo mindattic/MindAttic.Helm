@@ -42,8 +42,8 @@
 }
 
 .orch-arrange-grid__cell[aria-selected="true"] {
-  border-color: var(--ma-accent);
-  background: var(--ma-accent);
+  border-color: var(--ma-accent-border);
+  background: var(--ma-accent-border);
 }
 
 .orch-arrange-grid__cells[aria-disabled="true"] {
