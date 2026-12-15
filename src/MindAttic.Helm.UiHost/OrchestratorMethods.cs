@@ -191,6 +191,8 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
     public Task<bool> CmdProjectOpenAsync(CmdProjectOpenParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdProjectOpen, parameters, cancellationToken);
     public Task<string?> CmdProjectCreateAsync(CmdProjectCreateParams parameters, CancellationToken cancellationToken) => RunAsync<string?>(OrchestratorMethodNames.CmdProjectCreate, parameters, cancellationToken);
 
+    public Task<string?> CmdSidebarDockAsync(CmdSidebarDockParams parameters, CancellationToken cancellationToken) => RunAsync<string?>(OrchestratorMethodNames.CmdSidebarDock, parameters, cancellationToken);
+
     public Task<bool> CmdProjectsRefreshAsync(CmdProjectsRefreshParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdProjectsRefresh, parameters, cancellationToken);
 
     public Task<IReadOnlyList<Ui.Contract.DiscoveredRepo>> CmdProjectsDiscoverAsync(CmdProjectsDiscoverParams parameters, CancellationToken cancellationToken) => RunAsync<IReadOnlyList<Ui.Contract.DiscoveredRepo>>(OrchestratorMethodNames.CmdProjectsDiscover, parameters, cancellationToken);

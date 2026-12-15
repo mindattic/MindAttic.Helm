@@ -8,7 +8,8 @@
   padding-right: calc(var(--ma-space-2) * 2 + var(--ma-control-height));
 }
 
-.orch-settings-cog__button {
+.orch-settings-cog__button,
+.orch-pin__button {
   position: absolute;
   top: 8px;
   right: var(--ma-space-2);
@@ -25,6 +26,22 @@
   line-height: 1;
   color: var(--ma-muted);
   cursor: pointer;
+}
+
+/* The pin (M.ORCH-T5246) takes the upper-right corner; the cog sits just left of it. */
+.orch-settings-cog__button {
+  right: calc(var(--ma-space-2) + var(--ma-control-height) + 6px);
+}
+
+.orch-pin__button:hover,
+.orch-pin__button[aria-pressed="true"] {
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.orch-pin__button:focus-visible {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
 }
 
 .orch-settings-cog__button > svg {
@@ -207,7 +224,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  padding: 8px calc(var(--ma-space-2) + var(--ma-control-height) + 6px) 6px var(--ma-space-2);
+  padding: 8px calc(var(--ma-space-2) + (var(--ma-control-height) + 6px) * 2) 6px var(--ma-space-2);
   border-bottom: 1px solid var(--ma-chrome-border);
 }
 

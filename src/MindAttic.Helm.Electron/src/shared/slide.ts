@@ -22,6 +22,11 @@ export interface SlideSettings {
   readonly slideMs: number;
   /** Set once the owner moves the speed slider (M.ORCH-T5221), so a slideMs equal to an old default is still his choice. */
   readonly slideMsChosen?: true;
+  /**
+   * Pinned (M.ORCH-T5246): the sidebar stays in at its screen's left edge and never slides away, docked there as a Windows app bar
+   * so every other window (maximized ones, Snap, Arrange) takes its right edge as the screen's left.
+   */
+  readonly pinned?: boolean;
 }
 
 /** The slide lengths offered, in ms; 0 (instant) by default (owner, M.ORCH-T5147). */
@@ -64,6 +69,7 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
         ? DEFAULT_SLIDE_SETTINGS.slideMs
         : slideMs,
     ...(chosen && { slideMsChosen: true as const }),
+    ...(o.pinned === true && { pinned: true }),
   };
 }
 
@@ -87,8 +93,9 @@ export const sameAccelerator = (a: string, b: string): boolean =>
  */
 export function slideSettingsChange(current: SlideSettings, raw: unknown): Partial<SlideSettings> {
   const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number; slideMsChosen?: true } = {};
+  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number; slideMsChosen?: true; pinned?: boolean } = {};
   if (typeof asked.cover === "boolean") change.cover = asked.cover;
+  if (typeof asked.pinned === "boolean") change.pinned = asked.pinned;
   const slideMs = slideMsOf(asked.slideMs);
   if (slideMs !== undefined) {
     change.slideMs = slideMs;

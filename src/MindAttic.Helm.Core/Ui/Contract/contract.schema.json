@@ -2070,6 +2070,39 @@
         ]
       }
     },
+    "cmd.sidebar.dock": {
+      "description": "The sidebar's pin (M.ORCH-T5246): pinned, its window becomes a left-edge app bar `width` DIPs wide, which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "handle",
+          "pinned",
+          "width"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "cmd.projects.refresh": {
       "description": "Refresh projects.",
       "params": {

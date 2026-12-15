@@ -3,6 +3,7 @@ import { TooltipDelaySync } from "../tooltips/TooltipDelay";
 import { ArrangeSquare, SavedLayouts } from "./ArrangeStrip";
 import { FindButton } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
+import { PinButton } from "./PinButton";
 import { SettingsCog } from "./SettingsCog";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
@@ -77,6 +78,7 @@ export function CodeSidebar() {
         <ArrangeSquare />
       </div>
       <SettingsCog />
+      <PinButton />
       <HotkeyBanner />
       {order.map((key) => panel(key))}
       <CliPreview />

@@ -226,7 +226,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
     work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
-    if (settings.cover) {
+    // Pinned (M.ORCH-T5246) there's nothing behind it to cover: Windows has given it its own strip.
+    if (settings.cover && !settings.pinned) {
       // The whole screen, taskbar included, so it starts at the screen's exact size.
       const screenBounds = screen.getDisplayMatching(work).bounds;
       const shade = coverWindow(screenBounds);
@@ -248,7 +249,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   };
 
   const conceal = () => {
-    if (!shown) return;
+    // Pinned (M.ORCH-T5246): it stays in; focus leaving, Escape and the hotkey don't put it away.
+    if (!shown || settings.pinned) return;
     shown = false;
     cover?.hide();
     animate(0, () => {
@@ -416,7 +418,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     };
     bind(hotkey, "hotkey");
     bind(nextHotkey, "nextHotkey");
-    if (!next.cover) cover?.hide();
+    if (!next.cover || next.pinned) cover?.hide();
+    // Pinned (M.ORCH-T5246): it comes in and stays; the page then docks it as an app bar.
+    if (next.pinned && !before.pinned) reveal();
   });
 
   let wired: BrowserWindow | undefined;
@@ -429,6 +433,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     try {
       wire(first);
       say("wired the main window at start");
+      // Pinned when Helm last closed (M.ORCH-T5246): in from the start; the page docks it once it has loaded.
+      if (settings.pinned) reveal();
     } catch (error) {
       say(`wiring failed: ${String(error)}`);
     }
