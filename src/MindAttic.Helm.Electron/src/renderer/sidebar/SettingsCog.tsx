@@ -3,7 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { FADE_MS_SLIDER, SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
-import { setCliPrefs, STUCK_CHOICES, useCliPrefs, WARM_CHOICES } from "./cliPrefs";
+import {
+  DRAG_THRESHOLD_MAX,
+  DRAG_THRESHOLD_MIN,
+  setCliPrefs,
+  STUCK_CHOICES,
+  useCliPrefs,
+  WARM_CHOICES,
+} from "./cliPrefs";
 import { draftProblem, filterSettings, groupSettings, isDefault, shownValue, type SettingRow } from "./settingsList";
 
 /** The cog: a rounded-box gear. */
@@ -24,11 +31,14 @@ function MsSlider({
   value,
   limits,
   onSave,
+  unit = "ms",
 }: {
   readonly label: string;
   readonly value: number;
   readonly limits: { readonly min: number; readonly max: number; readonly step: number };
   readonly onSave: (ms: number) => void;
+  /** The value's unit as the slider shows it; ms when none. */
+  readonly unit?: string;
 }) {
   const [moving, setMoving] = useState(value);
   const [saved, setSaved] = useState(value);
@@ -52,7 +62,7 @@ function MsSlider({
         onKeyUp={release}
         onBlur={release}
         showValue
-        formatValue={(ms) => `${String(ms)} ms`}
+        formatValue={(amount) => `${String(amount)} ${unit}`}
       />
     </label>
   );
@@ -130,7 +140,16 @@ function SidebarSection() {
   return (
     <section className="orch-settings-cog__section">
       <h3 className="orch-settings-cog__heading">Sidebar</h3>
-      {/* TODO(M.ORCH-T5131): a "Drag starts after" Range (2 to 30 px, step 1) on cliPrefs dragThreshold once cliPrefs.ts has it. */}
+      {/* M.ORCH-T5140: how far the pointer must move, button held, before a row drag starts; less is a click. */}
+      <MsSlider
+        label="Drag starts after"
+        value={prefs.dragThreshold}
+        limits={{ min: DRAG_THRESHOLD_MIN, max: DRAG_THRESHOLD_MAX, step: 1 }}
+        unit="px"
+        onSave={(dragThreshold) => {
+          setCliPrefs({ dragThreshold });
+        }}
+      />
       <MinutesRow
         label="Warm after"
         value={prefs.warmMinutes}
