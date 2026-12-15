@@ -81,6 +81,9 @@ public static partial class CliTitles
             w.Changed += changed;
             w.Created += changed;
             w.Renamed += (_, e) => Soon(model, Path.GetFileNameWithoutExtension(e.Name ?? ""), directory);
+            // A record deleted is a CLI ended: its node goes at once (M.ORCH-T5255).
+            w.Deleted += (_, e) => CliLifetimes.RecordDeleted(model, Path.GetFileNameWithoutExtension(e.Name ?? ""),
+                directory is null ? null : id => TermSessions.Get(id, directory));
             w.EnableRaisingEvents = true;
             watcher = w;
         }

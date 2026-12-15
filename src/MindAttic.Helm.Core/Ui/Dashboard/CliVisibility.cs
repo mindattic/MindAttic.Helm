@@ -130,6 +130,9 @@ public static class CliVisibility
             case true when !IsShown(tabId):
                 if (FallbackViewers.OpenOwn(session) is not { } window) return No("neither a Windows Terminal tab nor a TermViewer could start; the log says why");
                 Shown[tabId] = window;
+                // Its close button closes the CLI too (M.ORCH-T5255); Hide lets it go first, so Helm's own close doesn't.
+                CliLifetimes.WatchWindow(model, tabId, window, w => Shown.TryGetValue(tabId, out var held) && ReferenceEquals(held, w)
+                    && Shown.TryRemove(new KeyValuePair<string, Process>(tabId, w)));
                 var until = DateTime.UtcNow + SlotWait;
                 while (!TermViewerSlot.IsHeld(tabId) && !window.HasExited && DateTime.UtcNow < until) Thread.Sleep(50);
                 log.Information("Show CLI {Tab:l}: its own window is open", tabId);
