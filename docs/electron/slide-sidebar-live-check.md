@@ -40,7 +40,9 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 
 - [ ] Find (type in the sidebar) matches a title, person, ticket or what a CLI is doing; Ctrl+Y/Ctrl+N answer the
       highlighted one; Tab moves to the tree.
-- [ ] Arrange 2x1 to 6x3 lay windows out; **Waiting** lays out only the CLIs waiting on you.
+- [ ] Dragging the Arrange picker 3 right and 2 down shows "3 x 2 · 6 CLIs" and lays the first 6 CLIs out on release; a hover
+      and click does the same, the picker grows toward 12 x 6 near its edge, arrows and Enter work; **Waiting** lays out only
+      the CLIs waiting on you.
 - [ ] Group CLIs by repo, Dense rows and waiting first change the tree as described.
 
 ## Remembering

@@ -1,0 +1,65 @@
+/* The Arrange strip's table-size picker (M.ORCH-T5132): small rounded cells highlighted from the top-left. */
+.orch-arrange {
+  flex-wrap: wrap;
+}
+
+.orch-arrange-grid {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.orch-arrange-grid__cells {
+  display: grid;
+  gap: 2px;
+  justify-content: start;
+  padding: 2px;
+  border-radius: var(--ma-radius-sm);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.orch-arrange-grid__row {
+  display: contents;
+}
+
+.orch-arrange-grid__cells:focus-visible {
+  box-shadow: 0 0 0 2px var(--ma-focus);
+}
+
+.orch-arrange-grid__cell {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-xs);
+  background: var(--ma-chrome);
+  cursor: pointer;
+}
+
+.orch-arrange-grid__cell:hover {
+  background: var(--ma-hover);
+}
+
+.orch-arrange-grid__cell[aria-selected="true"] {
+  border-color: var(--ma-accent);
+  background: var(--ma-accent);
+}
+
+.orch-arrange-grid__cells[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.orch-arrange-grid__cells[aria-disabled="true"] .orch-arrange-grid__cell {
+  cursor: default;
+}
+
+.orch-arrange-grid__label {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  white-space: nowrap;
+}
+
+.orch-arrange-grid__cells:not([aria-disabled="true"]) ~ .orch-arrange-grid__label {
+  color: var(--ma-text);
+}

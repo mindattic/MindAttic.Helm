@@ -39,7 +39,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes. For a minute its toast offers **Reopen**, which starts it again in the same repo on the same login |
-| Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3. **Waiting** lays out just the CLIs waiting on you |
+| Lay CLI windows out | Drag (or hover) across the **Arrange** picker from its top-left, for example 3 right and 2 down, and release (or click): the label says "3 x 2 · 6 CLIs". Arrows size it, Enter applies. **Waiting** lays out just the CLIs waiting on you |
 | Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
 ### Find
@@ -76,8 +76,10 @@ Other machines (Omni and peers) are shuttered for now, because they can't be rea
 
 ### Arrange
 
-Each button lays this machine's CLI windows out in that many columns and rows over the screen the pointer is on. CLIs whose
-windows are already open go first, then the rest in tree order, up to as many as the grid holds. Each cell is worked out
+The picker is a grid of small cells, like a rich-text editor's table picker. It shows 6 x 3 at first and grows one past the
+selection up to 12 x 6, the most the engine lays out. Its label says the size and how many CLIs it will place, capped by
+how many run. Releasing a drag, or clicking a cell, lays this machine's CLI windows out in that many columns and rows over
+the screen the pointer is on. CLIs whose windows are already open go first, then the rest in tree order, up to as many as the grid holds. Each cell is worked out
 from the screen's work area (`left + i × width / cols`). The cells therefore fill the area exactly and differ by a pixel at
 most. Each window is grown by its invisible resize border so the visible edges meet. On a 5120×1392 work area, 3x2 gives
 cells of 1706 or 1707 by 696 pixels. Every window stays its own process; drag one away and it simply leaves the grid.
@@ -146,7 +148,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (matching and keys, `finderKeyAction`, tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` and `waitingNotices` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
-| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx` (with **Waiting**), `arrange.ts` (tested in `test/arrange.test.ts`) |
+| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx` (the table-size picker `GridPicker`, with **Waiting**), `arrangeGrid.css`, `arrange.ts` (picker maths and order, tested in `test/arrange.test.ts`) |
 | Tray waiting count | `NextWaiting.tsx` reports `waitingCountOf` over `trayWaiting` (`TRAY_WAITING_CHANNEL`); `main/tray.ts` changes the tooltip in place (`trayToolTip`, tested in `test/tray.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
@@ -163,7 +165,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5129 (round two: waits, next waiting, pins, snooze, waiting first, dense rows), M.ORCH-T5118 (Arrange), M.ORCH-T5132 (table-size picker), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).
 
 The tests are written to be run with `/test`; none runs on its own.
