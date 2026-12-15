@@ -13,19 +13,22 @@ def cover_on(helm):
     helm.slide_in()
     open_slide_settings(helm)
     was = checked(checkbox(helm, COVER))
-    if not was:
-        helm.click(checkbox(helm, COVER))
-        waits.until(lambda: checked(checkbox(helm, COVER)), 2, what="cover on")
-    helm.click_outside()
-    helm.wait_out()
-    yield helm
-    helm.close_menus()
-    helm.slide_in()
-    open_slide_settings(helm)
-    if checked(checkbox(helm, COVER)) != was:
-        helm.click(checkbox(helm, COVER))
-    helm.click_outside()
-    helm.wait_out()
+    try:
+        if not was:
+            helm.click(checkbox(helm, COVER))
+            waits.until(lambda: checked(checkbox(helm, COVER)), 2, what="cover on")
+        helm.click_outside()
+        helm.wait_out()
+        yield helm
+    finally:
+        # Restored even when setup or the test failed (M.ORCH-T5224).
+        helm.close_menus()
+        helm.slide_in()
+        open_slide_settings(helm)
+        if checked(checkbox(helm, COVER)) != was:
+            helm.click(checkbox(helm, COVER))
+        helm.click_outside()
+        helm.wait_out()
 
 
 def _sample(helm):

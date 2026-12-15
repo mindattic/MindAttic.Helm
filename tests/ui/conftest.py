@@ -12,7 +12,7 @@ import pytest
 
 from autowinnav import dpi, inputs, screen, waits
 
-from helm import FIND_NAME, Helm
+from helm import FIND_NAME, SLIDE_JSON, Helm
 
 SHOTS = os.environ.get("HELM_UI_SHOTS", os.path.join(os.path.dirname(__file__), "shots"))
 
@@ -44,6 +44,30 @@ def pytest_runtest_makereport(item, call):
             report.sections.append(("screenshot", path))
         except Exception as e:  # a failed screenshot mustn't hide the test's own failure
             report.sections.append(("screenshot", f"not taken: {e}"))
+
+
+@pytest.fixture(scope="session", autouse=True)
+def owners_slide_settings():
+    """The owner's slide.json as it was before the run, written back at the end whatever failed, so a test that toggles a
+    setting and then fails before restoring it (M.ORCH-T5224) never leaves the owner's sidebar changed. Helm watches the
+    file and applies it at once."""
+    try:
+        with open(SLIDE_JSON, "rb") as f:
+            before = f.read()
+    except OSError:
+        before = None
+    yield
+    if before is None:
+        return
+    try:
+        with open(SLIDE_JSON, "rb") as f:
+            if f.read() == before:
+                return
+    except OSError:
+        pass
+    with open(SLIDE_JSON, "wb") as f:
+        f.write(before)
+    time.sleep(0.5)
 
 
 @pytest.fixture(scope="session")
