@@ -2,6 +2,7 @@ using MindAttic.Helm.Billing;
 using MindAttic.Helm.Budget;
 using MindAttic.Helm.Sessions;
 using MindAttic.Helm.Settings;
+using MindAttic.Helm.Ui.Dashboard.Tabs;
 using MindAttic.Helm.Ui.Dashboard.Sessions;
 using MindAttic.Helm.Ui.Dashboard.Sidebar;
 
@@ -32,6 +33,14 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
     /// <summary>Signs every roster login in; <see cref="OwnLogins.SignInAll"/> by default.</summary>
     public Func<AccountDirs, IReadOnlyList<AccountRow>, IReadOnlyList<OwnLoginResult>> SignInEvery { get; init; } =
         (d, rows) => OwnLogins.SignInAll(d, rows, minting: new TokenMinting(LoginTokens.Default));
+
+    /// <summary>Clears a login's saved claude.ai session before its own sign-in, so it starts fresh (M.ORCH-T5244); null when cleared,
+    /// else why not. <see cref="LoginBrowser.ForgetSession"/> by default.</summary>
+    public Func<AccountDir, string?> ForgetBrowserSession { get; init; } = LoginBrowser.ForgetSession;
+
+    /// <summary>Restarts one CLI tab onto its login's credentials as they are now, resuming its session; <see cref="TabActions.RestartTab"/>
+    /// by default.</summary>
+    public Func<string, Task<bool>>? RestartTab { get; init; }
 
     /// <summary>Opens the global login's browser sign-in; its exit code. <see cref="AccountSwitch.Login"/> by default.</summary>
     public Func<string, int> SignInGlobal { get; init; } = email => AccountSwitch.Login(email, false);
@@ -94,10 +103,16 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
             {
                 var code = SignInGlobal(email);
                 if (code != 0) return No(email, $"{AccountSwitch.LoginCommand(email, false)} ended with exit code {code}");
+                RestartClisOf(email);
                 return Refreshed(true);
             }
+            // One login's Login (M.ORCH-T5244) never takes whoever its browser profile last signed in: the saved claude.ai session is
+            // cleared first, so the page starts fresh with this login's email filled in (the sign-in URL's login_hint).
+            if (ForgetBrowserSession(d.For(email)) is { } kept)
+                log.Warning("Login {Email:l}: its saved claude.ai session couldn't be cleared ({Why:l}); close its sign-in window first", email, kept);
             var result = SignInOwn(d, email);
             if (!result.Ok) return No(email, result.Message);
+            RestartClisOf(email);
             return Refreshed(true);
         }
         finally { Volatile.Write(ref signingIn, 0); }
@@ -292,6 +307,31 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
 
     private static bool IsGlobal(AccountDirs d, string email) =>
         AccountDirs.Normalize(email) is { } e && string.Equals(AccountDirs.Normalize(LoginLook.GlobalEmail(d)), e, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Gets a new sign-in to <paramref name="email"/>'s running CLIs (M.ORCH-T5244): each CLI read its login's token from its
+    /// environment when it started, which nothing can change from outside, so each of its terminal CLIs on this machine restarts
+    /// at its next idle point (as a terminal page's Restart session does), onto the credentials as they are now, resuming its
+    /// conversation. In the background; what each came to is logged.
+    /// </summary>
+    private void RestartClisOf(string email)
+    {
+        var tabs = model.Tabs.TabsFor(email.Trim().ToLowerInvariant())
+            .Concat(model.Tabs.TabsFor(email.Trim()))
+            .Where(t => t.Kind == TabKind.Terminal && t.Node is null)
+            .Select(t => t.Id)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (tabs.Count == 0) return;
+        var restart = RestartTab ?? (id => TabActions.RestartTab(model, id));
+        _ = Task.Run(async () =>
+        {
+            var done = 0;
+            foreach (var id in tabs)
+                if (await restart(id).ConfigureAwait(false)) done++;
+            OrchestratorLog.For("Dashboard").Information("Login {Email:l}: {Done} of {Count} CLI(s) restart onto the new sign-in", email, done, tabs.Count);
+        });
+    }
 
     private bool Refreshed(bool result)
     {

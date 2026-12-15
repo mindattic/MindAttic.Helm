@@ -195,8 +195,16 @@ export function loginActionItems(
           onSelect: () => { tile.only?.toggle(); },
         }]
       : []),
-    ...(!peer && !signedIn && !apiKey
-      ? [{ id: "login.signIn", label: "Sign in", enabled: true, toolTip: "Opens this login's own sign-in in a private browser window", onSelect: () => { signIns.signIn(email); } }]
+    // Login (M.ORCH-T5244): always offered, signed in or not, so a login whose sign-in went bad is signed in again from here. It
+    // starts fresh (never whoever the browser last had) with the email filled, and the login's running CLIs restart onto it.
+    ...(!peer && !apiKey
+      ? [{
+          id: "login.signIn",
+          label: "Login",
+          enabled: true,
+          toolTip: "Sign this account in afresh, its email filled in; its running CLIs restart onto the new sign-in, keeping their conversations",
+          onSelect: () => { signIns.signIn(email); },
+        }]
       : []),
     ...(peer ? [] : [{ id: "login.signInAll", label: "Sign in all", enabled: true, toolTip: "Signs every roster account in to its own login, one browser sign-in at a time", onSelect: signIns.signInAll }]),
     { type: "separator" as const },

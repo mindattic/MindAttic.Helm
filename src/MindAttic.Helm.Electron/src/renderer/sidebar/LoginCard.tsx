@@ -1,4 +1,5 @@
 import { Avatar, Badge, ContextMenu } from "@mindattic/electron-react";
+import { isApiKey } from "../dialogs/newCli";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
@@ -66,6 +67,12 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
               {"\u{1F512}"}
             </span>
           )}
+          {/* Disconnected (M.ORCH-T5244): signed out here, a broken link after the name; its menu's Login signs it in again. */}
+          {here && card && !signedIn && !isApiKey(login.email) && (
+            <span className="orch-login-card__disconnected" role="img" aria-label="Signed out" title="Signed out: right-click > Login to sign in again">
+              <BrokenLinkIcon />
+            </span>
+          )}
           {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
           {here && windows.clis > 0 && (
             <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
@@ -97,5 +104,18 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       </span>
       <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>
+  );
+}
+
+/** A broken chain link (M.ORCH-T5244): a login signed out here. Drawn, since the icon font doesn't load in the sidebar. */
+function BrokenLinkIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+        <path d="M6.5 9.5 4.8 11.2a2.1 2.1 0 0 1-3-3L3.5 6.5" />
+        <path d="M9.5 6.5l1.7-1.7a2.1 2.1 0 0 1 3 3L12.5 9.5" />
+        <path d="M5.5 2v2M2 5.5h2M10.5 14v-2M14 10.5h-2" />
+      </g>
+    </svg>
   );
 }

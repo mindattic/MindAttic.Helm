@@ -194,6 +194,11 @@ public static class TabActions
         return true;
     }
 
+    /// <summary>Restarts CLI tab <paramref name="tabId"/> as its terminal page's Restart session does: on the same login, at its next
+    /// idle point, resuming its session; whether it was asked.</summary>
+    internal static Task<bool> RestartTab(DashboardModel model, string tabId) =>
+        RestartAsync(model.Tabs, tabId, restart: target => Restart(model, target));
+
     /// <summary>Restarts the one live Claude CLI <paramref name="target"/> names (<see cref="AccountMove.Find"/>).</summary>
     private static async Task<AccountMoveResult> Restart(DashboardModel model, string target)
     {

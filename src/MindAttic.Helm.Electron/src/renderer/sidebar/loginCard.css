@@ -161,3 +161,11 @@
   gap: var(--ma-space-1);
   padding: var(--ma-space-1) var(--ma-space-2);
 }
+
+/* A login signed out here (M.ORCH-T5244): its broken link, on the name's own line so nothing shifts. */
+.orch-login-card__disconnected {
+  display: inline-flex;
+  flex: none;
+  color: var(--ma-bad);
+  line-height: 1;
+}
