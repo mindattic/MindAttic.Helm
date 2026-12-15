@@ -3,6 +3,7 @@ import { join } from "node:path";
 import {
   BrowserWindow,
   globalShortcut,
+  Notification,
   screen,
   systemPreferences,
   type Display,
@@ -20,6 +21,15 @@ import {
   slideBounds,
   type SlideSettings,
 } from "../shared/slide";
+import {
+  firstFreeHotkey,
+  HOTKEY_FALLBACKS,
+  hotkeyTroubleKey,
+  hotkeyTroubleNotice,
+  hotkeyTroubleScript,
+  type HotkeyName,
+  type HotkeyTrouble,
+} from "../shared/hotkeyTrouble";
 import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "./slideSettings";
 
 // M.ORCH-T5117: Helm as a slide-in switcher, like a VM or remote-desktop client's edge bar. It waits off screen; resting the
@@ -277,6 +287,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       void window.webContents
         .executeJavaScript(`document.documentElement.classList.add(${JSON.stringify(SLIDE_CLASS)})`)
         .catch(() => undefined);
+      tellPage();
     };
     window.webContents.on("dom-ready", mark);
     if (!window.webContents.isLoading()) mark();
@@ -298,26 +309,27 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   const hotkeySlot = (name: string, action: () => void) => {
     let held = "";
     return {
-      /** Binds <paramref name="wanted"/> ("" lets go); false when it couldn't be bound. */
-      use: (wanted: string): boolean => {
-        if (wanted === held) return true;
+      /** Binds <paramref name="wanted"/> ("" lets go); why it couldn't be bound, or undefined once it is. */
+      use: (wanted: string): HotkeyTrouble["reason"] | undefined => {
+        if (wanted === held) return undefined;
         if (held !== "") globalShortcut.unregister(held);
         held = "";
         if (wanted === "") {
           say(`${name} off`);
-          return true;
+          return undefined;
         }
         try {
           if (globalShortcut.register(wanted, action)) {
             held = wanted;
             say(`${name} ${hotkeyLabel(wanted)}`);
-            return true;
+            return undefined;
           }
           say(`${name} ${hotkeyLabel(wanted)} is taken by another app; pick another in Slide-in settings`);
+          return "taken";
         } catch (error) {
           say(`${name} ${JSON.stringify(wanted)} isn't a valid key combination: ${String(error)}`);
+          return "invalid";
         }
-        return false;
       },
       release: () => {
         if (held !== "") globalShortcut.unregister(held);
@@ -333,8 +345,58 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       .executeJavaScript(`globalThis.dispatchEvent(new Event(${JSON.stringify(NEXT_WAITING_EVENT)}))`)
       .catch(() => undefined);
   });
-  hotkey.use(settings.hotkey);
-  nextHotkey.use(settings.nextHotkey);
+
+  // M.ORCH-T5220: a hotkey that can't be bound is told to the owner, a notification once per change and a banner in the
+  // sidebar (shared/hotkeyTrouble.ts) offering the first free fallback; the owner's choice is never rebound unasked.
+  const troubles = new Map<HotkeyName, HotkeyTrouble>();
+  const told = new Map<HotkeyName, string>();
+  const hotkeyFree = (accelerator: string): boolean => {
+    try {
+      if (globalShortcut.isRegistered(accelerator) || !globalShortcut.register(accelerator, () => undefined))
+        return false;
+      globalShortcut.unregister(accelerator);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const tellPage = () => {
+    const page = getWindow();
+    if (!page || page.isDestroyed()) return;
+    void page.webContents.executeJavaScript(hotkeyTroubleScript([...troubles.values()])).catch(() => undefined);
+  };
+  const notify = (trouble: HotkeyTrouble) => {
+    if (!Notification.isSupported()) return;
+    const notice = new Notification(hotkeyTroubleNotice(trouble));
+    notice.on("click", () => {
+      reveal();
+    });
+    notice.show();
+  };
+  const noteHotkey = (which: HotkeyName, reason: HotkeyTrouble["reason"] | undefined, kept?: string) => {
+    if (!reason) {
+      troubles.delete(which);
+      told.delete(which);
+    } else {
+      const free = firstFreeHotkey(HOTKEY_FALLBACKS, [settings.hotkey, settings.nextHotkey], hotkeyFree);
+      const trouble: HotkeyTrouble = {
+        which,
+        wanted: settings[which],
+        reason,
+        ...(kept && { kept }),
+        ...(free && { free }),
+      };
+      troubles.set(which, trouble);
+      const key = hotkeyTroubleKey(trouble);
+      if (told.get(which) !== key) {
+        told.set(which, key);
+        notify(trouble);
+      }
+    }
+    tellPage();
+  };
+  noteHotkey("hotkey", hotkey.use(settings.hotkey));
+  noteHotkey("nextHotkey", nextHotkey.use(settings.nextHotkey));
   const stopWatching = watchSlideSettings((next) => {
     // Both let go first, so swapping the two hotkeys over binds both (review fix, M.ORCH-T5129); one that can't be bound (another
     // app holds it) falls back to the keys it had, so the sidebar is never left without a hotkey.
@@ -344,8 +406,16 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       nextHotkey.release();
     }
     settings = next;
-    if (!hotkey.use(next.hotkey)) hotkey.use(before.hotkey);
-    if (!nextHotkey.use(next.nextHotkey)) nextHotkey.use(before.nextHotkey);
+    const bind = (slot: typeof hotkey, which: HotkeyName) => {
+      const reason = slot.use(next[which]);
+      const kept =
+        reason && before[which] !== "" && before[which] !== next[which] && !slot.use(before[which])
+          ? before[which]
+          : undefined;
+      noteHotkey(which, reason, kept);
+    };
+    bind(hotkey, "hotkey");
+    bind(nextHotkey, "nextHotkey");
     if (!next.cover) cover?.hide();
   });
 

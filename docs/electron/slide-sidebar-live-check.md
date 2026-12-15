@@ -11,6 +11,10 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
       sidebar stays in.
 - [ ] Slide-in settings: change the hotkey, and it works at once. Give the next-waiting hotkey the same keys (any case): a
       warning appears and the old keys keep working.
+- [ ] A hotkey another app holds (Ctrl+Alt+Space on the owner's PC today): at start a Windows notification says so once,
+      and a banner at the top of the sidebar says "Ctrl+Alt+Space is taken by another app, so the slide-in hotkey isn't
+      working." and that the left edge still works. **Change** opens Slide-in settings capturing that hotkey; **Use
+      Ctrl+Alt+`** (the first free fallback) binds it, and the banner goes away (M.ORCH-T5220).
 - [ ] The cover toggle in the tray menu turns the dimmed backdrop on and off.
 
 ## Seeing who needs you

@@ -163,7 +163,14 @@ Moving the slider also writes `"slideMsChosen": true` (M.ORCH-T5221). Older buil
 `fadeMs: 120`) into the file, so without that marker a saved `slideMs` of 150 reads as unset (today's 0); `fadeMs` is ignored
 and dropped at the next write.
 
-If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
+If another app already holds a hotkey (or it isn't a key combination), Helm keeps running without it and tells you
+(M.ORCH-T5220): a Windows notification once per change, and a banner at the top of the sidebar for as long as it lasts,
+such as "Ctrl+Alt+Space is taken by another app, so the slide-in hotkey isn't working. Resting the pointer on a screen's
+left edge still slides the sidebar in." **Change** opens Slide-in settings capturing that hotkey. **Use …** saves the first
+free key of ``Control+Alt+` ``, `Control+Alt+H`, `Control+Alt+J`, `Control+Shift+Space`, `Control+Alt+S` (Main tries each
+with a register and unregister); Helm never rebinds your choice on its own. A change to taken keys keeps the old keys
+bound, and the banner says so. The banner goes once the keys slide.json names bind. The UI tests read the hotkeys from
+slide.json when `HELM_UI_HOTKEY` / `HELM_UI_NEXT_HOTKEY` are unset (`tests/ui/helm.py`).
 
 **List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs), **Group CLIs by repo**, **Warm
 after** (5, 10, 15 or 30 minutes), **Stuck after** (off, 10, 15, 30 or 60 minutes) and **Reset sidebar preferences** are in
@@ -188,6 +195,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Part | Where |
 |---|---|
 | Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts`; Escape asks the page `escapeTakenScript()` (`shared/slide.ts`) before sliding away |
+| A hotkey that won't bind | `main/slide.ts` (`noteHotkey`: the probe, the notification, the page global); `shared/hotkeyTrouble.ts` (text, fallbacks, page script, tested in `test/hotkeyTrouble.test.ts`); `HotkeyBanner.tsx`; `SlideSettingsPanel.tsx` takes the banner's Change |
 | `slide.json` read, write and watch | `src/main/slideSettings.ts` (tested in `test/slideSettings.test.ts`) |
 | Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
 | Slide-in settings | `SlideSettingsPanel.tsx`; keys to hotkey `acceleratorOf` in `shared/slide.ts` (tested); Main's `orchestrator:slide-settings-get`/`-set` in `main/index.ts`, through the preload (tested in `test/native.test.ts`) |

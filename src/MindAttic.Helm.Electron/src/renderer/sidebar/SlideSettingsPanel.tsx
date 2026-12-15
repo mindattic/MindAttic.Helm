@@ -1,5 +1,6 @@
 import { confirm, toast } from "@mindattic/electron-react";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { HOTKEY_CAPTURE_EVENT, HOTKEY_TROUBLE_EVENT, type HotkeyName } from "../../shared/hotkeyTrouble";
 import { acceleratorOf, hotkeyLabel, type SlideSettings } from "../../shared/slide";
 import { orchestratorNative } from "../native";
 import { DEFAULT_PREFS, setCliPrefs, STUCK_CHOICES, useCliPrefs, WARM_CHOICES } from "./cliPrefs";
@@ -9,12 +10,20 @@ function HotkeyRow({
   label,
   hotkey,
   onChange,
+  captureAsked = 0,
 }: {
   readonly label: string;
   readonly hotkey: string;
   readonly onChange: (hotkey: string) => void;
+  /** Goes up each time the hotkey banner's Change asks this row to capture (M.ORCH-T5220). */
+  readonly captureAsked?: number;
 }) {
   const [capturing, setCapturing] = useState(false);
+  const [seenAsk, setSeenAsk] = useState(captureAsked);
+  if (seenAsk !== captureAsked) {
+    setSeenAsk(captureAsked);
+    if (captureAsked > 0) setCapturing(true);
+  }
   const onCaptureKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -87,10 +96,33 @@ export function SlideSettingsPanel() {
   const native = orchestratorNative();
   const prefs = useCliPrefs();
   const [settings, setSettings] = useState<SlideSettings | undefined>(undefined);
+  const [asked, setAsked] = useState<{ readonly which: HotkeyName; readonly times: number }>({
+    which: "hotkey",
+    times: 0,
+  });
+  const details = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     void native?.slideSettings?.().then(setSettings);
+    // M.ORCH-T5220: Main re-reads the hotkeys after each change (the banner's Use too), and the banner's Change opens this
+    // panel capturing that hotkey.
+    const reread = () => void native?.slideSettings?.().then(setSettings);
+    const capture = (event: Event) => {
+      const which = (event as CustomEvent<unknown>).detail === "nextHotkey" ? "nextHotkey" : "hotkey";
+      if (details.current) {
+        details.current.open = true;
+        details.current.scrollIntoView({ block: "nearest" });
+      }
+      setAsked((before) => ({ which, times: before.times + 1 }));
+    };
+    globalThis.addEventListener(HOTKEY_TROUBLE_EVENT, reread);
+    globalThis.addEventListener(HOTKEY_CAPTURE_EVENT, capture);
+    return () => {
+      globalThis.removeEventListener(HOTKEY_TROUBLE_EVENT, reread);
+      globalThis.removeEventListener(HOTKEY_CAPTURE_EVENT, capture);
+    };
   }, [native]);
+  const askedOf = (which: HotkeyName) => (asked.which === which ? asked.times : 0);
 
   if (!native?.slideSettings || !native.setSlideSettings || !settings) return null;
   const save = async (change: Partial<SlideSettings>) => {
@@ -117,13 +149,19 @@ export function SlideSettingsPanel() {
   };
 
   return (
-    <details className="orch-slide-settings">
+    <details ref={details} className="orch-slide-settings">
       <summary>Slide-in settings</summary>
-      <HotkeyRow label="Slide in" hotkey={settings.hotkey} onChange={(hotkey) => void save({ hotkey })} />
+      <HotkeyRow
+        label="Slide in"
+        hotkey={settings.hotkey}
+        onChange={(hotkey) => void save({ hotkey })}
+        captureAsked={askedOf("hotkey")}
+      />
       <HotkeyRow
         label="Next waiting"
         hotkey={settings.nextHotkey}
         onChange={(nextHotkey) => void save({ nextHotkey })}
+        captureAsked={askedOf("nextHotkey")}
       />
       <label className="orch-slide-settings__row">
         <input
@@ -212,7 +250,9 @@ export function SlideSettingsPanel() {
         </button>
       </div>
       <div className="orch-slide-settings__note">
-        {"If another app already holds a hotkey, Helm can't take it; slide.log says so. Pick another."}
+        {
+          "If another app already holds a hotkey, Helm can't take it; a banner at the top says so and offers a free one."
+        }
       </div>
     </details>
   );

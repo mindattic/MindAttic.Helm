@@ -5,6 +5,7 @@ import { CliPreview } from "./CliPreview";
 import { SettingsCog } from "./SettingsCog";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
+import { HotkeyBanner } from "./HotkeyBanner";
 import { StuckWatcher } from "./StuckWatcher";
 import { WaitingNotifier } from "./WaitingNotifier";
 import { NextWaiting } from "./NextWaiting";
@@ -68,6 +69,7 @@ export function CodeSidebar() {
       <StuckWatcher />
       <CliFinder />
       <SettingsCog />
+      <HotkeyBanner />
       {order.map((key) => panel(key))}
       <CliPreview />
       <DoneFeed />

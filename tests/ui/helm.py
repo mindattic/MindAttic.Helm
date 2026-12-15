@@ -3,6 +3,7 @@ The Helm slide-in sidebar as the tests see it: its windows, its state, and real-
 genuine OS event through Auto.WindowsNav (SendInput); lookups go through UI Automation by the renderer's aria-labels.
 """
 import ctypes
+import json
 import os
 import re
 import time
@@ -12,8 +13,30 @@ from autowinnav.geometry import Rect
 
 PROCESS = os.environ.get("HELM_UI_PROCESS", "MindAttic.Helm.Electron.exe")
 SIDEBAR_TITLE = os.environ.get("HELM_UI_SIDEBAR_TITLE", r"^MindAttic Helm v\d+")
-HOTKEY = os.environ.get("HELM_UI_HOTKEY", "ctrl+alt+space")
-NEXT_HOTKEY = os.environ.get("HELM_UI_NEXT_HOTKEY", "ctrl+alt+n")
+SLIDE_JSON = os.path.join(os.environ.get("LOCALAPPDATA", "."), "MindAttic", "Helm", "slide.json")
+# Electron accelerator names as Auto.WindowsNav chord names; any other key (`, a letter, a digit, F5) is itself, lower-cased.
+ACCELERATOR_NAMES = {"control": "ctrl", "commandorcontrol": "ctrl", "cmdorctrl": "ctrl", "option": "alt",
+                     "super": "win", "meta": "win", "cmd": "win", "command": "win"}
+
+
+def chord_of_accelerator(accelerator):
+    """An Electron accelerator ("Control+Alt+`") as an Auto.WindowsNav chord ("ctrl+alt+`"); None for "" (turned off)."""
+    parts = [part.strip().lower() for part in accelerator.split("+") if part.strip()]
+    return "+".join(ACCELERATOR_NAMES.get(part, part) for part in parts) or None
+
+
+def configured_hotkey(name, default):
+    """The hotkey slide.json names (M.ORCH-T5220), as a chord; <default> when the file, the key or the hotkey is missing."""
+    try:
+        with open(SLIDE_JSON, encoding="utf-8-sig") as f:
+            value = json.load(f).get(name)
+    except (OSError, ValueError, AttributeError):
+        return default
+    return (chord_of_accelerator(value) if isinstance(value, str) else None) or default
+
+
+HOTKEY = os.environ.get("HELM_UI_HOTKEY") or configured_hotkey("hotkey", "ctrl+alt+space")
+NEXT_HOTKEY = os.environ.get("HELM_UI_NEXT_HOTKEY") or configured_hotkey("nextHotkey", "ctrl+alt+n")
 SLIDE_TIMEOUT = float(os.environ.get("HELM_UI_SLIDE_TIMEOUT", "3"))
 DWELL_S = float(os.environ.get("HELM_UI_DWELL_S", "0.5"))
 TERMINAL_PROCESSES = {"windowsterminal.exe", "openconsole.exe", "conhost.exe"}

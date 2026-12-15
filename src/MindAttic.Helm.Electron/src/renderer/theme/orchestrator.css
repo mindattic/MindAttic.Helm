@@ -481,6 +481,45 @@ body {
   color: var(--ma-muted);
 }
 
+/* A hotkey Main couldn't bind (M.ORCH-T5220), at the top of the sidebar until a key binds. */
+.orch-hotkey-banner {
+  flex: none;
+  margin: 4px var(--ma-space-2);
+  padding: 6px var(--ma-space-2);
+  border: 1px solid var(--ma-warn);
+  border-radius: var(--ma-radius-sm);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-hotkey-banner__text {
+  margin: 0;
+}
+
+.orch-hotkey-banner__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.orch-hotkey-banner button {
+  height: var(--ma-control-height);
+  padding: 0 var(--ma-space-2);
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  cursor: pointer;
+}
+
+.orch-hotkey-banner button:hover {
+  background: var(--ma-hover);
+}
+
+.orch-hotkey-banner button:focus-visible {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
+}
+
 /* The hover preview (M.ORCH-T5127): the hovered CLI's last lines at the sidebar's foot. The row's hover wrapper adds no box. */
 .orch-sidebar-leaf__hover {
   display: contents;
