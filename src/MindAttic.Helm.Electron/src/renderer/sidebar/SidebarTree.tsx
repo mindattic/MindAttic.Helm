@@ -30,6 +30,15 @@ import {
 } from "./sidebarNodes";
 
 /** A login row as a drop target for a CLI tab dragged from the tab strip: the drop moves the CLI to this login. */
+/** Other machines' sections are shuttered (M.ORCH-T5117); localStorage orch.peers = "on" brings them back. */
+const peersOn = (): boolean => {
+  try {
+    return globalThis.localStorage.getItem("orch.peers") === "on";
+  } catch {
+    return false;
+  }
+};
+
 function TabDropZone({
   machine,
   login,
@@ -123,7 +132,7 @@ export function SidebarTree() {
   const runDrop = useRunDrop();
 
   const nodes = useMemo(
-    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined, stats),
+    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined, stats, { peers: peersOn() }),
     [slice, agents, chats, logins, stats],
   );
   const expandedKeys = useMemo(() => expandedKeysOf(slice, localOpen), [slice, localOpen]);

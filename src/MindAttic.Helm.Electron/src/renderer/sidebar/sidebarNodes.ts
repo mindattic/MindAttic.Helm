@@ -218,19 +218,26 @@ function loginNode(
  * The tree's nodes: each machine, its logins and under each its CLIs, its chats, the General Prompt's place, "+ Add" and its
  * Agents. The chats slice is this machine's ChatHost's, so chats list under this machine's logins only.
  */
+/** How the tree is drawn. */
+export interface SidebarOptions {
+  /** Other machines' sections too (shuttered by default, M.ORCH-T5117; localStorage orch.peers = "on" brings them back). */
+  readonly peers?: boolean;
+}
+
 export function sidebarNodes(
   slice: SidebarSlice | undefined,
   agents?: AgentsSlice,
   chats?: ChatsSlice,
   colourOf: (email: string) => string | undefined = () => undefined,
   stats?: HostStatsSlice,
+  options: SidebarOptions = {},
 ): SidebarNode[] {
   if (!slice) return [];
   const names = slice.machines.map((machine) => machine.name);
   const agentsOf = (email: string) =>
     agents?.logins.find((entry) => entry.login.toLowerCase() === email.toLowerCase())?.agents ?? [];
-  // This machine only for now (owner, 2026-12-14, M.ORCH-T5117): a peer like Omni can't be reached reliably yet.
-  return slice.machines.filter((machine) => machine.isThis).map((machine) => ({
+  // This machine only unless peers are asked for (owner, 2026-12-14, M.ORCH-T5117): a peer like Omni can't be reached reliably yet.
+  return slice.machines.filter((machine) => machine.isThis || options.peers === true).map((machine) => ({
     key: sidebarKeys.machine(machine),
     label: machine.name,
     // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.

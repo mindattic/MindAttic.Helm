@@ -30,10 +30,34 @@ void test("leaving the phone layout takes the hysteresis, and a zero size keeps 
   assert.equal(wantsCompact(0, 0, false), false);
 });
 
-void test("Compact layout turns the phone layout on at any width", () => {
-  assert.equal(phoneLayout(false, true), true);
-  assert.equal(phoneLayout(true, false), true);
-  assert.equal(phoneLayout(false, false), false);
+/** Runs <paramref name="body"/> with localStorage holding orch.phoneLayout = <paramref name="value"/>, then puts it back. */
+function withPhoneLayout(value: string | null, body: () => void): void {
+  const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (key: string) => (key === "orch.phoneLayout" ? value : null) },
+  });
+  try {
+    body();
+  } finally {
+    if (before) Object.defineProperty(globalThis, "localStorage", before);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+}
+
+void test("the phone layout is shuttered: never on, however small, unless orch.phoneLayout is on (M.ORCH-T5117)", () => {
+  withPhoneLayout(null, () => {
+    assert.equal(phoneLayout(true, true), false);
+    assert.equal(phoneLayout(true, false), false);
+  });
+});
+
+void test("with orch.phoneLayout on, Compact layout turns the phone layout on at any width", () => {
+  withPhoneLayout("on", () => {
+    assert.equal(phoneLayout(false, true), true);
+    assert.equal(phoneLayout(true, false), true);
+    assert.equal(phoneLayout(false, false), false);
+  });
 });
 
 void test("each touch key sends the bytes its key would", () => {

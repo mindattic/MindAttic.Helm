@@ -17,6 +17,10 @@ import {
   type SidebarSlice,
 } from "../src/renderer/sidebar/sidebarNodes.ts";
 
+/** Other machines' sections are shuttered unless asked for (M.ORCH-T5117); the tests of them ask. */
+const withPeers = { peers: true } as const;
+
+
 const login = (email: string, over: Partial<SidebarLogin> = {}): SidebarLogin => ({
   email,
   name: email.split("@")[0] ?? email,
@@ -133,7 +137,7 @@ void test("+ Add is disabled when the login can't add", () => {
 });
 
 void test("only this machine's logins carry their agents", () => {
-  const nodes = sidebarNodes(slice, agents);
+  const nodes = sidebarNodes(slice, agents, undefined, undefined, undefined, withPeers);
   assert.ok(!kindsOf(childAt(nodes.at(1), 0))?.includes("agents"));
 });
 
@@ -184,8 +188,22 @@ const twoNodes: SidebarSlice = {
   ],
 };
 
+void test("other machines are left out unless peers are asked for, and this machine always opens", () => {
+  assert.deepEqual(
+    sidebarNodes(twoNodes).map((n) => n.label),
+    ["PC1"],
+  );
+  assert.deepEqual(
+    sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers).map((n) => n.label),
+    ["PC1", "PC2"],
+  );
+  const [here] = twoNodes.machines;
+  assert.ok(here);
+  assert.ok(expandedKeysOf({ machines: [{ ...here, expanded: false }] }).has(sidebarKeys.machine(here)));
+});
+
 void test("another node is its own section with its logins, their CLIs and + Add last", () => {
-  const peer = sidebarNodes(twoNodes)[1];
+  const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers)[1];
   assert.ok(peer);
   assert.equal(peer.label, "PC2");
   const logins = peer.children ?? [];
@@ -200,7 +218,7 @@ void test("another node is its own section with its logins, their CLIs and + Add
 });
 
 void test("another node's + Add is disabled while that login is locked or signed out there, and no General Prompt stands in", () => {
-  const peer = sidebarNodes(twoNodes)[1];
+  const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers)[1];
   assert.ok(peer);
   const [, locked, off] = peer.children ?? [];
   assert.ok(locked && off);
@@ -219,7 +237,7 @@ void test("another node's + Add is disabled while that login is locked or signed
 });
 
 void test("a key finds its row, and a peer CLI's key is not this machine's", () => {
-  const nodes = sidebarNodes(twoNodes);
+  const nodes = sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers);
   const [here, peer] = twoNodes.machines;
   assert.ok(here && peer);
   const own = rowOfKey(nodes, sidebarKeys.cli(here, cli("t1")));
