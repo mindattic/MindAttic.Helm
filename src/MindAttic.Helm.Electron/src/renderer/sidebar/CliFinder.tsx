@@ -99,7 +99,7 @@ export function CliFinder() {
         type="search"
         placeholder="Find a CLI by repo, person or ticket"
         aria-label="Find a CLI by repo, person, ticket or what it's doing"
-        title="Enter brings it forward, Shift+Enter alone; Ctrl+Y / Ctrl+N answer it; Tab moves into the tree"
+        title="Filters: is:idle, is:busy, is:waiting, is:pinned, @person. Enter brings it forward, Shift+Enter alone; Ctrl+Y / Ctrl+N answer it; Tab moves into the tree"
         aria-controls="orch-finder-list"
         value={query}
         spellCheck={false}

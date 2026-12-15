@@ -6,6 +6,7 @@ import {
   FIND_LIMIT,
   findableClis,
   findClis,
+  findWordMatches,
   findHeading,
   finderKeyAction,
   machinesSettled,
@@ -247,4 +248,32 @@ void test("each batch of waiting CLIs is its own notification, tagged by who is 
   assert.ok(first && second);
   assert.equal(first.tag, "orch-waiting-many-a,b");
   assert.notEqual(first.tag, second.tag);
+});
+
+void test("Find filters by state with is: and by person with @, alongside plain words (M.ORCH-T5130)", () => {
+  const cli = (tabId: string, title: string, person: string, status: string) => ({
+    tabId,
+    title,
+    person,
+    status,
+    asking: null,
+  });
+  const all = [
+    cli("1", "Helm", "Amy", "idle"),
+    cli("2", "Docs", "Amy", "busy"),
+    cli("3", "Helm", "Bo", "asking"),
+    cli("4", "Tickets", "Bo", "idle"),
+  ];
+  const ids = (query: string, pinned: string[] = []) =>
+    findClis(all, query, { pinned: new Set(pinned) }).map((each) => each.tabId);
+  assert.deepEqual(ids("is:idle"), ["1", "4"]);
+  assert.deepEqual(ids("is:busy"), ["2"]);
+  assert.deepEqual(ids("is:waiting"), ["3"]);
+  assert.deepEqual(ids("@amy"), ["1", "2"]);
+  assert.deepEqual(ids("@bo is:idle"), ["4"]);
+  assert.deepEqual(ids("helm is:idle"), ["1"]);
+  assert.deepEqual(ids("is:pinned", ["2"]), ["2"]);
+  // A typo'd state matches nothing rather than everything.
+  assert.deepEqual(ids("is:sleepy"), []);
+  assert.equal(findWordMatches("@", all[0] ?? cli("x", "", "", ""), "@", new Set()), true);
 });

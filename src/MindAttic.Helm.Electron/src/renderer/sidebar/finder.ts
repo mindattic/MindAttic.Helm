@@ -21,8 +21,7 @@ export const FIND_LIMIT = 9;
 /** Whether a CLI is waiting on you. */
 export const waitingOnYou = (status: string | null): boolean => status === "asking";
 
-/** How many of <paramref name="clis"/> wait on you (M.ORCH-T5130): the person and machine rows say so. */
-/** One count everywhere (review fix): chat CLIs and the snoozed ones in <paramref name="skip"/> aren't counted. */
+/** How many of <paramref name="clis"/> wait on you (M.ORCH-T5130), as the person and machine rows and the tray say it. One count everywhere (review fix): chat CLIs and the snoozed ones in <paramref name="skip"/> aren't counted. */
 export const waitingCountOf = (
   clis: readonly { readonly status: string | null; readonly kind?: string; readonly tabId?: string }[],
   skip: ReadonlySet<string> = new Set(),
@@ -72,20 +71,40 @@ export interface FindExtras {
  * person, ticket or doing holds each word typed (any case). Those waiting on you first, then pinned ones, then the rest. At most
  * FIND_LIMIT.
  */
+/** Find's filters (M.ORCH-T5130): "is:" and a state, by what each keeps. */
+export const FIND_STATES: Readonly<Record<string, (cli: FoundCli, pinned: ReadonlySet<string>) => boolean>> = {
+  waiting: (cli) => waitingOnYou(cli.status),
+  asking: (cli) => waitingOnYou(cli.status),
+  busy: (cli) => cli.status === "busy",
+  idle: (cli) => cli.status === "idle",
+  pinned: (cli, pinned) => pinned.has(cli.tabId),
+};
+
+/**
+ * Whether <paramref name="cli"/> answers one word of a Find query (M.ORCH-T5130): "is:idle" (and busy, waiting, pinned) its
+ * state, "@amy" the start of its person's name, anything else a piece of its repo, person, ticket or what it's doing. An
+ * unknown "is:" matches nothing, so a typo shows it rather than everything.
+ */
+export function findWordMatches(word: string, cli: FoundCli, text: string, pinned: ReadonlySet<string>): boolean {
+  if (word.startsWith("is:")) return FIND_STATES[word.slice(3)]?.(cli, pinned) ?? false;
+  if (word.startsWith("@") && word.length > 1) return cli.person.toLowerCase().startsWith(word.slice(1));
+  return text.includes(word);
+}
+
 export function findClis(clis: readonly FoundCli[], query: string, extras: FindExtras = {}): FoundCli[] {
   const words = query
     .toLowerCase()
     .split(/\s+/)
     .filter((word) => word !== "");
+  const pinned = extras.pinned ?? new Set<string>();
   const matches =
     words.length === 0
       ? clis.filter((cli) => waitingOnYou(cli.status))
       : clis.filter((cli) => {
           const text =
             `${cli.title} ${cli.person} ${extras.ticketOf?.(cli.tabId) ?? ""} ${extras.doingOf?.(cli.tabId) ?? ""}`.toLowerCase();
-          return words.every((word) => text.includes(word));
+          return words.every((word) => findWordMatches(word, cli, text, pinned));
         });
-  const pinned = extras.pinned ?? new Set<string>();
   return [
     ...matches.filter((cli) => waitingOnYou(cli.status)),
     ...matches.filter((cli) => !waitingOnYou(cli.status) && pinned.has(cli.tabId)),
