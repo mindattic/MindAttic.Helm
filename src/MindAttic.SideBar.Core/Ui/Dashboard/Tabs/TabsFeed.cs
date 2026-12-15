@@ -189,7 +189,17 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
     /// <summary>This machine's hosted CLIs and their badges as of the pass, less the undocked ones (their pane file's
     /// <see cref="PaneRequest.Undocked"/>, M.ORCH-T4870), which run on headless until docked.</summary>
     public static Func<LoginCardsRead, DateTime, IReadOnlyList<LoginTabs>?> Reader() =>
-        (cards, nowUtc) => Build(Running(TimeSpan.FromSeconds(cards.Settings.EngineCliListWaitSeconds)), TermActivity.Read(nowUtc), cards);
+        (cards, nowUtc) =>
+        {
+            var badges = TermActivity.Read(nowUtc);
+            var running = Running(TimeSpan.FromSeconds(cards.Settings.EngineCliListWaitSeconds)).ToList();
+            // M.ORCH-T5266: CLIs opened by hand join their login's tabs; the hosted ones' pids are SideBar's own already.
+            var adopted = AdoptedClis.Find(badges.Values.Select(b => b.CliPid ?? 0).Where(pid => pid > 0));
+            if (adopted.Count == 0) return Build(running, badges, cards);
+            var all = new Dictionary<string, TermActivityEntry>(badges, StringComparer.OrdinalIgnoreCase);
+            foreach (var (id, badge) in AdoptedClis.Badges(adopted)) all[id] = badge;
+            return Build([.. running, .. adopted], all, cards);
+        };
 
     /// <summary>
     /// The docked CLIs running here, as the daemon lists them (engine.cli.list, M.ORCH-T5049): a SideBar or UiHost that starts again
@@ -246,7 +256,9 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
     private static bool IsShell(string id) => Shells.GetOrAdd(id, key => TermPaneFile.Read(key)?.CommandLine is not null);
 
     private static string NameOf(TermSessionRecord session) =>
-        !string.IsNullOrWhiteSpace(session.Repo) ? session.Repo
+        // A CLI opened by hand goes by its Claude session's name, as its window does (M.ORCH-T5266).
+        AdoptedClis.IsAdopted(session.Id) && !string.IsNullOrWhiteSpace(session.Title) ? session.Title
+        : !string.IsNullOrWhiteSpace(session.Repo) ? session.Repo
         : !string.IsNullOrWhiteSpace(session.Title) ? session.Title
         : session.Id;
 

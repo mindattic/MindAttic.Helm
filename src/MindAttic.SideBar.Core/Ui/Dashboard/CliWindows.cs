@@ -86,6 +86,8 @@ public static partial class CliWindows
     private static TabEntry Laid(TabEntry tab)
     {
         if (tab.Kind != TabKind.Terminal || tab.Node is not null) return tab;
+        // A CLI opened by hand (M.ORCH-T5266): shown while its own window is open.
+        if (AdoptedClis.PidOf(tab.Id) is { } cli) return AdoptedWindow(tab.Id) != IntPtr.Zero ? tab with { WindowShown = true, WindowPid = cli } : tab with { WindowShown = false, WindowPid = null };
         var (shown, pid) = StateOf(tab.Id);
         return tab with { WindowShown = shown, WindowPid = pid };
     }
@@ -106,6 +108,7 @@ public static partial class CliWindows
     /// unpinned window (<see cref="TakeSlot"/>, M.ORCH-T5143).</summary>
     public static bool Focus(DashboardModel model, string tabId, IReadOnlyCollection<string>? pinned = null)
     {
+        if (AdoptedClis.IsAdopted(tabId)) return FocusAdopted(model, tabId);
         if (pinned is not null && TakeSlot(model, tabId, pinned, out var slotted))
         {
             Advertise(model, tabId, slotted);
@@ -241,6 +244,12 @@ public static partial class CliWindows
         var windows = new List<(string Tab, IntPtr Hwnd)>();
         foreach (var tabId in wanted)
         {
+            // A CLI opened by hand takes its place in the grid with the window it already has (M.ORCH-T5266).
+            if (AdoptedClis.IsAdopted(tabId))
+            {
+                if (AdoptedWindow(tabId) is var own && own != IntPtr.Zero) windows.Add((tabId, own));
+                continue;
+            }
             var opened = false;
             if (!CliVisibility.WindowOf(tabId).Shown)
             {

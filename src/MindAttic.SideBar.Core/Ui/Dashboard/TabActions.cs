@@ -129,9 +129,31 @@ public static class TabActions
             tabs.Peers.Close(tabId);
             return tabs.Close(tabId);
         }
+        // A CLI opened by hand (M.ORCH-T5266) is linked both ways too: closing its node ends it.
+        if (AdoptedClis.PidOf(tabId) is { } adopted)
+            return EndAdopted(adopted) ? tabs.Close(tabId) : No("the CLI opened by hand couldn't be ended");
         if ((session ?? (id => TermSessions.Get(id)))(tabId) is { } running && !(kill ?? StopThroughEngine)(running))
             return No("its host couldn't be ended");
         return tabs.Close(tabId);
+    }
+
+    /// <summary>Ends the Claude CLI <paramref name="pid"/> and everything under it, when it is still a <c>claude</c> process;
+    /// true when it is gone.</summary>
+    private static bool EndAdopted(int pid)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(pid);
+            if (!AdoptedClis.IsClaude(process.ProcessName) && !AdoptedClis.IsClaude(process.ProcessName + ".exe")) return true;
+            process.Kill(entireProcessTree: true);
+            return process.WaitForExit(5000);
+        }
+        catch (ArgumentException) { return true; }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "Ending CLI {Pid} (opened by hand) failed", pid);
+            return false;
+        }
     }
 
     /// <summary>Has the daemon end <paramref name="session"/>'s CLI (engine.cli.stop, M.ORCH-T5045): only the daemon stops a CLI.
