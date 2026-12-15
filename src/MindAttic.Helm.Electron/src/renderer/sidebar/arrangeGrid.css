@@ -76,8 +76,10 @@ html.orch-arrange-picker-page body {
   display: contents;
 }
 
+/* No ring around the grid (M.ORCH-T5250): it has focus from the moment it opens, so a ring was always on; its border is the
+   one every popup has. The cell under the keyboard still shows, thinly. */
 .orch-arrange-grid__cells:focus-visible {
-  box-shadow: 0 0 0 2px var(--ma-focus);
+  box-shadow: none;
 }
 
 .orch-arrange-grid__cell {
@@ -97,8 +99,8 @@ html.orch-arrange-picker-page body {
 
 /* The cell the keyboard is on: the grid's active descendant gets its own ring. */
 .orch-arrange-grid__cells:focus-visible .orch-arrange-grid__cell--active {
-  outline: 2px solid var(--ma-focus);
-  outline-offset: 1px;
+  outline: 1px solid var(--ma-text);
+  outline-offset: 0;
 }
 
 .orch-arrange-grid__label {
