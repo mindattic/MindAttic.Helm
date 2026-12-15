@@ -47,6 +47,14 @@ function expandWildcard(path: string): string[] {
 // running ones are reused from the discovery files they write under the Orchestrator's names, and when none runs the
 // Orchestrator's installed exes are started first, so two UiHosts never restore the same tabs, claim viewer slots, mark
 // UiHostAlive or link ChatHost twice.
+// M.ORCH-T5145: the page's accessibility tree is always on, so Windows UI Automation (screen readers, and the real-input UI
+// tests in tests/ui through Auto.WindowsNav) sees every control by its accessible name. Chromium otherwise exposes only empty
+// panes until an assistive tool asks for it.
+electronApp.commandLine.appendSwitch("force-renderer-accessibility");
+void electronApp.whenReady().then(() => {
+  electronApp.setAccessibilitySupportEnabled(true);
+});
+
 const orchestratorPart = (part: string): string[] =>
   electronApp.isPackaged ? [orchestratorExe(dirname(process.execPath), part)] : [];
 
