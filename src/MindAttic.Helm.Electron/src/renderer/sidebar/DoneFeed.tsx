@@ -6,7 +6,14 @@ import { agoLabel, DONE_SEEN_KEY, doneFeed, doneSummary, isNewSince } from "./cl
 /** When the feed was last opened, from localStorage; 0 when never. */
 function readSeen(): number {
   try {
-    const value = Number(globalThis.localStorage.getItem(DONE_SEEN_KEY));
+    const stored = globalThis.localStorage.getItem(DONE_SEEN_KEY);
+    // First run: what is already there isn't new (review fix).
+    if (stored === null) {
+      const now = Date.now();
+      globalThis.localStorage.setItem(DONE_SEEN_KEY, String(now));
+      return now;
+    }
+    const value = Number(stored);
     return Number.isFinite(value) ? value : 0;
   } catch {
     return 0;
@@ -44,8 +51,8 @@ export function DoneFeed() {
     >
       <summary>{doneSummary(feed, seenAt)}</summary>
       <ul className="orch-done__list">
-        {feed.map((row) => (
-          <li key={`${row.at}|${row.title}|${row.tab ?? ""}`}>
+        {feed.map((row, index) => (
+          <li key={`${String(index)}|${row.at}|${row.title}|${row.tab ?? ""}`}>
             <button
               type="button"
               className={isNewSince(row, seenAt) ? "orch-done__item orch-done__item--new" : "orch-done__item"}

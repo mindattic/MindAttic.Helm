@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef } from "react";
 import { NEXT_WAITING_EVENT } from "../../shared/slide";
 import { host } from "../host";
-import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs } from "./cliPrefs";
-import { findableClis, waitingCountOf } from "./finder";
+import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs, useSnoozedIds } from "./cliPrefs";
+import { findableClis, machinesSettled, waitingCountOf } from "./finder";
 import { orchestratorNative } from "../native";
 import { nextWaiting, noteStatuses, waitStarts } from "./waitClock";
 
-/** How long a CLI must be gone before its pin, snooze and colour are dropped (M.ORCH-T5130). */
-export const PRUNE_AFTER_MS = 10 * 60_000;
+/** How long a CLI must be gone, with every machine online, before its pin, snooze and colour are dropped (M.ORCH-T5130). */
+export const PRUNE_AFTER_MS = 60 * 60_000;
 
 /**
  * Keeps the waiting clock (M.ORCH-T5129) up to date with this PC's CLIs, and answers the next-waiting hotkey: each press brings
@@ -23,7 +23,8 @@ export function NextWaiting() {
   // and colour. The grace stops a slow start or a restart, before every CLI is listed again, from wiping them.
   const lastSeen = useRef(new Map<string, number>());
 
-  const waitingNow = waitingCountOf(clis);
+  const snoozedIds = useSnoozedIds();
+  const waitingNow = waitingCountOf(clis, snoozedIds);
   useEffect(() => {
     if (machines) noteStatuses(clis);
   }, [machines, clis]);
@@ -36,6 +37,12 @@ export function NextWaiting() {
   useEffect(() => {
     if (!machines) return;
     const now = Date.now();
+    // A machine offline, troubled or not yet listed: its CLIs are out of sight, not gone. Nothing is dropped, and the time
+    // gone starts again once the list is whole (review fix).
+    if (!machinesSettled(machines)) {
+      lastSeen.current.clear();
+      return;
+    }
     const running = new Set(
       machines.flatMap((machine) => machine.logins.flatMap((login) => login.clis.map((cli) => cli.tabId))),
     );
@@ -47,6 +54,11 @@ export function NextWaiting() {
       return now - (seen ?? now) < PRUNE_AFTER_MS;
     });
     if (change) setCliPrefs(change);
+    // Keep only what may still be dropped later.
+    const kept = cliPrefs();
+    for (const tabId of lastSeen.current.keys())
+      if (!running.has(tabId) && !kept.pinned.has(tabId) && !(tabId in kept.snoozed) && !(tabId in kept.colours))
+        lastSeen.current.delete(tabId);
   }, [machines]);
 
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Badge,
   ContextMenu,
@@ -67,6 +68,13 @@ function Leaf({
   readonly previewTab?: string;
 }) {
   const rowClassName = ["orch-sidebar-row", "orch-sidebar-leaf", className].filter(Boolean).join(" ");
+  // A row that goes while hovered (its CLI stopped, the list re-sorted) gets no mouseleave: let go of its preview then too.
+  useEffect(
+    () => () => {
+      if (previewTab !== undefined && hoveredCli() === previewTab) setHoveredCli(undefined);
+    },
+    [previewTab],
+  );
   const inner = (
     <>
       <Connector elbow={elbow} />

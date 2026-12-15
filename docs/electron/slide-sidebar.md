@@ -9,7 +9,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | To | Do |
 |---|---|
 | Bring the sidebar in | Rest the pointer on the leftmost pixel column of the leftmost screen for 0.5 s, or press the hotkey (Ctrl+Alt+Space by default) |
-| Put it away | Press Escape, press the hotkey again, or click anywhere outside it |
+| Put it away | Press Escape, press the hotkey again, or click anywhere outside it. An Escape in a dialog, menu or the hotkey capture only closes that |
 | See what's waiting on you | Just bring the sidebar in. **Find** at the top lists every CLI waiting on you, across all people, with what it asks |
 | Jump to a CLI by name | Start typing part of its repo, its person's name, its ticket or what it's doing, then press Enter. The arrows move the highlight; with nothing typed, 1–9 pick from the waiting list. Each result shows its wait and ticket; pinned CLIs list right after the waiting ones |
 | Answer from Find | With a waiting CLI highlighted, **Ctrl+Y** answers Yes and **Ctrl+N** answers No. **Tab** moves into the tree |
@@ -113,7 +113,8 @@ If another app already holds the hotkey, Helm keeps running without it and says 
 
 **List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs), **Group CLIs by repo**, **Warm
 after** (5, 10, 15 or 30 minutes), **Stuck after** (off, 10, 15, 30 or 60 minutes) and **Reset sidebar preferences** are in
-Slide-in settings too. Pins, snoozes and colours of a CLI gone for 10 minutes are dropped on their own.
+Slide-in settings too. Pins, snoozes and colours of a CLI gone for an hour, while every machine is online, are dropped on their
+own. The waiting counts (person cards, this PC's row, the tray) leave out snoozed CLIs.
 They, the pins and the snoozes are this window's own, in localStorage (`orch.waitingFirst`, `orch.dense`, `orch.pinned`,
 `orch.snoozed`, `orch.groupBy`, `orch.cliColours`, `orch.warmMinutes`, `orch.stuckMinutes`), not in `slide.json`.
 
@@ -132,7 +133,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 | Part | Where |
 |---|---|
-| Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts` |
+| Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts`; Escape asks the page `escapeTakenScript()` (`shared/slide.ts`) before sliding away |
 | `slide.json` read, write and watch | `src/main/slideSettings.ts` (tested in `test/slideSettings.test.ts`) |
 | Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
 | Slide-in settings | `SlideSettingsPanel.tsx`; keys to hotkey `acceleratorOf` in `shared/slide.ts` (tested); Main's `orchestrator:slide-settings-get`/`-set` in `main/index.ts`, through the preload (tested in `test/native.test.ts`) |

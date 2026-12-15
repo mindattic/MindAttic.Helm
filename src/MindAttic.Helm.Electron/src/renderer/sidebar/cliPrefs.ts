@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, useMemo } from "react";
 
 // The slide-in sidebar's own preferences about CLIs (M.ORCH-T5129), kept in this window's localStorage: which CLIs are pinned
 // to the top of their person, which are snoozed (no notification, no glow, skipped by the next-waiting hotkey) and until when,
@@ -251,6 +251,20 @@ const subscribeSnoozes = (listener: () => void): (() => void) => {
     }
   };
 };
+
+/** The CLIs snoozed now, as one stable string for useSyncExternalStore. */
+const activeSnoozes = (): string =>
+  Object.entries(current.snoozed)
+    .filter(([, until]) => until > Date.now())
+    .map(([id]) => id)
+    .sort()
+    .join("\n");
+
+/** The CLIs snoozed now (review fix: the waiting counts leave them out, as the notifications and the hotkey do). */
+export function useSnoozedIds(): ReadonlySet<string> {
+  const key = useSyncExternalStore(subscribeSnoozes, activeSnoozes);
+  return useMemo(() => new Set(key === "" ? [] : key.split("\n")), [key]);
+}
 
 /** Whether <paramref name="tabId"/> is snoozed now, re-rendering when that changes. */
 export const useIsSnoozed = (tabId: string): boolean =>

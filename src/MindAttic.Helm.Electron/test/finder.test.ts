@@ -8,6 +8,7 @@ import {
   findClis,
   findHeading,
   finderKeyAction,
+  machinesSettled,
   waitingCountOf,
   waitingNotices,
   newlyWaiting,
@@ -210,4 +211,36 @@ void test("one CLI starting to wait gets its own notification; several at once g
 void test("the person and machine rows count only the CLIs asking (M.ORCH-T5130)", () => {
   assert.equal(waitingCountOf([{ status: "asking" }, { status: "busy" }, { status: "asking" }, { status: null }]), 2);
   assert.equal(waitingCountOf([]), 0);
+});
+
+void test("the waiting counts leave out chat CLIs and snoozed ones, the same way everywhere (review fix)", () => {
+  const clis = [
+    { status: "asking", tabId: "a" },
+    { status: "asking", tabId: "b", kind: "chat" },
+    { status: "asking", tabId: "c" },
+  ];
+  assert.equal(waitingCountOf(clis), 2);
+  assert.equal(waitingCountOf(clis, new Set(["c"])), 1);
+});
+
+void test("only a whole list with every machine online and untroubled lets a missing CLI count as gone (review fix)", () => {
+  assert.equal(machinesSettled(undefined), false);
+  assert.equal(machinesSettled([]), false);
+  assert.equal(machinesSettled([{ online: true, problem: null }]), true);
+  assert.equal(
+    machinesSettled([
+      { online: true, problem: null },
+      { online: false, problem: null },
+    ]),
+    false,
+  );
+  assert.equal(machinesSettled([{ online: true, problem: "no reply" }]), false);
+});
+
+void test("each batch of waiting CLIs is its own notification, tagged by who is in it (review fix)", () => {
+  const cli = (tabId: string) => ({ tabId, title: tabId, person: "amy", status: "asking", asking: null });
+  const [first] = waitingNotices([cli("b"), cli("a")]);
+  const [second] = waitingNotices([cli("c"), cli("d")]);
+  assert.equal(first.tag, "orch-waiting-many-a,b");
+  assert.notEqual(first.tag, second.tag);
 });

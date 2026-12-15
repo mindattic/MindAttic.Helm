@@ -42,3 +42,8 @@ thresholds as settings; stuck can be off), 18 (preferences of a CLI gone 10 minu
 
 **Built (v126, not yet deployed):** 14 and 15 (Recent marks what's new and names the repo), 17 (the tray tooltip counts
 what waits on you) and 20 (Arrange **Waiting**). All 20 of round three are built.
+
+**v127:** fixes from the independent review of round three: Escape in a dialog really no longer closes the sidebar (the
+page is checked as the key arrives), the preview stops reading when let go or hidden, pruning waits for every machine to be
+online, the waiting counts agree and skip snoozed CLIs, each batch of notices is its own, a hotkey another app holds falls
+back to the old keys, and Recent starts with nothing marked new.

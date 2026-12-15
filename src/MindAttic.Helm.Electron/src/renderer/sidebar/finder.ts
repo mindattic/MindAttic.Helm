@@ -22,8 +22,23 @@ export const FIND_LIMIT = 9;
 export const waitingOnYou = (status: string | null): boolean => status === "asking";
 
 /** How many of <paramref name="clis"/> wait on you (M.ORCH-T5130): the person and machine rows say so. */
-export const waitingCountOf = (clis: readonly { readonly status: string | null }[]): number =>
-  clis.filter((cli) => waitingOnYou(cli.status)).length;
+/** One count everywhere (review fix): chat CLIs and the snoozed ones in <paramref name="skip"/> aren't counted. */
+export const waitingCountOf = (
+  clis: readonly { readonly status: string | null; readonly kind?: string; readonly tabId?: string }[],
+  skip: ReadonlySet<string> = new Set(),
+): number =>
+  clis.filter(
+    (cli) => cli.kind !== "chat" && waitingOnYou(cli.status) && (cli.tabId === undefined || !skip.has(cli.tabId)),
+  ).length;
+
+/**
+ * Whether <paramref name="machines"/> is a whole, settled list (review fix, M.ORCH-T5130): some machine listed and every one
+ * online with no problem. Only then may a CLI missing from it count as gone; an offline machine's CLIs are only out of sight.
+ */
+export const machinesSettled = (
+  machines: readonly { readonly online: boolean; readonly problem: string | null }[] | undefined,
+): boolean =>
+  (machines ?? []).length > 0 && (machines ?? []).every((machine) => machine.online && machine.problem === null);
 
 /** This machine's terminal CLIs as the finder sees them, in tree order. */
 export function findableClis(machines: readonly SidebarMachine[] | undefined): FoundCli[] {
@@ -124,11 +139,15 @@ export function waitingNotices(
   const names = fresh.map((cli) => `${cli.title} (${cli.person})`);
   return [
     {
+      // Tagged by who is in it, so a later batch is a new notification rather than quietly replacing this one.
       title: `${String(fresh.length)} CLIs are waiting on you`,
       body:
         names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${String(names.length - 3)} more`,
       tabId: first.tabId,
-      tag: "orch-waiting-many",
+      tag: `orch-waiting-many-${fresh
+        .map((cli) => cli.tabId)
+        .sort()
+        .join(",")}`,
     },
   ];
 }

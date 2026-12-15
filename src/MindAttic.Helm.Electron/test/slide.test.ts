@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   acceleratorOf,
+  ESCAPE_TAKERS,
+  escapeTakenScript,
+  sameAccelerator,
   slideSettingsChange,
   DEFAULT_SLIDE_SETTINGS,
   edgeDisplay,
@@ -147,4 +150,20 @@ void test("a settings write takes only rightly typed fields, and never one hotke
   });
   assert.deepEqual(slideSettingsChange({ ...current, nextHotkey: "" }, { hotkey: "" }), { hotkey: "" });
   assert.deepEqual(slideSettingsChange(current, null), {});
+});
+
+void test("two hotkeys that differ only in case or spaces are the same keys, and a write can't give both of them (review fix)", () => {
+  assert.equal(sameAccelerator("control+alt+n", "Control+Alt+N"), true);
+  assert.equal(sameAccelerator("Control + Alt + N", "Control+Alt+N"), true);
+  assert.equal(sameAccelerator("Control+Alt+M", "Control+Alt+N"), false);
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" };
+  assert.deepEqual(slideSettingsChange(current, { hotkey: "control+alt+n" }), {});
+});
+
+void test("Escape is looked for in the page's open dialogs, menus and hotkey capture, shown ones only (review fix)", () => {
+  for (const taker of ['[role="dialog"]', '[role="alertdialog"]', '[role="menu"]', ".orch-slide-settings__capture"])
+    assert.ok(ESCAPE_TAKERS.includes(taker), taker);
+  const script = escapeTakenScript();
+  assert.ok(script.includes(JSON.stringify(ESCAPE_TAKERS)));
+  assert.ok(script.includes("getClientRects"));
 });

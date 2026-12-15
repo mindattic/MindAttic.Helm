@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { host } from "../host";
-import { PEEK_DELAY_MS, useHoveredCli } from "./hoverPreview";
+import { hoveredCli, PEEK_DELAY_MS, setHoveredCli, useHoveredCli } from "./hoverPreview";
 import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
 import { findableClis } from "./finder";
 import { useWaitedMs, waitLabel } from "./waitClock";
@@ -46,11 +46,26 @@ export function CliPreview() {
   useEffect(() => {
     if (tabId === undefined) return;
     let current = true;
+    let reading = false;
     const read = () => {
-      void peek.call({ tabId }).then((lines) => {
-        if (current && Array.isArray(lines)) setShown({ tabId, lines });
-      });
+      // Not while the sidebar is away, and one read at a time (review fix, M.ORCH-T5130).
+      if (reading || document.hidden) return;
+      reading = true;
+      void peek
+        .call({ tabId })
+        .then((lines) => {
+          if (current && Array.isArray(lines)) setShown({ tabId, lines });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          reading = false;
+        });
     };
+    // The window going away leaves no mouseleave: let go of the preview, so it stops reading.
+    const away = () => {
+      if (hoveredCli() === tabId) setHoveredCli(undefined);
+    };
+    globalThis.addEventListener("blur", away);
     // Read after a short rest, then again every PREVIEW_REFRESH_MS while the pointer stays (M.ORCH-T5130).
     let again: ReturnType<typeof setInterval> | undefined;
     const timer = setTimeout(() => {
@@ -61,6 +76,9 @@ export function CliPreview() {
       current = false;
       clearTimeout(timer);
       if (again !== undefined) clearInterval(again);
+      globalThis.removeEventListener("blur", away);
+      // A later hover of the same CLI starts blank rather than showing its old screen.
+      setShown(undefined);
     };
     // peek is a stable host call; only the hovered CLI starts a read.
     // eslint-disable-next-line react-hooks/exhaustive-deps

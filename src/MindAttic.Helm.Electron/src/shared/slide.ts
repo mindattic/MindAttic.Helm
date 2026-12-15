@@ -34,9 +34,18 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
   };
 }
 
-/** The page global where the sidebar notes the time a dialog, menu or hotkey capture took an Escape (review fix, M.ORCH-T5129),
- * so Main doesn't also slide the sidebar away. */
-export const ESCAPE_TAKEN = "__orchEscapeTaken";
+/** What takes an Escape before the sidebar does (review fix, M.ORCH-T5129): a dialog (Reply, Stop's confirm, a prompt), an open
+ * menu, or the hotkey capture. */
+export const ESCAPE_TAKERS = '[role="dialog"], [role="alertdialog"], [role="menu"], .orch-slide-settings__capture';
+
+/** The page script Main runs on Escape: true when a shown escape taker is open. It runs before the page sees the key, so a
+ * dialog Escape is about to close is still there; a hidden one (no box) doesn't count. */
+export const escapeTakenScript = (): string =>
+  `[...document.querySelectorAll(${JSON.stringify(ESCAPE_TAKERS)})].some((e) => e.getClientRects().length > 0)`;
+
+/** Whether two accelerators are the same keys: Electron reads them without regard to case or spaces. */
+export const sameAccelerator = (a: string, b: string): boolean =>
+  a.replace(/\s+/g, "").toLowerCase() === b.replace(/\s+/g, "").toLowerCase();
 
 /**
  * The change a settings write may make (review fix, M.ORCH-T5129): only the fields <paramref name="raw"/> names with the right
@@ -50,8 +59,8 @@ export function slideSettingsChange(current: SlideSettings, raw: unknown): Parti
   const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
   const otherOf = (mine: "hotkey" | "nextHotkey") =>
     mine === "hotkey" ? (nextHotkey ?? current.nextHotkey) : (hotkey ?? current.hotkey);
-  if (hotkey !== undefined && (hotkey === "" || hotkey !== otherOf("hotkey"))) change.hotkey = hotkey;
-  if (nextHotkey !== undefined && (nextHotkey === "" || nextHotkey !== otherOf("nextHotkey")))
+  if (hotkey !== undefined && (hotkey === "" || !sameAccelerator(hotkey, otherOf("hotkey")))) change.hotkey = hotkey;
+  if (nextHotkey !== undefined && (nextHotkey === "" || !sameAccelerator(nextHotkey, otherOf("nextHotkey"))))
     change.nextHotkey = nextHotkey;
   return change;
 }

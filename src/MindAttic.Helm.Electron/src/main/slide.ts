@@ -4,7 +4,7 @@ import { BrowserWindow, globalShortcut, screen, type Display, type Input, type R
 import {
   edgeDisplay,
   hotkeyLabel,
-  ESCAPE_TAKEN,
+  escapeTakenScript,
   NEXT_WAITING_EVENT,
   SLIDE_CLASS,
   SLIDE_IN_EVENT,
@@ -101,13 +101,13 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     }
   };
 
-  // The sidebar's own Escape (review fix, M.ORCH-T5129): the key reaches the page first, so a dialog (Reply, Stop's confirm), a
-  // menu or the hotkey capture closes with it; the page notes when one took it (ESCAPE_TAKEN), and only an Escape nothing took
-  // slides the sidebar away.
+  // The sidebar's own Escape (review fix, M.ORCH-T5129): an open dialog (Reply, Stop's confirm), menu or the hotkey capture
+  // takes it and closes itself; only an Escape with none of them open slides the sidebar away. This hook runs before the page
+  // sees the key, so the one about to close is still in the page when the script looks.
   const pageEscape = (window: BrowserWindow) => (_event: Electron.Event, input: Input) => {
     if (input.type !== "keyDown" || input.key !== "Escape") return;
     void window.webContents
-      .executeJavaScript(`(globalThis.${ESCAPE_TAKEN} ?? 0) > Date.now() - 1000`)
+      .executeJavaScript(escapeTakenScript())
       .then((taken: unknown) => {
         if (taken !== true) conceal();
       })
@@ -237,22 +237,26 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   const hotkeySlot = (name: string, action: () => void) => {
     let held = "";
     return {
-      use: (wanted: string) => {
-        if (wanted === held) return;
+      /** Binds <paramref name="wanted"/> ("" lets go); false when it couldn't be bound. */
+      use: (wanted: string): boolean => {
+        if (wanted === held) return true;
         if (held !== "") globalShortcut.unregister(held);
         held = "";
         if (wanted === "") {
           say(`${name} off`);
-          return;
+          return true;
         }
         try {
           if (globalShortcut.register(wanted, action)) {
             held = wanted;
             say(`${name} ${hotkeyLabel(wanted)}`);
-          } else say(`${name} ${hotkeyLabel(wanted)} is taken by another app; pick another in Slide-in settings`);
+            return true;
+          }
+          say(`${name} ${hotkeyLabel(wanted)} is taken by another app; pick another in Slide-in settings`);
         } catch (error) {
           say(`${name} ${JSON.stringify(wanted)} isn't a valid key combination: ${String(error)}`);
         }
+        return false;
       },
       release: () => {
         if (held !== "") globalShortcut.unregister(held);
@@ -271,14 +275,16 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   hotkey.use(settings.hotkey);
   nextHotkey.use(settings.nextHotkey);
   const stopWatching = watchSlideSettings((next) => {
-    // Both let go first, so swapping the two hotkeys over binds both (review fix, M.ORCH-T5129).
-    if (next.hotkey !== settings.hotkey || next.nextHotkey !== settings.nextHotkey) {
+    // Both let go first, so swapping the two hotkeys over binds both (review fix, M.ORCH-T5129); one that can't be bound (another
+    // app holds it) falls back to the keys it had, so the sidebar is never left without a hotkey.
+    const before = settings;
+    if (next.hotkey !== before.hotkey || next.nextHotkey !== before.nextHotkey) {
       hotkey.release();
       nextHotkey.release();
     }
     settings = next;
-    hotkey.use(next.hotkey);
-    nextHotkey.use(next.nextHotkey);
+    if (!hotkey.use(next.hotkey)) hotkey.use(before.hotkey);
+    if (!nextHotkey.use(next.nextHotkey)) nextHotkey.use(before.nextHotkey);
     if (!next.cover) cover?.hide();
   });
 
