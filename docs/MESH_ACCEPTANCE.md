@@ -92,6 +92,22 @@ owner's CLIs; the owner-run half of step 11 is still to do.
 | CLIs hosted | 2 (old TermHost, own viewers) + 1 desktop | 0 | the dozen-CLI run is the owner's step 11 |
 | UI stalls since v709 | dashboard down | 0 UiStall lines (idle) | "Applying a refresh to the tabs" about 300 ms every refresh on Omni with no CLIs, up to 2.8 s on SnowCrash the night before: M.ORCH-T3443 |
 
+## Deploy and link check, 2026-12-15 (M.ORCH-T5158)
+
+An agent's run from SnowCrash, no input sent to either desktop. SnowCrash on v147 (a16bc294); Omni stayed on v1495
+(422b5503), because its tailnet path dropped before the deploy reached it.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| SnowCrash `run.ps1 -Redeploy` | ok | v147. UiHost, Daemon and Gateway restarted on the new build; ChatHost unchanged. The window running was a stale `MindAttic.Orchestrator.Electron` (v1505) from the engine folder, which run.ps1 neither stops nor restarts, so it was swapped for `R:\Apps\MindAttic.Helm\Electron` by hand |
+| Omni's shared databases | fixed | Omni still wrote `MindAttic.Mesh` and `MindAttic.Tickets` on mindattic-01 after the move to SnowCrash's SQL, so its heartbeat stopped at 2026-12-14 14:40Z. `orchestrator mesh repoint snowcrash --address 100.64.100.7` was run on Omni (the old files are kept as `database.json.before-repoint-*`), and its `mesh_omni` users, orphaned by the move in `MindAttic.Mesh`, `MindAttic.Tickets` and `MindAttic.Orchestrator.omni`, were remapped. Omni's `mesh doctor` then passed db mesh and db tickets, and its heartbeat came back at 07:41Z (M.ORCH-T5175). SnowCrash's SQL has no tailnet certificate yet, so Omni trusts the server certificate without pinning it |
+| Gateway, Omni -> SnowCrash | ok | Omni's peer key accepted and tokens issued (SnowCrash gateway.log 07:41Z); Omni's `mesh doctor` health snowcrash ok |
+| Gateway, SnowCrash -> Omni | fail | `gateway remote` shows the omni remote with token "none here", so the sidebar says "Omni's gateway isn't answering: no token". Needs `orchestrator mesh join --again` once both PCs are reachable |
+| `mesh deploy --app MindAttic.Helm` | fail | It fell back to SSH (no link), and SSH to Omni timed out: at 07:41:53Z ProtonVPN came up on SnowCrash and took the default route, Tailscale marked SnowCrash offline and `tailscale ping omni` stopped answering |
+| `mesh handshake --here` | fail | dashboard: the check counted only the WPF dashboard's processes, so Electron never passed (fixed in M.ORCH-T5207); mtu: the Tailscale adapter at 1200 under ProtonVPN |
+| Sidebar slice | partial | SnowCrash's pane is there with its 6 logins. Omni's pane is there with its logins, but marked offline |
+| `mesh mirror-check --both`, peer-tab read-only open | not run | Omni was unreachable |
+
 ## Results
 
 | Date | Build (rig / laptop) | Step | Pass? | Notes |
