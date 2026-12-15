@@ -19,6 +19,7 @@ import {
   shownValue,
   type SettingRow,
   placesOf,
+  sliderOf,
 } from "./settingsList";
 
 /** The cog: a rounded-box gear. */
@@ -41,8 +42,11 @@ function MsSlider({
   onSave,
   unit = "ms",
   zeroLabel,
+  bare = false,
 }: {
   readonly label: string;
+  /** Just the slider, for a row that shows its own label. */
+  readonly bare?: boolean;
   readonly value: number;
   readonly limits: { readonly min: number; readonly max: number; readonly step: number };
   readonly onSave: (ms: number) => void;
@@ -60,21 +64,27 @@ function MsSlider({
   const release = () => {
     if (moving !== value) onSave(moving);
   };
+  const range = (
+    <Range
+      aria-label={label}
+      min={limits.min}
+      max={limits.max}
+      step={limits.step}
+      value={moving}
+      onValueChange={setMoving}
+      onPointerUp={release}
+      onKeyUp={release}
+      onBlur={release}
+      showValue
+      formatValue={(amount) => (amount === 0 && zeroLabel ? zeroLabel : `${String(amount)} ${unit}`)}
+    />
+  );
+  // Inside a setting row (M.ORCH-T5206) the row already shows the label.
+  if (bare) return range;
   return (
     <label className="orch-settings-cog__row">
       <span className="orch-settings-cog__label">{label}</span>
-      <Range
-        min={limits.min}
-        max={limits.max}
-        step={limits.step}
-        value={moving}
-        onValueChange={setMoving}
-        onPointerUp={release}
-        onKeyUp={release}
-        onBlur={release}
-        showValue
-        formatValue={(amount) => (amount === 0 && zeroLabel ? zeroLabel : `${String(amount)} ${unit}`)}
-      />
+      {range}
     </label>
   );
 }
@@ -208,6 +218,20 @@ function SettingEditor({ row, onSave }: { readonly row: SettingRow; readonly onS
         value={row.value ?? ""}
         disabled={row.readOnly}
         onValueChange={onSave}
+      />
+    );
+  const slider = sliderOf(row);
+  if (slider && !row.readOnly)
+    return (
+      <MsSlider
+        label={name}
+        bare
+        value={Number(row.value ?? row.defaultValue ?? slider.min)}
+        limits={slider}
+        unit={slider.unit}
+        onSave={(value) => {
+          onSave(String(value));
+        }}
       />
     );
   if (row.kind === "int" || row.kind === "number") {

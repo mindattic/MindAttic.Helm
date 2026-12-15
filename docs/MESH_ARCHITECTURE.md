@@ -248,6 +248,30 @@ A commercial VPN running beside Tailscale (ProtonVPN, a WireGuard tunnel) does n
 path that falls back to a DERP relay is slower, not broken. `mesh doctor` reports direct vs relayed per peer, resolver
 drift, and firewall scope. Details and the rig's verification: `MESH_OPERATIONS.md`.
 
+### Slow-link warning (M.ORCH-T5206)
+
+The dashboard tells the owner when a peer link is slow, and why, without a panel of its own: one line on the machine row in
+the slide-in sidebar and one Windows notification per new problem (docs/electron/slide-sidebar.md, "The tree").
+
+- **Measurement.** No new prober. UiHost reads the round trips this machine's gateway already measures on each MindAttic
+  transport link (`GET /mesh/paths` on loopback, `PeerLinkMetrics.Rtt`) every `MeshSlowLinkSampleSeconds` (10). Only open
+  links with a measured round trip count; a closed or missing link drops its samples, so it is never called slow on old
+  numbers. A Tailscale-only mesh has no link round trips to read and shows no slow-link line.
+- **Sustained, not a spike.** A peer is slow when its last `MeshSlowLinkSamples` (5) samples are all in and their median is
+  over `MeshSlowLinkWarnMs` (300 ms, a slider in the settings cog, 50 to 2000 in steps of 50). With the defaults the link
+  has been slow for most of the last 50 seconds; one spike moves the median by at most one sample and never warns. The line
+  clears at the first read whose median is back at or under the threshold.
+- **ProtonVPN.** Only while a link is slow, the line adds "ProtonVPN is off" when no adapter named like `ProtonVPN` (for
+  example "ProtonVPN" or "ProtonVPN TUN") is up on this machine. Proton off with fine links says nothing.
+- **Overlay MTU.** A VPN can shrink the Tailscale adapter's IPv4 MTU at connect (ProtonVPN set SnowCrash's to 1200,
+  2026-12-15, LFAM R24). Under the 1228 bytes QUIC needs (`MeshDoctor.QuicMinMtu`, the same check `mesh doctor` runs), every
+  QUIC packet is refused and links fall back to the gateway's WebSocket. This machine's row then says "VPN lowered the
+  network packet size to 1200, so links use the slower fallback" with a copy button for the admin fix
+  `netsh interface ipv4 set subinterface Tailscale mtu=1280 store=persistent` (1280 is Tailscale's default).
+- **Code.** `MeshLinkWarning` (the pure rules) and `MeshLinkWatch` (the samples) in `src\MindAttic.Helm.Core\Mesh\MeshLinkWarning.cs`,
+  joined into the sidebar slice by `SidebarFeed` (`SidebarMachine.link`, `linkFix`); `LinkNotifier.tsx` and
+  `linkWarnings.ts` in the renderer give the notification.
+
 ## b. Identity, trust and auth over Tailscale
 
 **The decision.**

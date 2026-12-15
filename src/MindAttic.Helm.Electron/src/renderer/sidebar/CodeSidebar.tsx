@@ -8,6 +8,7 @@ import { DoneFeed } from "./DoneFeed";
 import { HotkeyBanner } from "./HotkeyBanner";
 import { StuckWatcher } from "./StuckWatcher";
 import { WaitingNotifier } from "./WaitingNotifier";
+import { LinkNotifier } from "./LinkNotifier";
 import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
@@ -65,6 +66,7 @@ export function CodeSidebar() {
     <div className="orch-code-sidebar">
       {/* Outside every panel, so collapsing one never silences the notifications or takes Find away (M.ORCH-T5121, T5123). */}
       <WaitingNotifier />
+      <LinkNotifier />
       <NextWaiting />
       <StuckWatcher />
       <CliFinder />

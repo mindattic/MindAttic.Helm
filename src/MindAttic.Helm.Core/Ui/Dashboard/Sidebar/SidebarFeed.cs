@@ -19,6 +19,7 @@ public sealed class SidebarFeed(DashboardModel model) : IDisposable
         var name = MeshMembers.HereDisplayName();
         return (MeshConfig.Load()?.Machine ?? name, name);
     });
+    private readonly MeshLinkWatch links = new(model.Store.LoadSettings);
     private int started;
     private int expansionFollowed;
 
@@ -30,10 +31,14 @@ public sealed class SidebarFeed(DashboardModel model) : IDisposable
         model.Logins.Changed += OnLoginsChanged;
         model.Tabs.Changed += Build;
         model.MeshFeed.Passed += OnMeshRead;
+        links.Changed += OnLinksChanged;
+        links.Start();
         Build();
     }
 
     private void OnLoginsChanged(object? sender, EventArgs e) => Build();
+
+    private void OnLinksChanged() => model.Scheduler.Post(Build);
 
     private void OnMeshRead(MeshDashboardRead read) => Build();
 
@@ -67,8 +72,12 @@ public sealed class SidebarFeed(DashboardModel model) : IDisposable
             IReadOnlyList<SidebarMachine> remotes = mesh is null ? []
                 : [.. SidebarModel.Read(mesh.Sidebar(name), TitleOf, expansion).Select(m => SidebarModel.Remote(m, TitleOf, expansion,
                     model.MeshFeed.Said, SidebarRules.Mirror(mesh.ReadUtc, DateTime.UtcNow, mesh.MirrorStaleSeconds),
-                    peerChats.FirstOrDefault(e => e.Machine.Equals(m.Machine, StringComparison.OrdinalIgnoreCase))?.Chats))];
-            lock (model.Sidebar) model.Sidebar.Update(SidebarModel.Here(machine, name, colour, tabs, cards, expansion), remotes);
+                    peerChats.FirstOrDefault(e => e.Machine.Equals(m.Machine, StringComparison.OrdinalIgnoreCase))?.Chats)
+                    with { Link = links.SlowLine(m.Machine, m.Name) })];
+            var mtu = links.MtuLine;
+            var self = SidebarModel.Here(machine, name, colour, tabs, cards, expansion);
+            if (self is not null && mtu is not null) self = self with { Link = mtu, LinkFix = MeshLinkWarning.MtuFix };
+            lock (model.Sidebar) model.Sidebar.Update(self, remotes);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -83,6 +92,8 @@ public sealed class SidebarFeed(DashboardModel model) : IDisposable
         model.Logins.Changed -= OnLoginsChanged;
         model.Tabs.Changed -= Build;
         model.MeshFeed.Passed -= OnMeshRead;
+        links.Changed -= OnLinksChanged;
+        links.Dispose();
         if (Volatile.Read(ref expansionFollowed) == 1) model.MeshUi.Replica.Changed -= OnRowChanged;
     }
 }

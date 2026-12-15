@@ -94,6 +94,18 @@ notification naming them; clicking it brings the first forward. A snoozed CLI gi
 Other machines (Omni and peers) are shuttered for now, because they can't be reached reliably yet. To bring them back, set
 `orch.peers` to `on` in the renderer's localStorage.
 
+A machine row can carry one warning line, in the warn colour (M.ORCH-T5206):
+
+- On a peer's row, while its link stays slow: "Slow link to Omni: 412 ms (over 300 ms)", with "; ProtonVPN is off" added
+  when Proton's tunnel is down on this PC. It clears when the link recovers.
+- On this PC's row, while a VPN has shrunk the Tailscale adapter under what QUIC needs: "VPN lowered the network packet
+  size to 1200, so links use the slower fallback", with a **Copy fix** button that copies
+  `netsh interface ipv4 set subinterface Tailscale mtu=1280 store=persistent` (run it as administrator).
+
+Each new problem also gives one Windows notification, never repeated while it lasts. The threshold is the Vault setting
+**Slow link warning (ms)** (`MeshSlowLinkWarnMs`, default 300, a slider in the settings cog). The rules are in
+docs/MESH_ARCHITECTURE.md, "Slow-link warning".
+
 ### Arrange
 
 The sidebar shows one small square (M.ORCH-T5216). Pressing it opens the picker on its own layer: a separate window over

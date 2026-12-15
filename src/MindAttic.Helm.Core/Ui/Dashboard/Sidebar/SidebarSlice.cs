@@ -25,7 +25,8 @@ public sealed record SidebarLogin(
 
 /// <summary>One machine's section (M.ORCH-T3683): its name and key, whether it is this node, whether its gateway answers (always for
 /// this node), its logins in order, why it is greyed (<see cref="Problem"/>) or what it only explains (<see cref="Note"/>), its
-/// presence colour, whether it is expanded, and the stale-copy label (<see cref="Mirror"/>).</summary>
+/// presence colour, whether it is expanded, the stale-copy label (<see cref="Mirror"/>), and the slow-link or packet-size warning
+/// (<see cref="Link"/>, M.ORCH-T5206) with the command that fixes it, when one does (<see cref="LinkFix"/>).</summary>
 public sealed record SidebarMachine(
     string Name,
     string NodeId,
@@ -36,7 +37,9 @@ public sealed record SidebarMachine(
     string? Note = null,
     string? Colour = null,
     bool Expanded = true,
-    string? Mirror = null);
+    string? Mirror = null,
+    string? Link = null,
+    string? LinkFix = null);
 
 /// <summary>The sidebar slice (M.ORCH-T3683): machines > logins > CLIs, this node first.</summary>
 public sealed record SidebarSlice(IReadOnlyList<SidebarMachine> Machines)

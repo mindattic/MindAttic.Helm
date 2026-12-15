@@ -55,6 +55,20 @@ export function draftProblem(row: SettingRow, text: string): string | undefined 
 /** Whether row holds its fresh install's value. */
 export const isDefault = (row: SettingRow): boolean => (row.value ?? "") === (row.defaultValue ?? "");
 
+/** The settings the cog edits with a slider, by name: their step and unit (M.ORCH-T5206). */
+const SLIDERS: Readonly<Record<string, { readonly step: number; readonly unit: string }>> = {
+  MeshSlowLinkWarnMs: { step: 50, unit: "ms" },
+};
+
+/** The slider a whole-number setting with a range shows as, if it is one of SLIDERS; undefined for a number box. */
+export function sliderOf(
+  row: SettingRow,
+): { readonly min: number; readonly max: number; readonly step: number; readonly unit: string } | undefined {
+  const slider = Object.hasOwn(SLIDERS, row.name) ? SLIDERS[row.name] : undefined;
+  if (!slider || row.kind !== "int" || row.min === null || row.max === null) return undefined;
+  return { min: row.min, max: row.max, ...slider };
+}
+
 /** A value as the panel shows it: Empty for none. */
 export const shownValue = (value: string | null): string => (value === null || value === "" ? "Empty" : value);
 

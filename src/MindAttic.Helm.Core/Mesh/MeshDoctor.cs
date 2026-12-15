@@ -95,8 +95,7 @@ public static partial class MeshDoctor
         public Func<bool> TailscaleAdapterExists { get; init; } = () =>
             NetworkInterface.GetAllNetworkInterfaces().Any(n => string.Equals(n.Name, TailscaleAdapter, StringComparison.OrdinalIgnoreCase));
         /// <summary>The Tailscale adapter's IPv4 MTU; null when there's no such adapter.</summary>
-        public Func<int?> TailscaleMtu { get; init; } = () => NetworkInterface.GetAllNetworkInterfaces()
-            .FirstOrDefault(n => string.Equals(n.Name, TailscaleAdapter, StringComparison.OrdinalIgnoreCase))?.GetIPProperties().GetIPv4Properties()?.Mtu;
+        public Func<int?> TailscaleMtu { get; init; } = MeshLinkWarning.TailscaleMtu;
         /// <summary>Inbound allow rules with explicit TCP ports; null when the firewall can't be read.</summary>
         public Func<IReadOnlyList<FirewallRule>?> FirewallRules { get; init; } = ReadFirewallRules;
         /// <summary>The database clock minus this machine's.</summary>

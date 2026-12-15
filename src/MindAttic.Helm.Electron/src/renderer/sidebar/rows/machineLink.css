@@ -1,0 +1,22 @@
+/* A slow link to the machine, or this PC's VPN-lowered packet size, on its machine row (M.ORCH-T5206). */
+.orch-machine-link {
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  color: var(--ma-warn);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-machine-link__copy {
+  flex: none;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--ma-warn);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ma-warn);
+  font-size: 11px;
+  cursor: pointer;
+}

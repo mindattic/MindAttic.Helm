@@ -1242,6 +1242,8 @@ export default defineContract({
             colour: t.nullable(t.string()),
             expanded: t.boolean(),
             mirror: t.nullable(t.string()),
+            link: t.optional(t.nullable(t.string().describe('"Slow link to Omni: 412 ms (over 300 ms)", or on this machine that the VPN lowered the packet size (M.ORCH-T5206).'))),
+            linkFix: t.optional(t.nullable(t.string().describe('The admin command that fixes link, offered with a copy button.'))),
           }).named('SidebarMachine'),
         ),
       })

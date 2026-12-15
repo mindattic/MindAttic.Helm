@@ -5981,6 +5981,28 @@
                     "type": "null"
                   }
                 ]
+              },
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "\"Slow link to Omni: 412 ms (over 300 ms)\", or on this machine that the VPN lowered the packet size (M.ORCH-T5206)."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "linkFix": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The admin command that fixes link, offered with a copy button."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [

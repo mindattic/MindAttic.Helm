@@ -733,6 +733,20 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int MeshMirrorStaleSeconds { get; init; } = 120;
 
+    /// <summary>Milliseconds a peer link's round trip may run (the median of its last <see cref="MeshSlowLinkSamples"/> samples)
+    /// before its machine row in the sidebar says the link is slow, with a notice (M.ORCH-T5206).</summary>
+    [MeshShared]
+    public int MeshSlowLinkWarnMs { get; init; } = 300;
+
+    /// <summary>How many of a peer link's latest round trips <see cref="MeshSlowLinkWarnMs"/> is judged on, so one spike
+    /// never warns (M.ORCH-T5206).</summary>
+    [MeshShared]
+    public int MeshSlowLinkSamples { get; init; } = 5;
+
+    /// <summary>Seconds between the dashboard's reads of its gateway's link round trips for the slow-link warning (M.ORCH-T5206).</summary>
+    [MeshShared]
+    public int MeshSlowLinkSampleSeconds { get; init; } = 10;
+
     /// <summary>Seconds a poke to another mesh machine's gateway may take before it's given up (M.ORCH-T2693).</summary>
     [MeshShared]
     public int MeshPokeTimeoutSeconds { get; init; } = 3;

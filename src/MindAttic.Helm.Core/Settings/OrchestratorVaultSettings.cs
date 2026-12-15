@@ -775,6 +775,24 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 86400)]
     public int MeshMirrorStaleSeconds { get; set; } = 120;
 
+    /// <summary>Milliseconds a peer link's round trip may run before the sidebar says it is slow (M.ORCH-T5206).</summary>
+    [Setting("Slow link warning (ms)", Group = "Scheduler", Order = 11,
+        Help = "When the median of a peer link's last few round trips stays over this many milliseconds, that machine's row in the sidebar says the link is slow (and that ProtonVPN is off, when it is), with one Windows notification. It clears when the link recovers.")]
+    [SettingRange(50, 2000)]
+    public int MeshSlowLinkWarnMs { get; set; } = 300;
+
+    /// <summary>How many of a peer link's latest round trips the slow-link warning is judged on (M.ORCH-T5206).</summary>
+    [Setting("Slow link samples", Group = "Scheduler", Order = 11,
+        Help = "How many of a peer link's latest round trips the slow-link warning takes the median of, so one spike never warns. With a sample every few seconds, 5 samples means the link stayed slow for most of the last minute.")]
+    [SettingRange(1, 30)]
+    public int MeshSlowLinkSamples { get; set; } = 5;
+
+    /// <summary>Seconds between the dashboard's reads of its gateway's link round trips (M.ORCH-T5206).</summary>
+    [Setting("Slow link sample (seconds)", Group = "Scheduler", Order = 11,
+        Help = "Seconds between the dashboard's reads of the round trips its gateway measures on each peer link, for the slow-link warning.")]
+    [SettingRange(2, 300)]
+    public int MeshSlowLinkSampleSeconds { get; set; } = 10;
+
     /// <summary>Seconds a poke to another mesh machine's gateway may take before it's given up (M.ORCH-T2693).</summary>
     [Setting("Mesh poke timeout (seconds)", Group = "Scheduler", Order = 11,
         Help = "Seconds this machine waits on each other mesh machine's gateway when it tells it something changed here (joined or left, a CLI started or ended, sharing changed), so its dashboard reads the mesh at once. A miss is only logged: that dashboard still reads on its own timer.")]
@@ -3024,6 +3042,9 @@ public sealed class OrchestratorVaultSettings
         MeshMailRelaySeconds = s.MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = s.MeshMailWaitPollSeconds,
         MeshMirrorStaleSeconds = s.MeshMirrorStaleSeconds,
+        MeshSlowLinkWarnMs = s.MeshSlowLinkWarnMs,
+        MeshSlowLinkSamples = s.MeshSlowLinkSamples,
+        MeshSlowLinkSampleSeconds = s.MeshSlowLinkSampleSeconds,
         MeshPokeTimeoutSeconds = s.MeshPokeTimeoutSeconds,
         MeshPokeDebounceMs = s.MeshPokeDebounceMs,
         MeshUiOpsSeenDays = s.MeshUiOpsSeenDays,
@@ -3532,6 +3553,9 @@ public sealed class OrchestratorVaultSettings
         MeshMailRelaySeconds = MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = MeshMailWaitPollSeconds,
         MeshMirrorStaleSeconds = MeshMirrorStaleSeconds,
+        MeshSlowLinkWarnMs = MeshSlowLinkWarnMs,
+        MeshSlowLinkSamples = MeshSlowLinkSamples,
+        MeshSlowLinkSampleSeconds = MeshSlowLinkSampleSeconds,
         MeshPokeTimeoutSeconds = MeshPokeTimeoutSeconds,
         MeshPokeDebounceMs = MeshPokeDebounceMs,
         MeshUiOpsSeenDays = MeshUiOpsSeenDays,
