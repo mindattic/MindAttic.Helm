@@ -29,6 +29,14 @@ void test("the seam between two side-by-side screens is not a left edge, but the
   assert.equal(edgeDisplay({ x: 0, y: 1200 }, [left, right]), right);
 });
 
+void test("the screen found is the one the pointer is on, whatever order the screens are listed in", () => {
+  const left = screenAt(-1920, 0, 1920, 1080);
+  const right = screenAt(0, 0, 2560, 1440);
+  assert.equal(edgeDisplay({ x: -1920, y: 500 }, [right, left]), left);
+  assert.equal(edgeDisplay({ x: 0, y: 1200 }, [right, left]), right);
+  assert.equal(edgeDisplay({ x: 0, y: 500 }, [right, left]), undefined);
+});
+
 void test("the sidebar slides from just off the work area's left to its place, full height", () => {
   const work = { x: 0, y: 0, width: 5120, height: 1392 };
   assert.deepEqual(slideBounds(work, 0), { x: -SLIDE_WIDTH, y: 0, width: SLIDE_WIDTH, height: 1392 });

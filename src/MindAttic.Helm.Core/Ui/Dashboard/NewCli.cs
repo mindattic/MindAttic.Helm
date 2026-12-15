@@ -129,8 +129,13 @@ public static class NewCli
             OrchestratorLog.For("Dashboard").Information("New CLI: the daemon started {Repo:l} on {Login:l} as {Id:l}", p.Repo, p.Login, started.Id);
             model.TabsFeed.PassNow();
             // The sidebar's + Add (M.ORCH-T5117): the new CLI's own window opens and comes forward at once, as a click on its row does.
-            if (p.OpenWindow && started.Id is { } id && !OpenOwnWindow(model, id))
-                OrchestratorLog.For("Dashboard").Warning("New CLI: {Id:l} started but its window didn't open; a click on its row opens it", id);
+            // In the background: the start answers at once, so a saved layout restoring several CLIs doesn't wait on each window.
+            if (p.OpenWindow && started.Id is { } id)
+                _ = Task.Run(() =>
+                {
+                    if (!OpenOwnWindow(model, id))
+                        OrchestratorLog.For("Dashboard").Warning("New CLI: {Id:l} started but its window didn't open; a click on its row opens it", id);
+                });
         }
         else OrchestratorLog.For("Dashboard").Warning("New CLI: {Repo:l} on {Login:l} not started: {Why:l}", p.Repo, p.Login, started.Message);
         return started.Ok;

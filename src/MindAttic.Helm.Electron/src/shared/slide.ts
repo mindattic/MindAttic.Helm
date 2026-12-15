@@ -43,7 +43,7 @@ export const SLIDE_WIDTH = 360;
 export function edgeDisplay<D extends { readonly bounds: Rect }>(point: { x: number; y: number }, displays: readonly D[]): D | undefined {
   return displays.find(
     (d) =>
-      point.x <= d.bounds.x &&
+      point.x === d.bounds.x &&
       point.y >= d.bounds.y &&
       point.y < d.bounds.y + d.bounds.height &&
       !displays.some((o) => o !== d && point.x - 1 >= o.bounds.x && point.x - 1 < o.bounds.x + o.bounds.width && point.y >= o.bounds.y && point.y < o.bounds.y + o.bounds.height),

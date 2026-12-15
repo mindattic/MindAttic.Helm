@@ -46,6 +46,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   let shown = false;
   let moving: NodeJS.Timeout | undefined;
   let restingSince: number | undefined;
+  /** Whether a rest on the edge may slide it in: false from a reveal until the pointer has left the edge. */
+  let armed = true;
   let work: Rectangle | undefined;
   let cover: BrowserWindow | undefined;
   ensureSlideSettingsFile();
@@ -89,12 +91,21 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
 
   const animate = (to: number, done?: () => void) => {
     const window = getWindow();
-    if (!window || !work) return;
+    if (!window || window.isDestroyed()) return;
+    if (!work) {
+      done?.();
+      return;
+    }
     if (moving) clearInterval(moving);
     const area = work;
     const from = to === 1 ? 0 : 1;
     let step = 0;
     moving = setInterval(() => {
+      if (window.isDestroyed()) {
+        clearInterval(moving);
+        moving = undefined;
+        return;
+      }
       step += 1;
       const t = step / SLIDE_STEPS;
       const eased = 1 - (1 - t) * (1 - t);
@@ -111,6 +122,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     const window = getWindow();
     if (!window || shown) return;
     shown = true;
+    // The pointer must leave the edge before a rest there slides it in again, so closing it with the pointer still on the
+    // edge doesn't bring it straight back.
+    armed = false;
     try {
       revealOn(window, display);
     } catch (error) {
@@ -158,6 +172,13 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         window.hide();
         reveal();
       }
+    });
+    // Hidden some other way (the tray's close or minimize, which hide without conceal): it's not shown any more, so the next
+    // rest, hotkey or show slides it in again. conceal clears shown first, so its own hide changes nothing here.
+    window.on("hide", () => {
+      if (!shown) return;
+      shown = false;
+      cover?.hide();
     });
     window.setSkipTaskbar(true);
     // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
@@ -247,8 +268,10 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     const display = edgeDisplay(point, screen.getAllDisplays());
     if (!display) {
       restingSince = undefined;
+      armed = true;
       return;
     }
+    if (!armed) return;
     const now = Date.now();
     restingSince ??= now;
     if (now - restingSince >= DWELL_MS) {

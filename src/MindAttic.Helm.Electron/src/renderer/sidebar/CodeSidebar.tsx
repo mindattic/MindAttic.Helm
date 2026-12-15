@@ -46,8 +46,6 @@ export function CodeSidebar() {
           // M.ORCH-T5117: Resources moved inside this machine's listing in the tree, and Add machine… is shuttered while Helm is
           // scaled down to the slide-in tree (both components are kept for when they come back).
           <>
-            <WaitingNotifier />
-            <CliFinder />
             <ArrangeStrip />
             <SidebarTree />
           </>
@@ -58,6 +56,9 @@ export function CodeSidebar() {
 
   return (
     <div className="orch-code-sidebar">
+      {/* Outside every panel, so collapsing one never silences the notifications or takes Find away (M.ORCH-T5121, T5123). */}
+      <WaitingNotifier />
+      <CliFinder />
       {order.map((key) => panel(key))}
       <UserSettingsHost />
     </div>
