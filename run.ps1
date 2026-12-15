@@ -346,6 +346,16 @@ function Initialize-BuildTree {
         } else {
             & git -C $deployTree reset --quiet --hard $ref
             if ($LASTEXITCODE -ne 0) { throw "Couldn't move the deploy worktree to $ref." }
+            # M.ORCH-T5264: npm links a file: package (MindAttic.Components' Bridge and Build) into node_modules as a junction, and
+            # git clean, removing a folder that went untracked (a renamed project), followed those junctions and deleted the
+            # linked repo's own files. Unlink every junction under the tree's node_modules first (the link only; npm ci makes
+            # them again), so clean never reaches past this worktree.
+            Get-ChildItem -LiteralPath $deployTree -Directory -Recurse -Force -Filter node_modules -ErrorAction SilentlyContinue |
+                Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $_.FullName -notmatch '\\node_modules\\.+\\node_modules' } |
+                ForEach-Object {
+                    Get-ChildItem -LiteralPath $_.FullName -Directory -Force -Recurse -Depth 1 -Attributes ReparsePoint -ErrorAction SilentlyContinue |
+                        ForEach-Object { $link = $_.FullName; try { [IO.Directory]::Delete($link, $false) } catch { Write-Host "  (could not unlink $link)" -ForegroundColor DarkYellow } }
+                }
             & git -C $deployTree clean -fdq   # keeps ignored bin/obj, so unchanged parts aren't rebuilt
         }
         Write-Host "Deploying $(if ($Commit) { $Commit } else { 'origin/main' }): $(& git -C $deployTree log -1 --format='%h %s')"
