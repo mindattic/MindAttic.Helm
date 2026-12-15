@@ -13,15 +13,18 @@ const DOCK_AFTER_MS = 120;
  * The choice is kept in slide.json, so SideBar starts pinned when it closed pinned.
  */
 export function PinButton() {
-  const native = orchestratorNative();
-  const dock = host.useHostCall("cmd.sidebar.dock");
+  // Both read once and kept: orchestratorNative() and the hook's object are new on every render (the hook's call isn't), and
+  // depending on them re-ran the start-up dock after every dock (the call's loading state re-renders), so a pinned sidebar
+  // docked over and over and jiggled (M.ORCH-T5272).
+  const [native] = useState(orchestratorNative);
+  const dock = host.useHostCall("cmd.sidebar.dock").call;
   const [pinned, setPinned] = useState(false);
 
   const dockAs = useCallback(
     async (pin: boolean) => {
       const handle = await native?.windowHandle?.();
       if (!handle) return;
-      await dock.call({ handle, pinned: pin, width: SLIDE_WIDTH });
+      await dock({ handle, pinned: pin, width: SLIDE_WIDTH });
     },
     [native, dock],
   );
