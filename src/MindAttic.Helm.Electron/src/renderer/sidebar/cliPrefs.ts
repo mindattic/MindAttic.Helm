@@ -8,6 +8,7 @@ export const PINNED_KEY = "orch.pinned";
 export const SNOOZED_KEY = "orch.snoozed";
 export const WAITING_FIRST_KEY = "orch.waitingFirst";
 export const DENSE_KEY = "orch.dense";
+export const GROUP_BY_KEY = "orch.groupBy";
 
 /** How long Snooze silences a CLI. */
 export const SNOOZE_MS = 30 * 60_000;
@@ -20,6 +21,8 @@ export interface CliPrefs {
   readonly snoozed: Snoozes;
   readonly waitingFirst: boolean;
   readonly dense: boolean;
+  /** This machine's CLIs grouped by repo rather than by person. */
+  readonly byRepo: boolean;
 }
 
 /** <paramref name="pinned"/> with <paramref name="tabId"/> pinned if it wasn't, unpinned if it was. */
@@ -77,6 +80,7 @@ export function prefsOf(read: (key: string) => string | null): CliPrefs {
     snoozed,
     waitingFirst: read(WAITING_FIRST_KEY) === "on",
     dense: read(DENSE_KEY) === "on",
+    byRepo: read(GROUP_BY_KEY) === "repo",
   };
 }
 
@@ -103,6 +107,7 @@ export function setCliPrefs(change: Partial<CliPrefs>): void {
     if (change.snoozed) store?.setItem(SNOOZED_KEY, JSON.stringify(change.snoozed));
     if (change.waitingFirst !== undefined) store?.setItem(WAITING_FIRST_KEY, change.waitingFirst ? "on" : "off");
     if (change.dense !== undefined) store?.setItem(DENSE_KEY, change.dense ? "on" : "off");
+    if (change.byRepo !== undefined) store?.setItem(GROUP_BY_KEY, change.byRepo ? "repo" : "person");
   } catch {
     // A full or blocked store keeps the change for this session only.
   }

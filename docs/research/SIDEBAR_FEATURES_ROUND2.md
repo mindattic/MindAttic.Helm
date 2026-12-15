@@ -47,5 +47,8 @@ would fight a click bringing a CLI forward; it queues through the existing promp
 **Built (v115, not yet deployed):** 12 (undo close: the stopped CLI's toast offers Reopen for a minute, through
 `cmd.project.open` with the person and repo noted just before it stopped).
 
+**Built (v116, not yet deployed):** 16 (group by repo, a switch in Slide-in settings; a CLI's repo is its title, so a renamed
+CLI groups under its new name).
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.

@@ -211,6 +211,27 @@ body {
   opacity: 0.55;
 }
 
+/* Grouped by repo (M.ORCH-T5129): a heading per repo with how many CLIs work in it. */
+.orch-repo-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.orch-repo-group__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-repo-group__count {
+  color: var(--ma-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
 /* A waiting CLI's Yes and No on its row (M.ORCH-T5129). */
 .orch-answer {
   flex: none;

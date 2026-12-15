@@ -143,6 +143,16 @@ export function SlideSettingsPanel() {
         />
         Dense rows (fit more CLIs)
       </label>
+      <label className="orch-slide-settings__row">
+        <input
+          type="checkbox"
+          checked={prefs.byRepo}
+          onChange={(event) => {
+            setCliPrefs({ byRepo: event.target.checked });
+          }}
+        />
+        Group CLIs by repo (who works on what)
+      </label>
       <div className="orch-slide-settings__note">
         {"If another app already holds a hotkey, Helm can't take it; slide.log says so. Pick another."}
       </div>

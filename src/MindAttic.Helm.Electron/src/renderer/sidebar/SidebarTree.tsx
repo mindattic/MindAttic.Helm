@@ -18,6 +18,7 @@ import {
   expandedKeysOf,
   expansionChanges,
   localExpandedKeys,
+  repoGroupKeys,
   peerCliParams,
   peerTabId,
   rowOfKey,
@@ -94,6 +95,13 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
       );
     case "resources":
       return <span className="orch-resources__heading">Resources</span>;
+    case "repoGroup":
+      return (
+        <span className="orch-repo-group">
+          <span className="orch-repo-group__name">{row.repo}</span>
+          <span className="orch-repo-group__count">{row.count}</span>
+        </span>
+      );
     case "resource":
       return (
         <ProgressBar
@@ -139,10 +147,18 @@ export function SidebarTree() {
         peers: peersOn(),
         pinned: prefs.pinned,
         waitingFirst: prefs.waitingFirst,
+        byRepo: prefs.byRepo,
       }),
-    [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst],
+    [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst, prefs.byRepo],
   );
-  const expandedKeys = useMemo(() => expandedKeysOf(slice, localOpen), [slice, localOpen]);
+  // Repo groups (M.ORCH-T5129) start open; the ones closed here stay closed.
+  const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
+  const groupKeys = useMemo(() => repoGroupKeys(nodes), [nodes]);
+  const expandedKeys = useMemo(() => {
+    const keys = expandedKeysOf(slice, localOpen);
+    for (const key of groupKeys) if (!closedGroups.has(key)) keys.add(key);
+    return keys;
+  }, [slice, localOpen, groupKeys, closedGroups]);
   const selectedKeys = useMemo(() => {
     const tabId = route.params.tabId;
     if (!tabId || !slice) return new Set<string>();
@@ -161,6 +177,7 @@ export function SidebarTree() {
 
   const onExpandedChange = (keys: ReadonlySet<string>) => {
     setLocalOpen(localExpandedKeys(keys));
+    setClosedGroups(new Set(groupKeys.filter((key) => !keys.has(key))));
     for (const change of expansionChanges(slice, keys)) void setExpanded.call(change);
   };
 

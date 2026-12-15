@@ -85,6 +85,8 @@ export type SidebarRow =
       readonly login: SidebarLogin;
       readonly cli: SidebarCli;
       readonly elbow: Elbow;
+      /** Listed under its repo rather than its person (M.ORCH-T5129): the row names its person. */
+      readonly byRepo?: boolean;
     }
   | {
       readonly kind: "chat";
@@ -104,6 +106,8 @@ export type SidebarRow =
   | { readonly kind: "agent"; readonly agent: AgentEntry }
   // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
   | { readonly kind: "resources"; readonly machine: SidebarMachine }
+  // M.ORCH-T5129: grouped by repo, this machine's CLIs list under a heading per repo.
+  | { readonly kind: "repoGroup"; readonly machine: SidebarMachine; readonly repo: string; readonly count: number }
   | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bar: ResourceBar };
 
 export type SidebarNode = TreeNode<SidebarRow>;
@@ -119,6 +123,7 @@ export const sidebarKeys = {
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
   resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
+  repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
   resource: (machine: SidebarMachine, bar: ResourceBar) => `rb|${machine.nodeId}|${bar.label}`,
 };
 
@@ -234,6 +239,48 @@ export interface SidebarOptions {
   readonly pinned?: ReadonlySet<string>;
   /** CLIs waiting on you listed next, after the pinned ones (M.ORCH-T5129). */
   readonly waitingFirst?: boolean;
+  /** This machine's CLIs grouped by repo instead of by person (M.ORCH-T5129). */
+  readonly byRepo?: boolean;
+}
+
+/** The repo a CLI's row groups under (M.ORCH-T5129): its title, which is its repo unless it was renamed. */
+export const repoOfCli = (cli: SidebarCli): string => cli.title.trim() || "(untitled)";
+
+/**
+ * This machine's terminal and chat CLIs grouped by repo (M.ORCH-T5129): a heading per repo, A to Z, and under it every person's
+ * CLI in that repo, pinned and (when asked) waiting first. People with no CLI, + Add and the General Prompt don't show here;
+ * the person view has them.
+ */
+export function repoGroupNodes(machine: SidebarMachine, options: SidebarOptions = {}): SidebarNode[] {
+  const groups = new Map<string, { repo: string; clis: { login: SidebarLogin; cli: SidebarCli }[] }>();
+  for (const login of machine.logins)
+    for (const cli of login.clis) {
+      const repo = repoOfCli(cli);
+      const key = repo.toLowerCase();
+      const group = groups.get(key) ?? { repo, clis: [] };
+      group.clis.push({ login, cli });
+      groups.set(key, group);
+    }
+  return [...groups.values()]
+    .sort((a, b) => a.repo.localeCompare(b.repo, undefined, { sensitivity: "base" }))
+    .map((group) => {
+      const ordered = orderClis(
+        group.clis.map((entry) => ({ ...entry, tabId: entry.cli.tabId, status: entry.cli.status })),
+        options.pinned ?? new Set<string>(),
+        options.waitingFirst === true,
+      );
+      return {
+        key: sidebarKeys.repoGroup(machine, group.repo),
+        label: group.repo,
+        data: { kind: "repoGroup" as const, machine, repo: group.repo, count: ordered.length },
+        children: ordered.map(({ login, cli }, index) => ({
+          key: sidebarKeys.cli(machine, cli),
+          label: login.name.trim() || login.email,
+          disabled: cli.status === "disabled",
+          data: { kind: "cli" as const, machine, login, cli, elbow: elbowOf(index, ordered.length), byRepo: true },
+        })),
+      };
+    });
 }
 
 export function sidebarNodes(
@@ -259,7 +306,8 @@ export function sidebarNodes(
       data: { kind: "machine", machine },
       // Agents are this node's; another machine's logins list only what its node published.
       children: [
-        ...machine.logins.map((login) =>
+        ...(machine.isThis && options.byRepo === true ? repoGroupNodes(machine, options) : []),
+        ...(machine.isThis && options.byRepo === true ? [] : machine.logins).map((login) =>
           machine.isThis
             ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
             : loginNode(machine, login, [], [], colourOf(login.email), options),
@@ -305,6 +353,14 @@ export function expansionChanges(slice: SidebarSlice | undefined, next: Readonly
 /** The Agents node keys in `keys`: their expansion is this window's own. */
 export const localExpandedKeys = (keys: ReadonlySet<string>): Set<string> =>
   new Set([...keys].filter((key) => key.startsWith("g|")));
+
+/** The repo-group keys among <paramref name="nodes"/>' children (M.ORCH-T5129); they start open, and closing one is this
+ * window's own. */
+export const repoGroupKeys = (nodes: readonly SidebarNode[]): string[] =>
+  nodes
+    .flatMap((node) => node.children ?? [])
+    .filter((node) => node.data?.kind === "repoGroup")
+    .map((node) => node.key);
 
 /** The tab id of a CLI key, or undefined for any other node. */
 export function tabIdOfKey(key: string): string | undefined {

@@ -21,6 +21,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |
 | Tell all of someone's CLIs the same thing | Their person row's menu › **Message its CLIs…**. The message is queued on each and sent as soon as that CLI is idle (e.g. "quicksave") |
 | Pause a CLI's /allocate | Right-click its row › **Pause /allocate** (its subagents finish, then it stops taking tickets); **Resume /allocate** starts it again. Shown only for a CLI the unattended page lists |
+| See who is working on what | Slide-in settings › **Group CLIs by repo**. Each repo gets a heading with its CLI count, and each row names its person. **+ Add** and people with no CLI are in the person view |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
@@ -102,9 +103,10 @@ The tray has the cover checkbox too, and the file can still be edited by hand.
 
 If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
 
-**List CLIs waiting on you first** (after any pinned ones) and **Dense rows** (fit more CLIs) are in Slide-in settings too.
+**List CLIs waiting on you first** (after any pinned ones), **Dense rows** (fit more CLIs) and **Group CLIs by repo** are in
+Slide-in settings too.
 They, the pins and the snoozes are this window's own, in localStorage (`orch.waitingFirst`, `orch.dense`, `orch.pinned`,
-`orch.snoozed`), not in `slide.json`.
+`orch.snoozed`, `orch.groupBy`), not in `slide.json`.
 
 ## Shuttered for now
 
@@ -135,6 +137,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
 | Waits, next waiting, pins, snooze, waiting first, dense rows | `waitClock.ts` (tested in `test/waitClock.test.ts`), `NextWaiting.tsx`, `cliPrefs.ts` (tested in `test/cliPrefs.test.ts`), the ordering in `sidebarNodes.ts` (tested); Main's second hotkey fires `orch-next-waiting` (`main/slide.ts`) |
 | Yes, No and Reply | `AnswerButtons` and `useReply` in `rows/LeafRow.tsx`; `cmd.cli.answer` and `cmd.cli.reply` in `CliWindows.Input.cs`, which type through `TermHostInput` and refuse a CLI that isn't asking (answer) or is working (reply) (tested in `CliInputTests`) |
+| Group by repo | `repoGroupNodes`, `repoGroupKeys` in `sidebarNodes.ts` (tested); `SidebarTree.tsx` keeps the groups open unless closed |
 | Message its CLIs | `useMessageClis` in `LoginMenu.tsx`, through the prompt queue (`cmd.prompts.queue`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |

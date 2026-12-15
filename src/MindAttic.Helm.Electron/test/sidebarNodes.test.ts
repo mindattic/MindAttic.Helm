@@ -7,6 +7,7 @@ import {
   expansionChanges,
   peerCliParams,
   peerTabId,
+  repoGroupKeys,
   rowOfKey,
   sidebarKeys,
   sidebarNodes,
@@ -296,4 +297,45 @@ void test("a person's CLIs list pinned first, then waiting on you when asked (M.
   assert.deepEqual(titles({ pinned: new Set(["C"]) }), ["C", "A", "B"]);
   assert.deepEqual(titles({ waitingFirst: true }), ["B", "A", "C"]);
   assert.deepEqual(titles({ pinned: new Set(["C"]), waitingFirst: true }), ["C", "B", "A"]);
+});
+
+void test("grouped by repo, this machine's CLIs list under a heading per repo, A to Z, each row naming its person (M.ORCH-T5129)", () => {
+  const grouped: SidebarSlice = {
+    machines: [
+      machine("pc8", [
+        login("amy@example.com", { clis: [cli("Helm"), cli("Docs", "asking")] }),
+        login("jordan@example.com", { clis: [cli("helm")] }),
+        login("erin@example.com"),
+      ]),
+    ],
+  };
+  const [pc] = sidebarNodes(grouped, undefined, undefined, undefined, undefined, { byRepo: true });
+  const groups = (pc?.children ?? []).filter((node) => node.data?.kind === "repoGroup");
+  assert.deepEqual(
+    groups.map((group) => group.label),
+    ["Docs", "Helm"],
+  );
+  const helm = groups[1];
+  assert.equal(helm?.data?.kind === "repoGroup" ? helm.data.count : -1, 2);
+  assert.deepEqual(
+    (helm?.children ?? []).map((node) => node.label),
+    ["amy", "jordan"],
+  );
+  const rows = (helm?.children ?? []).map((node) => node.data);
+  assert.ok(rows.every((row) => row?.kind === "cli" && row.byRepo === true));
+  assert.deepEqual(
+    rows.map((row) => (row?.kind === "cli" ? row.elbow : undefined)),
+    ["tee", "last"],
+  );
+  // No person rows, no + Add, in the repo view.
+  assert.equal(
+    (pc?.children ?? []).some((node) => node.data?.kind === "login"),
+    false,
+  );
+  assert.deepEqual(repoGroupKeys(sidebarNodes(grouped, undefined, undefined, undefined, undefined, { byRepo: true })), [
+    "rg|pc8|docs",
+    "rg|pc8|helm",
+  ]);
+  // The person view is unchanged.
+  assert.equal(repoGroupKeys(sidebarNodes(grouped)).length, 0);
 });

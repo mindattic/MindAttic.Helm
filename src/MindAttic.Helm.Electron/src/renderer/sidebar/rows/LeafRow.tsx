@@ -448,7 +448,7 @@ function TerminalCliRow({
               {"\u{1F4CC}"}
             </span>
           )}
-          {row.cli.title}
+          {row.byRepo === true ? row.login.name.trim() || row.login.email : row.cli.title}
           {snoozed && (
             <span className="orch-snoozed" title="Snoozed" aria-label="Snoozed">
               {"\u{1F4A4}"}

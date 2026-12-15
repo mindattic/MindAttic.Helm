@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   DENSE_KEY,
+  GROUP_BY_KEY,
   isSnoozed,
   orderClis,
   PINNED_KEY,
@@ -51,16 +52,19 @@ void test("stored preferences read back, and anything missing or broken is its d
     [SNOOZED_KEY]: JSON.stringify({ a: 10, b: "soon" }),
     [WAITING_FIRST_KEY]: "on",
     [DENSE_KEY]: "on",
+    [GROUP_BY_KEY]: "repo",
   };
   const prefs = prefsOf((key) => stored[key] ?? null);
   assert.deepEqual([...prefs.pinned], ["a", "b"]);
   assert.deepEqual(prefs.snoozed, { a: 10 });
   assert.equal(prefs.waitingFirst, true);
   assert.equal(prefs.dense, true);
+  assert.equal(prefs.byRepo, true);
 
   const broken = prefsOf((key) => (key === PINNED_KEY ? "{not json" : key === SNOOZED_KEY ? "[1,2]" : null));
   assert.equal(broken.pinned.size, 0);
   assert.deepEqual(broken.snoozed, {});
   assert.equal(broken.waitingFirst, false);
   assert.equal(broken.dense, false);
+  assert.equal(broken.byRepo, false);
 });
