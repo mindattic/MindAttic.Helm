@@ -175,8 +175,11 @@ public sealed class MeshPeerLinkTests
         Assert.CatchAsync(async () => await dialling.WaitAsync(Wait));
     }
 
+    /// <summary>The accepting node refuses a revoked dialler's certificate. Under TLS 1.3 the client finishes its handshake before
+    /// the server judges the client's certificate, so the revoked dialler may get a link object; the refusal reaches it as that
+    /// link failing on its first read, never as a working link.</summary>
     [Test]
-    public void Wss_RefusesANodeTheRosterRevoked()
+    public async Task Wss_RefusesANodeTheRosterRevoked()
     {
         var root = Root();
         var one = Node(root);
@@ -184,8 +187,19 @@ public sealed class MeshPeerLinkTests
         var (a, b) = Carrier();
         var accepting = WssPeerLink.AcceptAsync(b, PeerPaths.Direct, two, Options);
         var dialling = WssPeerLink.OverAsync(a, true, two.NodeId, PeerPaths.Direct, one, Options);
-        Assert.CatchAsync(async () => await accepting.WaitAsync(Wait));
-        Assert.CatchAsync(async () => await dialling.WaitAsync(Wait));
+        Assert.CatchAsync(async () => await accepting.WaitAsync(Wait), "the accepting node refuses the revoked certificate");
+        WssPeerLink? dialled = null;
+        try { dialled = await dialling.WaitAsync(Wait); }
+        catch (Exception) { return; } // refused during the handshake (TLS 1.2, or the alert arrived first)
+        Assert.CatchAsync(async () =>
+        {
+            await using var stream = await dialled.OpenStreamAsync();
+            await stream.WriteAsync(new byte[] { 1 });
+            await stream.FlushAsync();
+            var read = await stream.ReadAsync(new byte[1]).AsTask().WaitAsync(Wait);
+            if (read == 0) throw new IOException("the link ended");
+        }, "the revoked dialler's link fails on first use");
+        await dialled.CloseAsync("test");
     }
 
     private sealed class FakeLink(string peer, string dialledBy) : IPeerLink
