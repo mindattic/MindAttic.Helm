@@ -211,6 +211,28 @@ body {
   opacity: 0.55;
 }
 
+/* A waiting CLI's Yes and No on its row (M.ORCH-T5129). */
+.orch-answer {
+  flex: none;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.orch-answer:hover {
+  background: var(--ma-hover);
+}
+
+.orch-answer--yes {
+  border-color: var(--ma-accent);
+}
+
 /* The sidebar's Slide-in settings (M.ORCH-T5128): closed at the foot until opened. */
 .orch-slide-settings {
   flex: none;

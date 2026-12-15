@@ -156,6 +156,8 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
 
     public Task<bool> CmdCliFocusAsync(CmdCliFocusParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliFocus, parameters, cancellationToken);
     public Task<IReadOnlyList<string>> CmdCliPeekAsync(CmdCliPeekParams parameters, CancellationToken cancellationToken) => RunAsync<IReadOnlyList<string>>(OrchestratorMethodNames.CmdCliPeek, parameters, cancellationToken);
+    public Task<bool> CmdCliAnswerAsync(CmdCliAnswerParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliAnswer, parameters, cancellationToken);
+    public Task<bool> CmdCliReplyAsync(CmdCliReplyParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliReply, parameters, cancellationToken);
     public Task<bool> CmdCliSoloAsync(CmdCliSoloParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdCliSolo, parameters, cancellationToken);
     public Task<double> CmdCliTileAsync(CmdCliTileParams parameters, CancellationToken cancellationToken) => RunAsync<double>(OrchestratorMethodNames.CmdCliTile, parameters, cancellationToken);
     public Task<bool> CmdLoginSetCliWindowsAsync(CmdLoginSetCliWindowsParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdLoginSetCliWindows, parameters, cancellationToken);

@@ -17,6 +17,8 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
 | Quiet a CLI for a while | Right-click its row › **Snooze 30 minutes**. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
+| Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
+| Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
@@ -130,6 +132,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
 | Waits, next waiting, pins, snooze, waiting first, dense rows | `waitClock.ts` (tested in `test/waitClock.test.ts`), `NextWaiting.tsx`, `cliPrefs.ts` (tested in `test/cliPrefs.test.ts`), the ordering in `sidebarNodes.ts` (tested); Main's second hotkey fires `orch-next-waiting` (`main/slide.ts`) |
+| Yes, No and Reply | `AnswerButtons` and `useReply` in `rows/LeafRow.tsx`; `cmd.cli.answer` and `cmd.cli.reply` in `CliWindows.Input.cs`, which type through `TermHostInput` and refuse a CLI that isn't asking (answer) or is working (reply) (tested in `CliInputTests`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |

@@ -339,6 +339,15 @@ public sealed record CmdCliFocusParams(
 public sealed record CmdCliPeekParams(
     [property: JsonPropertyName("tabId")] string TabId);
 
+public sealed record CmdCliAnswerParams(
+    [property: JsonPropertyName("tabId")] string TabId,
+    [property: JsonPropertyName("yes")] bool Yes);
+
+/// <param name="Text">One line; line breaks become spaces. At most 4000 characters.</param>
+public sealed record CmdCliReplyParams(
+    [property: JsonPropertyName("tabId")] string TabId,
+    [property: JsonPropertyName("text")] string Text);
+
 public sealed record CmdCliSoloParams(
     [property: JsonPropertyName("tabId")] string TabId,
     [property: JsonPropertyName("others")] IReadOnlyList<string> Others);
@@ -1803,6 +1812,8 @@ public static class OrchestratorMethodNames
     public const string CmdCliVisible = "cmd.cli.visible";
     public const string CmdCliFocus = "cmd.cli.focus";
     public const string CmdCliPeek = "cmd.cli.peek";
+    public const string CmdCliAnswer = "cmd.cli.answer";
+    public const string CmdCliReply = "cmd.cli.reply";
     public const string CmdCliSolo = "cmd.cli.solo";
     public const string CmdCliTile = "cmd.cli.tile";
     public const string CmdTabUndock = "cmd.tab.undock";

@@ -66,6 +66,7 @@ public static partial class CliWindows
                 return [];
             }
         });
+        AddInput(commands, model);
         commands.Declare<CliTileCommand, double>(CliTileCommand.Name,
             "Arrange CLIs: their own windows in a grid over the screen in use (M.ORCH-T5115, M.ORCH-T5118)",
             p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);

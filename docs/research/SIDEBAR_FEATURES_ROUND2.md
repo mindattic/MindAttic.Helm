@@ -35,5 +35,9 @@ existed; its colour tag is still to do.
 Enter; Delete now asks to stop the highlighted one) and 18 (copy: on the row's right-click menu, since the preview goes away
 as soon as the pointer leaves the row, so a button on it couldn't be reached).
 
+**Built (v112, not yet deployed):** 1 (Yes / No on an asking CLI's row: Enter or Escape through the new `cmd.cli.answer`) and
+2 (Reply... on the row's menu, through the new `cmd.cli.reply`). Both type straight into the TermHost: the prompt queue waits for
+idle and never answers a question.
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.

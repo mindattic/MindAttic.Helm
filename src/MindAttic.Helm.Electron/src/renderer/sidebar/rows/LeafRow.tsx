@@ -1,4 +1,12 @@
-import { Badge, ContextMenu, confirm, toast, type ContextMenuProps, type MenuItem } from "@mindattic/electron-react";
+import {
+  Badge,
+  ContextMenu,
+  confirm,
+  prompt,
+  toast,
+  type ContextMenuProps,
+  type MenuItem,
+} from "@mindattic/electron-react";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { renameCli } from "../../app/keymap";
 import { host } from "../../host";
@@ -173,6 +181,67 @@ function StopButton({ cli, stop }: { readonly cli: SidebarCli; readonly stop: ()
   );
 }
 
+/** A quick reply (M.ORCH-T5129): asks for one line and types it into the CLI with Enter, at once. */
+function useReply(cli: SidebarCli): () => Promise<void> {
+  const reply = host.useHostCall("cmd.cli.reply");
+  return async () => {
+    const text = await prompt({
+      title: `Reply to ${cli.title}`,
+      label: cli.status === "asking" && cli.askingText ? cli.askingText : "Reply",
+      confirmLabel: "Send",
+    });
+    if (text === null || text.trim() === "") return;
+    if ((await reply.call({ tabId: cli.tabId, text })) !== true)
+      toast({
+        kind: "warning",
+        title: "Not sent",
+        message: `${cli.title} didn't take the reply; it may have started working. The log says why.`,
+      });
+  };
+}
+
+/**
+ * A waiting CLI's Yes and No on its row (M.ORCH-T5129): Yes presses Enter, taking its question's highlighted first choice; No
+ * presses Escape. The engine refuses unless the CLI is still asking. Their presses never reach the row.
+ */
+function AnswerButtons({ cli }: { readonly cli: SidebarCli }) {
+  const answer = host.useHostCall("cmd.cli.answer");
+  const hold = (event: MouseEvent | PointerEvent | KeyboardEvent) => {
+    event.stopPropagation();
+  };
+  const send = async (yes: boolean) => {
+    if ((await answer.call({ tabId: cli.tabId, yes })) !== true)
+      toast({
+        kind: "warning",
+        title: "Not answered",
+        message: `${cli.title} isn't asking any more, or couldn't be reached.`,
+      });
+  };
+  const button = (yes: boolean) => (
+    <button
+      type="button"
+      className={yes ? "orch-answer orch-answer--yes" : "orch-answer orch-answer--no"}
+      title={yes ? "Yes: press Enter, taking the first choice" : "No: press Escape, declining"}
+      aria-label={`${yes ? "Yes" : "No"} to ${cli.title}`}
+      onMouseDown={hold}
+      onPointerDown={hold}
+      onKeyDown={hold}
+      onClick={(event) => {
+        event.stopPropagation();
+        void send(yes);
+      }}
+    >
+      {yes ? "Yes" : "No"}
+    </button>
+  );
+  return (
+    <>
+      {button(true)}
+      {button(false)}
+    </>
+  );
+}
+
 /** How long a CLI has waited on you, on its row (M.ORCH-T5129): "asking 12m", warm from WARM_WAIT_MS. */
 function WaitMark({ tabId }: { readonly tabId: string }) {
   const waited = useWaitedMs(tabId);
@@ -193,6 +262,7 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
   const pinned = prefs.pinned.has(cli.tabId);
   const snoozed = useIsSnoozed(cli.tabId);
   const peek = host.useHostCall("cmd.cli.peek");
+  const reply = useReply(cli);
   // M.ORCH-T5129: its last screen lines to the clipboard, read once from its TermHost as the hover preview reads them.
   const copyLines = async () => {
     const lines = await peek.call({ tabId: cli.tabId });
@@ -259,6 +329,16 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
           },
         ]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
+    ...(cli.status === "asking" || cli.status === "idle"
+      ? [
+          {
+            id: "cli.reply",
+            label: "Reply...",
+            toolTip: "Type a line into it and press Enter, without bringing its window forward",
+            onSelect: () => void reply(),
+          },
+        ]
+      : []),
     {
       id: "cli.copyLines",
       label: "Copy its last lines",
@@ -331,6 +411,7 @@ function TerminalCliRow({
       )}
       trailing={
         <span className="orch-sidebar-leaf__trail">
+          {row.cli.status === "asking" && <AnswerButtons cli={row.cli} />}
           <WaitMark tabId={row.cli.tabId} />
           <CliMarks tabId={row.cli.tabId} />
           <WindowMark shown={shown} title={row.cli.title} />

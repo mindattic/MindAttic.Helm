@@ -374,6 +374,16 @@ export default defineContract({
       t.array(t.string()),
       "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.",
     ),
+    'cmd.cli.answer': command(
+      t.object({ tabId: t.string(), yes: t.boolean() }),
+      done,
+      "A sidebar CLI's Yes or No (M.ORCH-T5129): Enter takes its question's highlighted first choice, Escape declines; refused unless it is asking. Whether the keys were sent.",
+    ),
+    'cmd.cli.reply': command(
+      t.object({ tabId: t.string(), text: t.string().describe('One line; line breaks become spaces. At most 4000 characters.') }),
+      done,
+      "A sidebar CLI's quick reply (M.ORCH-T5129): the text typed then Enter, at once, while it is asking or idle; refused while it is busy. Whether it was sent.",
+    ),
     'cmd.cli.solo': command(
       t.object({ tabId: t.string(), others: t.array(t.string().describe("This machine's other CLI tabs, whose windows are minimised.")) }),
       t.boolean(),

@@ -243,6 +243,14 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliPeek)]
     Task<IReadOnlyList<string>> CmdCliPeekAsync(CmdCliPeekParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A sidebar CLI's Yes or No (M.ORCH-T5129): Enter takes its question's highlighted first choice, Escape declines; refused unless it is asking. Whether the keys were sent.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliAnswer)]
+    Task<bool> CmdCliAnswerAsync(CmdCliAnswerParams parameters, CancellationToken cancellationToken);
+
+    /// <summary>A sidebar CLI's quick reply (M.ORCH-T5129): the text typed then Enter, at once, while it is asking or idle; refused while it is busy. Whether it was sent.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliReply)]
+    Task<bool> CmdCliReplyAsync(CmdCliReplyParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Focus mode (M.ORCH-T5125): one CLI's window forward, the others minimised; whether it is shown now.</summary>
     [HostMethod(OrchestratorMethodNames.CmdCliSolo)]
     Task<bool> CmdCliSoloAsync(CmdCliSoloParams parameters, CancellationToken cancellationToken);
