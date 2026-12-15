@@ -14,8 +14,8 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 - The always-disabled **General Prompt** stand-in row is gone.
 - Right-click menus on rows and person cards open at the pointer (the OS menu).
 - Every icon is a rounded box, never a circle.
-- The slide takes 150 ms and the cover fades in over 120 ms by default (`slideMs`, `fadeMs` in slide.json, sliders in the
-  settings cog).
+- The slide-in and the cover's fade are instant by default and share one speed (`slideMs` in slide.json, 0 = instant); the
+  settings cog's **Slide & fade in** slider makes both slower.
 
 ## Using it
 

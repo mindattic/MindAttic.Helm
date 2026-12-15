@@ -41,15 +41,15 @@ void test("with no file the settings are the defaults, and ensuring one writes t
 
 void test("ensuring a file that exists leaves it as it is", () => {
   mkdirSync(dirname(slideSettingsFile()), { recursive: true });
-  writeFileSync(slideSettingsFile(), JSON.stringify({ cover: true, hotkey: "Alt+F1", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 }));
+  writeFileSync(slideSettingsFile(), JSON.stringify({ cover: true, hotkey: "Alt+F1", nextHotkey: "Control+Alt+N", slideMs: 0 }));
   ensureSlideSettingsFile();
-  assert.deepEqual(readSlideSettings(), { cover: true, hotkey: "Alt+F1", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
+  assert.deepEqual(readSlideSettings(), { cover: true, hotkey: "Alt+F1", nextHotkey: "Control+Alt+N", slideMs: 0 });
 });
 
 void test("a write changes only what it names and keeps the rest", () => {
-  writeSlideSettings({ hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
-  assert.deepEqual(writeSlideSettings({ cover: true }), { cover: true, hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
-  assert.deepEqual(readSlideSettings(), { cover: true, hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
+  writeSlideSettings({ hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 0 });
+  assert.deepEqual(writeSlideSettings({ cover: true }), { cover: true, hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 0 });
+  assert.deepEqual(readSlideSettings(), { cover: true, hotkey: "Alt+F2", nextHotkey: "Control+Alt+N", slideMs: 0 });
 });
 
 void test("a broken file reads as the defaults rather than failing", () => {
@@ -67,10 +67,10 @@ void test("a change to the file reaches the watcher, and stopping the watcher st
   try {
     // watchFile polls once a second; the change is written after the first poll so its time stamp moves.
     await new Promise((resolve) => setTimeout(resolve, 1100));
-    writeSlideSettings({ hotkey: "Control+Shift+H", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
+    writeSlideSettings({ hotkey: "Control+Shift+H", nextHotkey: "Control+Alt+N", slideMs: 0 });
     const until = Date.now() + 5000;
     while (seen.length === 0 && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100));
-    assert.deepEqual(seen.at(-1), { cover: false, hotkey: "Control+Shift+H", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
+    assert.deepEqual(seen.at(-1), { cover: false, hotkey: "Control+Shift+H", nextHotkey: "Control+Alt+N", slideMs: 0 });
   } finally {
     stop();
   }

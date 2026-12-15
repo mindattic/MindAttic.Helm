@@ -1,6 +1,6 @@
 import { NumberBox, Range, Select, Textbox, Toggle, toast, useFocusTrap } from "@mindattic/electron-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { FADE_MS_SLIDER, SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
+import { SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
 import {
@@ -32,6 +32,7 @@ function MsSlider({
   limits,
   onSave,
   unit = "ms",
+  zeroLabel,
 }: {
   readonly label: string;
   readonly value: number;
@@ -39,6 +40,8 @@ function MsSlider({
   readonly onSave: (ms: number) => void;
   /** The value's unit as the slider shows it; ms when none. */
   readonly unit?: string;
+  /** What 0 reads as, when it means something of its own ("Instant"). */
+  readonly zeroLabel?: string;
 }) {
   const [moving, setMoving] = useState(value);
   const [saved, setSaved] = useState(value);
@@ -62,7 +65,7 @@ function MsSlider({
         onKeyUp={release}
         onBlur={release}
         showValue
-        formatValue={(amount) => `${String(amount)} ${unit}`}
+        formatValue={(amount) => (amount === 0 && zeroLabel ? zeroLabel : `${String(amount)} ${unit}`)}
       />
     </label>
   );
@@ -91,17 +94,13 @@ function SlideSection() {
   return (
     <section className="orch-settings-cog__section">
       <h3 className="orch-settings-cog__heading">Slide-in</h3>
+      {/* M.ORCH-T5147: one speed for the slide and the overlay's fade; 0 (the default) is instant. */}
       <MsSlider
-        label="Slide speed"
+        label="Slide & fade in"
         value={settings.slideMs}
         limits={SLIDE_MS_SLIDER}
+        zeroLabel="Instant"
         onSave={(slideMs) => void save({ slideMs })}
-      />
-      <MsSlider
-        label="Overlay fade"
-        value={settings.fadeMs}
-        limits={FADE_MS_SLIDER}
-        onSave={(fadeMs) => void save({ fadeMs })}
       />
     </section>
   );

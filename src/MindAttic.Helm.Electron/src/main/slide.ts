@@ -128,7 +128,14 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       return;
     }
     if (moving) clearInterval(moving);
+    moving = undefined;
     const area = work;
+    // Instant (0, the default, M.ORCH-T5147): straight to where it ends, no steps.
+    if (settings.slideMs <= 0) {
+      window.setBounds(slideBounds(area, to));
+      done?.();
+      return;
+    }
     const from = to === 1 ? 0 : 1;
     // As many steps as fit the setting's length, at least one (0 ms lands at once).
     const steps = Math.max(1, Math.round(settings.slideMs / SLIDE_STEP_MS));
@@ -166,12 +173,12 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     }
   };
 
-  // The cover fades in over the fadeMs setting (M.ORCH-T5139) instead of popping up.
+  // The cover fades in over the same time as the slide (M.ORCH-T5147); instant when that is 0.
   let fading: ReturnType<typeof setInterval> | undefined;
   const fadeIn = (shade: BrowserWindow) => {
     if (fading) clearInterval(fading);
     fading = undefined;
-    const steps = Math.max(1, Math.round(settings.fadeMs / SLIDE_STEP_MS));
+    const steps = Math.max(1, Math.round(settings.slideMs / SLIDE_STEP_MS));
     if (steps <= 1) {
       shade.setOpacity(1);
       shade.showInactive();
@@ -189,7 +196,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         return;
       }
       shade.setOpacity(step / steps);
-    }, settings.fadeMs / steps);
+    }, settings.slideMs / steps);
   };
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
