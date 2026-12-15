@@ -182,6 +182,63 @@ body {
   font-weight: normal;
 }
 
+/* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+.orch-arrange {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--ma-space-2);
+  border-bottom: 1px solid var(--ma-border);
+}
+
+.orch-arrange__label {
+  margin-right: 2px;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-arrange__button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-muted);
+  cursor: pointer;
+}
+
+.orch-arrange__button:hover:not(:disabled) {
+  border-color: var(--ma-border);
+  background: var(--ma-surface-raised, rgba(255, 255, 255, 0.06));
+  color: var(--ma-text);
+}
+
+.orch-arrange__button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.orch-arrange__grid {
+  display: grid;
+  gap: 1px;
+  width: 34px;
+  height: 20px;
+}
+
+.orch-arrange__cell {
+  border: 1px solid currentcolor;
+  border-radius: 1px;
+}
+
+.orch-arrange__name {
+  font-size: 10px;
+  line-height: 1;
+}
+
 /* A Resources bar as a row of its machine's listing in the tree (M.ORCH-T5117): the same columns, filling the row. */
 .orch-resources__bar--row {
   --ma-progress-before: 2.4em;

@@ -1672,7 +1672,7 @@
       }
     },
     "cmd.cli.tile": {
-      "description": "Tile CLIs (M.ORCH-T5115): each CLI's own window, opened when none is, laid out in a grid on the screen beside Helm; how many were placed.",
+      "description": "Tile CLIs (M.ORCH-T5115, M.ORCH-T5118): each CLI's own window, opened when none is, laid out in an even cols x rows grid computed from the screen's work area; how many were placed.",
       "params": {
         "type": "object",
         "properties": {
@@ -1681,6 +1681,14 @@
             "items": {
               "type": "string"
             }
+          },
+          "cols": {
+            "type": "number",
+            "description": "Columns of the grid (M.ORCH-T5118); none: picked from how many CLIs."
+          },
+          "rows": {
+            "type": "number",
+            "description": "Rows of the grid (M.ORCH-T5118); none: picked from how many CLIs."
           }
         },
         "required": [

@@ -1,4 +1,5 @@
 import { host } from "../host";
+import { ArrangeStrip } from "./ArrangeStrip";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
 import { usePanelGroup } from "./panelLayout";
@@ -42,7 +43,10 @@ export function CodeSidebar() {
         ) : (
           // M.ORCH-T5117: Resources moved inside this machine's listing in the tree, and Add machine… is shuttered while Helm is
           // scaled down to the slide-in tree (both components are kept for when they come back).
-          <SidebarTree />
+          <>
+            <ArrangeStrip />
+            <SidebarTree />
+          </>
         )}
       </SidebarPanel>
     );

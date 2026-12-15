@@ -13,8 +13,9 @@ public sealed record CliFocusCommand(string TabId)
     public const string Name = "cmd.cli.focus";
 }
 
-/// <summary>Tiles CLI tabs <paramref name="TabIds"/>' own windows in a grid beside Helm (M.ORCH-T5115); how many were placed.</summary>
-public sealed record CliTileCommand(IReadOnlyList<string> TabIds)
+/// <summary>Tiles CLI tabs <paramref name="TabIds"/>' own windows in a <paramref name="Cols"/> x <paramref name="Rows"/> grid (none:
+/// picked from the count) on the screen being worked on (M.ORCH-T5115, M.ORCH-T5118); how many were placed.</summary>
+public sealed record CliTileCommand(IReadOnlyList<string> TabIds, double? Cols = null, double? Rows = null)
 {
     public const string Name = "cmd.cli.tile";
 }
@@ -36,7 +37,8 @@ public static partial class CliWindows
         commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId));
         commands.Declare<CliTileCommand, double>(CliTileCommand.Name, "Tile CLIs: their own windows in a grid beside Helm (M.ORCH-T5115)",
             p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
-        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p => Tile(model, p.TabIds));
+        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p => Tile(model, p.TabIds,
+            p.Cols is >= 1 and <= 12 ? (int)p.Cols : null, p.Rows is >= 1 and <= 6 ? (int)p.Rows : null));
     }
 
     /// <summary><paramref name="login"/>'s tabs with each terminal CLI of this machine's window state as of now.</summary>
@@ -134,16 +136,20 @@ public static partial class CliWindows
     }
 
     /// <summary>
-    /// Tiles <paramref name="tabIds"/>' own windows (M.ORCH-T5115): each opened when none is, then laid out in a grid over the
-    /// screen beside Helm (<see cref="BesideHelm"/>, else the first window's monitor's work area), one row for up to three, two
-    /// rows for up to eight, three beyond, left to right then top to bottom in the order given. Each stays its own process and
-    /// window; dragging one away detaches it. How many were placed.
+    /// Tiles <paramref name="tabIds"/>' own windows (M.ORCH-T5115, M.ORCH-T5118) in a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid (none given: one row for up to three, two for up to eight, three beyond): only as many as the grid holds, in the order
+    /// given, each opened when none is, then placed left to right and top to bottom. The grid is worked out from the work area of
+    /// the screen the pointer is on (the one the sidebar was used on), each cell's edges at <c>left + i * width / cols</c> so the
+    /// cells differ by a pixel at most, and each window is grown by its invisible resize border so the visible edges meet. Each
+    /// stays its own process and window; dragging one away detaches it. How many were placed.
     /// </summary>
-    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds)
+    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null)
     {
         if (!OperatingSystem.IsWindows()) return 0;
+        var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (cols is > 0 && rows is > 0) wanted = [.. wanted.Take(cols.Value * rows.Value)];
         var windows = new List<(string Tab, IntPtr Hwnd)>();
-        foreach (var tabId in tabIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var tabId in wanted)
         {
             var opened = false;
             if (!CliVisibility.WindowOf(tabId).Shown)
@@ -154,28 +160,60 @@ public static partial class CliWindows
             if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd != IntPtr.Zero) windows.Add((tabId, hwnd));
         }
         if (windows.Count == 0) return 0;
-        if (BesideHelm() is not { } area)
-        {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            if (!GetMonitorInfoW(MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) return 0;
-            area = info.Work;
-        }
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        var monitor = GetCursorPos(out var pointer)
+            ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
+            : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+        if (!GetMonitorInfoW(monitor, ref info)) return 0;
+        var area = info.Work;
         var n = windows.Count;
-        var rows = n <= 3 ? 1 : n <= 8 ? 2 : 3;
-        var cols = (n + rows - 1) / rows;
-        var width = (area.Right - area.Left) / cols;
-        var height = (area.Bottom - area.Top) / rows;
+        var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
         for (var i = 0; i < n; i++)
         {
             var hwnd = windows[i].Hwnd;
             if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-            SetWindowPos(hwnd, IntPtr.Zero, area.Left + i % cols * width, area.Top + i / cols * height, width, height, 0x0040 /* SWP_SHOWWINDOW */);
+            var cell = Cell(area, c, r, i);
+            var (left, top, right, bottom) = Border(hwnd);
+            SetWindowPos(hwnd, IntPtr.Zero, cell.Left - left, cell.Top - top, cell.Right - cell.Left + left + right,
+                cell.Bottom - cell.Top + top + bottom, 0x0040 /* SWP_SHOWWINDOW */);
         }
         // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
         if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
         foreach (var (tab, _) in windows) Publish(model, tab);
-        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows}", n, cols, rows);
+        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}", n, c, r,
+            area.Right - area.Left, area.Bottom - area.Top);
         return n;
+    }
+
+    /// <summary>The grid picked for <paramref name="n"/> windows when none is asked for: one row up to three, two up to eight, three beyond.</summary>
+    internal static (int Cols, int Rows) AutoGrid(int n)
+    {
+        var rows = n <= 3 ? 1 : n <= 8 ? 2 : 3;
+        return ((n + rows - 1) / rows, rows);
+    }
+
+    /// <summary>Cell <paramref name="index"/> (left to right, then top to bottom) of a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid over <paramref name="area"/>: each edge at <c>start + k * size / count</c>, so the cells fill the area exactly and
+    /// differ by a pixel at most.</summary>
+    private static Rect Cell(Rect area, int cols, int rows, int index)
+    {
+        int Edge(int start, int size, int count, int k) => start + (int)((long)k * size / count);
+        var col = index % cols;
+        var row = index / cols % rows;
+        var width = area.Right - area.Left;
+        var height = area.Bottom - area.Top;
+        return new Rect(Edge(area.Left, width, cols, col), Edge(area.Top, height, rows, row),
+            Edge(area.Left, width, cols, col + 1), Edge(area.Top, height, rows, row + 1));
+    }
+
+    /// <summary>How far <paramref name="hwnd"/>'s window rectangle reaches past its visible frame on each side (Windows 10/11's
+    /// invisible resize borders), from DWM's extended frame bounds; nothing when DWM doesn't say.</summary>
+    private static (int Left, int Top, int Right, int Bottom) Border(IntPtr hwnd)
+    {
+        if (!GetWindowRect(hwnd, out var outer)) return (0, 0, 0, 0);
+        if (DwmGetWindowAttribute(hwnd, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var frame, Marshal.SizeOf<Rect>()) != 0) return (0, 0, 0, 0);
+        return (Math.Max(0, frame.Left - outer.Left), Math.Max(0, frame.Top - outer.Top), Math.Max(0, outer.Right - frame.Right),
+            Math.Max(0, outer.Bottom - frame.Bottom));
     }
 
     /// <summary>The Windows Terminal window whose title (its tab in front) is <paramref name="title"/>, else none.</summary>
@@ -243,6 +281,19 @@ public static partial class CliWindows
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Point(int X, int Y);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out Point point);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr MonitorFromPoint(Point point, int flags);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out Rect value, int size);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

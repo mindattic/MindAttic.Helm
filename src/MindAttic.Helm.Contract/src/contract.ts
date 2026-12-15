@@ -370,9 +370,13 @@ export default defineContract({
       "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
     ),
     'cmd.cli.tile': command(
-      t.object({ tabIds: t.array(t.string()) }),
+      t.object({
+        tabIds: t.array(t.string()),
+        cols: t.optional(t.number().describe('Columns of the grid (M.ORCH-T5118); none: picked from how many CLIs.')),
+        rows: t.optional(t.number().describe('Rows of the grid (M.ORCH-T5118); none: picked from how many CLIs.')),
+      }),
       t.number(),
-      "Tile CLIs (M.ORCH-T5115): each CLI's own window, opened when none is, laid out in a grid on the screen beside Helm; how many were placed.",
+      "Tile CLIs (M.ORCH-T5115, M.ORCH-T5118): each CLI's own window, opened when none is, laid out in an even cols x rows grid computed from the screen's work area; how many were placed.",
     ),
     'cmd.tab.undock': command(t.object({ tabId: t.string() }), done, "A CLI tab's Undock: its tab goes and its CLI runs on headless; true when marked."),
     'cmd.tab.dock': command(t.object({ tabId: t.string() }), done, "Dock sessions: an undocked CLI's tab comes back; true when marked."),

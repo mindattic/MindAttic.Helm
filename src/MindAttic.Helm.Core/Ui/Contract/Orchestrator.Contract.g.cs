@@ -337,7 +337,9 @@ public sealed record CmdCliFocusParams(
     [property: JsonPropertyName("tabId")] string TabId);
 
 public sealed record CmdCliTileParams(
-    [property: JsonPropertyName("tabIds")] IReadOnlyList<string> TabIds);
+    [property: JsonPropertyName("tabIds")] IReadOnlyList<string> TabIds,
+    [property: JsonPropertyName("cols"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Cols = null,
+    [property: JsonPropertyName("rows"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Rows = null);
 
 public sealed record CmdTabUndockParams(
     [property: JsonPropertyName("tabId")] string TabId);
