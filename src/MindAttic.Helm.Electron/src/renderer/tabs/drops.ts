@@ -91,6 +91,36 @@ export function handOffTargets(machine: SidebarMachine, fromLogin: string): Drop
     .map((login) => ({ machine, login }));
 }
 
+/** A hand-off target with how much of its week it has used (M.ORCH-T5130), and the menu words for it. */
+export interface RankedHandOff extends DropLogin {
+  readonly weeklyUsed: number | null;
+  readonly label: string;
+}
+
+/**
+ * <paramref name="targets"/> with the most weekly room first (M.ORCH-T5130), so work goes where it can still run: least used
+ * first, unread ones after, ties by name. Each label names the person and their week ("Amy · wk 42%").
+ */
+export function rankedHandOffs(
+  targets: readonly DropLogin[],
+  weeklyUsedOf: (email: string) => number | null | undefined,
+): RankedHandOff[] {
+  const nameOf = (target: DropLogin) => target.login.name.trim() || target.login.email;
+  return targets
+    .map((target) => {
+      const used = weeklyUsedOf(target.login.email);
+      const weeklyUsed = typeof used === "number" && Number.isFinite(used) ? used : null;
+      const label =
+        weeklyUsed === null ? nameOf(target) : `${nameOf(target)} \u00B7 wk ${String(Math.round(weeklyUsed))}%`;
+      return { ...target, weeklyUsed, label };
+    })
+    .sort(
+      (a, b) =>
+        (a.weeklyUsed ?? Number.POSITIVE_INFINITY) - (b.weeklyUsed ?? Number.POSITIVE_INFINITY) ||
+        nameOf(a).localeCompare(nameOf(b)),
+    );
+}
+
 /**
  * A drop in the sidebar tree: a CLI of this machine onto another login (its row or any row under it) moves it, onto a CLI of its
  * own login reorders it; a login onto another login of the same machine reorders the logins, never leaving its machine's group

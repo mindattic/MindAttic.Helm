@@ -26,7 +26,7 @@ import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
 import { hoveredCli, setHoveredCli } from "../hoverPreview";
 import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
-import { LOGIN_SWATCHES } from "../loginCards";
+import { cardOf, LOGIN_SWATCHES } from "../loginCards";
 import { useWaitedMs, waitLabel } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
 import { providerChoices } from "../../app/providers";
@@ -35,7 +35,7 @@ import { runningClis } from "../layouts";
 import { carryOut } from "../../app/hostInstruction";
 import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 import { useIsStuck } from "../stuckWatch";
-import { handOffTargets, tabDropPlan } from "../../tabs/drops";
+import { handOffTargets, rankedHandOffs, tabDropPlan } from "../../tabs/drops";
 import { useRunDrop } from "../../tabs/useDrops";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
@@ -347,7 +347,12 @@ function useTerminalMenu(
   const cli = row.cli;
   const runDrop = useRunDrop();
   // M.ORCH-T5129: hand it to another person, as dragging its row onto theirs does (cmd.tab.move, which waits until it's idle).
-  const handOffs = handOffTargets(row.machine, row.login.email);
+  // M.ORCH-T5130: the person with the most weekly room first, each with their week.
+  const loginCards = host.useHostState("logins");
+  const handOffs = rankedHandOffs(
+    handOffTargets(row.machine, row.login.email),
+    (email) => cardOf(loginCards, email)?.weekly.used,
+  );
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(cli.tabId);
   const snoozed = useIsSnoozed(cli.tabId);
@@ -491,12 +496,12 @@ function useTerminalMenu(
             id: "cli.handOff",
             type: "submenu" as const,
             label: "Hand off to",
-            toolTip: "Move it to another person's login; it moves once it's idle",
+            toolTip: "Move it to another person's login; it moves once it's idle. Most weekly room first",
             submenu: handOffs.map((target) => ({
               id: `cli.handOff.${target.login.email}`,
-              label: target.login.name.trim() || target.login.email,
+              label: target.label,
               onSelect: () => {
-                runDrop(tabDropPlan(cli.tabId, row.login.email, target));
+                runDrop(tabDropPlan(cli.tabId, row.login.email, { machine: target.machine, login: target.login }));
               },
             })),
           },

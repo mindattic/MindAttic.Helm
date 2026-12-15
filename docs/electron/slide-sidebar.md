@@ -31,7 +31,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See what a CLI is doing | Its row's tooltip, and the top of the hover preview, give the live activity summary when one is published for it |
 | See what finished lately | **Recent** at the sidebar's foot lists the newest ticket events and CLIs that went quiet, with its repo and how long ago; what came since you last opened it is marked, and the count says how many ("Recent (6, 2 new)"). Click one to bring its CLI forward (or open its ticket) |
 | Spot a hung CLI | A busy CLI whose screen hasn't changed for 15 minutes (a setting; it can be turned off) shows **stuck?** after its name. Right-click › **Restart (looks stuck)** restarts it on the same login, resuming the same session |
-| Hand a CLI to someone else | Right-click its row › **Hand off to** › a person (or drag its row onto theirs). It moves to their login once it's idle; locked logins aren't offered |
+| Hand a CLI to someone else | Right-click its row › **Hand off to** › a person (or drag its row onto theirs). It moves to their login once it's idle; locked logins aren't offered. People are listed with their week used ("Amy · wk 42%"), most room first |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |

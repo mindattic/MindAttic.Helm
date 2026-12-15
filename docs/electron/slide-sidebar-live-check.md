@@ -30,6 +30,7 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 - [ ] Yes/No and Reply… type into the right CLI; a reply with a pasted Escape or Ctrl+C arrives as plain text.
 - [ ] Right-click menu: Bring forward, Focus alone, Hide/Show, Rename, Restart, Pause/Resume /allocate, Copy its last
       lines, Hand off to, Colour tag, Pin, Snooze, Stop. Stop shows a Reopen toast that brings it back.
+- [ ] Hand off to lists people with their week used, least used first, and the CLI moves once idle.
 - [ ] Delete on a highlighted tree row stops that CLI (with its confirm).
 - [ ] Person menu › Message its CLIs… queues the text to each idle one.
 - [ ] Person menu › Show only this person lists just their CLIs (by person and by repo); the strip's Show everyone undoes

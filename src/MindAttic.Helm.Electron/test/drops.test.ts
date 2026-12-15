@@ -9,7 +9,14 @@ import {
   type SidebarMachine,
   type SidebarSlice,
 } from "../src/renderer/sidebar/sidebarNodes.ts";
-import { ghostText, handOffTargets, tabDropPlan, tabReorderPlan, treeDropPlan } from "../src/renderer/tabs/drops.ts";
+import {
+  ghostText,
+  handOffTargets,
+  tabDropPlan,
+  tabReorderPlan,
+  treeDropPlan,
+  rankedHandOffs,
+} from "../src/renderer/tabs/drops.ts";
 import type { TabEntry } from "../src/renderer/tabs/tabStrip.ts";
 
 const cli = (tabId: string): SidebarCli =>
@@ -156,4 +163,19 @@ void test("a CLI can be handed off to this machine's other logins that aren't lo
     kind: "moveTab",
     params: { tabId: "t1", toLogin: "b@x.com" },
   });
+});
+
+void test("hand-off targets list the most weekly room first, unread ones after, each labelled with its week (M.ORCH-T5130)", () => {
+  const target = (email: string, name: string) =>
+    ({ machine: {}, login: { email, name } }) as unknown as Parameters<typeof rankedHandOffs>[0][number];
+  const used: Record<string, number | null> = { "a@x.com": 80, "b@x.com": 12.4, "c@x.com": null };
+  const ranked = rankedHandOffs(
+    [target("a@x.com", "Amy"), target("c@x.com", "Cy"), target("b@x.com", "Bo")],
+    (email) => used[email],
+  );
+  assert.deepEqual(
+    ranked.map((each) => each.label),
+    ["Bo \u00B7 wk 12%", "Amy \u00B7 wk 80%", "Cy"],
+  );
+  assert.equal(ranked[2]?.weeklyUsed, null);
 });
