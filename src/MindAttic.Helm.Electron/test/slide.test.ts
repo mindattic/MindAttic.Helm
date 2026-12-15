@@ -60,17 +60,25 @@ void test("on a second screen and on a screen narrower than the sidebar it still
 });
 
 void test("the cover is off, the hotkey is Ctrl+Alt+Space and the next-waiting hotkey Ctrl+Alt+N by default", () => {
-  assert.deepEqual(DEFAULT_SLIDE_SETTINGS, { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" });
+  assert.deepEqual(DEFAULT_SLIDE_SETTINGS, {
+    cover: false,
+    hotkey: "Control+Alt+Space",
+    nextHotkey: "Control+Alt+N",
+    slideMs: 150,
+    fadeMs: 120,
+  });
   assert.deepEqual(slideSettingsOf(undefined), DEFAULT_SLIDE_SETTINGS);
   assert.deepEqual(slideSettingsOf("nonsense"), DEFAULT_SLIDE_SETTINGS);
   assert.deepEqual(slideSettingsOf({}), DEFAULT_SLIDE_SETTINGS);
 });
 
 void test("slide.json's values are taken when they're the right type, and the defaults stand in when not", () => {
-  assert.deepEqual(slideSettingsOf({ cover: true, hotkey: " Alt+F1 ", nextHotkey: "Control+Alt+N" }), {
+  assert.deepEqual(slideSettingsOf({ cover: true, hotkey: " Alt+F1 ", nextHotkey: "Control+Alt+N", slideMs: 400 }), {
     cover: true,
     hotkey: "Alt+F1",
     nextHotkey: "Control+Alt+N",
+    slideMs: 400,
+    fadeMs: 120,
   });
   assert.deepEqual(slideSettingsOf({ cover: "yes", hotkey: 5 }), DEFAULT_SLIDE_SETTINGS);
   // An empty hotkey is kept: it turns the hotkey off.
@@ -78,6 +86,8 @@ void test("slide.json's values are taken when they're the right type, and the de
     cover: false,
     hotkey: "",
     nextHotkey: "Control+Alt+N",
+    slideMs: 150,
+    fadeMs: 120,
   });
 });
 
@@ -135,7 +145,7 @@ void test("the next-waiting hotkey is read like the other: trimmed, empty turns 
 });
 
 void test("a settings write takes only rightly typed fields, and never one hotkey that the other already holds (review fix, M.ORCH-T5129)", () => {
-  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" };
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 };
   assert.deepEqual(slideSettingsChange(current, { cover: true }), { cover: true });
   // A wrongly typed field is left out rather than reset to its default.
   assert.deepEqual(slideSettingsChange(current, { hotkey: 5, cover: "yes" }), {});
@@ -148,7 +158,9 @@ void test("a settings write takes only rightly typed fields, and never one hotke
     hotkey: "Control+Alt+N",
     nextHotkey: "Control+Alt+Space",
   });
-  assert.deepEqual(slideSettingsChange({ ...current, nextHotkey: "" }, { hotkey: "" }), { hotkey: "" });
+  assert.deepEqual(slideSettingsChange({ ...current, nextHotkey: "", slideMs: 150, fadeMs: 120 }, { hotkey: "" }), {
+    hotkey: "",
+  });
   assert.deepEqual(slideSettingsChange(current, null), {});
 });
 
@@ -156,7 +168,7 @@ void test("two hotkeys that differ only in case or spaces are the same keys, and
   assert.equal(sameAccelerator("control+alt+n", "Control+Alt+N"), true);
   assert.equal(sameAccelerator("Control + Alt + N", "Control+Alt+N"), true);
   assert.equal(sameAccelerator("Control+Alt+M", "Control+Alt+N"), false);
-  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" };
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 };
   assert.deepEqual(slideSettingsChange(current, { hotkey: "control+alt+n" }), {});
 });
 
@@ -166,4 +178,20 @@ void test("Escape is looked for in the page's open dialogs, menus and hotkey cap
   const script = escapeTakenScript();
   assert.ok(script.includes(JSON.stringify(ESCAPE_TAKERS)));
   assert.ok(script.includes("getClientRects"));
+});
+
+void test("the slide takes 150 ms and the cover fades in 120 ms by default; slide.json may ask 0 to 2000 ms, anything else is the default (M.ORCH-T5134)", () => {
+  assert.equal(DEFAULT_SLIDE_SETTINGS.slideMs, 150);
+  assert.equal(DEFAULT_SLIDE_SETTINGS.fadeMs, 120);
+  assert.equal(slideSettingsOf({ fadeMs: 80 }).fadeMs, 80);
+  assert.equal(slideSettingsOf({ fadeMs: -1 }).fadeMs, 120);
+  assert.equal(slideSettingsOf({ slideMs: 0 }).slideMs, 0);
+  assert.equal(slideSettingsOf({ slideMs: 600.4 }).slideMs, 600);
+  assert.equal(slideSettingsOf({ slideMs: -5 }).slideMs, 150);
+  assert.equal(slideSettingsOf({ slideMs: 5000 }).slideMs, 150);
+  assert.equal(slideSettingsOf({ slideMs: "fast" }).slideMs, 150);
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 };
+  assert.deepEqual(slideSettingsChange(current, { slideMs: 400 }), { slideMs: 400 });
+  assert.deepEqual(slideSettingsChange(current, { slideMs: "slow" }), {});
+  assert.deepEqual(slideSettingsChange(current, { fadeMs: 60 }), { fadeMs: 60 });
 });

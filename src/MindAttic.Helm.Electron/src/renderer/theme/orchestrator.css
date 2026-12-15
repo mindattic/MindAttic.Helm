@@ -904,7 +904,7 @@ html.orch-slide .ma-sidebar {
   max-width: none !important;
 }
 
-/* A terminal CLI's × (M.ORCH-T5116): asks to stop the CLI. Faint until the row is hovered, red under the pointer. */
+/* A CLI's × (M.ORCH-T5116, M.ORCH-T5133): asks to stop the CLI. Always shown, red under the pointer. */
 .orch-sidebar-leaf__stop {
   display: inline-flex;
   align-items: center;
@@ -919,7 +919,8 @@ html.orch-slide .ma-sidebar {
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
-  opacity: 0.45;
+  /* Always there to see (M.ORCH-T5133), brighter on the row's hover. */
+  opacity: 0.8;
 }
 
 .orch-sidebar-row:hover .orch-sidebar-leaf__stop,
@@ -1068,4 +1069,17 @@ html.orch-slide .ma-sidebar {
 
 .orch-only__all:hover {
   text-decoration: underline;
+}
+
+/* Every icon is a rounded box, never a circle (owner, 2026-12-15, M.ORCH-T5137): avatars, status badges and dots. */
+.ma-avatar,
+.ma-avatar__status,
+.ma-badge__dot,
+.ma-tab__status,
+.orch-sidebar-leaf__icon .ma-badge,
+.orch-sidebar-machine__dot,
+.orch-cli-tag,
+.orch-presence-mark,
+.orch-done__item--new::before {
+  border-radius: var(--ma-radius-xs, 3px) !important;
 }

@@ -36,7 +36,8 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
   const signIns = useLoginSignIns();
   const tile = useLoginTile(login.email);
   const here = under === undefined || under.isThis;
-  const windows = loginWindowsOf(host.useHostState("tabs"), login.email);
+  // Every CLI the sidebar lists under this person counts, chats too (M.ORCH-T5135); the tabs slice only has terminals.
+  const windows = { ...loginWindowsOf(host.useHostState("tabs"), login.email), clis: login.clis.length };
   const waitingCount = waitingCountOf(login.clis, useSnoozedIds());
   const signedIn = card?.signedIn ?? false;
   const tip = [
@@ -48,6 +49,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
     .join(" · ");
   return (
     <ContextMenu
+      native
       className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"}
       items={loginMenuItems(login.email, card, setColour, refreshProjects, lock, under && { machine: under, signIn }, signIns, tile)}
       label={`${login.name}'s login`}

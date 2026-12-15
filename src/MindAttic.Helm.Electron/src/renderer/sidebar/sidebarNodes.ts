@@ -150,11 +150,10 @@ export function elbowOf(index: number, count: number): Elbow {
 }
 
 /**
- * A login with no CLI that is signed in there, not off and not locked shows the General Prompt's place: WPF keeps one General
- * Prompt CLI per eligible login (MainViewModel.EnsureGeneralPrompts), and the row stands in until it opens.
+ * The General Prompt's stand-in row (WPF's MainViewModel.EnsureGeneralPrompts) no longer shows (owner, 2026-12-15,
+ * M.ORCH-T5135): it was always disabled and read as an orphan under each person. Kept as a rule so the row kind stays.
  */
-export const showsGeneralPrompt = (login: SidebarLogin): boolean =>
-  login.clis.length === 0 && login.signedInThere && !login.off && !login.locked;
+export const showsGeneralPrompt = (_login: SidebarLogin): boolean => false;
 
 /** The chats of `login` that no CLI of it already lists as a tab, so a chat shows once. */
 export const chatsOfLogin = (login: SidebarLogin, chats: readonly ChatRow[]): ChatRow[] =>

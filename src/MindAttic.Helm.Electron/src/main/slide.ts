@@ -24,9 +24,8 @@ import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "
 export const DWELL_MS = 500;
 /** How often the pointer is looked at. */
 const POLL_MS = 50;
-/** How long the slide takes, and its steps. */
-const SLIDE_MS = 140;
-const SLIDE_STEPS = 7;
+/** One step of the slide, about a frame; how long it takes is the slideMs setting (M.ORCH-T5134). */
+const SLIDE_STEP_MS = 16;
 /** The cover's shade. */
 const COVER = "rgba(8, 10, 14, 0.55)";
 
@@ -126,6 +125,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (moving) clearInterval(moving);
     const area = work;
     const from = to === 1 ? 0 : 1;
+    // As many steps as fit the setting's length, at least one (0 ms lands at once).
+    const steps = Math.max(1, Math.round(settings.slideMs / SLIDE_STEP_MS));
     let step = 0;
     moving = setInterval(() => {
       if (window.isDestroyed()) {
@@ -134,15 +135,15 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         return;
       }
       step += 1;
-      const t = step / SLIDE_STEPS;
+      const t = step / steps;
       const eased = 1 - (1 - t) * (1 - t);
       window.setBounds(slideBounds(area, from + (to - from) * eased));
-      if (step >= SLIDE_STEPS) {
+      if (step >= steps) {
         clearInterval(moving);
         moving = undefined;
         done?.();
       }
-    }, SLIDE_MS / SLIDE_STEPS);
+    }, settings.slideMs / steps);
   };
 
   const reveal = (display?: Display) => {
@@ -160,12 +161,38 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     }
   };
 
+  // The cover fades in over the fadeMs setting (M.ORCH-T5139) instead of popping up.
+  let fading: ReturnType<typeof setInterval> | undefined;
+  const fadeIn = (shade: BrowserWindow) => {
+    if (fading) clearInterval(fading);
+    fading = undefined;
+    const steps = Math.max(1, Math.round(settings.fadeMs / SLIDE_STEP_MS));
+    if (steps <= 1) {
+      shade.setOpacity(1);
+      shade.showInactive();
+      return;
+    }
+    let step = 0;
+    shade.setOpacity(0);
+    shade.showInactive();
+    fading = setInterval(() => {
+      step += 1;
+      if (shade.isDestroyed() || step >= steps) {
+        if (!shade.isDestroyed()) shade.setOpacity(1);
+        clearInterval(fading);
+        fading = undefined;
+        return;
+      }
+      shade.setOpacity(step / steps);
+    }, settings.fadeMs / steps);
+  };
+
   const revealOn = (window: BrowserWindow, display?: Display) => {
     work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
     if (settings.cover) {
       const shade = coverWindow();
       shade.setBounds(work);
-      shade.showInactive();
+      fadeIn(shade);
     }
     if (window.isMaximized()) window.unmaximize();
     if (window.isMinimized()) window.restore();

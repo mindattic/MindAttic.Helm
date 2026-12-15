@@ -6,6 +6,17 @@ Helm's everyday face (story M.ORCH-T5110). Every CLI is its own process, a TermH
 Helm is a separate process that only switches between them. It waits off screen. You call it in, pick a CLI, and it gets out
 of the way, so the screen stays free for the three or so CLIs you are working in. Any other CLI is under two seconds away.
 
+
+### Changes of 2026-12-15 (owner's first live look)
+
+- One click on a CLI row brings that CLI forward with the keyboard in its typing box, also when the row was already selected.
+- Every CLI row has an × (chats too), always shown; a person's card counts every CLI listed under them, chats included.
+- The always-disabled **General Prompt** stand-in row is gone.
+- Right-click menus on rows and person cards open at the pointer (the OS menu).
+- Every icon is a rounded box, never a circle.
+- The slide takes 150 ms and the cover fades in over 120 ms by default (`slideMs`, `fadeMs` in slide.json, sliders in the
+  settings cog).
+
 ## Using it
 
 | To | Do |

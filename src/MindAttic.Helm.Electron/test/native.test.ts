@@ -89,10 +89,10 @@ void test("another shell supplies its own native calls", () => {
 void test("the slide-in settings calls go through to the preload (M.ORCH-T5128)", async () => {
   const seen: unknown[] = [];
   const native = electronNative({
-    slideSettings: () => Promise.resolve({ cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" }),
+    slideSettings: () => Promise.resolve({ cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 }),
     setSlideSettings: (change) => {
       seen.push(change);
-      return Promise.resolve({ cover: true, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N" });
+      return Promise.resolve({ cover: true, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 150, fadeMs: 120 });
     },
   });
   assert.deepEqual(await native?.slideSettings?.(), {

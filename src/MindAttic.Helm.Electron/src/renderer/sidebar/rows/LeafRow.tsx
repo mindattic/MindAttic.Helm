@@ -102,7 +102,9 @@ function Leaf({
     );
   if (menu)
     return (
-      <ContextMenu className={rowClassName} items={menu} label={menuLabel} title={title}>
+      // The OS menu, at the pointer (M.ORCH-T5138): the kit's own menu anchors inside the tree's transformed rows and lands
+      // under the row instead.
+      <ContextMenu native className={rowClassName} items={menu} label={menuLabel} title={title}>
         {content}
       </ContextMenu>
     );
@@ -209,6 +211,12 @@ function useStopCli(cli: SidebarCli): () => Promise<void> {
       ],
     });
   };
+}
+
+/** This machine's chat CLI's × (M.ORCH-T5135): every CLI row can be closed, not only the terminal ones. */
+function ChatStop({ cli }: { readonly cli: SidebarCli }) {
+  const stop = useStopCli(cli);
+  return <StopButton cli={cli} stop={stop} />;
 }
 
 /** A CLI row's ×: asks to stop the CLI. Its press never reaches the row, so it doesn't also bring the window forward. */
@@ -655,6 +663,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
         <>
           <CliMarks tabId={row.cli.tabId} />
           {!row.machine.isThis && !peerChat && <PeerStop machine={row.machine} cli={row.cli} />}
+          {row.machine.isThis && <ChatStop cli={row.cli} />}
         </>
       );
       return (

@@ -122,9 +122,9 @@ void test("every login's last child is + Add with the L elbow, every other a tee
   assert.equal(agentsNode?.data?.kind === "agents" ? agentsNode.data.elbow : undefined, "none");
 });
 
-void test("a signed-in login with no CLI shows the General Prompt's place; a locked one does not", () => {
+void test("no login shows a General Prompt stand-in any more, only + Add (M.ORCH-T5135)", () => {
   const pc1 = sidebarNodes(slice).at(0);
-  assert.deepEqual(kindsOf(childAt(pc1, 1)), ["generalPrompt", "add"]);
+  assert.deepEqual(kindsOf(childAt(pc1, 1)), ["add"]);
   assert.deepEqual(kindsOf(childAt(pc1, 2)), ["add"]);
 });
 

@@ -1,6 +1,6 @@
 import { ProgressBar, TreeView, type TreeNode, type TreeRowState } from "@mindattic/electron-react";
 import { useRoute } from "@mindattic/electron-shell";
-import { useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useMemo, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { openRoute } from "../app/routes";
 import { openPeerChat } from "../chat/peerChat";
 import { openOpenProjectDialog } from "../dialogs/OpenProjectDialog";
@@ -193,8 +193,27 @@ export function SidebarTree() {
     if (await openPeerTab.call(peerCliParams(machine, cli))) openRoute({ kind: "cli", tabId: peerTabId(machine, cli) });
   };
 
+  // A click on the row already selected changes no selection; it still brings that CLI forward (M.ORCH-T5142).
+  const handledByChange = useRef(false);
   const onSelectionChange = (keys: ReadonlySet<string>) => {
+    handledByChange.current = true;
+    setTimeout(() => {
+      handledByChange.current = false;
+    }, 0);
     const [key] = keys;
+    activateKey(key);
+  };
+  const onTreeClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (handledByChange.current || event.button !== 0) return;
+    // Only a click on a row, not on its ×, Yes/No or other buttons.
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input")) return;
+    if (!target.closest('[role="treeitem"]')) return;
+    const [key] = selectedKeys;
+    activateKey(key);
+  };
+
+  const activateKey = (key: string | undefined) => {
     const row = key === undefined ? undefined : rowOfKey(nodes, key);
     if (row?.kind === "cli") {
       // This machine's terminal CLI is a real window of its own (owner's choice B, M.ORCH-T5111): a click brings it front and
@@ -234,6 +253,7 @@ export function SidebarTree() {
         onExpandedChange={onExpandedChange}
         selectedKeys={selectedKeys}
         onSelectionChange={onSelectionChange}
+        onClick={onTreeClick}
         renderNode={renderRow}
         rowHeight={prefs.dense ? 26 : 34}
         // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted

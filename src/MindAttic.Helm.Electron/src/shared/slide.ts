@@ -15,13 +15,31 @@ export interface SlideSettings {
   readonly hotkey: string;
   /** The global hotkey that brings forward the next CLI waiting on you, oldest first (M.ORCH-T5129); empty turns it off. */
   readonly nextHotkey: string;
+  /** How long the slide in or out takes, in ms (M.ORCH-T5134, M.ORCH-T5139); 0 is at once. */
+  readonly slideMs: number;
+  /** How long the cover takes to fade in, in ms (M.ORCH-T5139); 0 is at once. */
+  readonly fadeMs: number;
 }
+
+/** The slide lengths offered, in ms (M.ORCH-T5134); 150 by default (the owner asked it faster, M.ORCH-T5139). */
+export const SLIDE_MS_CHOICES: readonly number[] = [0, 100, 150, 250, 400, 600];
+/** The slider ranges in the settings cog (M.ORCH-T5139). */
+export const SLIDE_MS_SLIDER = { min: 0, max: 600, step: 10 } as const;
+export const FADE_MS_SLIDER = { min: 0, max: 400, step: 10 } as const;
+/** The longest slide a hand-edited slide.json may ask for. */
+export const SLIDE_MS_MAX = 2000;
+
+/** A slide length as slide.json may hold it: a whole number of ms from 0 to SLIDE_MS_MAX; anything else is undefined. */
+export const slideMsOf = (raw: unknown): number | undefined =>
+  typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= SLIDE_MS_MAX ? Math.round(raw) : undefined;
 
 /** Off for the cover; Ctrl+Alt+Space for the hotkey. */
 export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   cover: false,
   hotkey: "Control+Alt+Space",
   nextHotkey: "Control+Alt+N",
+  slideMs: 150,
+  fadeMs: 120,
 };
 
 /** What a parsed slide.json holds, as settings; anything missing or of the wrong type is its default. */
@@ -31,6 +49,8 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
     cover: typeof o.cover === "boolean" ? o.cover : DEFAULT_SLIDE_SETTINGS.cover,
     hotkey: typeof o.hotkey === "string" ? o.hotkey.trim() : DEFAULT_SLIDE_SETTINGS.hotkey,
     nextHotkey: typeof o.nextHotkey === "string" ? o.nextHotkey.trim() : DEFAULT_SLIDE_SETTINGS.nextHotkey,
+    slideMs: slideMsOf(o.slideMs) ?? DEFAULT_SLIDE_SETTINGS.slideMs,
+    fadeMs: slideMsOf(o.fadeMs) ?? DEFAULT_SLIDE_SETTINGS.fadeMs,
   };
 }
 
@@ -53,8 +73,12 @@ export const sameAccelerator = (a: string, b: string): boolean =>
  */
 export function slideSettingsChange(current: SlideSettings, raw: unknown): Partial<SlideSettings> {
   const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string } = {};
+  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number; fadeMs?: number } = {};
+  const fadeMs = slideMsOf(asked.fadeMs);
+  if (fadeMs !== undefined) change.fadeMs = fadeMs;
   if (typeof asked.cover === "boolean") change.cover = asked.cover;
+  const slideMs = slideMsOf(asked.slideMs);
+  if (slideMs !== undefined) change.slideMs = slideMs;
   const hotkey = typeof asked.hotkey === "string" ? asked.hotkey.trim() : undefined;
   const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
   const otherOf = (mine: "hotkey" | "nextHotkey") =>
