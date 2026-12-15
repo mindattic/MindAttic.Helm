@@ -29,7 +29,7 @@ void test("busy and goal show a spinner, the others their glyph", () => {
   assert.ok(render("busy").includes("ma-spinner"));
   assert.ok(render("goal").includes("ma-spinner"));
   assert.ok(render("asking").includes(">?<"));
-  assert.ok(render("idle").includes(">zzz<"));
+  assert.ok(render("idle").includes("orch-badge__zzz")); // Tabler's zzz icon (M.ORCH-T5248)
   assert.ok(render("locked").includes("\u{1F512}"));
 });
 

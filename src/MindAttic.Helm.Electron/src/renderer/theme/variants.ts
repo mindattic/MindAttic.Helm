@@ -1,4 +1,28 @@
 import { registerBadgeVariant, type BadgeVariantSpec } from "@mindattic/electron-react";
+import { createElement } from "react";
+
+/**
+ * The idle badge's "zzz" (M.ORCH-T5248): Tabler Icons' outline "zzz" (https://tabler.io/icons/icon/zzz, MIT License,
+ * Copyright (c) 2020-2026 Paweł Kuna), inline so it draws in the badge's own colour at any size.
+ */
+const zzzIcon = createElement(
+  "svg",
+  {
+    viewBox: "0 0 24 24",
+    width: "1em",
+    height: "1em",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+    focusable: false,
+    className: "orch-badge__zzz",
+  },
+  createElement("path", { d: "M4 12h6l-6 8h6" }),
+  createElement("path", { d: "M14 4h6l-6 8h6" }),
+);
 
 /**
  * What only the Orchestrator draws: the colour of each repo and agent state (WPF's Palette.cs), the mesh node colours
@@ -60,7 +84,7 @@ const tabStatusBadges: Readonly<Record<TabStatus, BadgeVariantSpec>> = {
   busy: { className: "orch-badge orch-badge--busy", spinner: true, label: "Working" },
   goal: { className: "orch-badge orch-badge--goal", spinner: true, label: "Working toward a goal" },
   asking: { className: "orch-badge orch-badge--asking", icon: "?", label: "Waiting on you" },
-  idle: { className: "orch-badge orch-badge--idle", icon: "zzz", label: "Idle" },
+  idle: { className: "orch-badge orch-badge--idle", icon: zzzIcon, label: "Idle" },
   locked: { className: "orch-badge orch-badge--locked", icon: "\u{1F512}", label: "Locked" },
 };
 
