@@ -54,6 +54,20 @@ public sealed class CliTitlesTests
 public sealed class SidebarDockTests
 {
     [Test]
+    public void The_window_grows_by_the_invisible_border_so_what_shows_fills_the_strip()
+    {
+        // Windows' invisible resize border: 7px left, right and bottom, none on top (M.ORCH-T5259).
+        var grown = SidebarDock.Grow((0, 0, 360, 1400), (7, 0, 353, 1393), (0, 0, 360, 1400));
+        Assert.That(grown, Is.EqualTo((-7, 0, 367, 1407)));
+    }
+
+    [Test]
+    public void A_window_with_no_invisible_border_is_left_at_the_strip()
+    {
+        Assert.That(SidebarDock.Grow((0, 0, 360, 1400), (0, 0, 360, 1400), (0, 0, 360, 1400)), Is.EqualTo((0, 0, 360, 1400)));
+    }
+
+    [Test]
     public void The_strip_is_the_screens_left_edge_full_height()
     {
         Assert.That(SidebarDock.Strip((0, 0, 1920, 1040), 360), Is.EqualTo((0, 0, 360, 1040)));

@@ -77,8 +77,28 @@ public static partial class SidebarDock
         data.Rect.Right = data.Rect.Left + (strip.Right - strip.Left);
         SHAppBarMessage(AbmSetPos, ref data);
         MoveWindow(hwnd, data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, data.Rect.Bottom - data.Rect.Top, true);
+        // M.ORCH-T5259: the window's rectangle takes in Windows' invisible resize border (on the left, right and bottom, none on
+        // top), so the part you see sat that far inside the strip, with gaps at three edges. Grow the window by that border so
+        // what you see fills the strip exactly.
+        if (GetWindowRect(hwnd, out var outer)
+            && DwmGetWindowAttribute(hwnd, DwmwaExtendedFrameBounds, out var seen, Marshal.SizeOf<Rect>()) == 0)
+        {
+            var grown = Grow((outer.Left, outer.Top, outer.Right, outer.Bottom), (seen.Left, seen.Top, seen.Right, seen.Bottom),
+                (data.Rect.Left, data.Rect.Top, data.Rect.Right, data.Rect.Bottom));
+            MoveWindow(hwnd, grown.Left, grown.Top, grown.Right - grown.Left, grown.Bottom - grown.Top, true);
+        }
         return null;
     }
+
+    /// <summary>The window rectangle whose visible part (the window's <paramref name="outer"/> rectangle less the invisible border
+    /// that <paramref name="seen"/>, its visible frame, shows) is exactly <paramref name="target"/> (M.ORCH-T5259).</summary>
+    internal static (int Left, int Top, int Right, int Bottom) Grow(
+        (int Left, int Top, int Right, int Bottom) outer, (int Left, int Top, int Right, int Bottom) seen,
+        (int Left, int Top, int Right, int Bottom) target) =>
+        (target.Left - Math.Max(0, seen.Left - outer.Left), target.Top - Math.Max(0, seen.Top - outer.Top),
+         target.Right + Math.Max(0, outer.Right - seen.Right), target.Bottom + Math.Max(0, outer.Bottom - seen.Bottom));
+
+    private const int DwmwaExtendedFrameBounds = 9;
 
     private static string? Unpin(IntPtr hwnd)
     {
@@ -132,4 +152,11 @@ public static partial class SidebarDock
 
     [LibraryImport("user32.dll")]
     private static partial IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(IntPtr window, out Rect rect);
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect value, int size);
 }
