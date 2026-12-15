@@ -1,4 +1,4 @@
-import { IconButton, Menu, type MenuItem } from "@mindattic/electron-react";
+import { IconButton, Menu, prompt, toast, type MenuItem } from "@mindattic/electron-react";
 import { useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { isApiKey } from "../dialogs/newCli";
 import { openNewCliDialog } from "../dialogs/NewCliDialog";
@@ -84,12 +84,38 @@ export const terminalTabsOf = (machines: readonly SidebarMachine[] | undefined, 
 export interface LoginTile {
   readonly tabIds: readonly string[];
   readonly run: (tabIds: readonly string[]) => void;
+  /** Message its CLIs (M.ORCH-T5129): one message queued on each, delivered as each comes idle. */
+  readonly message?: (tabIds: readonly string[]) => void;
+}
+
+/** Broadcast (M.ORCH-T5129): asks for a message and queues it on every one of the CLIs (cmd.prompts.queue), each getting it as
+ * soon as it's idle; says how many took it. */
+export function useMessageClis(): (tabIds: readonly string[]) => void {
+  const queue = host.useHostCall("cmd.prompts.queue");
+  return (tabIds) => {
+    if (tabIds.length === 0) return;
+    void (async () => {
+      const text = await prompt({
+        title: `Message ${String(tabIds.length)} CLI${tabIds.length === 1 ? "" : "s"}`,
+        label: "Queued on each, sent as soon as it's idle",
+        confirmLabel: "Queue",
+      });
+      if (text === null || text.trim() === "") return;
+      const result = await queue.call({ sessionIds: [...tabIds], text, images: [] });
+      const queued = result?.queued.length ?? 0;
+      toast(
+        queued === tabIds.length
+          ? { kind: "success", message: `Queued on ${String(queued)} CLI${queued === 1 ? "" : "s"}.` }
+          : { kind: "warning", message: `Queued on ${String(queued)} of ${String(tabIds.length)}. ${(result?.problems ?? []).join(" ")}` },
+      );
+    })();
+  };
 }
 
 /** `email`'s Tile its CLIs, from the sidebar slice. */
 export function useLoginTile(email: string): LoginTile {
   const machines = host.useHostState("sidebar")?.machines;
-  return { tabIds: terminalTabsOf(machines, email), run: useTileClis() };
+  return { tabIds: terminalTabsOf(machines, email), run: useTileClis(), message: useMessageClis() };
 }
 
 export function useLoginSignIns(): LoginSignIns {
@@ -135,6 +161,15 @@ export function loginActionItems(
           enabled: tile.tabIds.length > 0,
           toolTip: tile.tabIds.length > 0 ? "Lay this login's CLI windows out side by side beside Helm" : "No CLI of this login runs here",
           onSelect: () => { tile.run(tile.tabIds); },
+        }]
+      : []),
+    ...(!peer && tile?.message
+      ? [{
+          id: "login.messageClis",
+          label: "Message its CLIs…",
+          enabled: tile.tabIds.length > 0,
+          toolTip: tile.tabIds.length > 0 ? "Queue one message on every CLI of this login; each gets it as soon as it's idle" : "No CLI of this login runs here",
+          onSelect: () => { tile.message?.(tile.tabIds); },
         }]
       : []),
     ...(!peer && !signedIn && !apiKey
