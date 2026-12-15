@@ -38,7 +38,8 @@ void test("targeting lists every terminal and chat CLI of every login", () => {
 
 void test("an image paste puts numbered placeholders over the selection", () => {
   assert.deepEqual(insertPlaceholders("look here", 5, 9, 1, 1), { text: "look [Image #1]", caret: 15 });
-  assert.deepEqual(insertPlaceholders("ab", 1, 1, 3, 2), { text: "a[Image #3] [Image #4]b", caret: 23 });
+  assert.deepEqual(insertPlaceholders("ab", 1, 1, 3, 2), { text: "a[Image #3] [Image #4]b", caret: 22 });
+  // 1 ("a") + 10 ("[Image #3]") + 1 (space) + 10 ("[Image #4]"): the caret sits just after the last placeholder, before "b".
 });
 
 void test("a waiting CLI focuses the box when it is a target, or any while none is chosen", () => {

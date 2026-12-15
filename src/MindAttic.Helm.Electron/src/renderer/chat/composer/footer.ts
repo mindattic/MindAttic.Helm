@@ -14,7 +14,8 @@ const cycle: readonly ChatPermissionMode[] = ["default", "acceptEdits", "plan"];
 
 /** The mode Shift+Tab switches to: Default, Accept edits, Plan, then Default again; from any other mode, Default. */
 export function nextMode(current: string | null): ChatPermissionMode {
-  const at = cycle.indexOf(current as ChatPermissionMode);
+  // No mode reported yet means the session is on Default (M.ORCH-T5213): the next press is Accept edits, not Default again.
+  const at = cycle.indexOf((current ?? "default") as ChatPermissionMode);
   return cycle[(at + 1) % cycle.length] ?? "default";
 }
 
