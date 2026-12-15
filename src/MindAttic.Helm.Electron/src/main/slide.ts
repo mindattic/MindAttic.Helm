@@ -62,10 +62,15 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   ensureSlideSettingsFile();
   let settings: SlideSettings = readSlideSettings();
 
-  const coverWindow = (): BrowserWindow => {
+  // The cover is made at its screen's full size and only shown once it is that size (M.ORCH-T5141): made at Electron's default
+  // size and resized after, it was seen growing down the screen as it came up.
+  const coverWindow = (bounds: Electron.Rectangle): BrowserWindow => {
     if (cover && !cover.isDestroyed()) return cover;
     cover = new BrowserWindow({
+      ...bounds,
       show: false,
+      paintWhenInitiallyHidden: true,
+      enableLargerThanScreen: true,
       frame: false,
       transparent: true,
       resizable: false,
@@ -190,8 +195,10 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   const revealOn = (window: BrowserWindow, display?: Display) => {
     work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
     if (settings.cover) {
-      const shade = coverWindow();
-      shade.setBounds(work);
+      // The whole screen, taskbar included, so it starts at the screen's exact size.
+      const screenBounds = screen.getDisplayMatching(work).bounds;
+      const shade = coverWindow(screenBounds);
+      shade.setBounds(screenBounds);
       fadeIn(shade);
     }
     if (window.isMaximized()) window.unmaximize();
