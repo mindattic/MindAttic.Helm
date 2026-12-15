@@ -133,6 +133,24 @@
   min-width: 0;
 }
 
+/* A slider in a row (M.ORCH-T5234): the same column as a textbox or dropdown, its rail shrinking so its value fits beside it. */
+.orch-settings-cog__row > .ma-range {
+  display: flex;
+  min-width: 0;
+  gap: var(--ma-space-2);
+}
+
+.orch-settings-cog__row > .ma-range .ma-range__input {
+  min-width: 0;
+}
+
+.orch-settings-cog__row > .ma-range .ma-range__value {
+  flex: none;
+  min-width: 0;
+  font-size: inherit;
+  white-space: nowrap;
+}
+
 .orch-settings-cog__label {
   flex: 1;
   min-width: 0;
