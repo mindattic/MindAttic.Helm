@@ -33,6 +33,7 @@ import { OPEN_PROJECT_PROVIDER } from "../../dialogs/openProject";
 import { runningClis } from "../layouts";
 import { carryOut } from "../../app/hostInstruction";
 import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
+import { useIsStuck } from "../stuckWatch";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -332,6 +333,8 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
   const snoozed = useIsSnoozed(cli.tabId);
   const peek = host.useHostCall("cmd.cli.peek");
   const reply = useReply(cli);
+  const stuck = useIsStuck(cli.tabId);
+  const restart = host.useHostCall("cmd.tab.restart");
   // M.ORCH-T5129: a CLI running /allocate can be paused (its subagents finish, then it stops taking tickets) or resumed here.
   const allocation = allocateOf(host.useHostState("unattended"), cli.tabId);
   const setAllocate = host.useHostCall("cmd.allocate.set");
@@ -408,6 +411,31 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
             label: "Reply...",
             toolTip: "Type a line into it and press Enter, without bringing its window forward",
             onSelect: () => void reply(),
+          },
+        ]
+      : []),
+    // M.ORCH-T5129: a CLI that looks stuck can be restarted; it comes back on the same login and resumes the same session.
+    ...(stuck
+      ? [
+          {
+            id: "cli.restart",
+            label: "Restart (looks stuck)",
+            toolTip:
+              "Busy with no change on its screen for 15 minutes: restart it on the same login, resuming the same session",
+            onSelect: () =>
+              void (async () => {
+                const ok = await confirm({
+                  title: "Restart CLI",
+                  message: `${cli.title} looks stuck. Restart it? It resumes the same session.`,
+                  confirmLabel: "Restart",
+                });
+                if (ok && (await restart.call({ tabId: cli.tabId })) === false)
+                  toast({
+                    kind: "warning",
+                    title: "Not restarted",
+                    message: `${cli.title} couldn't be restarted; the log says why.`,
+                  });
+              })(),
           },
         ]
       : []),
@@ -491,6 +519,7 @@ function TerminalCliRow({
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(row.cli.tabId);
   const snoozed = useIsSnoozed(row.cli.tabId);
+  const stuck = useIsStuck(row.cli.tabId);
   // What it's doing (M.ORCH-T5129), in its tooltip: the live-activity summary, when one is published for it.
   const doing = doingBySession(host.useHostState("activity")?.rows ?? []).get(row.cli.tabId);
   return (
@@ -510,6 +539,14 @@ function TerminalCliRow({
             </span>
           )}
           {row.byRepo === true ? row.login.name.trim() || row.login.email : row.cli.title}
+          {stuck && (
+            <span
+              className="orch-stuck"
+              title="Busy with no change on its screen for 15 minutes; right-click to restart"
+            >
+              stuck?
+            </span>
+          )}
           {snoozed && (
             <span className="orch-snoozed" title="Snoozed" aria-label="Snoozed">
               {"\u{1F4A4}"}

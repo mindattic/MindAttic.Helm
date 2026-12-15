@@ -26,6 +26,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See which ticket a CLI is on | A small chip on its row (e.g. **T5129**): the newest ticket its notifications named. Click it to open the ticket |
 | See what a CLI is doing | Its row's tooltip, and the top of the hover preview, give the live activity summary when one is published for it |
 | See what finished lately | **Recent** at the sidebar's foot lists the newest ticket events and CLIs that went quiet, with how long ago. Click one to bring its CLI forward (or open its ticket) |
+| Spot a hung CLI | A busy CLI whose screen hasn't changed for 15 minutes shows **stuck?** after its name. Right-click › **Restart (looks stuck)** restarts it on the same login, resuming the same session |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
 | Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
@@ -142,6 +143,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Waits, next waiting, pins, snooze, waiting first, dense rows | `waitClock.ts` (tested in `test/waitClock.test.ts`), `NextWaiting.tsx`, `cliPrefs.ts` (tested in `test/cliPrefs.test.ts`), the ordering in `sidebarNodes.ts` (tested); Main's second hotkey fires `orch-next-waiting` (`main/slide.ts`) |
 | Yes, No and Reply | `AnswerButtons` and `useReply` in `rows/LeafRow.tsx`; `cmd.cli.answer` and `cmd.cli.reply` in `CliWindows.Input.cs`, which type through `TermHostInput` and refuse a CLI that isn't asking (answer) or is working (reply) (tested in `CliInputTests`) |
 | Ticket chip, what it's doing, Recent | `TicketChip` in `rows/LeafRow.tsx`, `CliPreview.tsx`, `DoneFeed.tsx`; `cliActivity.ts` (tested in `test/cliActivity.test.ts`), from the `notifications` and `activity` slices |
+| Stuck warning | `StuckWatcher.tsx` reads each busy CLI's screen once a minute (`cmd.cli.peek`); `stuckWatch.ts` (tested in `test/stuckWatch.test.ts`); Restart is `cmd.tab.restart` |
 | Group by repo | `repoGroupNodes`, `repoGroupKeys` in `sidebarNodes.ts` (tested); `SidebarTree.tsx` keeps the groups open unless closed |
 | Message its CLIs | `useMessageClis` in `LoginMenu.tsx`, through the prompt queue (`cmd.prompts.queue`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |

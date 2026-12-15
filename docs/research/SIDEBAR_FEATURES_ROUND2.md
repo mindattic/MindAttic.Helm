@@ -58,7 +58,10 @@ session's own claim), 9 (what it's doing: the live-activity summary, which the e
 attributed to; in the row's tooltip and over the hover preview) and 17 (Recent: the newest `tickets` and `quiet`
 notifications). All three read slices the engine already publishes; none needed a new command.
 
-**Still to build:** 10 (stuck warning) and 14 (hand off).
+**Built (v119, not yet deployed):** 10 (stuck warning: busy CLIs' screens read once a minute; no change for 15 minutes marks
+it stuck, with Restart on its menu through `cmd.tab.restart`).
+
+**Still to build:** 14 (hand off).
 
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.

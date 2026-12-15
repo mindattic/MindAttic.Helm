@@ -4,6 +4,7 @@ import { CliFinder } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { DoneFeed } from "./DoneFeed";
+import { StuckWatcher } from "./StuckWatcher";
 import { WaitingNotifier } from "./WaitingNotifier";
 import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
@@ -63,6 +64,7 @@ export function CodeSidebar() {
       {/* Outside every panel, so collapsing one never silences the notifications or takes Find away (M.ORCH-T5121, T5123). */}
       <WaitingNotifier />
       <NextWaiting />
+      <StuckWatcher />
       <CliFinder />
       {order.map((key) => panel(key))}
       <CliPreview />

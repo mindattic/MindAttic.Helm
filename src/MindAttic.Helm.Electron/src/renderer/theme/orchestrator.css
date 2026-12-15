@@ -211,6 +211,14 @@ body {
   opacity: 0.55;
 }
 
+/* A busy CLI whose screen hasn't changed for 15 minutes (M.ORCH-T5129). */
+.orch-stuck {
+  margin-left: 5px;
+  color: var(--ma-bad);
+  font-size: 10px;
+  font-weight: 600;
+}
+
 /* The ticket a CLI is on (M.ORCH-T5129), a chip on its row. */
 .orch-ticket-chip {
   flex: none;
