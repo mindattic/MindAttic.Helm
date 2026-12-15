@@ -232,7 +232,8 @@ public static partial class CliWindows
     /// cells differ by a pixel at most, and each window is grown by its invisible resize border so the visible edges meet. Each
     /// stays its own process and window; dragging one away detaches it. <paramref name="pinned"/> CLIs (M.ORCH-T5144) are never
     /// moved: the grid fills the largest rectangle of that screen their open windows leave free, or another screen's when they
-    /// cover it (<see cref="FreeArea"/>). How many were placed.
+    /// cover it (<see cref="FreeArea"/>). The grid starts at the sidebar's right edge when it is shown over that screen's left
+    /// edge (<see cref="RightOfSideBar"/>). How many were placed.
     /// </summary>
     public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null,
         IReadOnlyCollection<string>? pinned = null)
@@ -240,6 +241,8 @@ public static partial class CliWindows
         if (!OperatingSystem.IsWindows()) return 0;
         var pins = new HashSet<string>(pinned ?? [], StringComparer.OrdinalIgnoreCase);
         var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t) && !pins.Contains(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // Read before any window opens (M.ORCH-T5294): an unpinned sidebar slides away once a CLI's window takes the focus.
+        var sidebar = SideBarFrame();
         if (cols is > 0 && rows is > 0) wanted = [.. wanted.Take(cols.Value * rows.Value)];
         var windows = new List<(string Tab, IntPtr Hwnd)>();
         foreach (var tabId in wanted)
@@ -262,7 +265,10 @@ public static partial class CliWindows
         var monitor = GetCursorPos(out var pointer)
             ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
             : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
-        if (AreaFor(monitor, PinnedFrames(pins)) is not { } area) return 0;
+        if (AreaFor(monitor, PinnedFrames(pins)) is not { } work) return 0;
+        // The grid starts at the sidebar's right edge, pinned or not (M.ORCH-T5294): 6x1 is six equal full-height columns right of it.
+        var right = RightOfSideBar(Box(work), sidebar is { } frame ? Box(frame) : null);
+        var area = new Rect(right.Left, right.Top, right.Right, right.Bottom);
         var n = windows.Count;
         var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
         // M.ORCH-T5262: every cell is worked out before any window moves, then each window is put in its own; none is placed

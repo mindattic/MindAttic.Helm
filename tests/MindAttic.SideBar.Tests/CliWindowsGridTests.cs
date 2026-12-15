@@ -65,4 +65,29 @@ public sealed class CliWindowsGridTests
         Assert.That(CoreCliWindows.GridAsked(null, 2), Is.EqualTo(((int?)null, (int?)2)));
         Assert.That(CoreCliWindows.GridAsked(3.9, 1.2), Is.EqualTo(((int?)3, (int?)1)));
     }
+
+    [Test]
+    public void Unpinned_a_6x1_starts_at_the_sidebars_right_edge_with_six_equal_full_height_columns()
+    {
+        var work = (Left: 0, Top: 0, Right: 5120, Bottom: 1392);
+        var area = CoreCliWindows.RightOfSideBar(work, (0, 0, 320, 1392));
+
+        Assert.That(area, Is.EqualTo((320, 0, 5120, 1392)));
+        var cells = Enumerable.Range(0, 6).Select(i => CoreCliWindows.GridCell(area.Left, area.Top, area.Right, area.Bottom, 6, 1, i)).ToList();
+        Assert.That(cells[0].Left, Is.EqualTo(320));
+        Assert.That(cells[^1].Right, Is.EqualTo(5120));
+        Assert.That(cells.Select(c => c.Right - c.Left), Is.All.EqualTo(800));
+        Assert.That(cells.Select(c => (c.Top, c.Bottom)), Is.All.EqualTo((0, 1392)));
+    }
+
+    [Test]
+    public void Pinned_hidden_or_elsewhere_the_sidebar_leaves_the_work_area_alone()
+    {
+        var work = (Left: 320, Top: 0, Right: 5120, Bottom: 1392);
+
+        Assert.That(CoreCliWindows.RightOfSideBar(work, (0, 0, 320, 1392)), Is.EqualTo(work), "pinned: its strip is already out");
+        Assert.That(CoreCliWindows.RightOfSideBar(work, null), Is.EqualTo(work), "not shown");
+        Assert.That(CoreCliWindows.RightOfSideBar(work, (2000, 0, 2320, 1392)), Is.EqualTo(work), "not at the left edge");
+        Assert.That(CoreCliWindows.RightOfSideBar(work, (-5440, 0, -5120, 1392)), Is.EqualTo(work), "on another screen");
+    }
 }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace MindAttic.SideBar.Ui.Dashboard;
@@ -42,6 +43,48 @@ public static partial class CliWindows
     }
 
     private static (int Left, int Top, int Right, int Bottom) Box(Rect r) => (r.Left, r.Top, r.Right, r.Bottom);
+
+    /// <summary>
+    /// The part of <paramref name="area"/> right of the sidebar (M.ORCH-T5294), when <paramref name="sidebar"/> (its visible frame)
+    /// sits at that area's left edge and overlaps it: unpinned, the sidebar slides in over the screen, so its right edge is the
+    /// arrangement's first pixel. Pinned, Windows has already left its strip out of the work area, the frame ends at or before
+    /// the area's left, and the area is kept; so it is when the sidebar isn't at that edge, isn't shown, or would leave nothing.
+    /// </summary>
+    internal static (int Left, int Top, int Right, int Bottom) RightOfSideBar((int Left, int Top, int Right, int Bottom) area,
+        (int Left, int Top, int Right, int Bottom)? sidebar)
+    {
+        if (sidebar is not { } s) return area;
+        if (s.Right <= area.Left || s.Right >= area.Right || s.Left > area.Left + 16 || s.Bottom <= area.Top || s.Top >= area.Bottom) return area;
+        return (s.Right, area.Top, area.Right, area.Bottom);
+    }
+
+    /// <summary>The sidebar's visible frame (M.ORCH-T5294): the tallest shown window of SideBar's Electron process, at least half
+    /// its screen's height, so the Arrange picker and menus never count; none when the sidebar isn't on screen.</summary>
+    private static Rect? SideBarFrame()
+    {
+        var pids = new HashSet<uint>();
+        foreach (var name in MindAttic.SideBar.Platform.SideBarNames.Both(MindAttic.SideBar.Platform.SideBarNames.Electron))
+            foreach (var process in Process.GetProcessesByName(name))
+                using (process) pids.Add((uint)process.Id);
+        if (pids.Count == 0) return null;
+        Rect? best = null;
+        EnumWindows((hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+            GetWindowThreadProcessId(hwnd, out var pid);
+            if (!pids.Contains(pid) || VisibleFrame(hwnd) is not { } frame) return true;
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfoW(MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */), ref info)) return true;
+            var height = frame.Bottom - frame.Top;
+            if (height * 2 < info.Monitor.Bottom - info.Monitor.Top) return true;
+            if (best is not { } b || height > b.Bottom - b.Top) best = frame;
+            return true;
+        }, IntPtr.Zero);
+        return best;
+    }
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
 
     /// <summary>
     /// Where an arrangement goes with pinned windows on screen (M.ORCH-T5144): the largest rectangle of the first work area in
