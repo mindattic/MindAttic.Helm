@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   COLOURS_KEY,
   DEFAULT_PREFS,
+  ONLY_LOGIN_KEY,
   prunedPrefs,
   STUCK_MINUTES_KEY,
   WARM_MINUTES_KEY,
@@ -138,4 +139,12 @@ void test("Reset puts every preference back to how it starts", () => {
   assert.equal(DEFAULT_PREFS.waitingFirst || DEFAULT_PREFS.dense || DEFAULT_PREFS.byRepo, false);
   assert.equal(DEFAULT_PREFS.warmMinutes, 10);
   assert.equal(DEFAULT_PREFS.stuckMinutes, 15);
+});
+
+void test("the one person shown reads back lower-case, and blank or missing means everyone (M.ORCH-T5130)", () => {
+  const read = (value: string | null) => prefsOf((key) => (key === ONLY_LOGIN_KEY ? value : null)).onlyLogin;
+  assert.equal(read(" Amy@X.com "), "amy@x.com");
+  assert.equal(read(""), null);
+  assert.equal(read(null), null);
+  assert.equal(DEFAULT_PREFS.onlyLogin, null);
 });

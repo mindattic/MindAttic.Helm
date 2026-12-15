@@ -10,7 +10,7 @@ import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
-import { useCliPrefs } from "./cliPrefs";
+import { showOnly, useCliPrefs } from "./cliPrefs";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import {
@@ -29,6 +29,7 @@ import {
   type SidebarMachine,
   type SidebarRow,
   usedBand,
+  type SidebarSlice,
 } from "./sidebarNodes";
 
 /** A login row as a drop target for a CLI tab dragged from the tab strip: the drop moves the CLI to this login. */
@@ -148,8 +149,9 @@ export function SidebarTree() {
         pinned: prefs.pinned,
         waitingFirst: prefs.waitingFirst,
         byRepo: prefs.byRepo,
+        onlyLogin: prefs.onlyLogin,
       }),
-    [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst, prefs.byRepo],
+    [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst, prefs.byRepo, prefs.onlyLogin],
   );
   // Repo groups (M.ORCH-T5129) start open; the ones closed here stay closed.
   const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
@@ -207,35 +209,61 @@ export function SidebarTree() {
     if (row?.kind === "add" && row.login.canAdd && row.machine.isThis) openOpenProjectDialog(row.login.email);
   };
 
+  const onlyName = onlyNameOf(slice, prefs.onlyLogin);
   return (
-    <TreeView
-      className="orch-sidebar-tree"
-      label="Machines, logins and CLIs"
-      nodes={nodes}
-      expandedKeys={expandedKeys}
-      onExpandedChange={onExpandedChange}
-      selectedKeys={selectedKeys}
-      onSelectionChange={onSelectionChange}
-      renderNode={renderRow}
-      rowHeight={prefs.dense ? 26 : 34}
-      // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted
-      // CLI, through its row's own ×, so the same confirm shows.
-      onKeyDown={(event) => {
-        if (event.key !== "Delete") return;
-        const active = event.currentTarget.getAttribute("aria-activedescendant");
-        const stop = active
-          ? document.getElementById(active)?.querySelector<HTMLButtonElement>(".orch-sidebar-leaf__stop")
-          : null;
-        if (!stop) return;
-        event.preventDefault();
-        stop.click();
-      }}
-      indent={14}
-      emptyText={slice ? "No machines" : "Connecting to the backend..."}
-      draggableNodes
-      onNodesDrop={(drop) => {
-        runDrop(treeDropPlan(nodes, drop));
-      }}
-    />
+    <>
+      {onlyName !== undefined && (
+        <div className="orch-only" role="status">
+          <span>{`Showing only ${onlyName}`}</span>
+          <button
+            type="button"
+            className="orch-only__all"
+            onClick={() => {
+              showOnly(null);
+            }}
+          >
+            Show everyone
+          </button>
+        </div>
+      )}
+      <TreeView
+        className="orch-sidebar-tree"
+        label="Machines, logins and CLIs"
+        nodes={nodes}
+        expandedKeys={expandedKeys}
+        onExpandedChange={onExpandedChange}
+        selectedKeys={selectedKeys}
+        onSelectionChange={onSelectionChange}
+        renderNode={renderRow}
+        rowHeight={prefs.dense ? 26 : 34}
+        // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted
+        // CLI, through its row's own ×, so the same confirm shows.
+        onKeyDown={(event) => {
+          if (event.key !== "Delete") return;
+          const active = event.currentTarget.getAttribute("aria-activedescendant");
+          const stop = active
+            ? document.getElementById(active)?.querySelector<HTMLButtonElement>(".orch-sidebar-leaf__stop")
+            : null;
+          if (!stop) return;
+          event.preventDefault();
+          stop.click();
+        }}
+        indent={14}
+        emptyText={slice ? "No machines" : "Connecting to the backend..."}
+        draggableNodes
+        onNodesDrop={(drop) => {
+          runDrop(treeDropPlan(nodes, drop));
+        }}
+      />
+    </>
   );
+}
+
+/** The name of the person the tree is showing alone, when that person is on this machine's list (else everyone shows). */
+function onlyNameOf(slice: SidebarSlice | undefined, only: string | null): string | undefined {
+  if (!only) return undefined;
+  const login = slice?.machines
+    .find((machine) => machine.isThis)
+    ?.logins.find((each) => each.email.toLowerCase() === only);
+  return login ? login.name.trim() || login.email : undefined;
 }

@@ -241,6 +241,18 @@ export interface SidebarOptions {
   readonly waitingFirst?: boolean;
   /** This machine's CLIs grouped by repo instead of by person (M.ORCH-T5129). */
   readonly byRepo?: boolean;
+  /** Only this person's CLIs on this machine (lower-case email); everyone when null or when they aren't listed. */
+  readonly onlyLogin?: string | null;
+}
+
+/**
+ * The people this machine's tree shows: just <paramref name="only"/> when asked and listed, else everyone, so a person who
+ * has gone never leaves the tree empty.
+ */
+export function loginsShown(machine: SidebarMachine, only: string | null | undefined): readonly SidebarLogin[] {
+  if (!machine.isThis || !only) return machine.logins;
+  const theirs = machine.logins.filter((login) => login.email.toLowerCase() === only);
+  return theirs.length > 0 ? theirs : machine.logins;
 }
 
 /** The repo a CLI's row groups under (M.ORCH-T5129): its title, which is its repo unless it was renamed. */
@@ -253,7 +265,7 @@ export const repoOfCli = (cli: SidebarCli): string => cli.title.trim() || "(unti
  */
 export function repoGroupNodes(machine: SidebarMachine, options: SidebarOptions = {}): SidebarNode[] {
   const groups = new Map<string, { repo: string; clis: { login: SidebarLogin; cli: SidebarCli }[] }>();
-  for (const login of machine.logins)
+  for (const login of loginsShown(machine, options.onlyLogin))
     for (const cli of login.clis) {
       const repo = repoOfCli(cli);
       const key = repo.toLowerCase();
@@ -307,7 +319,7 @@ export function sidebarNodes(
       // Agents are this node's; another machine's logins list only what its node published.
       children: [
         ...(machine.isThis && options.byRepo === true ? repoGroupNodes(machine, options) : []),
-        ...(machine.isThis && options.byRepo === true ? [] : machine.logins).map((login) =>
+        ...(machine.isThis && options.byRepo === true ? [] : loginsShown(machine, options.onlyLogin)).map((login) =>
           machine.isThis
             ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
             : loginNode(machine, login, [], [], colourOf(login.email), options),

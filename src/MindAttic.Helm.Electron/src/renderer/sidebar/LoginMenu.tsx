@@ -7,6 +7,7 @@ import { UserSettingsModal } from "../people/UserSettingsModal";
 import { host } from "../host";
 import { colourChoices, loginMenuEntries, signInOnPeerParams, type LoginCardEntry, type LoginMenuPeer } from "./loginCards";
 import type { SidebarMachine } from "./sidebarNodes";
+import { showOnly, useCliPrefs } from "./cliPrefs";
 
 let settingsFor: string | undefined;
 const listeners = new Set<() => void>();
@@ -86,6 +87,8 @@ export interface LoginTile {
   readonly run: (tabIds: readonly string[]) => void;
   /** Message its CLIs (M.ORCH-T5129): one message queued on each, delivered as each comes idle. */
   readonly message?: (tabIds: readonly string[]) => void;
+  /** Show only this person's CLIs in the tree, or everyone again. */
+  readonly only?: { readonly on: boolean; readonly toggle: () => void };
 }
 
 /** Broadcast (M.ORCH-T5129): asks for a message and queues it on every one of the CLIs (cmd.prompts.queue), each getting it as
@@ -115,7 +118,18 @@ export function useMessageClis(): (tabIds: readonly string[]) => void {
 /** `email`'s Tile its CLIs, from the sidebar slice. */
 export function useLoginTile(email: string): LoginTile {
   const machines = host.useHostState("sidebar")?.machines;
-  return { tabIds: terminalTabsOf(machines, email), run: useTileClis(), message: useMessageClis() };
+  const on = useCliPrefs().onlyLogin === email.toLowerCase();
+  return {
+    tabIds: terminalTabsOf(machines, email),
+    run: useTileClis(),
+    message: useMessageClis(),
+    only: {
+      on,
+      toggle: () => {
+        showOnly(on ? null : email);
+      },
+    },
+  };
 }
 
 export function useLoginSignIns(): LoginSignIns {
@@ -170,6 +184,15 @@ export function loginActionItems(
           enabled: tile.tabIds.length > 0,
           toolTip: tile.tabIds.length > 0 ? "Queue one message on every CLI of this login; each gets it as soon as it's idle" : "No CLI of this login runs here",
           onSelect: () => { tile.message?.(tile.tabIds); },
+        }]
+      : []),
+    ...(!peer && tile?.only
+      ? [{
+          id: "login.only",
+          label: tile.only.on ? "Show everyone" : "Show only this person",
+          enabled: true,
+          toolTip: "The sidebar lists just this person's CLIs until you show everyone again",
+          onSelect: () => { tile.only?.toggle(); },
         }]
       : []),
     ...(!peer && !signedIn && !apiKey

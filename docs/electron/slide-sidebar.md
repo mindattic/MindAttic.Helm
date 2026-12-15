@@ -20,6 +20,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes (a setting) it turns warm. Each person's card and this PC's row say how many wait on you |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
 | Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
+| Look at one person's work | Right-click their card › **Show only this person**. A strip at the top says whose CLIs show; **Show everyone** brings the rest back. It's remembered (`orch.onlyLogin`) |
 | Quiet a CLI for a while | Right-click its row › **Snooze** › 15 minutes, 30 minutes, 1 hour or until 8:00 tomorrow. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
 | Answer a CLI's question without opening it | Its row shows **Yes** and **No** while it asks. Yes presses Enter (the highlighted first choice), No presses Escape. Nothing is sent if it has stopped asking |
 | Reply to a CLI | Right-click its row › **Reply...**, type one line, **Send**. It's typed in with Enter at once, while the CLI is asking or idle (never while it's working) |

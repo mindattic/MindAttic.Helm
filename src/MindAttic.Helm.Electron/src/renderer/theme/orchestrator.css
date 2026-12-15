@@ -1043,3 +1043,29 @@ html.orch-slide .ma-sidebar {
   font: inherit;
   white-space: nowrap;
 }
+
+/* Showing one person's CLIs only, and the way back (M.ORCH-T5130). */
+.orch-only {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ma-space-2);
+  margin: 2px 6px 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--ma-chrome-border);
+  border-radius: var(--ma-radius-sm);
+  color: var(--ma-text);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-only__all {
+  border: 0;
+  background: none;
+  color: var(--ma-accent);
+  cursor: pointer;
+  font: inherit;
+}
+
+.orch-only__all:hover {
+  text-decoration: underline;
+}

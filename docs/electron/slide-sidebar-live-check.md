@@ -32,6 +32,8 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
       lines, Hand off to, Colour tag, Pin, Snooze, Stop. Stop shows a Reopen toast that brings it back.
 - [ ] Delete on a highlighted tree row stops that CLI (with its confirm).
 - [ ] Person menu › Message its CLIs… queues the text to each idle one.
+- [ ] Person menu › Show only this person lists just their CLIs (by person and by repo); the strip's Show everyone undoes
+      it, and it survives a restart.
 
 ## Finding and arranging
 

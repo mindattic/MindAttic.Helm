@@ -11,6 +11,7 @@ export const DENSE_KEY = "orch.dense";
 export const GROUP_BY_KEY = "orch.groupBy";
 export const COLOURS_KEY = "orch.cliColours";
 export const WARM_MINUTES_KEY = "orch.warmMinutes";
+export const ONLY_LOGIN_KEY = "orch.onlyLogin";
 export const STUCK_MINUTES_KEY = "orch.stuckMinutes";
 
 /** The warm-wait choices, in minutes, and the default (M.ORCH-T5130). */
@@ -35,6 +36,8 @@ export interface CliPrefs {
   readonly byRepo: boolean;
   /** Each CLI's colour tag ("#RRGGBB"), by tab id. */
   readonly colours: Readonly<Record<string, string>>;
+  /** The one person whose CLIs the tree shows (lower-case email), or null for everyone. */
+  readonly onlyLogin: string | null;
   /** From how many minutes a wait reads warm. */
   readonly warmMinutes: number;
   /** After how many minutes of an unchanged screen a busy CLI is marked stuck; 0 turns the watch off. */
@@ -49,6 +52,7 @@ export const DEFAULT_PREFS: CliPrefs = {
   dense: false,
   byRepo: false,
   colours: {},
+  onlyLogin: null,
   warmMinutes: DEFAULT_WARM_MINUTES,
   stuckMinutes: DEFAULT_STUCK_MINUTES,
 };
@@ -114,6 +118,12 @@ export function orderClis<T extends { readonly tabId: string; readonly status: s
     .map((entry) => entry.cli);
 }
 
+/** A stored person (lower-case email); blank or missing is null, everyone. */
+function onlyLoginOf(raw: string | null): string | null {
+  const email = raw?.trim().toLowerCase() ?? "";
+  return email === "" ? null : email;
+}
+
 /** A stored number that must be one of <paramref name="choices"/>; anything else is <paramref name="fallback"/>. */
 function choiceOf(raw: string | null, choices: readonly number[], fallback: number): number {
   const value = raw === null ? Number.NaN : Number(raw);
@@ -152,6 +162,7 @@ export function prefsOf(read: (key: string) => string | null): CliPrefs {
     dense: read(DENSE_KEY) === "on",
     byRepo: read(GROUP_BY_KEY) === "repo",
     colours: coloursOf(json(COLOURS_KEY)),
+    onlyLogin: onlyLoginOf(read(ONLY_LOGIN_KEY)),
     warmMinutes: choiceOf(read(WARM_MINUTES_KEY), WARM_CHOICES, DEFAULT_WARM_MINUTES),
     stuckMinutes: choiceOf(read(STUCK_MINUTES_KEY), STUCK_CHOICES, DEFAULT_STUCK_MINUTES),
   };
@@ -181,6 +192,10 @@ export function setCliPrefs(change: Partial<CliPrefs>): void {
     if (change.waitingFirst !== undefined) store?.setItem(WAITING_FIRST_KEY, change.waitingFirst ? "on" : "off");
     if (change.dense !== undefined) store?.setItem(DENSE_KEY, change.dense ? "on" : "off");
     if (change.colours) store?.setItem(COLOURS_KEY, JSON.stringify(change.colours));
+    if (change.onlyLogin !== undefined) {
+      if (change.onlyLogin === null) store?.removeItem(ONLY_LOGIN_KEY);
+      else store?.setItem(ONLY_LOGIN_KEY, change.onlyLogin);
+    }
     if (change.warmMinutes !== undefined) store?.setItem(WARM_MINUTES_KEY, String(change.warmMinutes));
     if (change.stuckMinutes !== undefined) store?.setItem(STUCK_MINUTES_KEY, String(change.stuckMinutes));
     if (change.byRepo !== undefined) store?.setItem(GROUP_BY_KEY, change.byRepo ? "repo" : "person");
@@ -269,6 +284,11 @@ export function useSnoozedIds(): ReadonlySet<string> {
 /** Whether <paramref name="tabId"/> is snoozed now, re-rendering when that changes. */
 export const useIsSnoozed = (tabId: string): boolean =>
   useSyncExternalStore(subscribeSnoozes, () => isSnoozed(current.snoozed, tabId, Date.now()));
+
+/** Shows only <paramref name="email"/>'s CLIs in the tree, or everyone's again with null. */
+export const showOnly = (email: string | null): void => {
+  setCliPrefs({ onlyLogin: email === null ? null : email.trim().toLowerCase() });
+};
 
 /** Sets or takes off a CLI's colour tag. */
 export const setCliColour = (tabId: string, colour: string | null): void => {

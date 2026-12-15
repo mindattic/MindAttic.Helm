@@ -16,6 +16,7 @@ import {
   type SidebarMachine,
   type SidebarNode,
   type SidebarSlice,
+  loginsShown,
 } from "../src/renderer/sidebar/sidebarNodes.ts";
 
 /** Other machines' sections are shuttered unless asked for (M.ORCH-T5117); the tests of them ask. */
@@ -338,4 +339,16 @@ void test("grouped by repo, this machine's CLIs list under a heading per repo, A
   ]);
   // The person view is unchanged.
   assert.equal(repoGroupKeys(sidebarNodes(grouped)).length, 0);
+});
+
+void test("Show only this person keeps just their CLIs on this machine, and everyone when they aren't listed (M.ORCH-T5130)", () => {
+  const amy = login("amy@x.com");
+  const bo = login("Bo@x.com");
+  const here = machine("n1", [amy, bo]);
+  assert.deepEqual(loginsShown(here, "bo@x.com"), [bo]);
+  assert.deepEqual(loginsShown(here, null), [amy, bo]);
+  // Someone who has gone doesn't leave the tree empty.
+  assert.deepEqual(loginsShown(here, "gone@x.com"), [amy, bo]);
+  // Another machine is never filtered.
+  assert.deepEqual(loginsShown(machine("n2", [amy, bo], { isThis: false }), "bo@x.com"), [amy, bo]);
 });
