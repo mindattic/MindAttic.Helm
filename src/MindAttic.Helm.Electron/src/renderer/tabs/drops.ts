@@ -81,6 +81,17 @@ export function tabDropPlan(tabId: string, fromLogin: string, to: DropLogin | un
 }
 
 /**
+ * Who a CLI of login <paramref name="fromLogin"/> on <paramref name="machine"/> can be handed off to (M.ORCH-T5129): every other
+ * login of that machine that isn't locked, in the sidebar's order; none on another machine, whose CLIs move from its own UI.
+ */
+export function handOffTargets(machine: SidebarMachine, fromLogin: string): DropLogin[] {
+  if (!machine.isThis) return [];
+  return machine.logins
+    .filter((login) => !login.locked && !sameEmail(login.email, fromLogin))
+    .map((login) => ({ machine, login }));
+}
+
+/**
  * A drop in the sidebar tree: a CLI of this machine onto another login (its row or any row under it) moves it, onto a CLI of its
  * own login reorders it; a login onto another login of the same machine reorders the logins, never leaving its machine's group
  * (a drop into a login row lands before it). One dragged row at a time; anything else is rejected.

@@ -34,6 +34,8 @@ import { runningClis } from "../layouts";
 import { carryOut } from "../../app/hostInstruction";
 import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 import { useIsStuck } from "../stuckWatch";
+import { handOffTargets, tabDropPlan } from "../../tabs/drops";
+import { useRunDrop } from "../../tabs/useDrops";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -327,7 +329,15 @@ function WaitMark({ tabId }: { readonly tabId: string }) {
   );
 }
 
-function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<void>): MenuItem[] {
+function useTerminalMenu(
+  row: Extract<SidebarRow, { kind: "cli" }>,
+  shown: boolean,
+  stop: () => Promise<void>,
+): MenuItem[] {
+  const cli = row.cli;
+  const runDrop = useRunDrop();
+  // M.ORCH-T5129: hand it to another person, as dragging its row onto theirs does (cmd.tab.move, which waits until it's idle).
+  const handOffs = handOffTargets(row.machine, row.login.email);
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(cli.tabId);
   const snoozed = useIsSnoozed(cli.tabId);
@@ -465,6 +475,23 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
         togglePin(cli.tabId);
       },
     },
+    ...(handOffs.length > 0
+      ? [
+          {
+            id: "cli.handOff",
+            type: "submenu" as const,
+            label: "Hand off to",
+            toolTip: "Move it to another person's login; it moves once it's idle",
+            submenu: handOffs.map((target) => ({
+              id: `cli.handOff.${target.login.email}`,
+              label: target.login.name.trim() || target.login.email,
+              onSelect: () => {
+                runDrop(tabDropPlan(cli.tabId, row.login.email, target));
+              },
+            })),
+          },
+        ]
+      : []),
     {
       id: "cli.colour",
       type: "submenu",
@@ -515,7 +542,7 @@ function TerminalCliRow({
   const tabs = host.useHostState("tabs");
   const shown = windowShownOf(tabs, row.cli.tabId);
   const stop = useStopCli(row.cli);
-  const menu = useTerminalMenu(row.cli, shown, stop);
+  const menu = useTerminalMenu(row, shown, stop);
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(row.cli.tabId);
   const snoozed = useIsSnoozed(row.cli.tabId);

@@ -9,12 +9,7 @@ import {
   type SidebarMachine,
   type SidebarSlice,
 } from "../src/renderer/sidebar/sidebarNodes.ts";
-import {
-  ghostText,
-  tabDropPlan,
-  tabReorderPlan,
-  treeDropPlan,
-} from "../src/renderer/tabs/drops.ts";
+import { ghostText, handOffTargets, tabDropPlan, tabReorderPlan, treeDropPlan } from "../src/renderer/tabs/drops.ts";
 import type { TabEntry } from "../src/renderer/tabs/tabStrip.ts";
 
 const cli = (tabId: string): SidebarCli =>
@@ -142,4 +137,23 @@ void test("the ghost names the tab, its repo and its login", () => {
   const tab = { id: "t1", title: "Fix it", repo: "Web" } as unknown as TabEntry;
   assert.equal(ghostText(tab, "ann@x"), "Fix it · Web · ann@x");
   assert.equal(ghostText({ ...tab, repo: null }, "ann@x"), "Fix it · ann@x");
+});
+
+void test("a CLI can be handed off to this machine's other logins that aren't locked, never on another machine (M.ORCH-T5129)", () => {
+  const here = machine(
+    "pc1",
+    [login("a@x.com"), login("b@x.com"), login("c@x.com", [], { locked: true }), login("d@x.com")],
+    true,
+  );
+  assert.deepEqual(
+    handOffTargets(here, "A@x.com").map((target) => target.login.email),
+    ["b@x.com", "d@x.com"],
+  );
+  assert.deepEqual(handOffTargets(machine("pc2", [login("a@x.com"), login("b@x.com")], false), "a@x.com"), []);
+  // Each target moves the CLI as a drop on that login would.
+  const [first] = handOffTargets(here, "a@x.com");
+  assert.deepEqual(tabDropPlan("t1", "a@x.com", first), {
+    kind: "moveTab",
+    params: { tabId: "t1", toLogin: "b@x.com" },
+  });
 });

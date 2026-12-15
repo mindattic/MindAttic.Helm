@@ -61,7 +61,10 @@ notifications). All three read slices the engine already publishes; none needed 
 **Built (v119, not yet deployed):** 10 (stuck warning: busy CLIs' screens read once a minute; no change for 15 minutes marks
 it stuck, with Restart on its menu through `cmd.tab.restart`).
 
-**Still to build:** 14 (hand off).
+**Built (v121, not yet deployed):** 14 (Hand off to, a submenu of this machine's other unlocked logins; the move is the same
+`cmd.tab.move` dragging a row onto another person already did, which waits until the CLI is idle).
+
+**All 20 are built.** None is deployed or run yet; their tests are written and wait for `/test`.
 
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.
