@@ -14,8 +14,9 @@ public sealed record CliFocusCommand(string TabId)
 }
 
 /// <summary>Tiles CLI tabs <paramref name="TabIds"/>' own windows in a <paramref name="Cols"/> x <paramref name="Rows"/> grid (none:
-/// picked from the count) on the screen being worked on (M.ORCH-T5115, M.ORCH-T5118); how many were placed.</summary>
-public sealed record CliTileCommand(IReadOnlyList<string> TabIds, double? Cols = null, double? Rows = null)
+/// picked from the count) on the screen being worked on (M.ORCH-T5115, M.ORCH-T5118), leaving <paramref name="Pinned"/>' windows
+/// where they are and filling the part of the screen they leave free (M.ORCH-T5144); how many were placed.</summary>
+public sealed record CliTileCommand(IReadOnlyList<string> TabIds, double? Cols = null, double? Rows = null, IReadOnlyList<string>? Pinned = null)
 {
     public const string Name = "cmd.cli.tile";
 }
@@ -73,7 +74,7 @@ public static partial class CliWindows
         commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p =>
         {
             var (cols, rows) = GridAsked(p.Cols, p.Rows);
-            return Tile(model, p.TabIds, cols, rows);
+            return Tile(model, p.TabIds, cols, rows, p.Pinned);
         });
     }
 
@@ -218,12 +219,16 @@ public static partial class CliWindows
     /// given, each opened when none is, then placed left to right and top to bottom. The grid is worked out from the work area of
     /// the screen the pointer is on (the one the sidebar was used on), each cell's edges at <c>left + i * width / cols</c> so the
     /// cells differ by a pixel at most, and each window is grown by its invisible resize border so the visible edges meet. Each
-    /// stays its own process and window; dragging one away detaches it. How many were placed.
+    /// stays its own process and window; dragging one away detaches it. <paramref name="pinned"/> CLIs (M.ORCH-T5144) are never
+    /// moved: the grid fills the largest rectangle of that screen their open windows leave free, or another screen's when they
+    /// cover it (<see cref="FreeArea"/>). How many were placed.
     /// </summary>
-    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null)
+    public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null,
+        IReadOnlyCollection<string>? pinned = null)
     {
         if (!OperatingSystem.IsWindows()) return 0;
-        var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var pins = new HashSet<string>(pinned ?? [], StringComparer.OrdinalIgnoreCase);
+        var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t) && !pins.Contains(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (cols is > 0 && rows is > 0) wanted = [.. wanted.Take(cols.Value * rows.Value)];
         var windows = new List<(string Tab, IntPtr Hwnd)>();
         foreach (var tabId in wanted)
@@ -237,12 +242,10 @@ public static partial class CliWindows
             if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd != IntPtr.Zero) windows.Add((tabId, hwnd));
         }
         if (windows.Count == 0) return 0;
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         var monitor = GetCursorPos(out var pointer)
             ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
             : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
-        if (!GetMonitorInfoW(monitor, ref info)) return 0;
-        var area = info.Work;
+        if (AreaFor(monitor, PinnedFrames(pins)) is not { } area) return 0;
         var n = windows.Count;
         var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
         for (var i = 0; i < n; i++)

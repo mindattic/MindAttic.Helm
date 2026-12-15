@@ -6,6 +6,7 @@ import { host } from "../host";
 import { terminalTabsOf } from "./LoginMenu";
 import { arrangeOrder, gridAt, gridLabel, gridStep, visibleGrid, type GridSize } from "./arrange";
 import "./arrangeGrid.css";
+import { cliPrefs, withPins } from "./cliPrefs";
 import { findableClis, waitingOnYou } from "./finder";
 import {
   LAST_GRID_KEY,
@@ -22,7 +23,8 @@ import { windowShownOf } from "./sidebarNodes";
 /**
  * The sidebar's Arrange strip (M.ORCH-T5118): a table-size picker (M.ORCH-T5132) whose pick lays this machine's CLI windows
  * out in that many columns and rows over the screen being worked on (cmd.cli.tile with cols and rows; UiHost works the cells
- * out from the screen's resolution), the open ones first; each stays its own window and process.
+ * out from the screen's resolution), the open ones first; each stays its own window and process. Pinned CLIs (M.ORCH-T5144)
+ * are left out and passed as pinned, so their windows stay put and the grid fills the screen they leave free.
  */
 export function ArrangeStrip() {
   const machines = host.useHostState("sidebar")?.machines;
@@ -31,21 +33,29 @@ export function ArrangeStrip() {
   const tabIds = terminalTabsOf(machines);
   // M.ORCH-T5130: just the CLIs waiting on you, laid out in a grid picked from how many there are.
   const waitingIds = findableClis(machines)
-    .filter((cli) => waitingOnYou(cli.status))
+    .filter((cli) => waitingOnYou(cli.status) && !cliPrefs().pinned.has(cli.tabId))
     .map((cli) => cli.tabId);
   const arrangeWaiting = async () => {
-    const placed = await tile.call({ tabIds: waitingIds });
+    const placed = await tile.call(withPins({ tabIds: waitingIds }));
     if (typeof placed !== "number" || placed === 0)
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
   };
   const arrange = async (cols: number, rows: number) => {
-    const order = arrangeOrder(tabIds, (id) => windowShownOf(tabs, id)).slice(0, cols * rows);
+    const { pinned } = cliPrefs();
+    const order = arrangeOrder(
+      tabIds.filter((id) => !pinned.has(id)),
+      (id) => windowShownOf(tabs, id),
+    ).slice(0, cols * rows);
     if (order.length === 0) {
-      toast({ kind: "info", title: "Arrange", message: "No CLI is running on this machine yet." });
+      toast({
+        kind: "info",
+        title: "Arrange",
+        message: tabIds.length === 0 ? "No CLI is running on this machine yet." : "Every CLI here is pinned.",
+      });
       return;
     }
     remember(LAST_GRID_KEY, JSON.stringify({ cols, rows }));
-    const placed = await tile.call({ tabIds: order, cols, rows });
+    const placed = await tile.call(withPins({ tabIds: order, cols, rows }, pinned));
     if (typeof placed !== "number" || placed === 0)
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
   };

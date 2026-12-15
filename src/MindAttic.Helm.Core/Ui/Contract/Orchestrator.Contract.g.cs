@@ -355,7 +355,8 @@ public sealed record CmdCliSoloParams(
 public sealed record CmdCliTileParams(
     [property: JsonPropertyName("tabIds")] IReadOnlyList<string> TabIds,
     [property: JsonPropertyName("cols"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Cols = null,
-    [property: JsonPropertyName("rows"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Rows = null);
+    [property: JsonPropertyName("rows"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Rows = null,
+    [property: JsonPropertyName("pinned"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Pinned = null);
 
 public sealed record CmdTabUndockParams(
     [property: JsonPropertyName("tabId")] string TabId);
@@ -561,7 +562,6 @@ public sealed record CmdSettingsSetParams(
     [property: JsonPropertyName("setting")] string Setting,
     [property: JsonPropertyName("value"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Value = null);
 
-public sealed record CmdWelcomeRecheckParams();
 public sealed record CmdSettingsListParams();
 
 /// <param name="Name">The Vault property name cmd.settings.set takes.</param>
@@ -582,6 +582,7 @@ public sealed record SettingInfo(
     [property: JsonPropertyName("description")] string? Description,
     [property: JsonPropertyName("readOnly")] bool ReadOnly);
 
+public sealed record CmdWelcomeRecheckParams();
 
 public sealed record CmdWelcomeToolsInstallParams();
 
@@ -1874,8 +1875,8 @@ public static class OrchestratorMethodNames
     public const string CmdWallWatch = "cmd.wall.watch";
     public const string CmdLoginSetCliWindows = "cmd.login.setCliWindows";
     public const string CmdSettingsSet = "cmd.settings.set";
-    public const string CmdWelcomeRecheck = "cmd.welcome.recheck";
     public const string CmdSettingsList = "cmd.settings.list";
+    public const string CmdWelcomeRecheck = "cmd.welcome.recheck";
     public const string CmdWelcomeToolsInstall = "cmd.welcome.tools.install";
     public const string CmdWelcomeGithubConnect = "cmd.welcome.github.connect";
     public const string CmdWelcomeClaudeSignIn = "cmd.welcome.claude.signIn";

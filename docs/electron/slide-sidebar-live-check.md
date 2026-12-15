@@ -43,6 +43,8 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 - [ ] Dragging the Arrange picker 3 right and 2 down shows "3 x 2 · 6 CLIs" and lays the first 6 CLIs out on release; a hover
       and click does the same, the picker grows toward 12 x 6 near its edge, arrows and Enter work; **Waiting** lays out only
       the CLIs waiting on you.
+- [ ] With two CLIs pinned and their windows side by side on the left half, Arrange 3x1 leaves them untouched and lays three
+      narrow windows over the right half.
 - [ ] Group CLIs by repo, Dense rows and waiting first change the tree as described.
 
 ## Remembering

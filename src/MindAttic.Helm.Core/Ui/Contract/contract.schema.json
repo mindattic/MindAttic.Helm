@@ -1781,6 +1781,13 @@
           "rows": {
             "type": "number",
             "description": "Rows of the grid (M.ORCH-T5118); none: picked from how many CLIs."
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sidebar's pinned CLIs (M.ORCH-T5144): their windows stay where they are and the grid fills the largest part of the screen they leave free."
           }
         },
         "required": [
@@ -2776,13 +2783,6 @@
         "type": "boolean"
       }
     },
-    "cmd.welcome.recheck": {
-      "description": "The Welcome reads every step again; false when a step is already running.",
-      "params": {
-        "type": "object",
-        "properties": {},
-        "required": [],
-        "additionalProperties": false
     "cmd.settings.list": {
       "description": "The settings cog (M.ORCH-T5131): every Vault setting cmd.settings.set can set, in the Vault's group and order, with its value, default, range, choices and help.",
       "params": {
@@ -2904,6 +2904,13 @@
         }
       }
     },
+    "cmd.welcome.recheck": {
+      "description": "The Welcome reads every step again; false when a step is already running.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
       },
       "result": {
         "type": "boolean"

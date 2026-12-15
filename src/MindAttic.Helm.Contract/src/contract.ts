@@ -394,6 +394,13 @@ export default defineContract({
         tabIds: t.array(t.string()),
         cols: t.optional(t.number().describe('Columns of the grid (M.ORCH-T5118); none: picked from how many CLIs.')),
         rows: t.optional(t.number().describe('Rows of the grid (M.ORCH-T5118); none: picked from how many CLIs.')),
+        pinned: t.optional(
+          t
+            .array(t.string())
+            .describe(
+              "The sidebar's pinned CLIs (M.ORCH-T5144): their windows stay where they are and the grid fills the largest part of the screen they leave free.",
+            ),
+        ),
       }),
       t.number(),
       "Tile CLIs (M.ORCH-T5115, M.ORCH-T5118): each CLI's own window, opened when none is, laid out in an even cols x rows grid computed from the screen's work area; how many were placed.",
@@ -637,13 +644,6 @@ export default defineContract({
       done,
       'A scalar Vault setting by name, value as text, inside its own range and choices.',
     ),
-    'cmd.welcome.recheck': command(t.object({}), done, 'The Welcome reads every step again; false when a step is already running.'),
-    'cmd.welcome.tools.install': command(t.object({}), done, 'Installs the missing tools in a window the person watches; false when a step is already running.'),
-    'cmd.welcome.github.connect': command(t.object({}), done, 'Signs GitHub in through gh; false when a step is already running.'),
-    'cmd.welcome.claude.signIn': command(t.object({ email: t.string() }), done, 'Signs a Claude account in; false when a step is already running.'),
-    'cmd.welcome.workspace.startEmpty': command(t.object({ folder: t.string() }), done, 'Makes an empty folder the workspace; false when a step is already running.'),
-    'cmd.welcome.workspace.use': command(t.object({ folder: t.string() }), done, 'Makes a folder that already holds repos the workspace; false when a step is already running.'),
-    'cmd.welcome.repo.create': command(
     'cmd.settings.list': command(
       none(),
       t.array(
@@ -666,6 +666,13 @@ export default defineContract({
       ),
       "The settings cog (M.ORCH-T5131): every Vault setting cmd.settings.set can set, in the Vault's group and order, with its value, default, range, choices and help.",
     ),
+    'cmd.welcome.recheck': command(t.object({}), done, 'The Welcome reads every step again; false when a step is already running.'),
+    'cmd.welcome.tools.install': command(t.object({}), done, 'Installs the missing tools in a window the person watches; false when a step is already running.'),
+    'cmd.welcome.github.connect': command(t.object({}), done, 'Signs GitHub in through gh; false when a step is already running.'),
+    'cmd.welcome.claude.signIn': command(t.object({ email: t.string() }), done, 'Signs a Claude account in; false when a step is already running.'),
+    'cmd.welcome.workspace.startEmpty': command(t.object({ folder: t.string() }), done, 'Makes an empty folder the workspace; false when a step is already running.'),
+    'cmd.welcome.workspace.use': command(t.object({ folder: t.string() }), done, 'Makes a folder that already holds repos the workspace; false when a step is already running.'),
+    'cmd.welcome.repo.create': command(
       t.object({ name: t.string(), isPrivate: t.boolean(), description: t.nullable(t.string()) }),
       done,
       'Creates the first repo on GitHub and clones it into the workspace; false when a step is already running.',

@@ -21,6 +21,7 @@ import {
   togglePinned,
   WAITING_FIRST_KEY,
   withColour,
+  withPins,
   withSnooze,
 } from "../src/renderer/sidebar/cliPrefs.ts";
 
@@ -147,4 +148,11 @@ void test("the one person shown reads back lower-case, and blank or missing mean
   assert.equal(read(""), null);
   assert.equal(read(null), null);
   assert.equal(DEFAULT_PREFS.onlyLogin, null);
+});
+
+void test("window calls carry the pinned CLIs' tab ids, leaving the arguments they were given alone", () => {
+  const args = { tabIds: ["c"], cols: 3, rows: 1 };
+  assert.deepEqual(withPins(args, new Set(["a", "b"])), { tabIds: ["c"], cols: 3, rows: 1, pinned: ["a", "b"] });
+  assert.deepEqual(withPins({ tabId: "c" }, new Set()), { tabId: "c", pinned: [] });
+  assert.equal("pinned" in args, false);
 });

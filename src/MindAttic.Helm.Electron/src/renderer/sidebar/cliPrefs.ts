@@ -216,6 +216,15 @@ export function onCliPrefs(listener: () => void): () => void {
 /** The preferences, re-rendering when they change. */
 export const useCliPrefs = (): CliPrefs => useSyncExternalStore(onCliPrefs, cliPrefs);
 
+/**
+ * <paramref name="args"/> with the pinned CLIs' tab ids added (M.ORCH-T5144), for the window calls that leave pinned windows
+ * where they are; the engine keeps no pins of its own.
+ */
+export const withPins = <T extends object>(
+  args: T,
+  pinned: ReadonlySet<string> = current.pinned,
+): T & { pinned: string[] } => ({ ...args, pinned: [...pinned] });
+
 /** Pins or unpins a CLI. */
 export const togglePin = (tabId: string): void => {
   setCliPrefs({ pinned: togglePinned(current.pinned, tabId) });
