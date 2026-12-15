@@ -61,6 +61,7 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
             return true;
         });
         var root = model.Aggregator.Options.WorkspaceRoot;
+        projects.Watch(root);
         commands.Declare<DiscoverProjectsCommand, IReadOnlyList<DiscoveredRepo>>(DiscoverProjectsCommand.Name, "a login's Discover projects… (DiscoverProjectsAsync)");
         commands.Handle<DiscoverProjectsCommand, IReadOnlyList<DiscoveredRepo>>(DiscoverProjectsCommand.Name, (_, ct) => Task.Run(() => Discover(root), ct));
         commands.Declare<AddProjectsCommand, int>(AddProjectsCommand.Name, "Discover Projects' Add (DiscoverProjectsWindow)",
@@ -88,6 +89,8 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
             var roster = await load(ct).ConfigureAwait(false);
             var next = new ProjectsSlice([.. roster.Select(r => new ProjectEntry(r.Name, r.Path, r.NotCloned))], true,
                 roster.Count == 0 ? emptyReason() : null);
+            // M.ORCH-T5263: the list refreshes itself, so it is published only when something in it changed.
+            if (Same(Source.Value, next)) return;
             Source.Set(next);
             OrchestratorLog.For("Dashboard").Information("Project list refreshed: {Count} projects", roster.Count);
         }
@@ -96,6 +99,37 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
             OrchestratorLog.For("Dashboard").Warning(ex, "The project list couldn't be read");
         }
         finally { reading.Release(); }
+    }
+
+    /// <summary>Whether <paramref name="a"/> and <paramref name="b"/> list the same projects the same way (M.ORCH-T5263).</summary>
+    internal static bool Same(ProjectsSlice a, ProjectsSlice b) =>
+        a.Loaded == b.Loaded && a.EmptyReason == b.EmptyReason && a.Projects.SequenceEqual(b.Projects);
+
+    private FileSystemWatcher? watcher;
+    private Timer? settle;
+
+    /// <summary>
+    /// Reads the roster again whenever a folder appears, goes or is renamed at the top of <paramref name="root"/> (a repo cloned,
+    /// moved or deleted), half a second after the last such change (M.ORCH-T5263), so Open Project never needs a Refresh. Once.
+    /// </summary>
+    internal void Watch(string root)
+    {
+        if (watcher is not null || !Directory.Exists(root)) return;
+        try
+        {
+            settle = new Timer(_ => _ = RefreshAsync(), null, Timeout.Infinite, Timeout.Infinite);
+            var w = new FileSystemWatcher(root) { NotifyFilter = NotifyFilters.DirectoryName, IncludeSubdirectories = false };
+            void Changed(object? _, FileSystemEventArgs e) => settle?.Change(500, Timeout.Infinite);
+            w.Created += Changed;
+            w.Deleted += Changed;
+            w.Renamed += Changed;
+            w.EnableRaisingEvents = true;
+            watcher = w;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            OrchestratorLog.For("Dashboard").Warning(ex, "Projects: the workspace root can't be watched");
+        }
     }
 
     /// <summary>The git repos under <paramref name="root"/> not on the roster; <paramref name="roster"/> reads it (the agent-settings

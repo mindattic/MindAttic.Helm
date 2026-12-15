@@ -45,6 +45,16 @@ public sealed class ProjectsModelTests
     }
 
     [Test]
+    public async Task A_read_that_changes_nothing_publishes_nothing()
+    {
+        var model = Model(() => [new("GTFO.EZ", Root + @"\GTFO.EZ", null)]);
+        await model.RefreshAsync();
+        var first = model.Source.Value;
+        await model.RefreshAsync();
+        Assert.That(model.Source.Value, Is.SameAs(first));
+    }
+
+    [Test]
     public async Task An_empty_roster_says_why_and_a_failed_read_keeps_the_last()
     {
         var fail = false;

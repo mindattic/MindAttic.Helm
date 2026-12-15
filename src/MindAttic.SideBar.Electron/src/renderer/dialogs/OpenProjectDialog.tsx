@@ -22,7 +22,6 @@ import {
   projectMenu,
   projectTip,
   NOTHING_TO_DISCOVER,
-  REFRESH_TIP,
   type DiscoveredRepo,
 } from "./openProject";
 
@@ -96,8 +95,23 @@ export function OpenProjectDialogHost() {
   }, [asked]);
   return (
     <>
-      {email === undefined ? null : <OpenProjectDialog email={email} onClose={() => { setOpenFor(undefined); }} />}
-      {discovered ? <DiscoverProjectsDialog repos={discovered} onAdd={add} onClose={() => { setDiscovered(undefined); }} /> : null}
+      {email === undefined ? null : (
+        <OpenProjectDialog
+          email={email}
+          onClose={() => {
+            setOpenFor(undefined);
+          }}
+        />
+      )}
+      {discovered ? (
+        <DiscoverProjectsDialog
+          repos={discovered}
+          onAdd={add}
+          onClose={() => {
+            setDiscovered(undefined);
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -111,9 +125,12 @@ function shownLogin(): string {
 /**
  * WPF's OpenProjectWindow on the kit: a filter (narrows by name from the first character), then a check-box tree of General Prompt, a
  * divider and the roster (the projects slice) grouped by "."; Add opens General Prompt and every ticked repo on this login through
- * cmd.project.open (on Settings > Provider's default), and Refresh reads the roster again through cmd.projects.refresh (M.ORCH-T4053). A right click on a
+ * cmd.project.open (on Settings > Provider's default), and the roster reads itself again through cmd.projects.refresh as it opens and every minute (M.ORCH-T5263). A right click on a
  * project cloned here offers Commit…, which shows Commit project for it without ticking it.
  */
+/** How often an open Open Project reads the roster again (M.ORCH-T5263). */
+const OPEN_PROJECT_REREAD_MS = 60_000;
+
 export function OpenProjectDialog({ email, onClose }: { readonly email: string; readonly onClose: () => void }) {
   const logins = host.useHostState("logins")?.logins ?? [];
   const roster = host.useHostState("projects");
@@ -127,9 +144,21 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
   const [filter, setFilter] = useState("");
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [expanded, setExpanded] = useState<ReadonlySet<string> | undefined>(undefined);
+  // M.ORCH-T5263: no Refresh button. The list reads itself again as it opens and every minute while open (a repo tagged or
+  // untagged on GitHub), and the host re-reads it the moment a repo folder appears or goes; it changes only when the list does.
+  const { call: reread } = refresh;
+  useEffect(() => {
+    void reread({});
+    const every = setInterval(() => void reread({}), OPEN_PROJECT_REREAD_MS);
+    return () => {
+      clearInterval(every);
+    };
+  }, [reread]);
 
   const wanted = email || shownLogin();
-  const login = logins.find((l) => l.email.toLowerCase() === wanted.toLowerCase()) ?? logins.find((l) => l.email === defaultLogin(logins));
+  const login =
+    logins.find((l) => l.email.toLowerCase() === wanted.toLowerCase()) ??
+    logins.find((l) => l.email === defaultLogin(logins));
   const shown = filterRepos(repos, filter);
   const nodes = openProjectNodes(treeFromPaths(shown, (r) => r.name));
   const allGroups = groupKeys(nodes);
@@ -142,7 +171,8 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
     onClose();
     for (const params of openProjectCalls(login.email, picks, general, providerChoices()?.default)) {
       const started = await start.call(params);
-      if (started === false) toast({ kind: "warning", message: `${params.repo ?? "General Prompt"} didn't start; the log says why.` });
+      if (started === false)
+        toast({ kind: "warning", message: `${params.repo ?? "General Prompt"} didn't start; the log says why.` });
     }
   };
 
@@ -150,9 +180,17 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
     const name = newRepo?.trim() ?? "";
     if (!login || !name || create.loading) return;
     setCreateProblem(undefined);
-    const why = await create.call({ login: login.email, name, kind: providerChoices()?.default ?? OPEN_PROJECT_PROVIDER });
+    const why = await create.call({
+      login: login.email,
+      name,
+      kind: providerChoices()?.default ?? OPEN_PROJECT_PROVIDER,
+    });
     if (why === null) {
-      toast({ kind: "success", title: "New Repo", message: `${name} is on GitHub and in the workspace; its CLI is opening.` });
+      toast({
+        kind: "success",
+        title: "New Repo",
+        message: `${name} is on GitHub and in the workspace; its CLI is opening.`,
+      });
       onClose();
     } else setCreateProblem(why ?? "It couldn't be made; the log says why.");
   };
@@ -178,14 +216,6 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
           >
             New Repo
           </Button>
-          <Button
-            title={REFRESH_TIP}
-            disabled={refresh.loading}
-            onClick={() => void refresh.call(login ? { login: login.email } : {})}
-          >
-            Refresh
-          </Button>
-          <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={problem !== undefined || start.loading} onClick={() => void add()}>
             Add
           </Button>
@@ -235,26 +265,43 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
           nodes={nodes}
           checkboxes
           checkedKeys={checked}
-          onCheckedChange={(keys) => { setChecked(new Set(keys)); }}
+          onCheckedChange={(keys) => {
+            setChecked(new Set(keys));
+          }}
           expandedKeys={expanded ?? allGroups}
           onExpandedChange={setExpanded}
           renderNode={(node) => {
             const project = node.data;
             const menu = projectMenu(project, !node.children?.length);
             if (!project || menu.length === 0)
-              return <span title={node.key === generalPromptKey ? GENERAL_PROMPT_TIP : project ? projectTip(project) : undefined}>{node.label}</span>;
+              return (
+                <span
+                  title={node.key === generalPromptKey ? GENERAL_PROMPT_TIP : project ? projectTip(project) : undefined}
+                >
+                  {node.label}
+                </span>
+              );
             return (
               <ContextMenu
                 label={project.name}
                 title={projectTip(project)}
-                items={menu.map((entry) => ({ ...entry, onSelect: () => { openCommitProjectDialog(project.name); } }))}
+                items={menu.map((entry) => ({
+                  ...entry,
+                  onSelect: () => {
+                    openCommitProjectDialog(project.name);
+                  },
+                }))}
               >
                 {node.label}
               </ContextMenu>
             );
           }}
         />
-        {shown.length === 0 ? <p className="orch-open-project__empty">{emptyText(repos.length, roster?.emptyReason, roster?.loaded ?? false)}</p> : null}
+        {shown.length === 0 ? (
+          <p className="orch-open-project__empty">
+            {emptyText(repos.length, roster?.emptyReason, roster?.loaded ?? false)}
+          </p>
+        ) : null}
       </div>
     </Modal>
   );
