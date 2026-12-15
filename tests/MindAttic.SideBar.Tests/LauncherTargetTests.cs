@@ -4,14 +4,14 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>Restart and move through the gateway (M.ORCH-T2842, M.ORCH-T3433): the session's TermHost pid is named, else its
+/// <summary>Restart and move through the gateway (M.ORCH-T2842, M.ORCH-T3433): the session's CliHost pid is named, else its
 /// folder, and the orchestrator CLI is run through seams only, never a real process.</summary>
 public sealed class LauncherTargetTests
 {
     private static readonly TermSessionRecord Session = new() { Id = "s1", HostPid = 100, Cwd = @"D:\Projects\Prose" };
 
     [Test]
-    public void The_target_is_the_termhost_pid_else_the_folder()
+    public void The_target_is_the_clihost_pid_else_the_folder()
     {
         Assert.That(OrchestratorLauncher.TargetOf(Session), Is.EqualTo("100"));
         Assert.That(OrchestratorLauncher.TargetOf(Session with { HostPid = 0 }), Is.EqualTo(@"D:\Projects\Prose"));

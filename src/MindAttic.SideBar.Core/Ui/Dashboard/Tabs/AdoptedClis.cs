@@ -12,8 +12,8 @@ namespace MindAttic.SideBar.Ui.Dashboard.Tabs;
 /// the tree under the login it runs on, so every CLI here is linked to SideBar both ways. Claude Code keeps a file for each CLI it
 /// runs, <c>&lt;config dir&gt;\sessions\&lt;pid&gt;.json</c> (its folder, its name, whether it's busy): the config dir says the
 /// login (<c>~/.claude</c> the global one, <c>~/.claude-accounts\&lt;email&gt;</c> that login's), and a CLI whose pid is already a
-/// hosted tab's (<see cref="TermActivityEntry.CliPid"/>) or that runs under a TermHost is SideBar's own and left alone.
-/// <para>An adopted CLI is never written to TermHost's registry, so the engine's automatic moves and relaunches never touch it:
+/// hosted tab's (<see cref="TermActivityEntry.CliPid"/>) or that runs under a CliHost is SideBar's own and left alone.
+/// <para>An adopted CLI is never written to CliHost's registry, so the engine's automatic moves and relaunches never touch it:
 /// it is a tab of its own (<see cref="IdPrefix"/> and its pid) for as long as its process runs, and gone the pass after it ends.
 /// Its node brings its own window forward, found by its title, and closing the node ends it.</para>
 /// </summary>
@@ -41,7 +41,7 @@ public static class AdoptedClis
     /// <summary>
     /// Every Claude CLI running here that SideBar doesn't host, as a session record (never written anywhere): each config dir's
     /// <c>sessions\*.json</c> whose pid is a running <c>claude</c> process started when the file says (a reused pid isn't), not in
-    /// <paramref name="hostedPids"/> and not under a TermHost. Never throws.
+    /// <paramref name="hostedPids"/> and not under a CliHost. Never throws.
     /// </summary>
     public static IReadOnlyList<TermSessionRecord> Find(IEnumerable<int> hostedPids, AccountDirs? dirs = null, IProcessPlatform? processes = null)
     {
@@ -112,7 +112,7 @@ public static class AdoptedClis
     internal static bool IsClaude(string name) =>
         name.Equals("claude.exe", StringComparison.OrdinalIgnoreCase) || name.Equals("claude", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Whether one of <paramref name="pid"/>'s ancestors is a SideBar or Orchestrator process (a TermHost): a CLI
+    /// <summary>Whether one of <paramref name="pid"/>'s ancestors is a SideBar or Orchestrator process (a CliHost): a CLI
     /// SideBar started.</summary>
     internal static bool UnderOurs(IReadOnlyDictionary<int, ProcessEntry> snapshot, int pid)
     {

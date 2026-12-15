@@ -373,7 +373,7 @@ function useTerminalMenu(
   // M.ORCH-T5129: a CLI running /allocate can be paused (its subagents finish, then it stops taking tickets) or resumed here.
   const allocation = allocateOf(host.useHostState("unattended"), cli.tabId);
   const setAllocate = host.useHostCall("cmd.allocate.set");
-  // M.ORCH-T5129: its last screen lines to the clipboard, read once from its TermHost as the hover preview reads them.
+  // M.ORCH-T5129: its last screen lines to the clipboard, read once from its CliHost as the hover preview reads them.
   const copyLines = async () => {
     const lines = await peek.call({ tabId: cli.tabId });
     const text = Array.isArray(lines) ? lines.join("\n") : "";

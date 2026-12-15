@@ -10,14 +10,14 @@ using MindAttic.SideBar.Ui.Dashboard.Tabs;
 
 namespace MindAttic.SideBar.UiHost.Term;
 
-/// <summary>Opens the frame stream of TermHost session <c>sessionId</c>; throws when it can't be reached. UiHost's is
+/// <summary>Opens the frame stream of CliHost session <c>sessionId</c>; throws when it can't be reached. UiHost's is
 /// <see cref="TermSocket.ConnectSessionAsync"/>; register another as a singleton to attach elsewhere (tests).</summary>
 public delegate Task<Stream> TermConnect(string sessionId, CancellationToken ct);
 
 /// <summary>
 /// UiHost's <c>/term</c> WebSocket (M.ORCH-T3692, docs/electron/protocol.md section 6): the first text frame is a
 /// <see cref="TermAttachRequest"/>, checked against the same launch token <c>/ui</c>'s <c>session.hello</c> proves; then the
-/// socket is attached to the session through <see cref="TermAttach"/>: this machine's TermHost pipe, or, for a tab that is
+/// socket is attached to the session through <see cref="TermAttach"/>: this machine's CliHost pipe, or, for a tab that is
 /// another mesh machine's CLI (M.ORCH-T4128), that machine's gateway (<see cref="PeerTabStream"/>), attached again when its
 /// stream drops while the tab keeps attaching (M.ORCH-T4211). Refusals close with the kit's codes (4400 bad first
 /// frame, 4401 token, 4408 no first frame within the hello timeout) or 4404 when the session can't be reached.

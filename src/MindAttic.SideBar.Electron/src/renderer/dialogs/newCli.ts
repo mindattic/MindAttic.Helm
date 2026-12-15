@@ -38,7 +38,7 @@ export interface NewCliForm {
   readonly elevated: boolean;
   /** Another mesh machine's node id to start it on (its gateway starts it, M.ORCH-T4038); absent for this machine. */
   readonly machine?: string;
-  /** A TermHost shell started in place of a provider (M.ORCH-T4663): this machine only, on no login. */
+  /** A CliHost shell started in place of a provider (M.ORCH-T4663): this machine only, on no login. */
   readonly shell?: HostShell;
 }
 

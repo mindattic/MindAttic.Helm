@@ -1,11 +1,11 @@
 using System.Text;
-using MindAttic.SideBar.TermHost.Replay;
+using MindAttic.SideBar.CliHost.Replay;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>
-/// TermHost's exact replay (M.ORCH-T929): recorded VT goes into the headless emulator, its snapshot goes into a fresh one
+/// CliHost's exact replay (M.ORCH-T929): recorded VT goes into the headless emulator, its snapshot goes into a fresh one
 /// of the same size, and the two must hold the same grids (both screens, scrollback, attributes, cursor and modes). The
 /// snapshot is a canonical form of the state, so comparing two snapshots compares the grids.
 /// </summary>

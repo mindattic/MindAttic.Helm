@@ -76,7 +76,7 @@ public sealed class UiHostContractTests
     }
 
     [Test]
-    public void Host_info_lists_the_shells_its_termhost_offers_in_their_order()
+    public void Host_info_lists_the_shells_its_clihost_offers_in_their_order()
     {
         var start = new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
         var shells = new[] { new MindAttic.SideBar.Term.TermShell("zsh", "/bin/zsh"), new MindAttic.SideBar.Term.TermShell("bash", "/bin/bash") };

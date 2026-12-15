@@ -55,7 +55,7 @@ internal sealed record MoveRequest(
     [property: JsonPropertyName("login")] string? Login);
 
 /// <summary><c>POST /sessions</c>'s answer: <see cref="TicketsResponse"/>'s exit code and output (what an older client reads), and since
-/// M.ORCH-T2715 the started CLI's session id, agent id and TermHost pid when the start named them, and whether the opening prompt was
+/// M.ORCH-T2715 the started CLI's session id, agent id and CliHost pid when the start named them, and whether the opening prompt was
 /// taken (an older gateway never says so, which is how a client tells its prompt was dropped).</summary>
 internal sealed record StartResponse(
     [property: JsonPropertyName("exitCode")] int ExitCode,
@@ -167,7 +167,7 @@ internal sealed class HostUserAccounts : ISessionAccounts
     public string? AccountOf(TermSessionRecord session) => $"{Environment.UserDomainName}\\{Environment.UserName}";
 }
 
-/// <summary>What starting or stopping a CLI through the gateway came to; a start names the session, agent and TermHost pid it made
+/// <summary>What starting or stopping a CLI through the gateway came to; a start names the session, agent and CliHost pid it made
 /// when it knows them (M.ORCH-T2715).</summary>
 internal sealed record LaunchResult(bool Ok, string Output, bool NotSupported = false)
 {
@@ -183,7 +183,7 @@ internal interface ISessionLauncher
     /// <paramref name="prompt"/> as its opening prompt when there is one (M.ORCH-T2715).</summary>
     Task<LaunchResult> StartAsync(string repo, string login, TermLaunchPlan plan, string? prompt, CancellationToken ct);
 
-    /// <summary>Ends <paramref name="session"/>'s TermHost (and the CLI under it).</summary>
+    /// <summary>Ends <paramref name="session"/>'s CliHost (and the CLI under it).</summary>
     LaunchResult Stop(TermSessionRecord session);
 
     /// <summary>Restarts <paramref name="session"/>'s CLI where it is, on the login it runs on, keeping its session (M.ORCH-T2842).</summary>
@@ -208,10 +208,10 @@ internal sealed class NoLauncher : ISessionLauncher
 
 /// <summary>
 /// The real launcher: <c>orchestrator start &lt;repo&gt; --account &lt;login&gt;</c> (the Launcher opens the hosted CLI, as the
-/// dashboard's own start does) as the host's user, and a stop that ends the session's TermHost process tree once its pid and start
+/// dashboard's own start does) as the host's user, and a stop that ends the session's CliHost process tree once its pid and start
 /// time still name it. A <see cref="TermLaunchKind.MemberUser"/> plan (hub phase 2b, M.ORCH-T1667) goes to
-/// <paramref name="members"/>, which starts the TermHost under the member's own account; without one it is refused as not supported
-/// (501). A member's host is stopped by ending the TermHost alone (its ConPTY takes the CLI with it): the peer may end that one
+/// <paramref name="members"/>, which starts the CliHost under the member's own account; without one it is refused as not supported
+/// (501). A member's host is stopped by ending the CliHost alone (its ConPTY takes the CLI with it): the peer may end that one
 /// process, not the member's other processes.
 /// </summary>
 internal sealed class OrchestratorLauncher(MemberSessionLauncher? members = null) : ISessionLauncher
@@ -257,14 +257,14 @@ internal sealed class OrchestratorLauncher(MemberSessionLauncher? members = null
         }
     }
 
-    /// <summary>What <c>orchestrator restart</c> and <c>orchestrator move</c> act on for a hosted session: the pid of its TermHost
+    /// <summary>What <c>orchestrator restart</c> and <c>orchestrator move</c> act on for a hosted session: the pid of its CliHost
     /// (<see cref="TermSessionRecord.HostPid"/>), else the folder the CLI runs in (<see cref="TermSessionRecord.Cwd"/>); null when
     /// it has neither (M.ORCH-T2842, M.ORCH-T3433).</summary>
     internal static string? TargetOf(TermSessionRecord session) =>
         session.HostPid > 0 ? session.HostPid.ToString(System.Globalization.CultureInfo.InvariantCulture)
         : string.IsNullOrWhiteSpace(session.Cwd) ? null : session.Cwd.Trim();
 
-    /// <summary><c>orchestrator restart</c> on the session's TermHost (or the folder it runs in): its tab gets a
+    /// <summary><c>orchestrator restart</c> on the session's CliHost (or the folder it runs in): its tab gets a
     /// restart-resume that keeps its login (M.ORCH-T2842).</summary>
     public async Task<LaunchResult> RestartAsync(TermSessionRecord session, CancellationToken ct = default)
     {
@@ -274,7 +274,7 @@ internal sealed class OrchestratorLauncher(MemberSessionLauncher? members = null
         return new LaunchResult(code == 0, output) { Session = session.Id, Pid = session.HostPid };
     }
 
-    /// <summary><c>orchestrator move &lt;target&gt; --account &lt;login&gt;</c> on the session's TermHost (or the folder it runs
+    /// <summary><c>orchestrator move &lt;target&gt; --account &lt;login&gt;</c> on the session's CliHost (or the folder it runs
     /// in): its tab gets a restart-resume onto that login's folder (M.ORCH-T2842).</summary>
     public async Task<LaunchResult> MoveAsync(TermSessionRecord session, string login, CancellationToken ct = default)
     {

@@ -184,7 +184,7 @@ grant and owner consent.
 **Protocol.**
 
 - Control: `open-stream` and `close-stream`.
-- Stream sockets: TermHost frames unchanged (TermProtocol 1 and 2), one frame per message.
+- Stream sockets: CliHost frames unchanged (TermProtocol 1 and 2), one frame per message.
 - The hub never synthesizes frames, except `Paused`, which already comes only from the gateway.
 
 **Migration.** `orchestrator hub import-grants` copies the host's `term_grants` once. Existing peer-to-peer tokens are
@@ -192,7 +192,7 @@ untouched.
 
 **Tests:**
 
-- Relay splice end to end in-process: hub, a fake spoke and a stub TermHost from the `--unlisted` smoke pattern.
+- Relay splice end to end in-process: hub, a fake spoke and a stub CliHost from the `--unlisted` smoke pattern.
 - A watcher's input dropped at the hub *and* at the spoke.
 - An unshared session answers 404 through the hub.
 - A pause mid-stream gives a `Paused` frame.

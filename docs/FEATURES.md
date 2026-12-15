@@ -256,7 +256,7 @@ orchestrator quickload-all [--wait <seconds>]
 ```
 
 - `undock` marks a hosted session undocked and asks any running dashboard to drop its tab. The CLI keeps running headless
-  under its TermHost (M.ORCH-T1448). `dock` clears the mark and re-announces the session so the dashboard reattaches it
+  under its CliHost (M.ORCH-T1448). `dock` clears the mark and re-announces the session so the dashboard reattaches it
   now; otherwise it would notice within about 45 seconds. Neither kills or relaunches the CLI.
 - `<session>` is a hosted session's id or the start of one (`orchestrator broadcast` lists them). With none, the command
   means this CLI's own session, from `MINDATTIC_TERM_ID`; a CLI not started through the Launcher has none and gets an
@@ -272,8 +272,8 @@ orchestrator quickload-all [--wait <seconds>]
   takes the keyboard itself (typed text, and Enter, Esc, arrows, Shift+Tab, Ctrl+C and the other keys as win32-input-mode),
   selects and copies across scrollback, pastes bracketed when the CLI asks, sends mouse reports only when the CLI turned a
   mouse mode on, and follows or takes the session's size as the native renderer did. The compose box sits under it. The
-  in-process fallback (no TermHost) still uses the native renderer, as do TermViewer windows and the Team wall's tiles.
-- With CLI windows on (M.ORCH-T3330), a pane for a CLI on this machine whose TermHost serves several viewers keeps only a
+  in-process fallback (no CliHost) still uses the native renderer, as do TermViewer windows and the Team wall's tiles.
+- With CLI windows on (M.ORCH-T3330), a pane for a CLI on this machine whose CliHost serves several viewers keeps only a
   headless, watch-only tap on the host instead of a terminal: it draws nothing and holds no native window, and still ends
   when the CLI exits and reads Claude's usage figures off its output. Other machines' CLIs and older hosts keep their tabs.
 - With CLI windows on (M.ORCH-T3332), choosing a CLI in the tree brings up its own window: focused when one is already
@@ -310,7 +310,7 @@ orchestrator pace-watch [--interval <seconds>]
 
 What it is for: running many CLIs on several machines and working them from one SideBar window, each CLI still a real
 interactive CLI so pacing and `/allocate` treat it as they treat any other (epic M.ORCH-T3484). The engine parts keep the
-Orchestrator's names (Core, the daemon, the gateway, TermHost); SideBar's Electron renderer is the window. The epic was first
+Orchestrator's names (Core, the daemon, the gateway, CliHost); SideBar's Electron renderer is the window. The epic was first
 built in the WPF dashboard; what is listed here is what SideBar has now, and the WPF-only pieces that were not carried over
 are named as such.
 

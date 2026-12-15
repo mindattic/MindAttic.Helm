@@ -10,7 +10,7 @@ namespace MindAttic.SideBar.Ui.Dashboard.Flow;
 /// <summary>
 /// The processes of this machine the Flow graph draws whether or not this process counts an edge to them (M.ORCH-T4428,
 /// docs/electron/flow.md section 1): UiHost and ChatHost from their discovery files, the Gateway from its status file, the
-/// daemon from its mutex, Electron main from the process tree (it writes no file), and a TermHost with its CLI and the pipe
+/// daemon from its mutex, Electron main from the process tree (it writes no file), and a CliHost with its CLI and the pipe
 /// between them for each hosted session in <see cref="TermSessions"/>. A discovery file whose pid no longer runs names nothing.
 /// </summary>
 public sealed record FlowProcesses(IReadOnlyList<string> Nodes, IReadOnlyList<FlowEdgeId> Edges)

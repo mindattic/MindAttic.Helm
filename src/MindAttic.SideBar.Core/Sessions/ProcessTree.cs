@@ -21,8 +21,8 @@ public static class ProcessTree
         return null;
     }
 
-    /// <summary>Whether <paramref name="host"/> is <paramref name="pid"/> itself or started it (M.ORCH-T3324): a TermHost-hosted
-    /// claude.exe is found by the TermHost's own pid (<see cref="HostSessionScanner"/>), which is no ancestor of itself.</summary>
+    /// <summary>Whether <paramref name="host"/> is <paramref name="pid"/> itself or started it (M.ORCH-T3324): a CliHost-hosted
+    /// claude.exe is found by the CliHost's own pid (<see cref="HostSessionScanner"/>), which is no ancestor of itself.</summary>
     public static bool IsSelfOrAncestor(int host, int pid, IReadOnlyDictionary<int, int> parents) => host == pid || IsAncestor(host, pid, parents);
 
     /// <summary>The processes above <paramref name="pid"/>, nearest first (its parent, then that one's), up to 16.</summary>
@@ -65,7 +65,7 @@ public static class ProcessTree
     /// <summary>Bare names, no <c>.exe</c>, so they match on every OS (M.ORCH-T3953): see <see cref="IsNamed"/>.</summary>
     private static readonly string[] ProtectedRootNames =
         [ClaudeName, "MindAttic.Launcher", Term.AppExes.Wpf, Term.AppExes.LegacyWpf,
-         .. new[] { MindAttic.SideBar.Platform.SideBarNames.TermHost, Term.AppExes.Electron, Term.AppExes.UiHost, Term.AppExes.ChatHost }.SelectMany(n => MindAttic.SideBar.Platform.SideBarNames.Both(n))];
+         .. new[] { MindAttic.SideBar.Platform.SideBarNames.CliHost, Term.AppExes.Electron, Term.AppExes.UiHost, Term.AppExes.ChatHost }.SelectMany(n => MindAttic.SideBar.Platform.SideBarNames.Both(n))];
 
     private const string ClaudeName = "claude";
 

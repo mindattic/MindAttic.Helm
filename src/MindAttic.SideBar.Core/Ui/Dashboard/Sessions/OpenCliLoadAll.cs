@@ -31,7 +31,7 @@ public static class OpenCliLoadAll
 
     /// <summary>Runs Quick Load All on <paramref name="clis"/>; one CLI failing never holds the rest up. <paramref name="store"/>
     /// holds the save states (the machine's own by default).
-    /// <para>On start (M.ORCH-T2069) it runs with <paramref name="alive"/>, the CLIs whose TermHost outlived the last run: they
+    /// <para>On start (M.ORCH-T2069) it runs with <paramref name="alive"/>, the CLIs whose CliHost outlived the last run: they
     /// never lost their place, so each gets only its /crossrepo and /allocate back (what Quick Save All turned off), never a
     /// /quickload over the work it's still doing, and the tab on screen is left as it is.</para></summary>
     public static async Task<QuickAllResult> RunAsync(SessionsModel sessions, IOpenClis clis, IReadOnlySet<IOpenCli>? alive = null,

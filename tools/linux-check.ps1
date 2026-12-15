@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds Core, Term, TermHost, Gateway, the Daemon, UiHost, the CLI and Rendezvous for linux-x64 in WSL and records what builds (M.ORCH-T4252).
+    Builds Core, Term, CliHost, Gateway, the Daemon, UiHost, the CLI and Rendezvous for linux-x64 in WSL and records what builds (M.ORCH-T4252).
 
 .DESCRIPTION
     Runs tools/linux-check.sh inside a WSL distro (needs the .NET SDK there), which builds each project with
     -r linux-x64 into a folder under the distro's /tmp, and writes a table of project, result, errors and warnings
     to the output file. Exits 1 when any project fails, 2 when WSL or the distro or its SDK is missing.
 
-    -Run (M.ORCH-T4253) then starts UiHost, the Gateway, the Daemon, a TermHost, Rendezvous and the CLI from those builds in an
+    -Run (M.ORCH-T4253) then starts UiHost, the Gateway, the Daemon, a CliHost, Rendezvous and the CLI from those builds in an
     isolated folder (HOME and the XDG folders inside it, loopback ports, no mesh, login or database) and writes how far each got,
     with the class of each failure from tools/linux-check/seams.tsv, to docs\linux-check-run.md. -Plan lists the hosts and their checks.
 

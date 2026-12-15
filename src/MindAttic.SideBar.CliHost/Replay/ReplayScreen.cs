@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace MindAttic.SideBar.TermHost.Replay;
+namespace MindAttic.SideBar.CliHost.Replay;
 
 /// <summary>
 /// What a viewer that attaches late is sent: the headless emulator's snapshot (M.ORCH-T929), or, without one, the ring

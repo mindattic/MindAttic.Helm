@@ -214,7 +214,7 @@ public sealed class OrphanWatchTests
     }
 
     [Test]
-    public void A_ticket_whose_cli_runs_in_a_live_termhost_is_not_dark_when_the_dashboard_has_no_tab_for_it()
+    public void A_ticket_whose_cli_runs_in_a_live_clihost_is_not_dark_when_the_dashboard_has_no_tab_for_it()
     {
         store.SaveAssignments([Claim(Now.AddHours(-1)) with { Cli = null }]);
         var (plan, snap) = Planned(Now);

@@ -28,7 +28,7 @@ function PreviewHeader({ tabId }: { readonly tabId: string }) {
 
 /**
  * The hover preview (M.ORCH-T5127, the Legion panel's sixth pick): at the sidebar's foot, the last screen lines of the CLI the
- * pointer rests on in the tree, or the one Find highlights, read once from its TermHost (cmd.cli.peek) after a short rest. It
+ * pointer rests on in the tree, or the one Find highlights, read once from its CliHost (cmd.cli.peek) after a short rest. It
  * draws nothing while no CLI is hovered.
  */
 export function CliPreview() {

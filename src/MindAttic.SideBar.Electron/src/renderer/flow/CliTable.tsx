@@ -36,7 +36,7 @@ const columns: readonly DataGridColumn<CliRow>[] = [
     format: (value) => (typeof value === "number" ? `${String(Math.round(value))}%` : NONE),
   },
   { key: "ticket", header: "Ticket", width: 130, format: text },
-  { key: "pipe", header: "TermHost pipe", width: 220, format: text },
+  { key: "pipe", header: "CliHost pipe", width: 220, format: text },
   { key: "viewers", header: "Viewers", type: "number", width: 80, format: (value) => (typeof value === "number" ? String(value) : NONE) },
   {
     key: "bytesPerSecond",

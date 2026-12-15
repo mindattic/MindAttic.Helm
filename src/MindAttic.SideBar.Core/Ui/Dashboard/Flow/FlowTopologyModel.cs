@@ -146,7 +146,7 @@ public sealed class FlowTopologyModel : IUiSliceSource, IDisposable
 
     /// <summary>What a node id says of its node (docs/electron/flow.md section 1): <c>m:&lt;nodeId&gt;</c> a machine,
     /// <c>x:&lt;name&gt;</c> a service outside the mesh, <c>p:&lt;nodeId&gt;:&lt;process&gt;[:&lt;sub&gt;]</c> a process, a
-    /// <c>term</c> one a TermHost and its <c>:cli</c> the CLI it hosts.</summary>
+    /// <c>term</c> one a CliHost and its <c>:cli</c> the CLI it hosts.</summary>
     public static FlowNode NodeOf(string id)
     {
         if (id.StartsWith(Machine, StringComparison.Ordinal)) return new(id, "machine", null, id[Machine.Length..]);
@@ -159,7 +159,7 @@ public sealed class FlowTopologyModel : IUiSliceSource, IDisposable
         var sub = parts.Length > 3 ? parts[3] : "";
         var hosted = parts[2] == "term" && sub.EndsWith(cli, StringComparison.Ordinal);
         if (hosted) sub = sub[..^cli.Length];
-        var kind = hosted ? "cli" : parts[2] == "term" ? "termhost" : parts[2];
+        var kind = hosted ? "cli" : parts[2] == "term" ? "termhost" : parts[2]; // legacy runtime name, kept so live CLIs and v163 peers keep working
         return new(id, kind, Machine + parts[1], sub.Length == 0 ? kind : $"{kind} {sub}");
     }
 }

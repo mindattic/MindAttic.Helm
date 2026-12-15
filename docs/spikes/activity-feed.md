@@ -1,7 +1,7 @@
 # Spike: a structured activity feed beside the real terminals (M.ORCH-T937)
 
 Phase 4 of the CLI-host spike ([cli-host-viewer.md](cli-host-viewer.md), M.ORCH-T922, sections 6 and 8). The terminal
-mirror (TermHost and the team gateway) shows pixels. The Team Wall (M.ORCH-T936) and phones also want a compact,
+mirror (CliHost and the team gateway) shows pixels. The Team Wall (M.ORCH-T936) and phones also want a compact,
 structured "what is each CLI doing right now" feed. This evaluates three sources for it.
 
 ## Recommendation (read this first)

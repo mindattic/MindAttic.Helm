@@ -874,7 +874,7 @@ public sealed record OrchestratorSettings
     [MachineLocal]
     public string WorktreeRoot { get; init; } = Term.SetupConfig.Current.WorktreeRoot;
 
-    /// <summary>Where every temp file goes (M.ORCH-T2219): the daemon, dashboard and each TermHost move TEMP/TMP under it at start
+    /// <summary>Where every temp file goes (M.ORCH-T2219): the daemon, dashboard and each CliHost move TEMP/TMP under it at start
     /// when they aren't (<see cref="Term.TempRoot"/>), so every CLI, git, dotnet and hook they spawn inherits it; the machine probe
     /// warns when the user, machine or SYSTEM TEMP isn't under it. A root that doesn't exist leaves TEMP alone.</summary>
     [MachineLocal]
@@ -1709,13 +1709,13 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public double ReapSearchMaxMinutes { get; init; } = 30;
 
-    /// <summary>Minutes between the daemon's cleanups of unused side-by-side TermHost, Gateway and TermViewer versions.</summary>
+    /// <summary>Minutes between the daemon's cleanups of unused side-by-side CliHost, Gateway and TermViewer versions.</summary>
     [MeshShared]
-    public double TermHostCleanupMinutes { get; init; } = 30;
+    public double TermHostCleanupMinutes { get; init; } = 30; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>Minutes until a failed cleanup of old side-by-side versions is tried again.</summary>
     [MeshShared]
-    public double TermHostCleanupRetryMinutes { get; init; } = 5;
+    public double TermHostCleanupRetryMinutes { get; init; } = 5; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>Hours between prunes of the CLI cycler's old marks (the logon daemon runs for weeks, M.ORCH-T330).</summary>
     [MeshShared]
@@ -1875,7 +1875,7 @@ public sealed record OrchestratorSettings
     [MachineLocal]
     public double HealthDiskFreeUnhealthyGb { get; init; } = 5;
 
-    /// <summary>Round-trip milliseconds at or past which the links probe grades a link (dashboard, daemon, TermHost, ticket DB,
+    /// <summary>Round-trip milliseconds at or past which the links probe grades a link (dashboard, daemon, CliHost, ticket DB,
     /// Azure) degraded.</summary>
     [MachineLocal]
     public double HealthLinkLatencyDegradedMs { get; init; } = 1000;
@@ -2008,7 +2008,7 @@ public sealed record OrchestratorSettings
     /// <summary>The default of <see cref="ElevatedTermWaitSeconds"/>: long enough for a human to answer the UAC prompt.</summary>
     public const double DefaultElevatedTermWaitSeconds = 120;
 
-    /// <summary>Seconds an elevated (Administrator) CLI tab waits for its TermHost to register, the UAC prompt included
+    /// <summary>Seconds an elevated (Administrator) CLI tab waits for its CliHost to register, the UAC prompt included
     /// (M.ORCH-T1656; <c>TermLauncher.StartElevated</c>).</summary>
     [MeshShared]
     public double ElevatedTermWaitSeconds { get; init; } = DefaultElevatedTermWaitSeconds;
@@ -2019,7 +2019,7 @@ public sealed record OrchestratorSettings
     public double EngineCliStartWaitSeconds { get; init; } = 600;
 
     /// <summary>Seconds UiHost waits for the daemon's engine.cli.list on each tabs pass (M.ORCH-T5049) before it reads the
-    /// TermHosts' registry itself instead.</summary>
+    /// CliHosts' registry itself instead.</summary>
     [MeshShared]
     public double EngineCliListWaitSeconds { get; init; } = 5;
 
@@ -2061,10 +2061,10 @@ public sealed record OrchestratorSettings
 
     // ── The rest of the sweep (M.ORCH-T1624): each was a constant; its value then is its default ──
 
-    /// <summary>Minutes between the daemon's sweeps for TermHosts a test run leaked (M.ORCH-T1623; was
-    /// TestTermHostReaper.Every).</summary>
+    /// <summary>Minutes between the daemon's sweeps for CliHosts a test run leaked (M.ORCH-T1623; was
+    /// TestCliHostReaper.Every).</summary>
     [MeshShared]
-    public double TestTermHostSweepMinutes { get; init; } = 5;
+    public double TestTermHostSweepMinutes { get; init; } = 5; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>The least minutes between two tabs org-reach opens for the same org (was <see cref="Scheduling.OrgReach"/>'s Spacing).</summary>
     [MeshShared]
@@ -2309,14 +2309,14 @@ public sealed record OrchestratorSettings
     /// <summary>The most <see cref="PlanHeadKb"/>.</summary>
     public const int MaxPlanHeadKb = 1024;
 
-    /// <summary>Minutes a TermHost running in an orch-test-* temp folder may live before the daemon ends it (M.ORCH-T1623): a test that
+    /// <summary>Minutes a CliHost running in an orch-test-* temp folder may live before the daemon ends it (M.ORCH-T1623): a test that
     /// opened a real hosted tab and never closed it (it failed first) leaves one running all night. One whose folder is gone is ended
     /// at once; a host in any other folder is never touched.</summary>
     [MeshShared]
-    public double TestTermHostMaxMinutes { get; init; } = DefaultTestTermHostMaxMinutes;
+    public double TestTermHostMaxMinutes { get; init; } = DefaultTestCliHostMaxMinutes; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>The default <see cref="TestTermHostMaxMinutes"/>.</summary>
-    public const double DefaultTestTermHostMaxMinutes = 60;
+    public const double DefaultTestCliHostMaxMinutes = 60;
 
     /// <summary>Seconds after an Enter typed in a CLI tab that a status read still saying idle ends its presumed busy (M.ORCH-T1413):
     /// the context gate marks a submitted prompt busy within a hook's first moments, so a read this much later that says idle is real.</summary>
@@ -2526,7 +2526,7 @@ public sealed record OrchestratorSettings
     /// <summary>The default <see cref="HubConsentSeconds"/>.</summary>
     public const double DefaultHubConsentSeconds = Term.TermHubPolicy.DefaultConsentSeconds;
 
-    /// <summary>Hub phase 2b (M.ORCH-T1667): how many seconds the gateway waits for a TermHost it started under a member's own
+    /// <summary>Hub phase 2b (M.ORCH-T1667): how many seconds the gateway waits for a CliHost it started under a member's own
     /// Windows account to register before answering the member's start.</summary>
     [MeshShared]
     public double HubMemberStartWaitSeconds { get; init; } = DefaultHubMemberStartWaitSeconds;

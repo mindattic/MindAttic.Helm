@@ -30,7 +30,7 @@ public sealed record TermActivityEntry(
 }
 
 /// <summary>
-/// The badges this machine's dashboard shows for its own hosted CLIs (M.ORCH-T2816), by TermHost session id, in one file
+/// The badges this machine's dashboard shows for its own hosted CLIs (M.ORCH-T2816), by CliHost session id, in one file
 /// (<see cref="DefaultPath"/>) the dashboard rewrites as they change and at each refresh, so the gateway's <c>GET /sessions</c>
 /// lists each CLI's activity from the same source the local badges read, and a mirrored tab on another machine shows the same
 /// badge. A file older than <see cref="FreshFor"/> (no dashboard running) reads as nothing: unknown, never idle.

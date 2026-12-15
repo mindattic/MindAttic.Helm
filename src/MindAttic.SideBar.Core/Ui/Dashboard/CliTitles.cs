@@ -10,7 +10,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 /// A CLI's name, kept the same in its tree node and in the CLI itself, both ways, each told of the other's change as it happens
 /// (M.ORCH-T5247). Renamed in the tree (right-click Rename, or F2), the CLI is told with Claude Code's own <c>/rename</c>, which
 /// names its conversation and so its terminal title. Renamed in the CLI (<c>/rename</c>, or the topic Claude Code titles its
-/// terminal with), TermHost writes the new title to the session's record the moment the CLI sets it; a file watcher on those
+/// terminal with), CliHost writes the new title to the session's record the moment the CLI sets it; a file watcher on those
 /// records hears it at once and the node takes the name. Each side ignores the echo of its own change: the new name is what the
 /// other side already has.
 /// </summary>
@@ -19,7 +19,7 @@ public static partial class CliTitles
     /// <summary>Claude Code's title before a conversation has a name or a topic: not a name.</summary>
     internal const string DefaultTitle = "Claude Code";
 
-    /// <summary>How long a record's changes settle before it's read: TermHost writes it whole, but the watcher can fire mid-write.</summary>
+    /// <summary>How long a record's changes settle before it's read: CliHost writes it whole, but the watcher can fire mid-write.</summary>
     private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(150);
 
     /// <summary>Each session's title as last seen, so only a change renames its node and a session's first sighting doesn't.</summary>

@@ -3,13 +3,13 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>Side-by-side TermHost installs (M.ORCH-T932): the newest-version resolver, the cleanup selection and the protocol check.</summary>
-public sealed class TermHostInstallsTests
+/// <summary>Side-by-side CliHost installs (M.ORCH-T932): the newest-version resolver, the cleanup selection and the protocol check.</summary>
+public sealed class CliHostInstallsTests
 {
     private string root = "";
 
     [SetUp]
-    public void SetUp() => root = Directory.CreateTempSubdirectory("termhost-installs-").FullName;
+    public void SetUp() => root = Directory.CreateTempSubdirectory("clihost-installs-").FullName;
 
     [TearDown]
     public void TearDown() { try { Directory.Delete(root, true); } catch (IOException) { } }
@@ -18,7 +18,7 @@ public sealed class TermHostInstallsTests
     {
         var dir = Path.Combine(root, name);
         Directory.CreateDirectory(dir);
-        if (withExe) File.WriteAllText(Path.Combine(dir, TermHostInstalls.ExeName), "");
+        if (withExe) File.WriteAllText(Path.Combine(dir, CliHostInstalls.ExeName), "");
         return dir;
     }
 
@@ -29,7 +29,7 @@ public sealed class TermHostInstallsTests
         Install("1.0.0-20261026153000");
         Install("2.0.0-20250101000000");
         Install("2.0.0");
-        Assert.That(TermHostInstalls.Newest(root)!.Name, Is.EqualTo("2.0.0-20250101000000"));
+        Assert.That(CliHostInstalls.Newest(root)!.Name, Is.EqualTo("2.0.0-20250101000000"));
     }
 
     [Test]
@@ -37,7 +37,7 @@ public sealed class TermHostInstallsTests
     {
         Install("2.0.0");
         Install("10.0.0");
-        Assert.That(TermHostInstalls.Newest(root)!.Name, Is.EqualTo("10.0.0"));
+        Assert.That(CliHostInstalls.Newest(root)!.Name, Is.EqualTo("10.0.0"));
     }
 
     [Test]
@@ -48,34 +48,34 @@ public sealed class TermHostInstallsTests
         Install(".staging-abc123");
         Install("notes");
         Install("3.0.0-123");
-        Assert.That(TermHostInstalls.List(root).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261001000000" }));
+        Assert.That(CliHostInstalls.List(root).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261001000000" }));
     }
 
     [Test]
     public void Nothing_installed_resolves_to_null()
     {
-        Assert.That(TermHostInstalls.Newest(Path.Combine(root, "missing")), Is.Null);
-        Assert.That(TermHostInstalls.Newest(root), Is.Null);
+        Assert.That(CliHostInstalls.Newest(Path.Combine(root, "missing")), Is.Null);
+        Assert.That(CliHostInstalls.Newest(root), Is.Null);
     }
 
     [Test]
-    public void ResolveExe_reads_the_TermHost_folder_under_the_install_dir()
+    public void ResolveExe_reads_the_CliHost_folder_under_the_install_dir()
     {
-        var termHost = Directory.CreateDirectory(Path.Combine(root, "TermHost")).FullName;
-        var v1 = Directory.CreateDirectory(Path.Combine(termHost, "1.0.0-20261001000000")).FullName;
-        var v2 = Directory.CreateDirectory(Path.Combine(termHost, "1.0.0-20261002000000")).FullName;
-        File.WriteAllText(Path.Combine(v1, TermHostInstalls.ExeName), "");
-        File.WriteAllText(Path.Combine(v2, TermHostInstalls.ExeName), "");
-        Assert.That(TermHostInstalls.ResolveExe(root), Is.EqualTo(Path.Combine(v2, TermHostInstalls.ExeName)));
+        var cliHost = Directory.CreateDirectory(Path.Combine(root, "TermHost")).FullName;
+        var v1 = Directory.CreateDirectory(Path.Combine(cliHost, "1.0.0-20261001000000")).FullName;
+        var v2 = Directory.CreateDirectory(Path.Combine(cliHost, "1.0.0-20261002000000")).FullName;
+        File.WriteAllText(Path.Combine(v1, CliHostInstalls.ExeName), "");
+        File.WriteAllText(Path.Combine(v2, CliHostInstalls.ExeName), "");
+        Assert.That(CliHostInstalls.ResolveExe(root), Is.EqualTo(Path.Combine(v2, CliHostInstalls.ExeName)));
     }
 
-    private static TermHostInstalls.Installed V(string name) => TermHostInstalls.Parse(name, @"C:\Apps\X\TermHost\" + name)!;
+    private static CliHostInstalls.Installed V(string name) => CliHostInstalls.Parse(name, @"C:\Apps\X\TermHost\" + name)!;
 
     [Test]
     public void Cleanup_selects_every_older_version_nothing_runs_from_and_never_the_newest()
     {
         var all = new[] { V("1.0.0-20261001000000"), V("1.0.0-20261002000000"), V("1.0.0-20261003000000") };
-        var removable = TermHostInstalls.SelectRemovable(all, []);
+        var removable = CliHostInstalls.SelectRemovable(all, []);
         Assert.That(removable.Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261001000000", "1.0.0-20261002000000" }));
     }
 
@@ -84,7 +84,7 @@ public sealed class TermHostInstallsTests
     {
         var all = new[] { V("1.0.0-20261001000000"), V("1.0.0-20261002000000"), V("1.0.0-20261003000000") };
         var running = new[] { @"c:\apps\x\termhost\1.0.0-20261001000000\MindAttic.SideBar.TermHost.exe" };
-        Assert.That(TermHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261002000000" }));
+        Assert.That(CliHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0-20261002000000" }));
     }
 
     [Test]
@@ -93,14 +93,14 @@ public sealed class TermHostInstallsTests
         // 1.0.0 is a name prefix of 1.0.0-2026...; the folder boundary must be respected.
         var all = new[] { V("1.0.0"), V("1.0.0-20261002000000"), V("2.0.0") };
         var running = new[] { @"C:\Apps\X\TermHost\1.0.0-20261002000000\MindAttic.SideBar.TermHost.exe" };
-        Assert.That(TermHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0" }));
+        Assert.That(CliHostInstalls.SelectRemovable(all, running).Select(v => v.Name), Is.EqualTo(new[] { "1.0.0" }));
     }
 
     [Test]
     public void One_installed_version_is_never_removed()
     {
-        Assert.That(TermHostInstalls.SelectRemovable([V("1.0.0")], []), Is.Empty);
-        Assert.That(TermHostInstalls.SelectRemovable([], []), Is.Empty);
+        Assert.That(CliHostInstalls.SelectRemovable([V("1.0.0")], []), Is.Empty);
+        Assert.That(CliHostInstalls.SelectRemovable([], []), Is.Empty);
     }
 
     [Test]
@@ -110,10 +110,10 @@ public sealed class TermHostInstallsTests
         var used = Install("1.0.0-20261002000000");
         var newest = Install("1.0.0-20261003000000");
 
-        Assert.That(TermHostInstalls.Cleanup(root, null, TimeSpan.Zero), Is.Empty);
+        Assert.That(CliHostInstalls.Cleanup(root, null, TimeSpan.Zero), Is.Empty);
         Assert.That(Directory.Exists(old), Is.True);
 
-        var deleted = TermHostInstalls.Cleanup(root, [Path.Combine(used, TermHostInstalls.ExeName)], TimeSpan.Zero);
+        var deleted = CliHostInstalls.Cleanup(root, [Path.Combine(used, CliHostInstalls.ExeName)], TimeSpan.Zero);
         Assert.That(deleted, Is.EqualTo(new[] { "1.0.0-20261001000000" }));
         Assert.That(Directory.Exists(old), Is.False);
         Assert.That(Directory.Exists(used), Is.True);
@@ -123,9 +123,9 @@ public sealed class TermHostInstallsTests
     [Test]
     public void A_folder_name_round_trips_through_Parse()
     {
-        var name = TermHostInstalls.VersionFolderName(new Version(1, 2, 3, 4), new DateTime(2026, 10, 26, 15, 30, 0, DateTimeKind.Utc));
+        var name = CliHostInstalls.VersionFolderName(new Version(1, 2, 3, 4), new DateTime(2026, 10, 26, 15, 30, 0, DateTimeKind.Utc));
         Assert.That(name, Is.EqualTo("1.2.3-20261026153000"));
-        Assert.That(TermHostInstalls.Parse(name, "x")!.Version, Is.EqualTo(new Version(1, 2, 3)));
+        Assert.That(CliHostInstalls.Parse(name, "x")!.Version, Is.EqualTo(new Version(1, 2, 3)));
     }
 
     [Test]
@@ -144,8 +144,8 @@ public sealed class TermHostInstallsTests
     {
         var old = Install("1.0.0-20261001000000");
         Install("1.0.0-20261003000000");
-        Assert.That(TermHostInstalls.Cleanup(root, [], TimeSpan.FromMinutes(10)), Is.Empty);
+        Assert.That(CliHostInstalls.Cleanup(root, [], TimeSpan.FromMinutes(10)), Is.Empty);
         Assert.That(Directory.Exists(old), Is.True);
-        Assert.That(TermHostInstalls.Cleanup(root, [], TimeSpan.Zero), Is.EqualTo(new[] { "1.0.0-20261001000000" }));
+        Assert.That(CliHostInstalls.Cleanup(root, [], TimeSpan.Zero), Is.EqualTo(new[] { "1.0.0-20261001000000" }));
     }
 }

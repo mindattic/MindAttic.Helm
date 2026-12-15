@@ -3,7 +3,7 @@ namespace MindAttic.SideBar.Term;
 /// <summary>
 /// An agent's stable id (M.ORCH-T1743, roadmap Phase 1): made once when the orchestrator starts a CLI and handed to it as
 /// <see cref="EnvVar"/>, so it outlives what a process id doesn't: a <c>/clear</c> (the same process, the same environment), the
-/// Launcher restarting its CLI (the child inherits the host's environment) and the dashboard restarting (the TermHost and its
+/// Launcher restarting its CLI (the child inherits the host's environment) and the dashboard restarting (the CliHost and its
 /// registry record keep it). It names the agent's row in the <c>agents</c> table, and is stamped on the hosted session's
 /// <see cref="TermSessionRecord.AgentId"/>, its <c>Assignment</c> and its <c>session_states</c> row's value (<c>"agent"</c>).
 /// </summary>

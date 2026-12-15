@@ -297,15 +297,15 @@ The daemon then lists, in the gateway's snapshot, each invited member whose acco
 gets no typing and no starting, never a fallback to the host's user.
 
 **How a member's CLI starts (hub phase 2b, M.ORCH-T1667).** `orchestrator machine start <repo>` from the member's PC asks
-the gateway, which (with `HubMemberSessions` and `HubMemberWindowsUsers` on and the member mapped) starts the TermHost
+the gateway, which (with `HubMemberSessions` and `HubMemberWindowsUsers` on and the member mapped) starts the CliHost
 under the member's account with the stored password (`CreateProcessWithLogonW`, the account's own profile and
 environment; no service, no elevation, no UAC). The host is told the host's user as its one peer, so:
 
 - its named pipe's DACL names only the member's account (full) and the host's user (read and write), and refuses any
   network logon; the gateway opens it at identification level only (the member's host can't act as the host's user) and
-  only once Windows says the process serving it is the very TermHost it started;
+  only once Windows says the process serving it is the very CliHost it started;
 - the host lets the host's user see that it runs and end it (one ACE on its own process), so `machine stop` works; a
-  stop ends the TermHost alone, and the CLI goes with its console;
+  stop ends the CliHost alone, and the CLI goes with its console;
 - it writes its registry file in the member's `member-terms` folder, and the CLI's `CLAUDE_CONFIG_DIR` is
   `%USERPROFILE%\.claude-accounts\<login>` in the member's own profile;
 - its `TEMP` and `TMP` are `<temp root>\members\<user>` (the `TempRoot` setting, `R:\Temp` by default), which the gateway
@@ -317,7 +317,7 @@ read or write it) and trusts nothing in the member's folder on its own: a sessio
 account, which is what lets that member type into it, only when that ledger names its id, pid and start time. The host's
 record also carries an `account` field, for display. The answer waits up to *Member CLI start wait (s)*
 (`HubMemberStartWaitSeconds`, 15 by default) for the host to register; one that comes up later still shows on the Team
-Wall. Without a stored password, the folder, or the TermHost, `machine start` says which and starts nothing.
+Wall. Without a stored password, the folder, or the CliHost, `machine start` says which and starts nothing.
 
 `CreateProcessWithLogonW` gives the member's account access to the window station and desktop the gateway runs on, as
 `runas` does. A Windows service that starts the hosts (so no password is stored) isn't built; the stored credential is

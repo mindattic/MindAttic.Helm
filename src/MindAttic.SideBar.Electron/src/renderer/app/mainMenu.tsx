@@ -180,7 +180,7 @@ export async function openAdminShell(exe: AdminShell): Promise<boolean> {
   return !error;
 }
 
-/** Shells > a TermHost shell off Windows (M.ORCH-T4663): cmd.cli.new runs its command in the workspace root, titled its name. */
+/** Shells > a CliHost shell off Windows (M.ORCH-T4663): cmd.cli.new runs its command in the workspace root, titled its name. */
 export async function openHostShell(shell: HostShell): Promise<boolean> {
   if (!calls) return notConnected();
   const error = !calls.root

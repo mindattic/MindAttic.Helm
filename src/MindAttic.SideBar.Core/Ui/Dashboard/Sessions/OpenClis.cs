@@ -3,7 +3,7 @@ using MindAttic.SideBar.Sessions;
 
 namespace MindAttic.SideBar.Ui.Dashboard.Sessions;
 
-/// <summary>One open CLI as quick save and load see it (M.ORCH-T4110), whoever hosts it: a WPF pane, or a TermHost session
+/// <summary>One open CLI as quick save and load see it (M.ORCH-T4110), whoever hosts it: a WPF pane, or a CliHost session
 /// behind a tab of the tabs slice.</summary>
 public interface IOpenCli
 {
@@ -16,7 +16,7 @@ public interface IOpenCli
     /// <summary>Its Claude session id, when known.</summary>
     string? SessionId { get; }
 
-    /// <summary>Its TermHost session id; null when it runs unhosted.</summary>
+    /// <summary>Its CliHost session id; null when it runs unhosted.</summary>
     string? TermId { get; }
 
     /// <summary>The pid of its CLI process, once the status read has seen it.</summary>
@@ -70,7 +70,7 @@ public interface IOpenClis
     /// newer than the last save state; null when the host read none.</summary>
     RestoreState? Previous => null;
 
-    /// <summary>The CLI that is <paramref name="tab"/>, still running: the same TermHost session, else the same Claude session.
+    /// <summary>The CLI that is <paramref name="tab"/>, still running: the same CliHost session, else the same Claude session.
     /// A host looks among every tab it has, not only <see cref="Open"/>.</summary>
     IOpenCli? OpenOf(RestoreTab tab) => Open.FirstOrDefault(c => OpenCliSaveAll.Is(tab, c));
 
@@ -82,14 +82,14 @@ public interface IOpenClis
     void Show(IOpenCli cli) { }
 }
 
-/// <summary>Whose open CLIs a <see cref="DashboardModel"/>'s quick save and load work on (M.ORCH-T4110): the TermHost sessions
-/// behind its tabs (<see cref="TermHostOpenClis"/>) unless its host gave its own, as WPF does with its panes.</summary>
+/// <summary>Whose open CLIs a <see cref="DashboardModel"/>'s quick save and load work on (M.ORCH-T4110): the CliHost sessions
+/// behind its tabs (<see cref="CliHostOpenClis"/>) unless its host gave its own, as WPF does with its panes.</summary>
 public static class OpenClis
 {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<DashboardModel, IOpenClis> Owned = [];
 
     /// <summary><paramref name="model"/>'s open CLIs.</summary>
-    public static IOpenClis For(DashboardModel model) => Owned.GetValue(model, m => new TermHostOpenClis(m));
+    public static IOpenClis For(DashboardModel model) => Owned.GetValue(model, m => new CliHostOpenClis(m));
 
     /// <summary>Makes <paramref name="clis"/> the open CLIs of <paramref name="model"/>, in place of any it had.</summary>
     public static void Use(DashboardModel model, IOpenClis clis)
@@ -117,7 +117,7 @@ public static class OpenCliQuicksave
     internal static void Add(DashboardCommands commands, DashboardModel model) =>
         commands.Handle<SessionsQuicksaveShownCommand, bool>(SessionsQuicksaveShownCommand.Name, (p, _) => QuicksaveShownAsync(OpenClis.For(model), p.SessionId));
 
-    /// <summary>Quicksaves the open CLI <paramref name="sessionId"/> names (its Claude session or its TermHost session), or the
+    /// <summary>Quicksaves the open CLI <paramref name="sessionId"/> names (its Claude session or its CliHost session), or the
     /// shown one when null, and tells the person how it went; false when there's no such open CLI.</summary>
     public static async Task<bool> QuicksaveShownAsync(IOpenClis clis, string? sessionId, TimeSpan? timeout = null, TimeSpan? poll = null)
     {

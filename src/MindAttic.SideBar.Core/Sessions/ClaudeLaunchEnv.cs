@@ -124,7 +124,7 @@ public sealed class ClaudeLaunchEnv
               $"$env:{PaneRequest.BillingVariable} = $(if ($env:{LoginTokens.EnvVar}) {{ '{Token}' }} else {{ '{Login}' }}); ");
 
     /// <summary>Off Windows (M.ORCH-T4768): <see cref="PaneSetup"/> as sh, for the Unix pane's <c>/bin/sh -c</c>. The token is never
-    /// in it: <see cref="HostEnvironment"/> puts it on TermHost's environment (M.ORCH-T4764), and this only clears what would outrank it
+    /// in it: <see cref="HostEnvironment"/> puts it on CliHost's environment (M.ORCH-T4764), and this only clears what would outrank it
     /// and says which credential the pane started on. Ends in "; ".</summary>
     private string PaneSetupSh(string? configDir, bool usesApiKey) =>
         (configDir is { Length: > 0 } dir ? $"export {AccountDirs.EnvVar}={Platform.Scripts.UnixScripts.Sh(dir)}; " : "") +
@@ -134,7 +134,7 @@ public sealed class ClaudeLaunchEnv
             : Tokens.TabEnv(configDir, UtcNow()) +
               $"if [ -n \"${LoginTokens.EnvVar}\" ]; then export {PaneRequest.BillingVariable}={Token}; else export {PaneRequest.BillingVariable}={Login}; fi; ");
 
-    /// <summary>A pane's TermHost environment (M.ORCH-T3431, M.ORCH-T3550): <paramref name="environment"/> with the Vault key as
+    /// <summary>A pane's CliHost environment (M.ORCH-T3431, M.ORCH-T3550): <paramref name="environment"/> with the Vault key as
     /// <c>ANTHROPIC_API_KEY</c> when the pane bills it (none in the Vault leaves it unset), and with every variable that outranks a
     /// Claude login removed when a direct claude.exe pane bills its login. Where the pane's shell can't unseal
     /// <paramref name="configDir"/>'s token itself (<see cref="IGeneratedScripts.UnsealEnv"/> null: macOS, Linux) it's unsealed

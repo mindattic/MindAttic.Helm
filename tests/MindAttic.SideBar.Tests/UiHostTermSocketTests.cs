@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>
-/// UiHost's <c>/term</c> (M.ORCH-T3692) against a fake TermHost session on a test pipe: the attach sends an owner's Hello with
+/// UiHost's <c>/term</c> (M.ORCH-T3692) against a fake CliHost session on a test pipe: the attach sends an owner's Hello with
 /// the page's size and replays the screen, input bytes reach the host and its output comes back, a page's resize reaches the
 /// host as a Resize frame, the host's exit arrives as <c>{type:"exit"}</c> before the close, and a wrong token is refused.
 /// </summary>

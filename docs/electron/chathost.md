@@ -54,13 +54,13 @@ formatted, and the person answers in the composer with text, pasted or dropped i
 | Start | Where | Falls back to a terminal when |
 |---|---|---|
 | New CLI dialog, `cmd.cli.new` (any kind asked for, M.ORCH-T4880) | Core `NewCli.KindOf` (M.ORCH-T4853) | a raw command line, an elevated start of another provider, no ChatHost link |
-| Quick Load | `TermHostOpenClis.ReopenChat`, resuming the saved session (M.ORCH-T4859) | the same |
+| Quick Load | `CliHostOpenClis.ReopenChat`, resuming the saved session (M.ORCH-T4859) | the same |
 | Queue Start | `Dispatcher.OpenChat` set by `QueueCommands` (M.ORCH-T4860) | the chat failing to open |
 | Daemon dispatch (orphans, org reach, assigned branches) | `Dispatcher.OpenChat` through `ChatHostDirect` (M.ORCH-T4858) | ChatHost down or refusing |
 | `orchestrator start` | `ChatHostDirect` (M.ORCH-T4864) | a start from another mesh machine, elevated, ChatHost down |
 
 No CLI runs inside a UI app (feature M.ORCH-T4879). The API key's login opens as a chat on its own login, whose `chat.launchEnv`
-bills the Vault key, never on the global login (M.ORCH-T4880). A terminal fallback runs headless under TermHost, never in a
+bills the Vault key, never on the global login (M.ORCH-T4880). A terminal fallback runs headless under CliHost, never in a
 frontend, and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
 
 `ChatHostDirect` is one local connection to ChatHost from a process with no standing link (the daemon, the CLI): `session.hello`
@@ -77,7 +77,7 @@ idle one at once, a working or asking one as soon as it's idle, checked whenever
 Another provider's terminal and a raw command line stay until their chat engines. The chat keeps the terminal's agent id.
 
 An open terminal CLI also becomes a chat with **Open as chat** on its page (`cmd.cli.toChat`, M.ORCH-T4857) or Dashboard >
-**Open every CLI as a chat** (`cmd.cli.allToChat`, M.ORCH-T4865): an idle Claude CLI's TermHost is closed and its Claude session
+**Open every CLI as a chat** (`cmd.cli.allToChat`, M.ORCH-T4865): an idle Claude CLI's CliHost is closed and its Claude session
 reopened in ChatHost (`chat.create`'s `resume`, M.ORCH-T4855) on the same login and folder. The chat opens with the session's
 earlier turns, read from its Claude JSONL under the login's config folder (the latest 4000 lines, subagent and meta lines left out,
 M.ORCH-T4856). Each `turn.start` carries its message's text, so every window shows what was asked.
@@ -124,7 +124,7 @@ another machine's login stays where it is (`cmd.tab.move` refuses a peer `toNode
 
 ## The two-lane bridge
 
-No frontend draws a terminal any more (M.ORCH-T4890). Whatever still runs under TermHost (a shell, M.ORCH-T4889; another
+No frontend draws a terminal any more (M.ORCH-T4890). Whatever still runs under CliHost (a shell, M.ORCH-T4889; another
 machine's CLI seen here; one opened while ChatHost was down; a Codex, Antigravity or Kimi terminal from before their chat engines) shows
 on the renderer's `BridgePage`, which attaches to the session over UiHost's /term as the terminal page did and has two lanes:
 
@@ -173,7 +173,7 @@ on the old dashboard's.
 
 A chat has no console, so it rafts by becoming a hosted CLI first (M.ORCH-T4894, `ChatRafts`): once the crash is counted, each
 open Claude chat with a session (not elevated) is closed in ChatHost, or, with ChatHost gone too, marked closed in its
-`chats.json`, and its Claude session resumes in a TermHost on the same login and folder, which the same pass gives a window. Once a
+`chats.json`, and its Claude session resumes in a CliHost on the same login and folder, which the same pass gives a window. Once a
 UI is back, `CliToChat.KeepAsChats` turns it into a chat again. Codex, Antigravity and Kimi chats stay as they are.
 
 That turn never makes a second chat over one Claude session (M.ORCH-T5151). Before the terminal closes, UiHost reads ChatHost's

@@ -63,7 +63,7 @@ public sealed class BreakawayTests
             Is.EqualTo(Breakaway.CREATE_UNICODE_ENVIRONMENT | Breakaway.CREATE_BREAKAWAY_FROM_JOB));
         Assert.That(Breakaway.CreationFlags(BreakawayConsole.NoWindow, breakaway: false),
             Is.EqualTo(Breakaway.CREATE_UNICODE_ENVIRONMENT | Breakaway.CREATE_NO_WINDOW));
-        // A detached TermHost's flags, as TermHost's own SpawnDetached had them before it came here.
+        // A detached CliHost's flags, as CliHost's own SpawnDetached had them before it came here.
         Assert.That(Breakaway.CreationFlags(BreakawayConsole.Detached, breakaway: true),
             Is.EqualTo(0x00000008u | 0x00000200u | 0x00000400u | 0x01000000u));
     }
@@ -95,7 +95,7 @@ public sealed class BreakawayTests
     public void Off_Windows_an_argument_is_quoted_as_sh_reads_it()
     {
         Assert.That(Breakaway.PosixQuote("plain"), Is.EqualTo("plain"));
-        Assert.That(Breakaway.PosixQuote("/opt/mind-attic/TermHost.dll"), Is.EqualTo("/opt/mind-attic/TermHost.dll"));
+        Assert.That(Breakaway.PosixQuote("/opt/mind-attic/CliHost.dll"), Is.EqualTo("/opt/mind-attic/CliHost.dll"));
         Assert.That(Breakaway.PosixQuote("--key=a,b:c@d%e+f"), Is.EqualTo("--key=a,b:c@d%e+f"));
         Assert.That(Breakaway.PosixQuote(""), Is.EqualTo("''"));
         Assert.That(Breakaway.PosixQuote("a b"), Is.EqualTo("'a b'"));
@@ -107,13 +107,13 @@ public sealed class BreakawayTests
     [Test]
     public void Off_Windows_a_start_info_becomes_a_command_line_for_sh()
     {
-        var psi = new ProcessStartInfo("/Applications/Mind Attic/TermHost") { UseShellExecute = false };
+        var psi = new ProcessStartInfo("/Applications/Mind Attic/CliHost") { UseShellExecute = false };
         psi.ArgumentList.Add("--start");
         psi.ArgumentList.Add("My Repo");
         psi.ArgumentList.Add("it's");
-        Assert.That(Breakaway.CommandLine(psi, posix: true), Is.EqualTo(@"'/Applications/Mind Attic/TermHost' --start 'My Repo' 'it'\''s'"));
-        Assert.That(Breakaway.CommandLine("/usr/bin/dotnet", ["TermHost.dll", "--pipe", "a b"], posix: true),
-            Is.EqualTo("/usr/bin/dotnet TermHost.dll --pipe 'a b'"));
+        Assert.That(Breakaway.CommandLine(psi, posix: true), Is.EqualTo(@"'/Applications/Mind Attic/CliHost' --start 'My Repo' 'it'\''s'"));
+        Assert.That(Breakaway.CommandLine("/usr/bin/dotnet", ["CliHost.dll", "--pipe", "a b"], posix: true),
+            Is.EqualTo("/usr/bin/dotnet CliHost.dll --pipe 'a b'"));
 
         Assert.That(Breakaway.CommandLine(new ProcessStartInfo("/usr/bin/env", "-i sh") { UseShellExecute = false }, posix: true), Is.EqualTo("/usr/bin/env -i sh"));
         Assert.That(Breakaway.CommandLine(new ProcessStartInfo("/opt/my app") { UseShellExecute = false }, posix: true), Is.EqualTo("'/opt/my app'"));

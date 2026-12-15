@@ -30,7 +30,7 @@ public sealed record WallSession
     public string State { get; init; } = TermSessionStates.Running;
     /// <summary>The process exit code once it has exited; null while it runs.</summary>
     public int? ExitCode { get; init; }
-    /// <summary>The TermHost protocol version its host speaks.</summary>
+    /// <summary>The CliHost protocol version its host speaks.</summary>
     public int Protocol { get; init; }
     /// <summary>Terminal width in columns.</summary>
     public int Cols { get; init; }

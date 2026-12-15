@@ -2,12 +2,12 @@ using System.Text.Json;
 using MindAttic.SideBar.Sessions;
 using MindAttic.SideBar.Status;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>The TermHost session registry, its term-session bus kind and TermLauncher's arguments (M.ORCH-T925).</summary>
+/// <summary>The CliHost session registry, its term-session bus kind and TermLauncher's arguments (M.ORCH-T925).</summary>
 public sealed class TermRegistryTests
 {
     private static readonly DateTime HostStart = new(2026, 10, 26, 12, 0, 0, 123, DateTimeKind.Utc);
@@ -339,7 +339,7 @@ public sealed class TermRegistryTests
     {
         Assert.That(TermLauncher.ReadLaunch("{\"id\":\"abc123\",\"pid\":42,\"pipe\":\"mindattic-term-x-abc123\"}\r\n"),
             Is.EqualTo(("abc123", 42, "mindattic-term-x-abc123")));
-        Assert.That(TermLauncher.ReadLaunch("TermHost failed: boom"), Is.Null);
+        Assert.That(TermLauncher.ReadLaunch("CliHost failed: boom"), Is.Null);
         Assert.That(TermLauncher.ReadLaunch(""), Is.Null);
     }
 

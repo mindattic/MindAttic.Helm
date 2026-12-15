@@ -1,11 +1,11 @@
 using System.Text;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost.Replay;
+using MindAttic.SideBar.CliHost.Replay;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>TermHost's late-attach replay (M.ORCH-T927): the output ring, the sticky-mode tracker and the replay they build.</summary>
+/// <summary>CliHost's late-attach replay (M.ORCH-T927): the output ring, the sticky-mode tracker and the replay they build.</summary>
 public sealed class TermReplayTests
 {
     private static byte[] B(string text) => Encoding.UTF8.GetBytes(text);

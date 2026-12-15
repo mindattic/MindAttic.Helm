@@ -686,7 +686,7 @@ public sealed record HostShell(
 
 /// <param name="AppVersion">vN, the whole-number Orchestrator version.</param>
 /// <param name="Capabilities">The Windows-only features this OS has (Platform.Capabilities): registry, virtualDesktops, desktopPin, timelapse, pagefile, windowHygiene.</param>
-/// <param name="Shells">The shells this machine's TermHost offers (Term's TermShells), its default first.</param>
+/// <param name="Shells">The shells this machine's CliHost offers (Term's TermShells), its default first.</param>
 public sealed record HostInfo(
     [property: JsonPropertyName("machine")] string Machine,
     [property: JsonPropertyName("nodeId")] string NodeId,

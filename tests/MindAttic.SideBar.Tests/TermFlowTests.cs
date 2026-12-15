@@ -1,10 +1,10 @@
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>M.ORCH-T3930: a TermHost's flow totals in the <c>term-session</c> message.</summary>
+/// <summary>M.ORCH-T3930: a CliHost's flow totals in the <c>term-session</c> message.</summary>
 [TestFixture]
 public class TermFlowTests
 {

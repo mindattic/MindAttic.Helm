@@ -79,10 +79,10 @@ public sealed class SoakVerdictTests
 
     [Test] public void Csv_round_trips_and_skips_bad_lines()
     {
-        var row = new SoakRow(T0, "TermHost#7", SoakCsv.PrivateMb, 123.456);
+        var row = new SoakRow(T0, "CliHost#7", SoakCsv.PrivateMb, 123.456);
         var rows = SoakCsv.Parse([SoakCsv.Header, "", "garbage", "2026-12-01T00:00:00Z,node,Level,notanumber", SoakCsv.Line(row)]);
         Assert.That(rows, Is.EqualTo(new[] { row }));
-        Assert.That(SoakCsv.Line(row), Does.StartWith("2026-12-01T00:00:00.0000000Z,TermHost#7,PrivateMb,123.456"));
+        Assert.That(SoakCsv.Line(row), Does.StartWith("2026-12-01T00:00:00.0000000Z,CliHost#7,PrivateMb,123.456"));
         Assert.That(SoakCsv.Process("Gateway", 12).ToString(CultureInfo.InvariantCulture), Is.EqualTo("Gateway#12"));
     }
 }

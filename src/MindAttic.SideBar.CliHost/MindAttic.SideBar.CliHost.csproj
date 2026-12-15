@@ -1,14 +1,15 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    M.ORCH-T924: TermHost, one detached process per CLI. It owns that CLI's ConPTY and serves it on a per-user, per-session
+    M.ORCH-T924: CliHost, one detached process per CLI. It owns that CLI's ConPTY and serves it on a per-user, per-session
     named pipe (MindAttic.SideBar.Term's TermProtocol), so the CLI outlives the dashboard (spike
     docs/spikes/cli-host-viewer.md, promoted from the Phase 0 prototype prototypes/T923-relay/TermHostStub).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>MindAttic.SideBar.TermHost</RootNamespace>
+    <RootNamespace>MindAttic.SideBar.CliHost</RootNamespace>
+    <!-- The legacy runtime name, kept so live CLIs and v163 peers keep working. -->
     <AssemblyName>MindAttic.Orchestrator.TermHost</AssemblyName>
     <!-- HOUSE-LAW-1: whole-number versions only; bump the major. -->
     <Version>3.0.0</Version>

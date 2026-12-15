@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace MindAttic.SideBar.Term;
 
-/// <summary>A TermHost the gateway started under a member's own Windows account (hub phase 2b, M.ORCH-T1667).</summary>
+/// <summary>A CliHost the gateway started under a member's own Windows account (hub phase 2b, M.ORCH-T1667).</summary>
 public sealed record TermMemberHost
 {
     /// <summary>The session id it was started with.</summary>
@@ -19,10 +19,10 @@ public sealed record TermMemberHost
     /// <summary>The repo it runs in.</summary>
     [JsonPropertyName("repo")] public string Repo { get; init; } = "";
 
-    /// <summary>The TermHost's pid and start time (UTC): a process with that pid that started at another time is a reused pid.</summary>
+    /// <summary>The CliHost's pid and start time (UTC): a process with that pid that started at another time is a reused pid.</summary>
     [JsonPropertyName("hostPid")] public int HostPid { get; init; }
 
-    /// <summary>When the TermHost process started (UTC); checked against <see cref="HostPid"/> to catch a reused pid.</summary>
+    /// <summary>When the CliHost process started (UTC); checked against <see cref="HostPid"/> to catch a reused pid.</summary>
     [JsonPropertyName("hostStartUtc")] public DateTime HostStartUtc { get; init; }
 
     /// <summary>The folder the host writes its registry file in (the member's own folder under <see cref="TermMemberHosts.DefaultRegistryRoot"/>).</summary>
@@ -37,7 +37,7 @@ public sealed record TermMemberHost
 
 /// <summary>
 /// The gateway's launch ledger (hub phase 2b, M.ORCH-T1667): <c>member-hosts.json</c> in the gateway's data folder, which only the
-/// host's own Windows user can read or write. A member's TermHost writes its registry file in a folder that member can write, so
+/// host's own Windows user can read or write. A member's CliHost writes its registry file in a folder that member can write, so
 /// nothing in that file is trusted on its own: a session counts as running under a member's account only when this ledger, written
 /// by the gateway as it started that host, names its id, pid and start time (<see cref="Of"/>). The account, login, repo and pipe
 /// the gateway acts on come from here, never from the member's file.
@@ -56,7 +56,7 @@ public sealed class TermMemberHosts
     /// <summary>The environment variable that moves <see cref="DefaultRegistryRoot"/>.</summary>
     public const string RegistryRootVariable = "MINDATTIC_MEMBER_TERMS";
 
-    /// <summary>Where members' TermHosts write their registry files, one folder per account (made and ACL'd by an admin once,
+    /// <summary>Where members' CliHosts write their registry files, one folder per account (made and ACL'd by an admin once,
     /// docs/REMOTE_HOST.md): <c>%ProgramData%\MindAttic\MindAttic.Orchestrator\member-terms</c>, or <see cref="RegistryRootVariable"/>.</summary>
     public static string DefaultRegistryRoot =>
         Environment.GetEnvironmentVariable(RegistryRootVariable) is { Length: > 0 } set

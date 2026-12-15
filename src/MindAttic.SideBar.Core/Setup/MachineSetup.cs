@@ -435,7 +435,7 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
         return true;
     }
 
-    /// <summary>Stops this machine's daemon, dashboard and gateway. Its hosted CLIs (TermHost) keep running.</summary>
+    /// <summary>Stops this machine's daemon, dashboard and gateway. Its hosted CLIs (CliHost) keep running.</summary>
     private void StopLocalOrchestrator()
     {
         new Installer().StopInstalledCopies();

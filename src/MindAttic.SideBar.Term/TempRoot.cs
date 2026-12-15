@@ -6,9 +6,9 @@ public sealed record TempPlan(IReadOnlyList<KeyValuePair<string, string>> Set, s
 
 /// <summary>
 /// Every temp file on this machine goes under one temp root (M.ORCH-T2219; <c>OrchestratorSettings.TempRoot</c>, default
-/// <see cref="Default"/>). The daemon, the dashboard and each TermHost call <see cref="Enforce"/> as they start: when TEMP or TMP
+/// <see cref="Default"/>). The daemon, the dashboard and each CliHost call <see cref="Enforce"/> as they start: when TEMP or TMP
 /// isn't under the root they are moved there for this process, so every child it spawns (claude CLIs, git, dotnet, python hooks)
-/// inherits it. A root that doesn't exist (its drive missing) leaves TEMP alone. Lives in Term so TermHost, which never loads Core,
+/// inherits it. A root that doesn't exist (its drive missing) leaves TEMP alone. Lives in Term so CliHost, which never loads Core,
 /// shares it.
 /// </summary>
 public static class TempRoot
@@ -16,7 +16,7 @@ public static class TempRoot
     /// <summary>The temp root when the setting is empty: <c>Temp</c> under the setup's Temp folder (<c>C:\MindAttic\Temp</c> by default).</summary>
     public static string Default => Path.Combine(SetupConfig.Current.TempFolder, "Temp");
 
-    /// <summary>The variable the daemon and dashboard pass their configured root on in, so a TermHost they start uses the same one.</summary>
+    /// <summary>The variable the daemon and dashboard pass their configured root on in, so a CliHost they start uses the same one.</summary>
     public const string RootVariable = "MINDATTIC_TEMP_ROOT";
 
     /// <summary>Where single-file .NET apps unpack, kept under the root like the rest of temp.</summary>

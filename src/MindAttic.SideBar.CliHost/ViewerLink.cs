@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 using MindAttic.SideBar.Term;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
 /// One attached viewer's pipe. Frames are queued in order by <see cref="Post"/> (called under the host's lock, so the replay

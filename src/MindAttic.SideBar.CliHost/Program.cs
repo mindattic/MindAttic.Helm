@@ -1,8 +1,8 @@
 using System.Text.Json;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 
-// TermHost (M.ORCH-T924): one CLI on a ConPTY, served on mindattic-term-<user>-<id>. See HostOptions for the command line.
+// CliHost (M.ORCH-T924): one CLI on a ConPTY, served on mindattic-term-<user>-<id>. See HostOptions for the command line.
 var options = HostOptions.Parse(args, out var error);
 if (options is null)
 {
@@ -49,7 +49,7 @@ try
 catch (Exception ex)
 {
     log.Error(ex, "the host failed; exiting");
-    Console.Error.WriteLine($"TermHost failed: {ex.Message}");
+    Console.Error.WriteLine($"CliHost failed: {ex.Message}");
     return 1;
 }
 

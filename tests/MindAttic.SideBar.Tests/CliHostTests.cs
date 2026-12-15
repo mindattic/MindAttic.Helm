@@ -1,11 +1,11 @@
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>TermHost (M.ORCH-T924): the pipe protocol's frames and names, and the host's command line.</summary>
-public sealed class TermHostTests
+/// <summary>CliHost (M.ORCH-T924): the pipe protocol's frames and names, and the host's command line.</summary>
+public sealed class CliHostTests
 {
     [Test]
     public async Task A_frame_reads_back_as_its_kind_and_payload()

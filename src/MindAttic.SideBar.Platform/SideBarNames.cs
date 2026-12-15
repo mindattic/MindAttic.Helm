@@ -50,7 +50,7 @@ public static class SideBarNames
     public const string Daemon = Engine + ".Daemon";
     public const string Gateway = Engine + ".Gateway";
     public const string Rendezvous = Engine + ".Rendezvous";
-    public const string TermHost = Engine + ".TermHost";
+    public const string CliHost = Engine + ".TermHost"; // legacy runtime name, kept so live CLIs and v163 peers keep working
     public const string UiHost = Engine + ".UiHost";
     public const string ChatHost = Engine + ".ChatHost";
 
@@ -117,7 +117,7 @@ public static class SideBarNames
     /// <summary>Compat: <see cref="EngineDisplayName"/>.</summary>
     public const string LegacyDisplayName = EngineDisplayName;
     /// <summary>Compat: the engine's exe names, now the same as <see cref="Daemon"/> and its siblings.</summary>
-    public const string LegacyDaemon = Daemon, LegacyGateway = Gateway, LegacyRendezvous = Rendezvous, LegacyTermHost = TermHost,
+    public const string LegacyDaemon = Daemon, LegacyGateway = Gateway, LegacyRendezvous = Rendezvous, LegacyCliHost = CliHost,
         LegacyUiHost = UiHost, LegacyChatHost = ChatHost;
     /// <summary>The Orchestrator's own Electron dashboard, <c>MindAttic.Orchestrator.Electron</c>, beside SideBar's <see cref="Electron"/>.</summary>
     public const string LegacyElectron = Engine + ".Electron";

@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary><see cref="GatewayMirrorTransport"/> (M.ORCH-T3104): its viewers speak the TermHost frames over a stream, here a pipe to a
+/// <summary><see cref="GatewayMirrorTransport"/> (M.ORCH-T3104): its viewers speak the CliHost frames over a stream, here a pipe to a
 /// fake host that echoes each viewer's keys to every viewer, keeps them for the next attach's Replay, and names the typist's machine
 /// in a Typing frame to the others.</summary>
 public sealed class GatewayMirrorTransportTests

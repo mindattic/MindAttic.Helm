@@ -3,7 +3,7 @@
   <!--
     M.ORCH-T3936: the platform seams (docs/electron/cross-platform.md, section Plan). Plain net10.0, not -windows: each seam's
     interface lives here with its Windows, macOS and Linux implementations, and Platform hands out the one for this OS. Core, Term
-    and the hosts call the interfaces, never the OS APIs. Dependency-free, like Term, so TermHost stays small.
+    and the hosts call the interfaces, never the OS APIs. Dependency-free, like Term, so CliHost stays small.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

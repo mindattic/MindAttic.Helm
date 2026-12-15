@@ -4,7 +4,7 @@
 own machines to one central Orchestrator, work their own tickets, and see and share each other's CLIs, while the
 single-machine setup keeps working exactly as it does now?
 
-**Short answer.** About half of it already exists. TermHost, the relay protocol, the Gateway and the Team Wall already
+**Short answer.** About half of it already exists. CliHost, the relay protocol, the Gateway and the Team Wall already
 let one machine watch another's CLIs, with grants, masking and audit. What is missing is a **centre**: one place that owns
 identity, the ticket queue and claims, the org's policy and the merged view. Machines also have to reach that centre
 without opening inbound ports. Read `2-plan.md` for the design and `3-implementation-plan.md` for the phases.
@@ -15,7 +15,7 @@ without opening inbound ports. Read `2-plan.md` for the design and `3-implementa
 
 | Piece | Where | Already remote-capable? |
 |---|---|---|
-| **TermHost**: one detached process per CLI that owns its ConPTY, replay ring and headless VT screen (libghostty-vt) | `src/MindAttic.SideBar.TermHost` (`TermSession`, `ViewerPolicy`, `Replay/HeadlessScreen`) | Yes, locally. Several viewers, size ownership, watch/interact Hello (protocol 2) |
+| **CliHost**: one detached process per CLI that owns its ConPTY, replay ring and headless VT screen (libghostty-vt) | `src/MindAttic.SideBar.CliHost` (`TermSession`, `ViewerPolicy`, `Replay/HeadlessScreen`) | Yes, locally. Several viewers, size ownership, watch/interact Hello (protocol 2) |
 | **Session registry**: one `terms\<id>.json` per host, plus the `term-session` bus kind | `Term/TermSessions.cs`, `TermSessionRecord`, `TermBus` | Machine-local only (`%LOCALAPPDATA%`, pid liveness) |
 | **Relay protocol**: `u8 kind \| u32 len \| payload`; Hello, Replay, Output, Size, Input, TakeSize, Typing, Paused | `Term/TermProtocol.cs` (`Version` 2, `Supported` [1,2], `Negotiate`) | Yes: the same frames run over a pipe or a WebSocket |
 | **Viewer**: a bare `TerminalControl` driven by `RelayConnection` over any frame `Stream` | `Term.Wpf/RelayConnection.cs`, `RelayTerminal`; `Core/Sessions/WebSocketFrameStream.cs` | Yes |
@@ -157,7 +157,7 @@ should not be kept: an inbound listener per machine with hand-carried tokens and
 - **Pick raw WebSocket with two kinds of socket:**
   - one long-lived **control** socket per spoke, carrying versioned JSON envelopes (`StatusEnvelope`'s shape);
   - one **stream** socket per watched session, opened by the spoke *on demand* when the hub asks, carrying
-    TermHost frames unchanged.
+    CliHost frames unchanged.
 - One socket per stream avoids head-of-line blocking and reuses `TermBridge` almost verbatim.
 - TLS: the hub uses a real certificate where it can (a Tailscale `tailscale cert`, or Let's Encrypt on a public name),
   otherwise the dev certificate. Spokes **pin** the hub's SPKI hash, learned at enrollment, so a pin is never typed in.
@@ -195,7 +195,7 @@ should not be kept: an inbound listener per machine with hand-carried tokens and
 - Members upgrade at different times. Reuse the patterns that already exist:
   - `TermProtocol.Negotiate`, which picks the highest version both sides speak;
   - envelope `kind` + `v`, where unknown kinds and newer versions are skipped;
-  - `TermHostInstalls`' side-by-side binaries.
+  - `CliHostInstalls`' side-by-side binaries.
 - The hub supports the current control protocol and the one before it (N and N-1). A spoke older than that gets a
   clear "update to join" refusal and keeps running locally.
 - Capabilities are announced in `hello` (`["meters","streams","leases","dispatch"]`), so a phase can ship without a

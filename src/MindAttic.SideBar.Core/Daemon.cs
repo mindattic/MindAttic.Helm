@@ -206,7 +206,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
         var knownStuck = new HashSet<string>(StringComparer.Ordinal);
         var lastStates = new Dictionary<string, RepoState>(StringComparer.OrdinalIgnoreCase);
         var tick = new TickTimer();
-        var termHostsCleanedUtc = DateTime.MinValue;
+        var cliHostsCleanedUtc = DateTime.MinValue;
         var gateway = new GatewaySupervisor((level, line) => Say(level, line));
         // The refresh, also run beside a tick that runs long (M.ORCH-T1111): its main-line tests, audit or allocate took 80s and
         // more, and rl-status.json (the meter the 5-hour stop reads) went that long unrefreshed while subagents spent. One
@@ -309,8 +309,8 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                         (string.IsNullOrWhiteSpace(r.Process.CommandLine) ? "" : $" — was running: {r.Process.CommandLine}"));
                 tick.Lap("process reaper");
                 foreach (var e in ReapTestHostsIfDue(s))
-                    Say(LogEventLevel.Warning, $"ended leaked test TermHost pid {e.Host.Pid} in {e.Cwd}: {e.Reason}");
-                tick.Lap("leaked test TermHosts");
+                    Say(LogEventLevel.Warning, $"ended leaked test CliHost pid {e.Host.Pid} in {e.Cwd}: {e.Reason}");
+                tick.Lap("leaked test CliHosts");
                 PruneSessionTempInBackground(options.WorkspaceRoot);
                 tick.Lap("ended sessions' temp folders");
                 SweepLedgerIfDue(options.WorkspaceRoot);
@@ -321,12 +321,12 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                 tick.Lap("role catalog");
                 logPruner.RunIfDue(s, msg => Say(LogEventLevel.Information, msg));
                 tick.Lap("old logs");
-                // Old side-by-side TermHost versions, once the CLIs still running on them have ended (M.ORCH-T932).
+                // Old side-by-side CliHost versions, once the CLIs still running on them have ended (M.ORCH-T932).
                 // Each in its own try (M.ORCH-T1009), as the gateway's is: one that throws no longer skips the rest of the tick
                 // (allocate, reminders, orphans, keep-going), and a failed one is tried again in 5 minutes, not 30.
-                if (DateTime.UtcNow - termHostsCleanedUtc >= OrchestratorSettings.SecondsSpan(s.TermHostCleanupMinutes * 60))
+                if (DateTime.UtcNow - cliHostsCleanedUtc >= OrchestratorSettings.SecondsSpan(s.TermHostCleanupMinutes * 60))
                 {
-                    termHostsCleanedUtc = DateTime.UtcNow;
+                    cliHostsCleanedUtc = DateTime.UtcNow;
                     string? installDir = null;
                     try { installDir = new Setup.Installer().InstallDir; }
                     catch (Exception ex) { Say(LogEventLevel.Warning, $"old side-by-side versions: couldn't find the install folder: {ex.Message}"); }
@@ -334,7 +334,7 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                     if (installDir is not null)
                         foreach (var (part, cleanup) in new (string, Func<string, IReadOnlyList<string>>)[]
                         {
-                            ("TermHost", dir => [.. Term.TermHostInstalls.Cleanup(Term.TermHostInstalls.Root(dir))]),
+                            ("TermHost", dir => [.. Term.CliHostInstalls.Cleanup(Term.CliHostInstalls.Root(dir))]), // legacy runtime name, kept so live CLIs and v163 peers keep working
                             ("Gateway", dir => [.. Term.GatewayInstalls.Cleanup(Term.GatewayInstalls.Root(dir))]),
                             ("TermViewer", dir => [.. Term.TermViewerInstalls.Cleanup(Term.TermViewerInstalls.Root(dir))]),
                         })
@@ -348,10 +348,10 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                                 failed = true;
                                 Say(LogEventLevel.Warning, $"old {part} versions: couldn't clean them up (trying again in {Math.Min(s.TermHostCleanupRetryMinutes, s.TermHostCleanupMinutes):0.#} minutes): {ex.Message}");
                             }
-                    if (failed) termHostsCleanedUtc = DateTime.UtcNow - OrchestratorSettings.SecondsSpan((s.TermHostCleanupMinutes - Math.Min(s.TermHostCleanupRetryMinutes, s.TermHostCleanupMinutes)) * 60);
+                    if (failed) cliHostsCleanedUtc = DateTime.UtcNow - OrchestratorSettings.SecondsSpan((s.TermHostCleanupMinutes - Math.Min(s.TermHostCleanupRetryMinutes, s.TermHostCleanupMinutes)) * 60);
                 }
                 // The team gateway (M.ORCH-T933), off unless turned on: started, restarted or stopped to match the settings. Its
-                // trouble is contained here: it only ever costs remote viewers, never a tick or a TermHost.
+                // trouble is contained here: it only ever costs remote viewers, never a tick or a CliHost.
                 try { gateway.Tick(s.Gateway with { MeshLinks = Mesh.Transport.PeerLinkOptions.From(s), MeshTraversal = Mesh.Transport.MeshTraversalOptions.From(s), MeshChannels = Mesh.Transport.ChannelOptions.From(s), MeshUiSync = Mesh.Transport.UiSyncOptions.From(s), MeshDeploy = Mesh.Transport.DeployOptions.From(s) }, DateTime.UtcNow); }
                 catch (Exception ex) { Say(LogEventLevel.Warning, $"team gateway: {ex.Message}"); }
                 PublishGatewayAcl(s);
@@ -453,8 +453,8 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                     {
                         Say(LogEventLevel.Warning, $"billing: {ex.Message}");
                     }
-                    // The restarts it asked of TermHost's own claude.exe panes (M.ORCH-T3325): each waits for its CLI's idle point, then is
-                    // ended and resumed under a new TermHost on the login and billing the request names.
+                    // The restarts it asked of CliHost's own claude.exe panes (M.ORCH-T3325): each waits for its CLI's idle point, then is
+                    // ended and resumed under a new CliHost on the login and billing the request names.
                     try
                     {
                         foreach (var line in Sessions.TermRelaunch.Default.Tick(DateTime.UtcNow))
@@ -1492,12 +1492,12 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
 
     private DateTime testHostsReapedUtc;
 
-    /// <summary>Every <see cref="OrchestratorSettings.TestTermHostSweepMinutes"/> (M.ORCH-T1624), ends TermHosts a test run leaked (M.ORCH-T1623).</summary>
-    private IReadOnlyList<Sessions.TestTermHostReaper.Ended> ReapTestHostsIfDue(OrchestratorSettings s)
+    /// <summary>Every <see cref="OrchestratorSettings.TestTermHostSweepMinutes"/> (M.ORCH-T1624), ends CliHosts a test run leaked (M.ORCH-T1623).</summary>
+    private IReadOnlyList<Sessions.TestCliHostReaper.Ended> ReapTestHostsIfDue(OrchestratorSettings s)
     {
         if (DateTime.UtcNow - testHostsReapedUtc < OrchestratorSettings.SecondsSpan(s.TestTermHostSweepMinutes * 60, 60)) return [];
         testHostsReapedUtc = DateTime.UtcNow;
-        return Sessions.TestTermHostReaper.ReapOnce(testHostsReapedUtc, TimeSpan.FromMinutes(Math.Max(1, s.TestTermHostMaxMinutes)));
+        return Sessions.TestCliHostReaper.ReapOnce(testHostsReapedUtc, TimeSpan.FromMinutes(Math.Max(1, s.TestTermHostMaxMinutes)));
     }
 
     private DateTime? sessionTempPrunedUtc;

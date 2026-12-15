@@ -4,7 +4,7 @@ using System.Text;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The kind byte of a TermHost pipe frame (M.ORCH-T924, spike docs/spikes/cli-host-viewer.md section 5).
+/// The kind byte of a CliHost pipe frame (M.ORCH-T924, spike docs/spikes/cli-host-viewer.md section 5).
 /// </summary>
 public enum TermFrameKind : byte
 {
@@ -144,7 +144,7 @@ public sealed record TermCompatibility(TermCompatStatus Status, ushort HostProto
 public sealed record TermReplay(ushort Cols, ushort Rows, TermModes Modes, byte[] Data, byte[] Reassert);
 
 /// <summary>
-/// The TermHost pipe protocol (M.ORCH-T924): one pipe per session, <see cref="PipeName"/>, current user only, carrying
+/// The CliHost pipe protocol (M.ORCH-T924): one pipe per session, <see cref="PipeName"/>, current user only, carrying
 /// <c>u8 kind | u32 length (little-endian) | payload</c> frames. Versioned in <see cref="TermFrameKind.Hello"/>.
 /// <para>Attach: the viewer sends Hello; the host answers Hello, then (protocol 2) Size, then Replay, Live, Title (when known)
 /// and Exit (when the CLI has exited), then the live Output, Modes, Size, Title, Typing and Exit frames as they happen.</para>
@@ -160,10 +160,10 @@ public static class TermProtocol
     public const ushort Version = 3;
 
     /// <summary>
-    /// Every protocol this build's viewer can speak (M.ORCH-T932). TermHost installs side by side and a running host keeps its
+    /// Every protocol this build's viewer can speak (M.ORCH-T932). CliHost installs side by side and a running host keeps its
     /// binary across upgrades, so hosts of several protocols run at once. A viewer must keep speaking every version still
     /// running: drop a number from here only once no host of it can still be running (its folder is cleaned up, see
-    /// <see cref="TermHostInstalls"/>), and add the new one when <see cref="Version"/> is bumped. A bump that changes frames
+    /// <see cref="CliHostInstalls"/>), and add the new one when <see cref="Version"/> is bumped. A bump that changes frames
     /// a viewer reads needs the viewer to branch on the host's Hello protocol.
     /// </summary>
     public static readonly IReadOnlyList<ushort> Supported = [1, 2, 3];

@@ -7,7 +7,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 
 /// <summary>
 /// A CLI tab's close, rename and reorder without a window (M.ORCH-T4034): close ends the tab's hosted session on this machine
-/// (<see cref="TermHostKill"/>, as the WPF tab's X does) and drops it from <see cref="TabsModel"/>; rename sets its title there
+/// (<see cref="CliHostKill"/>, as the WPF tab's X does) and drops it from <see cref="TabsModel"/>; rename sets its title there
 /// and reorder its place among its login's tabs, which its pane file keeps (M.ORCH-T4227) and in a mesh the shared UI state too
 /// (<see cref="TabsFeed.ShareOrder"/>).
 /// The tabs slice publishes either. The page asks before a close, so this closes at once; the WPF host handles both commands
@@ -111,7 +111,7 @@ public static class TabActions
     }
 
     /// <summary>Ends tab <paramref name="tabId"/>'s session (<paramref name="session"/> finds it, <paramref name="kill"/> ends it;
-    /// <see cref="TermSessions.Get(string, string?)"/> and <see cref="TermHostKill.Kill"/> by default) and drops the tab; false,
+    /// <see cref="TermSessions.Get(string, string?)"/> and <see cref="CliHostKill.Kill"/> by default) and drops the tab; false,
     /// with why logged, when there's no such tab or its host couldn't be ended (the tab stays then).
     /// A tab whose session is gone already just closes. A peer machine's CLI opened here (M.ORCH-T4131) only stops being shown
     /// here, as closing WPF's mirrored tab does: it leaves <see cref="TabsModel.Peers"/> and the tabs, and its CLI runs on.</summary>
@@ -193,7 +193,7 @@ public static class TabActions
     }
 
     /// <summary>Restarts tab <paramref name="tabId"/>'s CLI on the same login, resuming the same session (M.ORCH-T4045), the way
-    /// <c>orchestrator restart</c> and the gateway's restart do: its TermHost's pid names it, else the folder it runs in.
+    /// <c>orchestrator restart</c> and the gateway's restart do: its CliHost's pid names it, else the folder it runs in.
     /// <paramref name="session"/> finds the session (<see cref="TermSessions.Get(string, string?)"/> by default) and
     /// <paramref name="restart"/> restarts the CLI a target names. False, with why logged, for no such tab, a peer machine's tab, no
     /// running session, or a restart refused.</summary>

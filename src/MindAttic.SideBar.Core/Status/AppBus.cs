@@ -352,10 +352,10 @@ public sealed record CliList
     [JsonPropertyName("clis")] public IReadOnlyList<CliEntry> Clis { get; init; } = [];
 }
 
-/// <summary>One running CLI in a <see cref="CliList"/>: a hosted CLI (a TermHost session) on this machine.</summary>
+/// <summary>One running CLI in a <see cref="CliList"/>: a hosted CLI (a CliHost session) on this machine.</summary>
 public sealed record CliEntry
 {
-    /// <summary>The TermHost session id, which names its pipe and registry file: the key.</summary>
+    /// <summary>The CliHost session id, which names its pipe and registry file: the key.</summary>
     [JsonPropertyName("session")] public string Session { get; init; } = "";
     /// <summary>The login it runs on (an email); null for the global login.</summary>
     [JsonPropertyName("login")] public string? Login { get; init; }
@@ -366,7 +366,7 @@ public sealed record CliEntry
     [JsonPropertyName("kind")] public string Kind { get; init; } = "";
     /// <summary>The CLI's own process, once its badge has named it; null until then.</summary>
     [JsonPropertyName("pid")] public int? Pid { get; init; }
-    /// <summary>Its TermHost process.</summary>
+    /// <summary>Its CliHost process.</summary>
     [JsonPropertyName("hostPid")] public int HostPid { get; init; }
     /// <summary>Whether its own window is shown: a viewer holds the session's viewer slot.</summary>
     [JsonPropertyName("window")] public bool Window { get; init; }

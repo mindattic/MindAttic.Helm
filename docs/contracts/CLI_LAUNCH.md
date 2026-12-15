@@ -12,10 +12,10 @@ start-on-a-peer (M.ORCH-T2868, `POST /sessions`).
 The checkout is ensured before launch: `WorkingDirectory` is the repo's own checkout on main, already cloned and current
 (clone-on-open does that, M.ORCH-T3345). Launching never clones or pulls.
 
-## One path: TermHost
+## One path: CliHost
 
 A CLI never starts on its own. `CliLaunchSpec.ToTermLaunchSpec()` makes the `TermLaunchSpec` that `TermLauncher.Start`
-already takes, so every CLI runs under its own TermHost (ConPTY, replay, the session pipe, the mesh mirror) the way every
+already takes, so every CLI runs under its own CliHost (ConPTY, replay, the session pipe, the mesh mirror) the way every
 hosted pane does today:
 
 ```
@@ -51,7 +51,7 @@ equivalent.
 
 ## Host mode
 
-From the CLI hosting decision (M.ORCH-T3310). The TermHost and its command line are the same in every mode; only what shows
+From the CLI hosting decision (M.ORCH-T3310). The CliHost and its command line are the same in every mode; only what shows
 the session differs:
 
 - `Window` (default): its own top-level TermViewer window (`--own`, M.ORCH-T3329), while the machine's CliWindows setting
@@ -70,6 +70,6 @@ ConfigDir=C:\Users\someone\.claude-accounts\someone@example.com, Model=claude-op
 starts, with `CLAUDE_CONFIG_DIR` on its environment:
 
 ```
-TermHost --launch --id <id> --cwd D:\Projects\MindAttic\MindAttic.Orchestrator --title MindAttic.Orchestrator
+CliHost --launch --id <id> --cwd D:\Projects\MindAttic\MindAttic.Orchestrator --title MindAttic.Orchestrator
     --login someone@example.com --repo MindAttic.Orchestrator -- "claude --model claude-opus-5-5 \"Work on M.ORCH-T1\""
 ```

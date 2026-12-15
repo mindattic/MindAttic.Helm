@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// What has passed through one TermHost since it started (M.ORCH-T3930, docs/electron/flow.md section 4): totals only, as a
+/// What has passed through one CliHost since it started (M.ORCH-T3930, docs/electron/flow.md section 4): totals only, as a
 /// <c>term-session</c> message's optional <see cref="TermSessionRecord.Flow"/>. The reader works the rates out from two of
 /// them and their <see cref="AtUtc"/>. A host from before this sends none, which reads as unknown.
 /// </summary>
@@ -36,7 +36,7 @@ public sealed record TermFlowCounts
 }
 
 /// <summary>
-/// A TermHost's flow totals as it counts them (M.ORCH-T3930). Every CLI's bytes pass the host, so the counting calls only add
+/// A CliHost's flow totals as it counts them (M.ORCH-T3930). Every CLI's bytes pass the host, so the counting calls only add
 /// with <see cref="Interlocked"/>: no lock, no allocation, no lookup. <see cref="Snapshot"/> is for the reporter, off the data
 /// path. This library can't reference Core's <c>FlowCounter</c>; Core feeds one from what the host reports.
 /// </summary>

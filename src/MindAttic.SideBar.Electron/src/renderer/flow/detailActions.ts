@@ -11,7 +11,7 @@ export type FlowDetailAction =
   | { readonly kind: "daemon.restart" }
   | { readonly kind: "tab.restart"; readonly tabId: string; readonly title: string };
 
-/** A CLI's TermHost or CLI node id, p:<nodeId>:term:<session> or p:<nodeId>:cli:<session>, split; undefined for any other id. */
+/** A CLI's CliHost or CLI node id, p:<nodeId>:term:<session> or p:<nodeId>:cli:<session>, split; undefined for any other id. */
 function cliSession(id: string): { readonly node: string; readonly session: string } | undefined {
   const parts = id.split(":");
   if (parts.length !== 4 || parts[0] !== "p" || (parts[2] !== "term" && parts[2] !== "cli")) return undefined;

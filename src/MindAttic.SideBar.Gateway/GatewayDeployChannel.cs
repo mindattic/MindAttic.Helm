@@ -9,7 +9,7 @@ namespace MindAttic.SideBar.Gateway;
 /// <c>mesh-inbox\&lt;peer&gt;</c> under the Gateway's data folder; builds only issuers send are staged under
 /// <c>mesh-deploy\&lt;app&gt;-&lt;commit&gt;</c>, checked file by file against their manifest and then installed from there by
 /// <c>orchestrator node update --app --commit --staged</c> (update-node-app.ps1 -Staged, whose run.ps1 -Staged checks the build
-/// against <c>&lt;folder&gt;.manifest.json</c> again and installs it without building, keeping the busy gate and the TermHosts alive,
+/// against <c>&lt;folder&gt;.manifest.json</c> again and installs it without building, keeping the busy gate and the CliHosts alive,
 /// M.ORCH-T3799, M.ORCH-T3815).
 /// </summary>
 internal static class GatewayDeployChannel

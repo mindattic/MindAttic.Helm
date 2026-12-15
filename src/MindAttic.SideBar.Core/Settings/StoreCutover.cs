@@ -25,7 +25,7 @@ public interface IStoreCutoverSteps
     /// <summary>Backs up <paramref name="before"/>'s store and returns the backup's path; throws when it can't.</summary>
     string Backup(StoreSnapshot before);
 
-    /// <summary>Stops the daemon and the dashboard (never a TermHost, TermViewer or the gateway); whether the dashboard was running.
+    /// <summary>Stops the daemon and the dashboard (never a CliHost, TermViewer or the gateway); whether the dashboard was running.
     /// Throws when the daemon won't stop.</summary>
     bool Stop();
 

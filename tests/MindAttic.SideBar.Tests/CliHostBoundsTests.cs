@@ -1,14 +1,14 @@
 using System.Diagnostics;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
-using MindAttic.SideBar.TermHost.Replay;
+using MindAttic.SideBar.CliHost;
+using MindAttic.SideBar.CliHost.Replay;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>A TermHost stays bounded and ends with its CLI (M.ORCH-T3150): the ring holds its cap, a viewer that goes releases its
+/// <summary>A CliHost stays bounded and ends with its CLI (M.ORCH-T3150): the ring holds its cap, a viewer that goes releases its
 /// pipe and queued output, and a host whose CLI has exited leaves once its linger is over.</summary>
-public sealed class TermHostBoundsTests
+public sealed class CliHostBoundsTests
 {
     /// <summary>A pipe whose writes never finish until it is disposed, like a viewer that stopped reading.</summary>
     private sealed class StalledPipe : Stream
@@ -91,7 +91,7 @@ public sealed class TermHostBoundsTests
     [Test, CancelAfter(60_000)]
     public void A_host_exits_when_its_CLI_exits_and_no_viewer_is_left_to_see_it()
     {
-        var exe = Path.Combine(AppContext.BaseDirectory, MindAttic.SideBar.Platform.SideBarNames.TermHost + ".exe");
+        var exe = Path.Combine(AppContext.BaseDirectory, MindAttic.SideBar.Platform.SideBarNames.CliHost + ".exe");
         Assert.That(File.Exists(exe), Is.True, "the host is built beside the tests");
         var id = "bounds-" + Guid.NewGuid().ToString("N")[..12];
         var start = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() };

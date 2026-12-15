@@ -57,13 +57,13 @@ public sealed record PaneRequest(string Title, string Directory)
     public bool Undocked { get; init; }
 
     /// <summary>A hosted CLI started this way registers no file and announces nothing on the status bus (M.ORCH-T1444,
-    /// <c>HostOptions.Unlisted</c>): for a caller that deliberately runs a real TermHost beside a live dashboard (a smoke test,
+    /// <c>HostOptions.Unlisted</c>): for a caller that deliberately runs a real CliHost beside a live dashboard (a smoke test,
     /// an integration test) and never wants that dashboard to open a tab for it.</summary>
     public bool Unlisted { get; init; }
 
     /// <summary>Its CLI needs to run elevated (M.ORCH-T1656, M.LNCH-T125 — MindAttic.Launcher's "Open Command Prompt (Admin)"
-    /// and "Open PowerShell (Admin)"): the dashboard must run this under a TermHost started with a UAC prompt rather than its
-    /// own in-process terminal, which can't elevate itself. <c>TerminalsViewModel.Open</c> refuses it when no TermHost is
+    /// and "Open PowerShell (Admin)"): the dashboard must run this under a CliHost started with a UAC prompt rather than its
+    /// own in-process terminal, which can't elevate itself. <c>TerminalsViewModel.Open</c> refuses it when no CliHost is
     /// available rather than silently running it unelevated.</summary>
     public bool Elevated { get; init; }
 
@@ -81,7 +81,7 @@ public sealed record PaneRequest(string Title, string Directory)
     public string? CustomName { get; init; }
 
     /// <summary>The agent its CLI runs as (M.ORCH-T1743, <see cref="Term.AgentIds"/>): set as <see cref="Term.AgentIds.EnvVar"/> by
-    /// <see cref="ProcessCommandLine"/> and on a TermHost's environment (<see cref="TermLaunchSpec.From"/>), so the id outlives
+    /// <see cref="ProcessCommandLine"/> and on a CliHost's environment (<see cref="TermLaunchSpec.From"/>), so the id outlives
     /// the CLI's pid, a <c>/clear</c> and a restart, and its session's record carries it. Kept with the request (its sidecar),
     /// so a reattached tab keeps it too. Null for a pane that isn't an agent (a shell, the Launcher's menu).</summary>
     public string? AgentId { get; init; }
@@ -97,7 +97,7 @@ public sealed record PaneRequest(string Title, string Directory)
     public bool DirectClaude { get; init; }
 
     /// <summary>A <see cref="DirectClaude"/> pane restarted onto the API key (M.ORCH-T3428, <see cref="TermRelaunch"/>): the key is on the
-    /// TermHost's environment, so <see cref="DirectClaudeSetup"/> sets no login token (which would remove the key and bill the login)
+    /// CliHost's environment, so <see cref="DirectClaudeSetup"/> sets no login token (which would remove the key and bill the login)
     /// and only clears one it would inherit. Never saved: a reopened pane has no key on its environment, so it takes its login's token.</summary>
     [JsonIgnore]
     public bool BillsApiKey { get; init; }
@@ -108,7 +108,7 @@ public sealed record PaneRequest(string Title, string Directory)
     public bool UsesApiKey => DirectClaude && ClaudeLaunchEnv.BillsApiKey(Login, BillsApiKey ? ClaudeLaunchEnv.Api : null);
 
     /// <summary><see cref="Command"/> is a non-Claude provider's own exe (Codex, Gemini or Kimi, M.ORCH-T3322,
-    /// <see cref="ProviderCommands"/>), not a Launcher <c>host</c> command: its key reaches it on the TermHost's environment
+    /// <see cref="ProviderCommands"/>), not a Launcher <c>host</c> command: its key reaches it on the CliHost's environment
     /// (<see cref="TermLaunchSpec.From"/>) or in Kimi's config.toml, and a reopen drops its seed prompt.</summary>
     public bool DirectProvider { get; init; }
 
@@ -217,7 +217,7 @@ public sealed record PaneRequest(string Title, string Directory)
     /// <summary>
     /// Off Windows (M.ORCH-T4768): the same settings as <see cref="ProcessCommandLine"/> as an sh script, which the Unix pseudo-terminal
     /// runs under <c>/bin/sh -c</c>; then <see cref="Command"/>, each argument single-quoted, replaces the shell (<c>exec</c>), or a
-    /// bare <see cref="CommandLine"/> runs as sh reads it. A login's token is never in it: TermHost's environment carries it
+    /// bare <see cref="CommandLine"/> runs as sh reads it. A login's token is never in it: CliHost's environment carries it
     /// (<see cref="ClaudeLaunchEnv.HostEnvironment"/>, M.ORCH-T4764).
     /// </summary>
     internal string UnixCommandLine(string? pipeName = null)

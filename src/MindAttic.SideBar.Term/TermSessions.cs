@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The TermHost session registry (M.ORCH-T925): one JSON file per live host, <see cref="DefaultDirectory"/>\&lt;id&gt;.json,
+/// The CliHost session registry (M.ORCH-T925): one JSON file per live host, <see cref="DefaultDirectory"/>\&lt;id&gt;.json,
 /// written atomically (a temporary file renamed over it), so a reader never sees half a record. The files are the truth:
 /// discovery works with no daemon running, and the <c>term-session</c> bus kind (<see cref="TermBus"/>) is only the fast path.
 /// <para>Writers: the host itself (<see cref="Write"/> and <see cref="Delete"/>). Readers: the dashboard on start and anyone

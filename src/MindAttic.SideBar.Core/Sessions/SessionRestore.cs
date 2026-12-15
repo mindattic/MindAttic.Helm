@@ -20,7 +20,7 @@ public sealed record RestoreTab
     /// <summary>It was the tab its person's page showed: with <see cref="HostId"/>, what reselects it after a restart (M.ORCH-T1436).</summary>
     public bool Chosen { get; init; }
 
-    /// <summary>The TermHost session its CLI ran in (M.ORCH-T928), null when it ran unhosted (in the dashboard's own process). While
+    /// <summary>The CliHost session its CLI ran in (M.ORCH-T928), null when it ran unhosted (in the dashboard's own process). While
     /// that host lives the dashboard reattaches the tab itself, so a restore never offers it.</summary>
     public string? HostId { get; init; }
 
@@ -187,7 +187,7 @@ public sealed class SessionRestoreStore(string? directory = null)
 
     /// <summary>
     /// Whether <paramref name="state"/> (after <see cref="Unhosted"/>) has tabs to reopen: any tab after an unclean exit; after a
-    /// clean one only a hosted tab (M.ORCH-T1867). Closing the dashboard never ends a TermHost CLI, so a hosted tab still in the
+    /// clean one only a hosted tab (M.ORCH-T1867). Closing the dashboard never ends a CliHost CLI, so a hosted tab still in the
     /// file died afterwards, outside the dashboard: typically a Windows restart, whose window close beats SessionEnding.
     /// </summary>
     public static bool ShouldOffer(RestoreState? state) => state is { Tabs.Count: > 0 } && (!state.Clean || state.Tabs.Any(IsHosted));
@@ -212,7 +212,7 @@ public sealed class SessionRestoreStore(string? directory = null)
     private static bool IsHosted(RestoreTab tab) => tab.HostId is { Length: > 0 };
 
     /// <summary>
-    /// <paramref name="state"/> without the tabs whose TermHost still lives (M.ORCH-T928): the dashboard reattaches those, so
+    /// <paramref name="state"/> without the tabs whose CliHost still lives (M.ORCH-T928): the dashboard reattaches those, so
     /// offering them for <c>--resume</c> would run each CLI twice. What stays died with its host or was never hosted (the fallback
     /// path). <see cref="RestoreState.SelectedTab"/> follows its tab, or goes when that tab was dropped.
     /// <paramref name="hostAlive"/> says whether a session id has a live host (default: <see cref="Term.TermSessions.Get"/>).
@@ -243,7 +243,7 @@ public sealed class SessionRestoreStore(string? directory = null)
     {
         var request = tab.Request;
         if (request.IsMenu) return request;
-        // A tab built from its TermHost's record (TermPaneFile.FromRecord: a Launcher-started CLI) has only its whole command
+        // A tab built from its CliHost's record (TermPaneFile.FromRecord: a Launcher-started CLI) has only its whole command
         // line (M.ORCH-T1029): split it into its arguments, so a Launcher host command drops its --prompt and resumes like any other.
         if (request.Command is not { Count: > 0 } && request.CommandLine is { Length: > 0 } line && SplitArgs(line) is { Count: > 1 } split)
             request = request with { Command = split, CommandLine = null };

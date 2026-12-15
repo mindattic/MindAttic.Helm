@@ -5,7 +5,7 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// A CLI to start under its own TermHost (M.ORCH-T925): what <see cref="TermLauncher.Start(TermLaunchSpec, TimeSpan?)"/> takes.
+/// A CLI to start under its own CliHost (M.ORCH-T925): what <see cref="TermLauncher.Start(TermLaunchSpec, TimeSpan?)"/> takes.
 /// <see cref="From"/> builds one from a dashboard <see cref="PaneRequest"/>, exactly as a Terminals tab starts it today.
 /// </summary>
 public sealed record TermLaunchSpec
@@ -91,7 +91,7 @@ public sealed record TermLaunchSpec
     private static IReadOnlyDictionary<string, string?> WithApiKey(IReadOnlyDictionary<string, string?> environment, PaneRequest request) =>
         ClaudeLaunchEnv.Default.HostEnvironment(environment, request.DirectClaude, request.UsesApiKey, request.ConfigDir);
 
-    /// <summary><paramref name="environment"/> with the agent id (M.ORCH-T1743) set, so the TermHost stamps it on its record
+    /// <summary><paramref name="environment"/> with the agent id (M.ORCH-T1743) set, so the CliHost stamps it on its record
     /// (<see cref="TermSessionRecord.AgentId"/>); as it is when there's none.</summary>
     private static IReadOnlyDictionary<string, string?> WithAgent(IReadOnlyDictionary<string, string?> environment, string? agentId)
     {
@@ -102,17 +102,17 @@ public sealed record TermLaunchSpec
 }
 
 /// <summary>
-/// Starts CLIs under TermHost (M.ORCH-T925), so they outlive the dashboard: runs <c>MindAttic.Orchestrator.TermHost --launch</c>,
+/// Starts CLIs under CliHost (M.ORCH-T925), so they outlive the dashboard: runs <c>MindAttic.Orchestrator.TermHost --launch</c>,
 /// which re-spawns the host detached (its own process group, broken away from the caller's job) and exits, then waits for the
 /// host's registry file and returns its record. The dashboard then attaches to <see cref="TermSessionRecord.Pipe"/>.
 /// </summary>
 public static class TermLauncher
 {
     /// <summary>The host's file name.</summary>
-    public const string HostExeName = MindAttic.SideBar.Platform.SideBarNames.TermHost + ".exe";
+    public const string HostExeName = MindAttic.SideBar.Platform.SideBarNames.CliHost + ".exe";
 
     /// <summary>A variable naming the host's executable, ahead of the folders <see cref="FindHost"/> looks in.</summary>
-    public const string HostPathVariable = "MINDATTIC_TERMHOST";
+    public const string HostPathVariable = "MINDATTIC_TERMHOST"; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>How long <see cref="Start(TermLaunchSpec, TimeSpan?)"/> waits for a host to register, by default.</summary>
     public static TimeSpan DefaultRegisterWait => SessionTimings.TermLauncherRegisterWait;
@@ -122,14 +122,14 @@ public static class TermLauncher
 
     /// <summary>
     /// The host's executable: <see cref="HostPath"/>, else <see cref="HostPathVariable"/>, else the newest side-by-side install
-    /// (<see cref="TermHostInstalls.ResolveExe"/>, M.ORCH-T932) under the Orchestrator's install folder or this app's own, else
+    /// (<see cref="CliHostInstalls.ResolveExe"/>, M.ORCH-T932) under the Orchestrator's install folder or this app's own, else
     /// <see cref="HostExeName"/> beside this app (a dev build). Null when there's none.
     /// </summary>
     public static string? FindHost()
     {
         string? Installed(Func<string> installDir)
         {
-            try { return TermHostInstalls.ResolveExe(installDir()); }
+            try { return CliHostInstalls.ResolveExe(installDir()); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return null; }
         }
 
@@ -145,12 +145,12 @@ public static class TermLauncher
         return null;
     }
 
-    /// <summary>Starts <paramref name="request"/> under a TermHost (<see cref="TermLaunchSpec.From"/>); see
+    /// <summary>Starts <paramref name="request"/> under a CliHost (<see cref="TermLaunchSpec.From"/>); see
     /// <see cref="Start(TermLaunchSpec, TimeSpan?)"/>.</summary>
     public static TermSessionRecord Start(PaneRequest request, string? pipeName = null) => Start(TermLaunchSpec.From(request, pipeName));
 
     /// <summary>
-    /// Starts <paramref name="spec"/> under a detached TermHost and returns its session record, read back from the registry once
+    /// Starts <paramref name="spec"/> under a detached CliHost and returns its session record, read back from the registry once
     /// the host has registered (within <paramref name="registerWait"/>, <see cref="DefaultRegisterWait"/> by default; a host that
     /// is running but hasn't written its file by then is returned as its launch reported it). Blocks for at most that long plus
     /// the launch: call it off the UI thread. Throws <see cref="InvalidOperationException"/> when the host can't be found,
@@ -162,7 +162,7 @@ public static class TermLauncher
     {
         CliStarters.Check();
         var host = FindHost() ?? throw new InvalidOperationException(
-            $"TermHost isn't installed: no {HostExeName} beside {AppContext.BaseDirectory}, and {HostPathVariable} isn't set.");
+            $"CliHost isn't installed: no {HostExeName} beside {AppContext.BaseDirectory}, and {HostPathVariable} isn't set.");
         ClaudeFolderTrust.BeforeStart(spec);
         var id = spec.Id ?? TermProtocol.NewSessionId();
         var psi = new ProcessStartInfo(host)
@@ -192,21 +192,21 @@ public static class TermLauncher
                 // The tree, so a host it already spawned goes too where it's still a child; a detached one that isn't is found
                 // by the caller under this session's id and adopted or ended (M.ORCH-T971).
                 try { launch.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { }
-                throw new InvalidOperationException($"TermHost --launch didn't finish (session {id}).");
+                throw new InvalidOperationException($"CliHost --launch didn't finish (session {id}).");
             }
             output = stdout.GetAwaiter().GetResult();
             error = stderr.GetAwaiter().GetResult();
             exitCode = launch.ExitCode;
         }
         if (exitCode != 0 || ReadLaunch(output) is not { } launched)
-            throw new InvalidOperationException($"TermHost --launch failed (exit {exitCode}): {(error.Length > 0 ? error.Trim() : output.Trim())}");
+            throw new InvalidOperationException($"CliHost --launch failed (exit {exitCode}): {(error.Length > 0 ? error.Trim() : output.Trim())}");
 
         // Unlisted (M.ORCH-T1444): the host writes no registry file to poll for, and never will; build the record straight from
         // what --launch printed rather than waiting out registerWait for a file that's never coming.
         if (spec.Unlisted)
         {
             var hostStart = TermSessions.HostStartOf(launched.Pid)
-                ?? throw new InvalidOperationException($"TermHost {launched.Pid} exited before it registered; see {Path.Combine(TermSessions.DefaultDirectory, TermProtocol.Sanitize(launched.Id) + ".log")}.");
+                ?? throw new InvalidOperationException($"CliHost {launched.Pid} exited before it registered; see {Path.Combine(TermSessions.DefaultDirectory, TermProtocol.Sanitize(launched.Id) + ".log")}.");
             return new TermSessionRecord
             {
                 Id = launched.Id, HostPid = launched.Pid, HostStartUtc = hostStart, Pipe = launched.Pipe, Title = spec.Title,
@@ -221,7 +221,7 @@ public static class TermLauncher
             if (TermSessions.Get(launched.Id) is { } record) return record;
             var hostStart = TermSessions.HostStartOf(launched.Pid);
             if (hostStart is null)
-                throw new InvalidOperationException($"TermHost {launched.Pid} exited before it registered; see {Path.Combine(TermSessions.DefaultDirectory, TermProtocol.Sanitize(launched.Id) + ".log")}.");
+                throw new InvalidOperationException($"CliHost {launched.Pid} exited before it registered; see {Path.Combine(TermSessions.DefaultDirectory, TermProtocol.Sanitize(launched.Id) + ".log")}.");
             if (DateTime.UtcNow >= until)
                 return new TermSessionRecord
                 {
@@ -240,7 +240,7 @@ public static class TermLauncher
     public static readonly TimeSpan DefaultElevatedWait = TimeSpan.FromSeconds(Settings.OrchestratorSettings.DefaultElevatedTermWaitSeconds);
 
     /// <summary>
-    /// Starts <paramref name="spec"/> under a detached, elevated TermHost (M.ORCH-T1656, M.LNCH-T125): the same
+    /// Starts <paramref name="spec"/> under a detached, elevated CliHost (M.ORCH-T1656, M.LNCH-T125): the same
     /// <c>--launch</c> respawn as <see cref="Start(TermLaunchSpec, TimeSpan?)"/>, but through <c>ShellExecuteEx</c> with
     /// <c>runas</c> so Windows prompts for UAC consent first. The CLI <c>--launch</c> respawns (<see cref="Native.SpawnDetached"/>
     /// in <c>Program.cs</c>) inherits that elevated token, so the detached host — and the CLI it starts on its ConPTY — end up
@@ -280,11 +280,11 @@ public static class TermLauncher
         Action<ProcessStartInfo> shellStart, Func<string, TermSessionRecord?> lookup, Func<DateTime> now, Action<int> sleep)
     {
         if (spec.Environment.Count > 0)
-            throw new NotSupportedException("An elevated TermHost can't carry Environment variables: UseShellExecute can't set them, " +
+            throw new NotSupportedException("An elevated CliHost can't carry Environment variables: UseShellExecute can't set them, " +
                 "and nothing here puts a secret on its command line instead.");
 
         var host = findHost() ?? throw new InvalidOperationException(
-            $"TermHost isn't installed: no {HostExeName} beside {AppContext.BaseDirectory}, and {HostPathVariable} isn't set.");
+            $"CliHost isn't installed: no {HostExeName} beside {AppContext.BaseDirectory}, and {HostPathVariable} isn't set.");
         var id = spec.Id ?? TermProtocol.NewSessionId();
         var wait = registerWait ?? DefaultElevatedWait;
 
@@ -299,7 +299,7 @@ public static class TermLauncher
         {
             if (lookup(id) is { } record) return record;
             if (now() >= until)
-                throw new InvalidOperationException($"The elevated TermHost (session {id}) didn't register within " +
+                throw new InvalidOperationException($"The elevated CliHost (session {id}) didn't register within " +
                     $"{wait.TotalSeconds:0}s; see {Path.Combine(TermSessions.DefaultDirectory, TermProtocol.Sanitize(id) + ".log")}.");
             sleep(50);
         }

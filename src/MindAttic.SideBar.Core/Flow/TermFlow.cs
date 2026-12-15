@@ -6,7 +6,7 @@ namespace MindAttic.SideBar.Flow;
 
 /// <summary>
 /// A node's Flow counters for its hosted CLIs (M.ORCH-T4136, docs/electron/flow.md section 1), fed from the totals each
-/// TermHost reports on its <c>term-session</c> messages (<see cref="TermSessionRecord.Flow"/>): a <c>cli</c> edge per session
+/// CliHost reports on its <c>term-session</c> messages (<see cref="TermSessionRecord.Flow"/>): a <c>cli</c> edge per session
 /// for the CLI's own pipe (sent is what was written to its input, received what it wrote out) and a <c>viewer</c> edge for all
 /// its viewer links together (sent is what the viewers wrote to the host, received what the host wrote to them; the errors are
 /// the links that failed). A session whose host reports no totals has no edges: unknown, not zero. Its edges go when it ends.

@@ -8,11 +8,11 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>The Claude session id on the open-CLI seam for a host with no panes (M.ORCH-T4292): a TermHost CLI's is its badge's,
-/// a save state keeps it, a saved tab is found by it when its TermHost session changed, and the badge file carries it. The
+/// <summary>The Claude session id on the open-CLI seam for a host with no panes (M.ORCH-T4292): a CliHost CLI's is its badge's,
+/// a save state keeps it, a saved tab is found by it when its CliHost session changed, and the badge file carries it. The
 /// sessions and badges are fakes.</summary>
 [TestFixture]
-public sealed class TermHostOpenClisSessionTests
+public sealed class CliHostOpenClisSessionTests
 {
     private readonly TempDirs temps = new();
 
@@ -34,7 +34,7 @@ public sealed class TermHostOpenClisSessionTests
         var model = NewModel();
         model.Tabs.Put("a@x.com", new TabEntry("t1", TabKind.Terminal, "Alpha", TabState.Idle, null, ""));
         model.Tabs.Put("a@x.com", new TabEntry("t2", TabKind.Terminal, "Beta", TabState.Idle, null, ""));
-        var clis = new TermHostOpenClis(model,
+        var clis = new CliHostOpenClis(model,
             () => [new TermSessionRecord { Id = "t1", Cwd = @"D:\a", CommandLine = "orchestrator host" }, new TermSessionRecord { Id = "t2", Cwd = @"D:\b", CommandLine = "orchestrator host" }],
             badges: () => Badges(("t1", "claude-1", 41)));
 
@@ -48,7 +48,7 @@ public sealed class TermHostOpenClisSessionTests
     [Test]
     public void A_saved_tab_is_the_running_session_its_claude_session_is_in_now()
     {
-        var clis = new TermHostOpenClis(NewModel(), () => [new TermSessionRecord { Id = "t9", Cwd = @"D:\a" }], badges: () => Badges(("t9", "claude-1", 41)));
+        var clis = new CliHostOpenClis(NewModel(), () => [new TermSessionRecord { Id = "t9", Cwd = @"D:\a" }], badges: () => Badges(("t9", "claude-1", 41)));
 
         var found = clis.OpenOf(new RestoreTab { Request = new("Alpha", @"D:\a"), HostId = "gone", SessionId = "claude-1" });
         var other = clis.OpenOf(new RestoreTab { Request = new("Beta", @"D:\b"), HostId = "gone", SessionId = "claude-2" });

@@ -11,16 +11,16 @@ namespace MindAttic.SideBar.Ui.Dashboard.Sessions;
 
 /// <summary>
 /// The open CLIs of a host with no panes (M.ORCH-T4110), UiHost's: each terminal tab of the tabs slice that runs on this machine
-/// and has a running TermHost session, which is typed into over the session's pipe (<see cref="TermSendKeys"/>, as
+/// and has a running CliHost session, which is typed into over the session's pipe (<see cref="TermSendKeys"/>, as
 /// <c>orchestrator send</c> does). No CLI is on screen here, so a page names the one it shows; what a run did is a shared toast.
 /// The tab a window last reported on screen (<see cref="Chose"/>) is kept, with the one each login last had there, so
 /// <see cref="Capture"/> saves them as WPF saves each person's chosen tab (M.ORCH-T4302).
-/// <paramref name="sessions"/> lists the TermHost sessions (<see cref="TermSessions.Enumerate()"/> by default) and
+/// <paramref name="sessions"/> lists the CliHost sessions (<see cref="TermSessions.Enumerate()"/> by default) and
 /// <paramref name="type"/> types text and Enter into the session an id names; <paramref name="start"/> starts a request's CLI in a
-/// new TermHost and gives its session id (<see cref="TermLauncher"/> by default); <paramref name="badges"/> reads each session's
+/// new CliHost and gives its session id (<see cref="TermLauncher"/> by default); <paramref name="badges"/> reads each session's
 /// badge (<see cref="TermActivity.Read"/> by default), which says its CLI's pid and the Claude session it is in (M.ORCH-T4292).
 /// </summary>
-public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<TermSessionRecord>>? sessions = null,
+public sealed class CliHostOpenClis(DashboardModel model, Func<IReadOnlyList<TermSessionRecord>>? sessions = null,
     Func<string, string, Task<bool>>? type = null, Func<PaneRequest, string>? start = null,
     Func<IReadOnlyDictionary<string, TermActivityEntry>>? badges = null) : IOpenClis
 {
@@ -83,7 +83,7 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
         return true;
     }
 
-    /// <summary>The tab saved on TermHost session <paramref name="from"/> was reopened in <paramref name="to"/>, which is now
+    /// <summary>The tab saved on CliHost session <paramref name="from"/> was reopened in <paramref name="to"/>, which is now
     /// what was chosen or on screen in its place.</summary>
     public void Moved(string? from, string to)
     {
@@ -120,7 +120,7 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
     public void Notify(string title, string text) =>
         model.Notices.Publish(Guid.NewGuid().ToString("N"), new ToastRow(title, text, "working", DateTime.UtcNow));
 
-    /// <summary>The running TermHost session <paramref name="tab"/> was saved on, else the one it was reopened in here, read
+    /// <summary>The running CliHost session <paramref name="tab"/> was saved on, else the one it was reopened in here, read
     /// from the sessions themselves so it holds before the tabs slice has them (M.ORCH-T4290). One just reopened counts while it
     /// comes up (<see cref="OpenCliLoadAll.ReadyTimeout"/>), so it is never opened twice.</summary>
     public IOpenCli? OpenOf(RestoreTab tab)
@@ -201,7 +201,7 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
         return (cli, $"{request.Title} in {request.Directory}: reopened as a chat{(resume is null ? "" : " on its session")}");
     }
 
-    /// <summary>Has the daemon start <paramref name="request"/>'s CLI headless in a new TermHost, as a new CLI starts
+    /// <summary>Has the daemon start <paramref name="request"/>'s CLI headless in a new CliHost, as a new CLI starts
     /// (<see cref="NewCli.Start"/>, M.ORCH-T5045); throws with why when the memory or disk guard holds new work, or it couldn't start.</summary>
     private string Start(PaneRequest request) => NewCli.StartPaneThroughEngine(model.Store, request);
 
@@ -216,7 +216,7 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
     private IReadOnlyDictionary<string, TermActivityEntry> Badges() => badges is not null ? badges() : TermActivity.Read(DateTime.UtcNow);
 
     private Task<bool> TypeAsync(string id, string text) =>
-        type is not null ? type(id, text) : TermHostInput.SendAsync(TermProtocol.PipeName(id), text, submit: true, CancellationToken.None);
+        type is not null ? type(id, text) : CliHostInput.SendAsync(TermProtocol.PipeName(id), text, submit: true, CancellationToken.None);
 
     /// <summary>This machine's open chats as CLIs (M.ORCH-T4862), so quick save and the autosave keep them as tabs that reopen as
     /// chats on their Claude session; none in a process with no ChatHost link.</summary>
@@ -284,7 +284,7 @@ public sealed class TermHostOpenClis(DashboardModel model, Func<IReadOnlyList<Te
         }
     }
 
-    private sealed class Cli(TermHostOpenClis owner, string id) : IOpenCli
+    private sealed class Cli(CliHostOpenClis owner, string id) : IOpenCli
     {
         public string Name { get; set; } = "";
 

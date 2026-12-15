@@ -23,8 +23,8 @@
       - publishes the orchestrator CLI to <install>\Cli.staging and swaps it into Cli\ file by file
         (a running orchestrator.exe is renamed aside, never fails the deploy, M.ORCH-T765), and deletes every file the new
         build no longer has, so Cli\ ends up the new build alone (M.ORCH-T2744);
-      - publishes TermHost, Gateway and TermViewer side by side, each into its own <part>\<version>\ folder; nothing stops a
-        TermHost, so every hosted CLI survives (M.ORCH-T932, M.ORCH-T1944);
+      - publishes CliHost, Gateway and TermViewer side by side, each into its own <part>\<version>\ folder; nothing stops a
+        CliHost, so every hosted CLI survives (M.ORCH-T932, M.ORCH-T1944);
       - publishes UiHost self-contained to <install>\UiHost.staging and swaps it into UiHost\ as the CLI is (M.ORCH-T3712), the
         one backend the frontends (Electron, the WPF shell, Tauri, MAUI) find beside their own folder; a running UiHost is
         then restarted on the new build at once (host.shutdown, forced after 10 s, the new exe started hidden; from session 0
@@ -45,12 +45,12 @@
         by their exact paths and the daemon restarts from the new build;
       - writes the MindAttic Vault settings manifest (--write-settings-manifest, M.ORCH-T1308);
       - moves a machine off the old install, C:\Apps\MindAttic.Orchestrator (M.ORCH-T2669): before installing it stops the
-        dashboard, daemon and gateway running from there (never a TermHost or TermViewer, so running CLIs keep going); after,
+        dashboard, daemon and gateway running from there (never a CliHost or TermViewer, so running CLIs keep going); after,
         it points the user PATH's Cli entry, every scheduled task and shortcut that ran from there at the new install, and
         starts the dashboard again if it stopped one. The old folder is left for the owner to delete;
       - starts the dashboard again whenever one was up before the install and isn't after, whatever stopped it;
       - run over SSH (session 0, a mesh deploy; M.ORCH-T2817): stops the dashboard, daemon, gateway, TermViewers and test hosts
-        an earlier remote run left in session 0 (never a TermHost), starts the daemon and dashboard in the signed-in user's
+        an earlier remote run left in session 0 (never a CliHost), starts the daemon and dashboard in the signed-in user's
         desktop session through a one-shot Interactive scheduled task (interactive-session.ps1; with nobody signed in, at the
         next logon), and checks one daemon and one gateway are left;
       - leaves one desktop shortcut, 'MindAttic.Orchestrator v{N}', opening the installed dashboard, after deleting every older
@@ -62,7 +62,7 @@
 
     The busy gate (M.ORCH-T873, M.ORCH-T1007): installing restarts the dashboard, and every unhosted CLI its Terminals panels
     run loses its state. So before anything is installed, `orchestrator busy` must say every other Claude CLI on this machine
-    (any login) is idle; if any is working, or its state can't be read, nothing at all is installed (not the CLI, TermHost,
+    (any login) is idle; if any is working, or its state can't be read, nothing at all is installed (not the CLI, CliHost,
     Gateway or TermViewer either) and the deploy exits 1. The CLI running this deploy is left out. A dashboard running from a
     Debug or Release deploy folder is gated the same way before Redeploy stops it.
 
@@ -80,7 +80,7 @@
     Clean bin/obj before building, republish every side-by-side part, and let the install replace a newer installed exe.
 
 .PARAMETER UiOnly
-    Install only the dashboard: the CLI, the daemon exe, UiHost, the WPF shell, the Electron app, ChatHost, TermHost, Gateway and
+    Install only the dashboard: the CLI, the daemon exe, UiHost, the WPF shell, the Electron app, ChatHost, CliHost, Gateway and
     TermViewer are neither built nor installed
     (nor the Electron stack checked), so
     their installed copies stay as they are (M.ORCH-T1323). The busy gate still runs, since installing restarts the dashboard.
@@ -283,7 +283,7 @@ $props        = Join-Path $repo 'Directory.Build.props'
 $coreDir      = Join-Path $repo 'src\MindAttic.SideBar.Core'
 $cliDir       = Join-Path $repo 'src\MindAttic.SideBar.Cli'
 $termDir      = Join-Path $repo 'src\MindAttic.SideBar.Term'
-$termHostDir  = Join-Path $repo 'src\MindAttic.SideBar.TermHost'
+$cliHostDir  = Join-Path $repo 'src\MindAttic.SideBar.CliHost'
 $daemonDir    = Join-Path $repo 'src\MindAttic.SideBar.Daemon'
 $gatewayDir   = Join-Path $repo 'src\MindAttic.SideBar.Gateway'
 $platformDir  = Join-Path $repo 'src\MindAttic.SideBar.Platform'
@@ -425,7 +425,7 @@ function Test-Stale([string]$output, [string[]]$dirs) {
 }
 
 # Matches the process name exactly (never a wildcard), so MindAttic.Orchestrator.TermHost is never caught: running CLIs keep their
-# host across a redeploy (M.ORCH-T932). Callers pass only the dashboard and CLI names; never a TermHost.
+# host across a redeploy (M.ORCH-T932). Callers pass only the dashboard and CLI names; never a CliHost.
 function Stop-From([string]$name, [string]$dir) {
     foreach ($p in @(Get-Process -Name $name -ErrorAction SilentlyContinue |
             Where-Object { $_.Path -and $_.Path.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) })) {
@@ -526,15 +526,15 @@ function Copy-Published([string]$from, [string]$to) {
     }
 }
 
-# The newest installed exe of a side-by-side part, under <install>\<Name>\<version>\ (TermHost M.ORCH-T932,
+# The newest installed exe of a side-by-side part, under <install>\<Name>\<version>\ (CliHost M.ORCH-T932,
 # Gateway M.ORCH-T967), or $null. Folders are named <major.minor.patch>-<yyyyMMddHHmmss>, so the newest sorts last by version,
-# then stamp (TermHostInstalls.Newest and GatewayInstalls.Newest do the same).
+# then stamp (CliHostInstalls.Newest and GatewayInstalls.Newest do the same).
 function Get-NewestInstalled([string]$Name, [string]$ExeName, [string]$InstallDir = $appDir) {
     $root = Join-Path $InstallDir $Name
     if (-not (Test-Path -LiteralPath $root)) { return $null }
     Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d+\.\d+\.\d+(-\d{14})?$' -and (Test-Path -LiteralPath (Join-Path $_.FullName $ExeName)) } |
-        # A folder with no build stamp (1.0.0, which the pattern and TermHostInstalls.Parse accept) sorts first among its version:
+        # A folder with no build stamp (1.0.0, which the pattern and CliHostInstalls.Parse accept) sorts first among its version:
         # indexing the missing stamp threw under strict mode and aborted the whole deploy (M.ORCH-T1008).
         Sort-Object @{ Expression = { [version](($_.Name -split '-')[0]) } }, @{ Expression = { $parts = @($_.Name -split '-', 2); if ($parts.Count -gt 1) { $parts[1] } else { '' } } } |
         Select-Object -Last 1 | ForEach-Object { Join-Path $_.FullName $ExeName }
@@ -556,7 +556,7 @@ function Find-Installed {
 }
 
 # Whether the install may go ahead (M.ORCH-T873): it restarts the dashboard, and every unhosted CLI its Terminals panels run
-# loses its state (M.ORCH-T928: a CLI inside a TermHost survives the redeploy, is listed as hosted and never blocks it). `orchestrator busy` (the CLI just published, or the installed one) lists every Claude CLI still working on any login and
+# loses its state (M.ORCH-T928: a CLI inside a CliHost survives the redeploy, is listed as hosted and never blocks it). `orchestrator busy` (the CLI just published, or the installed one) lists every Claude CLI still working on any login and
 # exits 1 if any is, 0 when all are idle; the CLI running this deploy is left out (its process tree). Any other outcome (no CLI,
 # one too old to have `busy`, a crash) is unknown, and unknown is never taken for idle. -WaitForIdle polls instead of refusing.
 function Test-ClisIdle([string]$BusyExe = $cliExe) {
@@ -574,7 +574,7 @@ function Test-ClisIdle([string]$BusyExe = $cliExe) {
         if ($WaitTimeoutMinutes -gt 0) { $busyArgs += @('--timeout', [string]$WaitTimeoutMinutes) }
         Write-Host 'Waiting until every other unhosted Claude CLI is idle (-WaitForIdle)...' -ForegroundColor Cyan
     } else {
-        Write-Host 'Checking that no other unhosted Claude CLI is still working (CLIs hosted in a TermHost survive the deploy)...' -ForegroundColor Cyan
+        Write-Host 'Checking that no other unhosted Claude CLI is still working (CLIs hosted in a CliHost survive the deploy)...' -ForegroundColor Cyan
     }
     $code = $null
     # The CLI writes UTF-8 (its table has box-drawing characters). Piped, PowerShell 5.1 decodes a native exe's stdout with
@@ -588,7 +588,7 @@ function Test-ClisIdle([string]$BusyExe = $cliExe) {
     finally { try { [Console]::OutputEncoding = $savedEncoding } catch { } }
     if ($code -eq 0) { return $true }
     if ($code -eq 1) {
-        Write-Host 'Deploy refused: the unhosted CLIs above are still working (or their state can''t be read), and installing restarts the dashboard, so each of them would lose its state. CLIs hosted in a TermHost are unaffected and don''t count. Nothing was stopped. Run it again once they are done, with -WaitForIdle to wait for them, or with -IgnoreBusyClis to install anyway.' -ForegroundColor Red
+        Write-Host 'Deploy refused: the unhosted CLIs above are still working (or their state can''t be read), and installing restarts the dashboard, so each of them would lose its state. CLIs hosted in a CliHost are unaffected and don''t count. Nothing was stopped. Run it again once they are done, with -WaitForIdle to wait for them, or with -IgnoreBusyClis to install anyway.' -ForegroundColor Red
     } else {
         Write-Host "Deploy refused: couldn't tell whether any Claude CLI is still working (orchestrator busy exited $code). Nothing was stopped; -IgnoreBusyClis installs anyway." -ForegroundColor Red
     }
@@ -625,9 +625,9 @@ function Get-TreeHash([string]$dir) {
     }) -join '|'
 }
 
-# ── Side-by-side parts: TermHost (M.ORCH-T932), Gateway (M.ORCH-T967), TermViewer (M.ORCH-T960) ──
+# ── Side-by-side parts: CliHost (M.ORCH-T932), Gateway (M.ORCH-T967), TermViewer (M.ORCH-T960) ──
 # Each build goes into its own <part>\<version>\ folder and is never copied over another: running CLIs keep the host binary they
-# started on, new sessions start on the newest. Nothing here stops a TermHost, and nothing deletes an old folder: the installer and
+# started on, new sessions start on the newest. Nothing here stops a CliHost, and nothing deletes an old folder: the installer and
 # the daemon do that once no process runs from it. A build whose code matches the newest installed one adds no folder.
 # The Gateway may be stopped and restarted by its daemon supervisor (that only drops remote viewers). The TermViewer exe
 # (M.ORCH-T960, the standalone viewer the daemon opens for each hosted CLI while the dashboard is down) is never stopped here: an
@@ -796,7 +796,7 @@ function Install-StagedUiHost {
 # it is asked to stop with host.shutdown (the kit's PROTOCOL.md sections 3 and 8: session.hello with the token from uihost.token
 # beside its discovery file), forced after 10 seconds, and the installed exe started hidden; it makes its own token and writes a
 # new uihost.json, and the frontends reconnect to it. From session 0 nothing is started: the next frontend starts it. Only that
-# folder's UiHost is touched, never a TermHost. The token is never logged.
+# folder's UiHost is touched, never a CliHost. The token is never logged.
 # M.ORCH-T4819: full paths, since a frontend may start it as <install>\Tauri\..\UiHost\..., which a plain StartsWith misses.
 function Restart-UiHost {
     $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'MindAttic.Orchestrator.UiHost*' } |
@@ -888,7 +888,7 @@ function Get-PackagedProcessScope([string]$Exe, [string]$To) {
 }
 
 # Every process, main and child, with one of these exact image names whose exe is inside one of these folders. Exact names and
-# install paths only, so TermHost, claude.exe and the CLIs UiHost hosts are never matched (M.ORCH-T932).
+# install paths only, so CliHost, claude.exe and the CLIs UiHost hosts are never matched (M.ORCH-T932).
 function Get-PackagedProcesses([string[]]$Names, [string[]]$Dirs) {
     $roots = @($Dirs | ForEach-Object { $_.TrimEnd([char]92, [char]47) + $sep })
     @(Get-Process -Name $Names -ErrorAction SilentlyContinue | Where-Object {
@@ -1107,7 +1107,7 @@ if ($DashboardOnly) { if (Install-DashboardOnly) { exit 0 } else { exit 1 } }
 
 # ── Moving off the old install, C:\Apps\MindAttic.Orchestrator (M.ORCH-T2669) ─
 # Stops the dashboard, daemon and gateway that run from the old folder, so the daemon (single-instance) and the gateway start
-# again from the new install. Never a TermHost or TermViewer: running CLIs and open viewers keep their old folder. Returns
+# again from the new install. Never a CliHost or TermViewer: running CLIs and open viewers keep their old folder. Returns
 # whether a dashboard was stopped, so it can be started again from the new install.
 function Stop-OldInstall {
     if (-not (Test-Path -LiteralPath $oldAppDir) -or (Test-SamePath $oldAppDir $appDir)) { return $false }
@@ -1118,7 +1118,7 @@ function Stop-OldInstall {
     foreach ($name in 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator', 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Gateway') {
         Stop-From $name "$oldAppDir\"
     }
-    Write-Host "Stopped the dashboard, daemon and gateway running from the old $oldAppDir (TermHosts there keep running)." -ForegroundColor Cyan
+    Write-Host "Stopped the dashboard, daemon and gateway running from the old $oldAppDir (CliHosts there keep running)." -ForegroundColor Cyan
     return $dashboard
 }
 
@@ -1170,7 +1170,7 @@ function Move-OldInstallPointers {
             Write-Host "Shortcut $($lnk.FullName) now opens $target" -ForegroundColor Green
         }
     } catch { Write-Host "Couldn't repoint the shortcuts: $($_.Exception.Message)" -ForegroundColor Yellow }
-    Write-Host "The old $oldAppDir is left as it is (TermHosts started from it keep running); delete it once the new install is verified." -ForegroundColor DarkYellow
+    Write-Host "The old $oldAppDir is left as it is (CliHosts started from it keep running); delete it once the new install is verified." -ForegroundColor DarkYellow
 }
 
 # One desktop shortcut 'MindAttic.SideBar v{N}' opening SideBar's installed dashboard (M.ORCH-T2744), N the installed exe's version,
@@ -1308,7 +1308,7 @@ function Remove-UnixInstall {
 # ── Previous builds, a silent safety net (M.ORCH-T2757) ─────────────────────
 # Before a deploy replaces the dashboard, daemon or CLI, the installed build is copied whole into
 # <install>\Previous\<yyyyMMddHHmmss>-v<N>-<commit>\ (the install folder's own files, its .publish.json among them, and Cli\),
-# with previous.json naming its version, commit and when it was published and kept. TermHost, Gateway and TermViewer already
+# with previous.json naming its version, commit and when it was published and kept. CliHost, Gateway and TermViewer already
 # keep each build in its own version folder and aren't copied. A successful deploy then removes all but the newest
 # -KeepPreviousBuilds (the Vault setting keepPreviousBuilds). There's no UI for them.
 #
@@ -1385,7 +1385,7 @@ function Remove-OldPreviousBuilds([int]$Keep = $KeepPreviousBuilds, [string]$Roo
 function Invoke-PreBuild([string]$Config, [string]$Out) {
     if ($Staged) { Test-StagedBuild } else { Initialize-BuildTree }
     if (-not $Staged) {
-        # Only the daemon starts a CLI (M.ORCH-T5047): nothing else in the tree may start a TermHost or a claude process.
+        # Only the daemon starts a CLI (M.ORCH-T5047): nothing else in the tree may start a CliHost or a claude process.
         & (Join-Path $PSScriptRoot 'tools\check-cli-starters.ps1') -Repo $script:repo
         if ($LASTEXITCODE -ne 0) { throw 'Something other than the daemon starts a CLI (tools\check-cli-starters.ps1).' }
         # No SQLite in the engine (M.ORCH-T5107): only db back/migrate/status, the retire moves and the no-SQL-Server fallback open a file.
@@ -1480,7 +1480,7 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
     }
 
     # ── The busy gate, before anything is installed (M.ORCH-T873, M.ORCH-T1007) ─
-    # Installing restarts the dashboard: while another CLI is still working nothing at all is installed (not the CLI, the TermHost,
+    # Installing restarts the dashboard: while another CLI is still working nothing at all is installed (not the CLI, the CliHost,
     # the Gateway or the TermViewer either), so a refused deploy leaves the old build whole. The staged CLI answers when there is one.
     $installed = Find-Installed
     # -Commit names the exact build this node must run (mesh deploy, M.ORCH-T2909): an install that is newer on disk doesn't keep it out.
@@ -1514,11 +1514,11 @@ function Invoke-PostBuild([string]$Config, [string]$Out) {
         if (-not $onWindows) { Install-UnixDesktop }
     }
 
-    if ($UiOnly) { Write-Host '-UiOnly: TermHost and Gateway are left as installed.' -ForegroundColor DarkGray }
+    if ($UiOnly) { Write-Host '-UiOnly: CliHost and Gateway are left as installed.' -ForegroundColor DarkGray }
     else {
         # Each part's list holds every project it references, directly or through another (M.ORCH-T4834): the Gateway takes Core,
         # and Core and Term take Platform, so a change there that only those dirs held never republished it.
-        Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Orchestrator.TermHost.exe' @($termHostDir, $termDir, $platformDir)
+        Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe' @($cliHostDir, $termDir, $platformDir) # legacy runtime name, kept so live CLIs and v163 peers keep working
         Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe' @($gatewayDir, $termDir, $coreDir, $platformDir)
     }
 

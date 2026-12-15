@@ -34,10 +34,10 @@ public sealed class SessionControl(OrchestratorOptions options)
         PrepareProvider(provider);
         var look = provider == "Claude" ? Look(configDir) : null;
         var tabTitle = TabTitle(title, provider, look, RepoNames);
-        // Every repo CLI opened here is an agent with a stable id (M.ORCH-T1743), carried on the pane and its TermHost.
+        // Every repo CLI opened here is an agent with a stable id (M.ORCH-T1743), carried on the pane and its CliHost.
         var agent = Term.AgentIds.Normalize(agentId) ?? Term.AgentIds.New();
         // A Claude pane starts claude.exe itself (M.ORCH-T3321), so a node with no Launcher (Omni) opens CLIs too. The API key's
-        // person is no exception (M.ORCH-T3431): the pane bills the Vault key, put on its TermHost's environment as it launches
+        // person is no exception (M.ORCH-T3431): the pane bills the Vault key, put on its CliHost's environment as it launches
         // (PaneRequest.UsesApiKey, TermLaunchSpec.From), never on the command line.
         var direct = provider == "Claude";
         // Codex, Gemini and Kimi start their own exe too (M.ORCH-T3322, ProviderCommands): no config folder or resume, their key
@@ -109,7 +109,7 @@ public sealed class SessionControl(OrchestratorOptions options)
     /// <summary>
     /// A dispatched ticket's CLI (M.ORCH-T2410), built the way <see cref="RepoPaneRequest"/> builds a login tab's: a pure
     /// builder (no process starts, no registry touched) that turns a ticket's dispatch parameters into the session id a
-    /// TermHost will register under, its <see cref="PaneRequest"/>, and the <see cref="TermLaunchSpec"/> to start it with
+    /// CliHost will register under, its <see cref="PaneRequest"/>, and the <see cref="TermLaunchSpec"/> to start it with
     /// (<see cref="TermLaunchSpec.From(PaneRequest, string?)"/>, with <see cref="TermLaunchSpec.Id"/> set to that id up front
     /// so a caller can write the <c>.pane</c> sidecar before the launch, as <c>TerminalsViewModel.StartHostedAsync</c> does).
     /// <see cref="TermLaunchSpec.Login"/> comes from <see cref="PaneRequest.Login"/>: <paramref name="configDir"/>'s own login
@@ -196,7 +196,7 @@ public sealed class SessionControl(OrchestratorOptions options)
     /// <summary>Types <paramref name="text"/> into a hosted session; <paramref name="submit"/> presses Enter after it.</summary>
     public static async Task<bool> SendAsync(string pipeName, string text, bool submit, CancellationToken ct = default)
     {
-        if (IsTermPipe(pipeName)) return await TermHostInput.SendAsync(pipeName, text, submit, ct).ConfigureAwait(false);
+        if (IsTermPipe(pipeName)) return await CliHostInput.SendAsync(pipeName, text, submit, ct).ConfigureAwait(false);
         var payload = submit ? text.TrimEnd('\r', '\n') + "\n" : text;
         try
         {
@@ -212,7 +212,7 @@ public sealed class SessionControl(OrchestratorOptions options)
         }
     }
 
-    /// <summary>Whether <paramref name="pipeName"/> is a TermHost session's pipe (<see cref="Term.TermProtocol.PipePrefix"/>), not a
+    /// <summary>Whether <paramref name="pipeName"/> is a CliHost session's pipe (<see cref="Term.TermProtocol.PipePrefix"/>), not a
     /// Launcher host's raw input pipe.</summary>
     internal static bool IsTermPipe(string pipeName) => pipeName.StartsWith(Term.TermProtocol.PipePrefix, StringComparison.OrdinalIgnoreCase);
 
@@ -222,7 +222,7 @@ public sealed class SessionControl(OrchestratorOptions options)
     public const string ControlPipePrefix = "mindattic-control-";
 
     /// <summary>Sends a restart-resume request (docs/ORCHESTRATION.md's control pipe message) for the CLI <paramref name="host"/> hosts: a
-    /// claude.exe pane TermHost hosts itself keeps it for <see cref="TermRelaunch.Tick"/> to carry out at the CLI's idle point
+    /// claude.exe pane CliHost hosts itself keeps it for <see cref="TermRelaunch.Tick"/> to carry out at the CLI's idle point
     /// (M.ORCH-T3325); a Launcher tab gets it on its control pipe. True when it took it.</summary>
     public static Task<bool> SendRestartAsync(HostSession host, string message) =>
         TermRelaunch.Hosts(host) ? TermRelaunch.Default.RequestAsync(host, message) : SendAsync(ControlPipeName(host), message, submit: true);
@@ -240,8 +240,8 @@ public sealed class SessionControl(OrchestratorOptions options)
     /// </summary>
     public static async Task<bool> SubmitAsync(string pipeName, string text, CancellationToken ct = default)
     {
-        // A TermHost pane (M.ORCH-T3324) speaks the framed protocol: its send pastes the text and presses Enter on its own.
-        if (IsTermPipe(pipeName)) return await TermHostInput.SendAsync(pipeName, text.TrimEnd('\r', '\n'), submit: true, ct).ConfigureAwait(false);
+        // A CliHost pane (M.ORCH-T3324) speaks the framed protocol: its send pastes the text and presses Enter on its own.
+        if (IsTermPipe(pipeName)) return await CliHostInput.SendAsync(pipeName, text.TrimEnd('\r', '\n'), submit: true, ct).ConfigureAwait(false);
         if (!await SendAsync(pipeName, text.TrimEnd('\r', '\n'), submit: false, ct).ConfigureAwait(false)) return false;
         await Task.Delay(EnterAfter, ct).ConfigureAwait(false);
         return await SendAsync(pipeName, "", submit: true, ct).ConfigureAwait(false);

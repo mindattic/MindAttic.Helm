@@ -153,7 +153,7 @@ State of the keys checked by reading Electron's code against these rows (M.ORCH-
   `passthroughKey` in `compose.ts`. Unlike WPF, a key the CLI didn't take is not given back to the box (the box shows that it
   wasn't taken), a tab on another mesh node is not reached, and the keys are bound in the field's own key handler, not as kit
   commands, until the kit fires commands for keys without Ctrl, Alt or Meta inside a text field (M.COMP-T538).
-- Rows 75 and 76, terminal: no drawn terminal is left (M.ORCH-T4890); a TermHost CLI shows through the two-lane bridge page
+- Rows 75 and 76, terminal: no drawn terminal is left (M.ORCH-T4890); a CliHost CLI shows through the two-lane bridge page
   (`BridgePage.tsx`). A paste of several lines goes through `pastePayload` (bracketed when the CLI asks, confirmed when each line
   would press Enter); Ctrl+C copies a selection and goes to the CLI with none.
 
@@ -168,7 +168,7 @@ State of the keys checked by reading Electron's code against these rows (M.ORCH-
 | 82 | Window title `v{X}` | cs `VersionedTitle` | M.ORCH-T3597, M.ORCH-T4299 (`MindAttic Orchestrator v{N} ({Platform})` in Electron, Tauri and MAUI) | title (M.ORCH-T4588, M.ORCH-T4611) |
 | 83 | Single instance; second start hands its arguments over (`--quickload-all`, capture, replica, show worker, start repo) | cs `QuickLoadAllRequestedAsync`, `CaptureRequested`, `ReplicaRequested`, `StartRepoAsync`, `ShowAsync` | M.ORCH-T3750 | second launch hands over only a route or `orchestrator://` link (M.ORCH-T4601); `orchestrator quickload-all` with no WPF dashboard calls UiHost's `cmd.sessions.quickLoadAll` itself (UiHostDirect, M.ORCH-T4878); capture and replica are WPF-only and not applicable |
 | 84 | Taskbar flash on a toast; toast announced to screen readers | cs `OnToastAdded`, `FlashWindowEx`, `Announce` | M.ORCH-T3604 | as Electron (M.ORCH-T4588) |
-| 85 | Restore: reattach every CLI still in its own TermHost, reselect each person's last tab, restore all on start from a save state | cs `Loaded` handler, `HostTerminals`, `ListenForStatus` | M.ORCH-T3613; restore all at start in Core (M.ORCH-T4290), saved tabs reopen with `claude --resume` (M.ORCH-T4292); last-tab reselect not done (M.ORCH-T4302) | as Electron (M.ORCH-T4588) |
+| 85 | Restore: reattach every CLI still in its own CliHost, reselect each person's last tab, restore all on start from a save state | cs `Loaded` handler, `HostTerminals`, `ListenForStatus` | M.ORCH-T3613; restore all at start in Core (M.ORCH-T4290), saved tabs reopen with `claude --resume` (M.ORCH-T4292); last-tab reselect not done (M.ORCH-T4302) | as Electron (M.ORCH-T4588) |
 | 86 | Term-session resync every 45s while the status stream is down | cs `TermResyncInterval` | M.ORCH-T3622 | as Electron (M.ORCH-T4588) |
 | 87 | Status stream handlers: status, figures, pushed state, agent state, ticket change, show worker | cs `OnStatus`, `OnFigures`, `OnPushedState`, `OnAgentState`, `OnTicketChange`, `OnShowWorker` | M.ORCH-T3622, M.ORCH-T3756 | as Electron (M.ORCH-T4588) |
 | 88 | Refresh timer: no 5-second refresh while hidden or minimized, catches up on show | cs `Retime`, `RefreshInterval`, `OnShownOrHidden` | none | not applicable (M.ORCH-T4874): UiHost pushes each slice as it changes, so the renderer runs no refresh timer to slow while hidden |
@@ -264,8 +264,8 @@ Most rules already live in Core's dashboard models (M.ORCH-T3679 to T3689, close
 | # | Behaviour | Kind | WPF source | Electron ticket | WPF shell |
 | --- | --- | --- | --- | --- | --- |
 | 57 | Open a pane (local, hosted, mirrored), Undock, Close asked, Kill | logic | TVM (`Open`, `Undock`, `CloseAsked`, `Kill`) | M.ORCH-T3601, M.ORCH-T3692 | as Electron (M.ORCH-T4588) |
-| 58 | Reattach and resync to TermHost sessions at start; orphan watch | service | TVM (`ReattachAsync`, `ResyncAsync`, `WatchForOrphan`) | M.ORCH-T3692 | as Electron (M.ORCH-T4588) |
-| 59 | Session events and watcher events from TermHost | service | TVM (`OnTermSession`, `OnWatchers`) | M.ORCH-T3692 | as Electron (M.ORCH-T4588) |
+| 58 | Reattach and resync to CliHost sessions at start; orphan watch | service | TVM (`ReattachAsync`, `ResyncAsync`, `WatchForOrphan`) | M.ORCH-T3692 | as Electron (M.ORCH-T4588) |
+| 59 | Session events and watcher events from CliHost | service | TVM (`OnTermSession`, `OnWatchers`) | M.ORCH-T3692 | as Electron (M.ORCH-T4588) |
 | 60 | Typing window and not-sent timers | timer | TVM (`typingTimer`, `notSentTimer`) | M.ORCH-T3602 | as Electron (M.ORCH-T4588) |
 | 61 | Presume-busy timer after input | timer | TVM (`presumeTimer`, `Presume`) | none | not applicable (M.ORCH-T4874): a chat's turn.start and turn.end say exactly when it works, and a terminal's badge comes from TermActivity |
 | 62 | Prune ended tabs after EndedTabMinutes | timer | TVM (`PruneEnded`) | M.ORCH-T4871 | not needed: the tabs feed drops an exited session at its next pass, so no ended tab lingers |

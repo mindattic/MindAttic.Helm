@@ -11,7 +11,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 /// <summary>
 /// The New CLI dialog's start without a window (M.ORCH-T3741): <see cref="NewCliCommand"/> checked against the Launcher's
 /// providers, and a terminal CLI started headless on this machine the way a dispatched ticket's is (its <c>.pane</c> sidecar
-/// first, then its TermHost), so any dashboard docks it under its login once the host registers. Another mesh machine's start goes
+/// first, then its CliHost), so any dashboard docks it under its login once the host registers. Another mesh machine's start goes
 /// to that machine's gateway (M.ORCH-T4038), whose own Core starts it with its own guards and lists it in its sidebar section. The
 /// WPF host handles the same command with its own embedded tab instead. A chat page opens in ChatHost through the registered <see cref="ChatOpener"/> (M.ORCH-T4059).
 /// </summary>
@@ -97,7 +97,7 @@ public static class NewCli
     /// answered from the composer; an elevated Claude one too, its claude.exe started through a UAC prompt (M.ORCH-T4886). A raw
     /// command line, an elevated start of another provider or a process with no link to ChatHost stays a terminal. An explicit
     /// <see cref="Terminal"/> is kept for every provider (owner, 2026-12-13, M.ORCH-T4929): the CLI itself runs under its own
-    /// TermHost and shows in its CLIProxy, drawn as the terminal draws it.
+    /// CliHost and shows in its CLIProxy, drawn as the terminal draws it.
     /// </summary>
     internal static string KindOf(DashboardModel model, NewCliCommand p) =>
         p.Kind == Terminal ? Terminal
@@ -120,7 +120,7 @@ public static class NewCli
     public static bool Start(DashboardModel model, NewCliCommand p)
     {
         if (p.Machine is not null) return false;
-        // Only the daemon starts a CLI (M.ORCH-T5045): it checks the start and is the TermHost's only parent.
+        // Only the daemon starts a CLI (M.ORCH-T5045): it checks the start and is the CliHost's only parent.
         var started = Engine.EngineDirect.StartCli(new(p.Login, p.Repo, Engine.Contract.EngineCliMode.Terminal, p.Provider, p.Model, p.Prompt,
             p.Elevated ? true : null, p.CommandLine, p.Title), TimeSpan.FromSeconds(model.Store.LoadSettings().EngineCliStartWaitSeconds));
         if (started is { Ok: true, Id: { } added } && !p.OpenWindow) CliVisibility.KeepHeadless(added);
@@ -150,7 +150,7 @@ public static class NewCli
         return started is { Ok: true, Id: { } id } ? id : throw new InvalidOperationException(started.Message);
     }
 
-    /// <summary>Starts <paramref name="p"/>'s CLI headless under its own TermHost in this process (the daemon's engine.cli.start,
+    /// <summary>Starts <paramref name="p"/>'s CLI headless under its own CliHost in this process (the daemon's engine.cli.start,
     /// M.ORCH-T5044): its session id, or null with why (also logged).</summary>
     public static (string? Id, string Line) StartHere(JsonStore store, SessionControl control, NewCliCommand p)
     {
@@ -194,7 +194,7 @@ public static class NewCli
         return (id, $"{target.Title}: started {provider} on {p.Login}");
     }
 
-    /// <summary>Starts <paramref name="request"/>'s CLI headless in a new TermHost (its <c>.pane</c> sidecar first, so any
+    /// <summary>Starts <paramref name="request"/>'s CLI headless in a new CliHost (its <c>.pane</c> sidecar first, so any
     /// dashboard docks it once the host registers): a new CLI's, or a restored tab's exactly as saved. Answers its session id;
     /// throws <see cref="InvalidOperationException"/> with why when the memory or disk guard holds new work or it couldn't start.</summary>
     public static string StartPane(JsonStore store, PaneRequest request, bool checkGuards = true)

@@ -8,7 +8,7 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Status;
 
 /// <summary>
-/// The daemon's side of the <see cref="AppBus.Clis"/> kind (M.ORCH-T4979): every CLI running on this machine (each live TermHost
+/// The daemon's side of the <see cref="AppBus.Clis"/> kind (M.ORCH-T4979): every CLI running on this machine (each live CliHost
 /// session in <see cref="TermSessions.Enumerate()"/>), with whether its own window is shown (a viewer holds the session's
 /// <see cref="TermViewerSlot"/>) and that window's pid, and its badge (<see cref="TermActivity"/>: busy, idle or asking). It looks
 /// every <see cref="Every"/>, and at once when poked (<see cref="Poke"/>: the hub's TermSessionChanged, a CLI started or ended),

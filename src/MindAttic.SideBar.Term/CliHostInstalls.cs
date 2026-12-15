@@ -4,19 +4,19 @@ using System.Globalization;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The side-by-side TermHost installs (M.ORCH-T932, spike docs/spikes/cli-host-viewer.md section 7): each build lives in its own
+/// The side-by-side CliHost installs (M.ORCH-T932, spike docs/spikes/cli-host-viewer.md section 7): each build lives in its own
 /// folder, <c>&lt;install dir&gt;\TermHost\&lt;version&gt;\</c>, and an install or redeploy never stops or overwrites a folder.
 /// Running CLIs keep the host binary they started on; new sessions start on the newest (<see cref="Newest"/>); a folder older
 /// than the newest is deleted once no process runs from it (<see cref="Cleanup(string, string)"/>).
 /// <para>A folder is named <c>&lt;major&gt;.&lt;minor&gt;.&lt;patch&gt;-&lt;yyyyMMddHHmmss&gt;</c>: the assembly version, then the exe's
 /// build time (UTC), so two builds of one version still order. The stamp is optional, <c>1.0.0</c> alone is valid.</para>
 /// </summary>
-public static class TermHostInstalls
+public static class CliHostInstalls
 {
-    /// <summary>The folder under the install dir that holds the TermHost versions.</summary>
-    public const string FolderName = "TermHost";
-    /// <summary>The TermHost executable's file name, in each version folder.</summary>
-    public const string ExeName = MindAttic.SideBar.Platform.SideBarNames.TermHost + ".exe";
+    /// <summary>The folder under the install dir that holds the CliHost versions.</summary>
+    public const string FolderName = "TermHost"; // legacy runtime name, kept so live CLIs and v163 peers keep working
+    /// <summary>The CliHost executable's file name, in each version folder.</summary>
+    public const string ExeName = MindAttic.SideBar.Platform.SideBarNames.CliHost + ".exe";
     /// <summary>The format of the build-time stamp (UTC) in a version folder's name.</summary>
     public const string StampFormat = "yyyyMMddHHmmss";
 
@@ -28,7 +28,7 @@ public static class TermHostInstalls
     }
 
     /// <summary>An exe's file name as this OS writes it (M.ORCH-T4750): unchanged on Windows; on macOS and Linux a .NET app host has no
-    /// <c>.exe</c>, so the TermHost, Gateway and TermViewer installs are found there too.</summary>
+    /// <c>.exe</c>, so the CliHost, Gateway and TermViewer installs are found there too.</summary>
     public static string OnThisOs(string exeFile) =>
         OperatingSystem.IsWindows() || !exeFile.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? exeFile : exeFile[..^4];
 
@@ -50,7 +50,7 @@ public static class TermHostInstalls
         return new Installed(name, version, stamp, directory, exeFile);
     }
 
-    /// <summary>The installed versions that hold a TermHost exe, oldest first. Empty when the root is missing.</summary>
+    /// <summary>The installed versions that hold a CliHost exe, oldest first. Empty when the root is missing.</summary>
     public static IReadOnlyList<Installed> List(string root, string exeFile = ExeName)
     {
         if (!Directory.Exists(root)) return [];
@@ -68,11 +68,11 @@ public static class TermHostInstalls
     public static List<Installed> Sort(IEnumerable<Installed> versions) =>
         [.. versions.OrderBy(v => v.Version).ThenBy(v => v.Stamp, StringComparer.Ordinal).ThenBy(v => v.Name, StringComparer.Ordinal)];
 
-    /// <summary>The newest installed TermHost under <paramref name="root"/>, or null when none is installed.
+    /// <summary>The newest installed CliHost under <paramref name="root"/>, or null when none is installed.
     /// Whatever starts a host (TermLauncher.Start, M.ORCH-T925) takes its exe from here.</summary>
     public static Installed? Newest(string root, string exeFile = ExeName) => List(root, exeFile) is { Count: > 0 } all ? all[^1] : null;
 
-    /// <summary>The newest TermHost exe under the install dir, or null.</summary>
+    /// <summary>The newest CliHost exe under the install dir, or null.</summary>
     public static string? ResolveExe(string installDir) => Newest(Root(installDir))?.Exe;
 
     /// <summary>
@@ -97,7 +97,7 @@ public static class TermHostInstalls
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path.TrimEnd('\\'); }
     }
 
-    /// <summary>The main-module paths of every running TermHost, under its Orchestrator name or the SideBar one an interim build ran under. Null when one can't be read (access denied): nothing may then
+    /// <summary>The main-module paths of every running CliHost, under its Orchestrator name or the SideBar one an interim build ran under. Null when one can't be read (access denied): nothing may then
     /// be deleted, since that process could be running from any folder.</summary>
     public static IReadOnlyList<string>? RunningExePaths(string exeFile = ExeName)
     {
@@ -118,7 +118,7 @@ public static class TermHostInstalls
         finally
         {
             // Every one, those after an early return too (M.ORCH-T1018: they leaked their handles on each cleanup pass, for the
-            // TermHost, Gateway and TermViewer installs alike, which all come through here).
+            // CliHost, Gateway and TermViewer installs alike, which all come through here).
             foreach (var p in processes) p.Dispose();
         }
     }
@@ -194,7 +194,7 @@ public static class TermHostInstalls
 
 /// <summary>
 /// The side-by-side team gateway installs (M.ORCH-T967): the same <c>&lt;version&gt;-&lt;stamp&gt;</c> folders as
-/// <see cref="TermHostInstalls"/>, under <c>&lt;install dir&gt;\Gateway\</c>. The daemon's GatewaySupervisor resolves the exe here;
+/// <see cref="CliHostInstalls"/>, under <c>&lt;install dir&gt;\Gateway\</c>. The daemon's GatewaySupervisor resolves the exe here;
 /// a running gateway keeps its folder until it exits (a restart picks the newest), and a folder nothing runs from is cleaned up.
 /// </summary>
 public static class GatewayInstalls
@@ -208,21 +208,21 @@ public static class GatewayInstalls
     public static string Root(string installDir) => Path.Combine(installDir, FolderName);
 
     /// <summary>The installed versions under <paramref name="root"/> that hold the exe, oldest first; empty when the root is missing.</summary>
-    public static IReadOnlyList<TermHostInstalls.Installed> List(string root) => TermHostInstalls.List(root, ExeName);
+    public static IReadOnlyList<CliHostInstalls.Installed> List(string root) => CliHostInstalls.List(root, ExeName);
 
     /// <summary>The newest installed version under <paramref name="root"/>, or null when none is installed.</summary>
-    public static TermHostInstalls.Installed? Newest(string root) => TermHostInstalls.Newest(root, ExeName);
+    public static CliHostInstalls.Installed? Newest(string root) => CliHostInstalls.Newest(root, ExeName);
 
     /// <summary>The newest Gateway exe under the install dir, or null.</summary>
     public static string? ResolveExe(string installDir) => Newest(Root(installDir))?.Exe;
 
     /// <summary>Deletes the version folders under <paramref name="root"/> that are older than the newest and nothing runs from; returns the names deleted.</summary>
-    public static IReadOnlyList<string> Cleanup(string root) => TermHostInstalls.Cleanup(root, ExeName);
+    public static IReadOnlyList<string> Cleanup(string root) => CliHostInstalls.Cleanup(root, ExeName);
 }
 
 /// <summary>
 /// The side-by-side standalone TermViewer installs (M.ORCH-T960): the same <c>&lt;version&gt;-&lt;stamp&gt;</c> folders as
-/// <see cref="TermHostInstalls"/>, under <c>&lt;install dir&gt;\TermViewer\</c>. The daemon's fallback viewers start the newest; an
+/// <see cref="CliHostInstalls"/>, under <c>&lt;install dir&gt;\TermViewer\</c>. The daemon's fallback viewers start the newest; an
 /// open viewer keeps its folder until it closes, and a folder nothing runs from is cleaned up.
 /// </summary>
 public static class TermViewerInstalls
@@ -236,14 +236,14 @@ public static class TermViewerInstalls
     public static string Root(string installDir) => Path.Combine(installDir, FolderName);
 
     /// <summary>The installed versions under <paramref name="root"/> that hold the exe, oldest first; empty when the root is missing.</summary>
-    public static IReadOnlyList<TermHostInstalls.Installed> List(string root) => TermHostInstalls.List(root, ExeName);
+    public static IReadOnlyList<CliHostInstalls.Installed> List(string root) => CliHostInstalls.List(root, ExeName);
 
     /// <summary>The newest installed version under <paramref name="root"/>, or null when none is installed.</summary>
-    public static TermHostInstalls.Installed? Newest(string root) => TermHostInstalls.Newest(root, ExeName);
+    public static CliHostInstalls.Installed? Newest(string root) => CliHostInstalls.Newest(root, ExeName);
 
     /// <summary>The newest TermViewer exe under the install dir, or null.</summary>
     public static string? ResolveExe(string installDir) => Newest(Root(installDir))?.Exe;
 
     /// <summary>Deletes the version folders under <paramref name="root"/> that are older than the newest and nothing runs from; returns the names deleted.</summary>
-    public static IReadOnlyList<string> Cleanup(string root) => TermHostInstalls.Cleanup(root, ExeName);
+    public static IReadOnlyList<string> Cleanup(string root) => CliHostInstalls.Cleanup(root, ExeName);
 }

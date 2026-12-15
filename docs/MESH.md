@@ -68,7 +68,7 @@ through its peer key, with no hub policy needed:
   It goes through the same checks as a local start there: login locks, the CLIs-per-login limit, the memory and disk
   guards. On top of those, it refuses a login not signed in on that PC (nobody is there for a browser sign-in) and a repo
   whose pin names another PC or login. A roster repo not cloned there yet is cloned by the Launcher's `host --path`.
-- `DELETE /sessions/{id}` ends that CLI's TermHost.
+- `DELETE /sessions/{id}` ends that CLI's CliHost.
 - The receiving PC's gateway audit log records every remote start, stop and refusal as `peer <asking PC>: ...`.
 - A PC whose Orchestrator predates remote starts answers 404. The asking PC then says "update that machine" and does not
   fail. The mesh protocol number is unchanged.

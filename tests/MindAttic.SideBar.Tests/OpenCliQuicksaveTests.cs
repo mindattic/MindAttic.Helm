@@ -8,7 +8,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>The open-CLI seam (M.ORCH-T4110): a forced quicksave runs over whatever CLIs the host gives, Core handles
-/// <c>cmd.sessions.quicksaveShown</c> on them, and a host with no panes lists the TermHost sessions behind its tabs.</summary>
+/// <c>cmd.sessions.quicksaveShown</c> on them, and a host with no panes lists the CliHost sessions behind its tabs.</summary>
 [TestFixture]
 public sealed class OpenCliQuicksaveTests
 {
@@ -126,7 +126,7 @@ public sealed class OpenCliQuicksaveTests
         model.Tabs.Put("a@x.com", new TabEntry("t4", TabKind.Terminal, "Peer", TabState.Idle, null, "", Node: "other-pc"));
         model.Tabs.Put("a@x.com", new TabEntry("t5", TabKind.Chat, "Chat", TabState.Idle, null, ""));
         var typed = new List<string>();
-        var clis = new TermHostOpenClis(model, () =>
+        var clis = new CliHostOpenClis(model, () =>
         [
             new TermSessionRecord { Id = "t1", Cwd = @"D:\repo" },
             new TermSessionRecord { Id = "t2", IsMenu = true },

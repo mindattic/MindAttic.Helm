@@ -12,7 +12,7 @@ public sealed record DiscoveredRepo(string Name, string Path);
 /// Services.ProjectDiscovery/Menus.DiscoverProjectsMenu offer new repos at startup; <see cref="Append"/> writes the ones picked
 /// back into the same settings.json, as the {name, path, repoUrl} entries <see cref="ProjectRoster.Load"/> reads, leaving every
 /// other entry and field in the file untouched. The Launcher's write side also writes a Windows Terminal colour scheme for the
-/// new project's tab; that has nothing to plug into here, since Orchestrator hosts CLIs as embedded TermHost panes, never `wt`
+/// new project's tab; that has nothing to plug into here, since Orchestrator hosts CLIs as embedded CliHost panes, never `wt`
 /// tabs, and already has its own login colour concept (LoginLook/MainWindow.ChangeColor) for the thing a tab's colour actually
 /// is in this app.
 /// </summary>

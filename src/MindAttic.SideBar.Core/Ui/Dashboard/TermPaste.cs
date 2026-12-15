@@ -11,7 +11,7 @@ public sealed record TermPasteImageCommand(string SessionId, string MediaType, s
 
 /// <summary>
 /// Images for a terminal CLI (owner, 2026-12-12; M.ORCH-T4900). A chat takes a pasted image as an image block; a CLI on a
-/// TermHost reads one from a file path typed in its prompt, as Claude Code does. So the bridge page hands the image here, it is
+/// CliHost reads one from a file path typed in its prompt, as Claude Code does. So the bridge page hands the image here, it is
 /// saved under <see cref="Folder"/>, and the page puts the path on its input line. Images only (PNG, JPEG, GIF, WebP), any size:
 /// the CLI that reads one applies its own limits; files older than a day are swept as new ones land.
 /// </summary>

@@ -102,9 +102,9 @@ public sealed class HostSessionScannerTests
         Assert.That(cache.Keys, Is.EqualTo(new[] { 2 }), "a pid no longer running leaves the cache");
     }
 
-    // M.ORCH-T3324: a claude.exe pane TermHost starts itself is found by its registry record and its TermHost pipe.
+    // M.ORCH-T3324: a claude.exe pane CliHost starts itself is found by its registry record and its CliHost pipe.
     [Test]
-    public void A_termhost_claude_pane_is_a_host_session_on_its_termhost_pipe()
+    public void A_clihost_claude_pane_is_a_host_session_on_its_clihost_pipe()
     {
         var claude = new Term.TermSessionRecord { Id = "abc", HostPid = 42, Pipe = "mindattic-term-u-abc", Cwd = @"D:\r", CommandLine = @"""C:\bin\claude.exe"" --model x" };
         var launcher = new Term.TermSessionRecord { Id = "def", HostPid = 43, CommandLine = @"MindAttic.Launcher.exe host --path D:\r" };

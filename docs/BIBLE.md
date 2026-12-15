@@ -36,7 +36,7 @@ spends each 5-hour usage window to just under its limit, never over.
  statusline -> ~/.claude/claude-usage.json -->  Daemon (Scheduler job, every 15s)
  transcripts -> ~/.claude/projects/**.jsonl ->    measure -> pace -> steer
  hooks <- ~/.claude/rl-status.json <----------   Dashboard (WPF)   CLI (orchestrator)
-   pace-gate / context-gate (AgentGate)          TermHost (ConPTY) -> TermViewer / Gateway
+   pace-gate / context-gate (AgentGate)          CliHost (ConPTY) -> TermViewer / Gateway
  /allocate -> orchestrator next --claim  ------>  MindAttic.Tickets (Tickets.db)
 ```
 
@@ -47,13 +47,13 @@ spends each 5-hour usage window to just under its limit, never over.
 | `MindAttic.Orchestrator.Wpf` | the dashboard (`MindAttic.Orchestrator.Wpf.exe`, named `MindAttic.Orchestrator.Desktop.exe` before the Electron UI) |
 | `MindAttic.Orchestrator.Daemon` | the headless daemon: keeps budget, pace and hooks current |
 | `MindAttic.Orchestrator.Cli` | the `orchestrator` CLI (Spectre.Console) |
-| `MindAttic.SideBar.Term`, `.TermHost`, `.Term.Wpf`, `.TermViewer` | hosted CLIs on ConPTY that outlive the dashboard, and their viewers |
+| `MindAttic.SideBar.Term`, `.CliHost`, `.Term.Wpf`, `.TermViewer` | hosted CLIs on ConPTY that outlive the dashboard, and their viewers |
 | `MindAttic.Orchestrator.Gateway` | team gateway serving hosted CLIs over TLS; off by default |
 | `tests/MindAttic.SideBar.Tests` | NUnit tests, including the Python hooks run for real |
 
 ### 4.2 Domain model
 Login (an account's token pool), window (5-hour and weekly), pace target and cutoff, allowance (subagent slots),
-hold and stop, ticket claim and lease, hosted session (TermHost), resource ledger entry, health report, milestone.
+hold and stop, ticket claim and lease, hosted session (CliHost), resource ledger entry, health report, milestone.
 
 ### 4.3 Key services
 `Budget/Pacer.cs` (pace and allowance), `Setup/AgentGate.cs` (generates the pace and context gate hooks),
@@ -74,14 +74,14 @@ Inherits `MindAttic.HouseRules.md` by reference.
 6. {#ORCH-LAW-6} Verification inside work is build-only; tests run only on the owner's `/test`.
 7. {#ORCH-LAW-7} Everything the Orchestrator creates (processes, scratch, logs) is registered and reclaimed; delete
    only what is proven delivered.
-8. {#ORCH-LAW-8} Redeploy only through `run.ps1`, which obeys the busy gate; a TermHost is never stopped, so hosted
+8. {#ORCH-LAW-8} Redeploy only through `run.ps1`, which obeys the busy gate; a CliHost is never stopped, so hosted
    CLIs survive.
 
 ## 6. Verified state {#ORCH-§6}
 - In daily use (README badge). Pacing, the stop, `/allocate`, per-CLI logins, lock and move, health probes.
 - Resource ownership epic (M.ORCH-T1673): Job Objects, resource ledger and sweeper, startup orphan sweep, disk floor,
   heavy-process lease, growth caps, all landed.
-- Week-long growth bounded (M.ORCH-T1611, cb9bc66b): hourly prune of MindAttic.Log and finished TermHost logs.
+- Week-long growth bounded (M.ORCH-T1611, cb9bc66b): hourly prune of MindAttic.Log and finished CliHost logs.
 - Pacer tunables moved to Vault settings (M.ORCH-T2336, d41ae8cf).
 - Recent bughunts of Core and AgentGate landed (M.ORCH-T2312..T2346).
 
@@ -99,5 +99,5 @@ A change is done when the solution builds on `main`, the change is committed wit
 - **Allowance**: how many subagents may run at once across every CLI.
 - **Hold / stop**: a delayed tool call / a refused one.
 - **Login**: one Claude account's token pool; each CLI runs on one.
-- **TermHost**: the process that owns a hosted CLI on a ConPTY.
+- **CliHost**: the process that owns a hosted CLI on a ConPTY.
 - **SIDEBAR**: `MindAttic.SideBar.SIDEBAR`, a second checkout of this repo; it has no charter of its own.

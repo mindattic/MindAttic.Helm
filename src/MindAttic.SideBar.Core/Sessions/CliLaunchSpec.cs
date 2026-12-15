@@ -2,7 +2,7 @@ using MindAttic.SideBar.Term;
 
 namespace MindAttic.SideBar.Sessions;
 
-/// <summary>Where a hosted CLI is shown once it runs (the CLI hosting decision, M.ORCH-T3310). Its TermHost is the same in every
+/// <summary>Where a hosted CLI is shown once it runs (the CLI hosting decision, M.ORCH-T3310). Its CliHost is the same in every
 /// mode: only the viewer differs.</summary>
 public enum CliHostMode
 {
@@ -22,7 +22,7 @@ public enum CliHostMode
 /// Everything needed to start a vanilla CLI (claude.exe, or another provider's) for a login in a repo (M.ORCH-T3316): the
 /// contract every launcher takes (a Claude pane, another provider's, clone-on-open, start-on-a-peer's POST /sessions), with
 /// what each field becomes on its command line written down in docs/contracts/CLI_LAUNCH.md.
-/// <para>The CLI starts under its own TermHost through <see cref="TermLauncher"/>, never a parallel path:
+/// <para>The CLI starts under its own CliHost through <see cref="TermLauncher"/>, never a parallel path:
 /// <see cref="ToTermLaunchSpec"/> turns this into a <see cref="TermLaunchSpec"/>, whose host gets <c>--cwd</c>, <c>--title</c>,
 /// <c>--login</c>, <c>--repo</c> and the variables (<c>CLAUDE_CONFIG_DIR</c>, the agent id) on its environment.</para>
 /// <para>Precondition: <see cref="WorkingDirectory"/> is the repo's checkout, already ensured (cloned and current) before launch.

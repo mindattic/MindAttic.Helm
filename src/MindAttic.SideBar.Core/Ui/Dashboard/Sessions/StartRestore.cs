@@ -5,7 +5,7 @@ namespace MindAttic.SideBar.Ui.Dashboard.Sessions;
 
 /// <summary>
 /// Session restore for a host with no panes (M.ORCH-T4085), as WPF's SessionRestore does for its own: at start the last run's
-/// file is read and rotated aside, and its tabs whose TermHost died since come back on their own (M.ORCH-T1867) through the
+/// file is read and rotated aside, and its tabs whose CliHost died since come back on their own (M.ORCH-T1867) through the
 /// open-CLI seam (<see cref="IOpenClis.Reopen"/>); from then on the open CLIs are written to <see cref="SessionRestoreStore"/>'s
 /// file whenever the tabs slice changes, and once more, marked clean, at exit. While another running dashboard owns the current
 /// file (WPF, which keeps more of its tabs, wrote it and still runs) this host neither reads nor writes it, so the two never
@@ -46,7 +46,7 @@ public sealed class StartRestore(DashboardModel model, SessionRestoreStore? stor
             }
             owned = true;
             Previous = current;
-            var own = OpenClis.For(model) as TermHostOpenClis;
+            var own = OpenClis.For(model) as CliHostOpenClis;
             if (own is not null) own.Previous = current;
             var rotated = store.Rotate();
             if (Previous is not { } previous) return [];
@@ -119,12 +119,12 @@ public sealed class StartRestore(DashboardModel model, SessionRestoreStore? stor
 
     private void Reported(string? shown)
     {
-        if (OpenClis.For(model) is TermHostOpenClis own && own.Chose(shown)) Changed();
+        if (OpenClis.For(model) is CliHostOpenClis own && own.Chose(shown)) Changed();
     }
 
     private void Changed()
     {
-        if (OpenClis.For(model) is TermHostOpenClis own)
+        if (OpenClis.For(model) is CliHostOpenClis own)
         {
             var (shown, chosen) = own.Kept();
             model.Sessions.Keep(shown, chosen);
@@ -153,7 +153,7 @@ public sealed class StartRestore(DashboardModel model, SessionRestoreStore? stor
     }
 
     /// <summary>The host is exiting on its own: the last state written again, marked clean, and nothing after it. Its CLIs run
-    /// on in their TermHosts, so the next start reopens only the ones whose host died meanwhile.</summary>
+    /// on in their CliHosts, so the next start reopens only the ones whose host died meanwhile.</summary>
     public void Exit(string reason = "exit")
     {
         lock (gate)

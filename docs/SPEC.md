@@ -32,7 +32,7 @@ epic [M.ORCH-T2912](#e22-mesh-wide-synchronized-ui--morch-t2912--planned-1100) b
 - Pacing and the hard stop for every login (5-hour target, weekly reserve, subagent allowance, pace ledger).
 - Logins, people and organizations: per-CLI logins, orgs, members, move, rebalance, lock.
 - Ticket allocation: `/allocate`, the workspace queue, dispatch rules, suites on main, repo windows and guards.
-- Hosted terminals (TermHost), the team gateway and team wall, the remote host VM, the phone layout.
+- Hosted terminals (CliHost), the team gateway and team wall, the remote host VM, the phone layout.
 - The dashboard: per-login views, agent board, inbox, plans, reminders, a Roadmap entry that opens Tickets Desktop's roadmap, settings in Vault.
 - Watching and machine safety: stuck/stale detection, resource ownership, RAM and disk floors, health probes.
 - Install, setup, redeploy, data and backups, drift and duplication audit.
@@ -170,7 +170,7 @@ Approved leaf tasks are worked around the clock by subagents in each repo's own 
 
 ### E4. Hosted terminals and remote access — M.ORCH-T2454 — built
 #### F4.1 Hosted CLIs — M.ORCH-T2455 — built
-- **S4.1.1 TermHost sessions outlive the dashboard** — M.ORCH-T925 — built
+- **S4.1.1 CliHost sessions outlive the dashboard** — M.ORCH-T925 — built
 - **S4.1.2 Dock and undock** — M.ORCH-T1448 — built
 - **S4.1.3 Park an idle CLI** — M.ORCH-T1739 — built
 
@@ -259,7 +259,7 @@ Approved leaf tasks are worked around the clock by subagents in each repo's own 
   point at the Convergence names (related to GG-T2261).
 
 (E16 "Loose ends", M.ORCH-T2353, was a bucket and is dissolved: its features moved into E14 and E15, MAT-T462. Its
-wont-do feature F16.1 Launcher handoff, M.ORCH-T2362, is superseded by the TermHost work T2410/T2411/T2414.)
+wont-do feature F16.1 Launcher handoff, M.ORCH-T2362, is superseded by the CliHost work T2410/T2411/T2414.)
 
 ### E17. Jobs and pipelines — M.ORCH-T2475 — MS-109 (500)
 #### F17.1 Jobs from a goal — M.ORCH-T2476 — MS-109 (590)
@@ -480,7 +480,7 @@ built yet.
   Given a narrow window or a phone over RDP, when it renders, then compact mode and the phone layout work as in WPF.
 #### F24.7 Terminal pages — M.ORCH-T3601 — planned
 - **S24.7.1 Terminal CLIs work in Electron** — M.ORCH-T3602
-  Given any TermHost CLI, when the person opens it in Electron, then they can type, paste, resize, copy, scroll and use
+  Given any CliHost CLI, when the person opens it in Electron, then they can type, paste, resize, copy, scroll and use
   the mouse, with the WPF TerminalView's extras.
 #### F24.8 Dashboard panels in Electron — M.ORCH-T3603 — planned
 - **S24.8.1 The person hears about what needs them** — M.ORCH-T3604
@@ -555,7 +555,7 @@ built yet.
 
 #### E26. The WPF shell, a fourth frontend — M.ORCH-T4333 — planned (1600)
 Owner request 2026-12-08: rebuild the WPF app the way Electron, Tauri and MAUI are built, a thin shell over the shared
-backend (Core, Daemon, Gateway, UiHost, TermHost, ChatHost) and mesh, so four identical applications in four
+backend (Core, Daemon, Gateway, UiHost, CliHost, ChatHost) and mesh, so four identical applications in four
 architectures run on one code base. The shell is `src\MindAttic.Orchestrator.WpfShell`, not one of the three frozen WPF
 projects (M.ORCH-T3807); design and rules in [electron/wpf-shell.md](electron/wpf-shell.md). Since M.ORCH-T4578
 (2026-12-09) its window is the WPF kit's `WebShellWindow` showing the same React renderer as Electron, Tauri and MAUI, so
@@ -667,7 +667,7 @@ nodes, F25.8 holds.
 ## E27. Code-tab CLIs across the mesh — M.ORCH-T3484 — built in part (1900)
 Owner goal 2026-12-06: twelve or more interactive Claude CLIs across SnowCrash, Omni and later nodes, worked from any
 window, each read like the desktop app's Code tab, with one wall showing which needs you. Every one stays a real `claude`
-CLI hosted in TermHost so pacing and `/allocate` are unchanged. First built in the WPF dashboard; SideBar keeps the engine
+CLI hosted in CliHost so pacing and `/allocate` are unchanged. First built in the WPF dashboard; SideBar keeps the engine
 side and its Electron renderer carries the UI (M.ORCH-T4934 left the WPF-only stories behind). As built:
 FEATURES.md "CLIs across the mesh" and MESH_ARCHITECTURE.md section k. Acceptance for the epic: with 12 or more CLIs on
 two nodes, every window lists every CLI, a CLI waiting on you on either node finds you, and each paces and allocates on

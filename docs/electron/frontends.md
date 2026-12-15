@@ -36,14 +36,14 @@ a way that shuts them out. Anything marked **proposal** is not in the code.
                                   : JSON-RPC 2.0 slices, cmd.*, chat.*
                                   v                                   
 +-------------------------- backend hosts ---------------------------+
-| UiHost /ui /term, ChatHost /chat, Gateway, TermHost, Daemon, Core  |
+| UiHost /ui /term, ChatHost /chat, Gateway, CliHost, Daemon, Core  |
 +--------------------------------------------------------------------+
 ```
 
 (Drawn through the shared aligner, `MindAttic.Helpers.Ascii.Tool`.)
 
 **Backend hosts.** UiHost (`src/MindAttic.SideBar.UiHost`: `/ui` from `UiHostOptions.SocketPath`, `/term` from
-`TermSocket.Path`), ChatHost (`/chat`), the Gateway, TermHost and the Daemon over Core. They are the same for every
+`TermSocket.Path`), ChatHost (`/chat`), the Gateway, CliHost and the Daemon over Core. They are the same for every
 shell ([architecture.md](architecture.md) sections 2 to 5). What a page may read and call is exactly the Orchestrator
 contract (`src/MindAttic.SideBar.Contract/src/contract.ts`, generated into `Core/Ui/Contract`); nothing else.
 

@@ -68,10 +68,10 @@ public sealed record TermHubPolicy
     /// <summary>How long a consent request waits for the session owner's answer before the viewer is left watching.</summary>
     [JsonPropertyName("consentSeconds")] public double ConsentSeconds { get; init; } = DefaultConsentSeconds;
 
-    /// <summary>The default wait for a member's TermHost to register after it's started under their account, seconds.</summary>
+    /// <summary>The default wait for a member's CliHost to register after it's started under their account, seconds.</summary>
     public const double DefaultStartWaitSeconds = 15;
 
-    /// <summary>How long the gateway waits for a TermHost it started under a member's own account to write its registry file before
+    /// <summary>How long the gateway waits for a CliHost it started under a member's own account to write its registry file before
     /// answering the start (hub phase 2b, M.ORCH-T1667); the Vault's HubMemberStartWaitSeconds.</summary>
     [JsonPropertyName("startWaitSeconds")] public double StartWaitSeconds { get; init; } = DefaultStartWaitSeconds;
 

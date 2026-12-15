@@ -3,7 +3,7 @@
   <Project Path="src/MindAttic.SideBar.Cli/MindAttic.SideBar.Cli.csproj" />
   <Project Path="src/MindAttic.SideBar.Platform/MindAttic.SideBar.Platform.csproj" />
   <Project Path="src/MindAttic.SideBar.Term/MindAttic.SideBar.Term.csproj" />
-  <Project Path="src/MindAttic.SideBar.TermHost/MindAttic.SideBar.TermHost.csproj" />
+  <Project Path="src/MindAttic.SideBar.CliHost/MindAttic.SideBar.CliHost.csproj" />
   <Project Path="src/MindAttic.SideBar.Gateway/MindAttic.SideBar.Gateway.csproj" />
   <Project Path="src/MindAttic.SideBar.Daemon/MindAttic.SideBar.Daemon.csproj" />
   <Project Path="src/MindAttic.SideBar.Rendezvous/MindAttic.SideBar.Rendezvous.csproj" />

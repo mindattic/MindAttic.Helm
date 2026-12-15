@@ -3,7 +3,7 @@ using System.IO.Pipes;
 using System.Security.Principal;
 using MindAttic.SideBar.Sessions;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
@@ -13,7 +13,7 @@ namespace MindAttic.SideBar.Tests;
 /// security. Nothing here elevates or raises a UAC prompt: the start goes through fakes, and the one real pipe is a throwaway
 /// one this (unelevated) test process creates for itself.
 /// </summary>
-public sealed class ElevatedTermHostTests
+public sealed class ElevatedCliHostTests
 {
     private static readonly SecurityIdentifier SomeUser = new("S-1-5-21-1111111111-2222222222-3333333333-1001");
 

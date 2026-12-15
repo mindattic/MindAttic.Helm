@@ -14,7 +14,7 @@ public static class TermSessionStates
 }
 
 /// <summary>
-/// One live TermHost session (M.ORCH-T925): what its registry file,
+/// One live CliHost session (M.ORCH-T925): what its registry file,
 /// <c>%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator\terms\&lt;id&gt;.json</c>, holds and what a <c>term-session</c> bus message
 /// carries (<see cref="TermSessionEvent"/>). The host writes it when it starts, rewrites it when its title, size or state
 /// changes, and deletes it when it exits. <see cref="HostPid"/> with <see cref="HostStartUtc"/> names the host process exactly, so
@@ -26,10 +26,10 @@ public record TermSessionRecord
     /// <summary>The session id, which names its pipe, log and registry file.</summary>
     [JsonPropertyName("id")] public string Id { get; init; } = "";
 
-    /// <summary>The TermHost process's pid.</summary>
+    /// <summary>The CliHost process's pid.</summary>
     [JsonPropertyName("hostPid")] public int HostPid { get; init; }
 
-    /// <summary>When the TermHost process started (UTC), as Windows reports it: a process with <see cref="HostPid"/> that started
+    /// <summary>When the CliHost process started (UTC), as Windows reports it: a process with <see cref="HostPid"/> that started
     /// at another time is a reused pid, not this host.</summary>
     [JsonPropertyName("hostStartUtc")] public DateTime HostStartUtc { get; init; }
 

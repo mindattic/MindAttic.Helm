@@ -340,7 +340,7 @@ same channel checked against the manifest, into `mesh-deploy\<app>-<commit>`; on
 manifest beside that folder as `mesh-deploy\<app>-<commit>.manifest.json` (`app`, `commit`, `version`, and `files` each
 with `path`, `size` and `sha256`), drops the empty `.partial` folder, and installs the build from there without building
 it (`orchestrator node update --app --commit --staged <folder>` here: update-node-app.ps1 -Staged and run.ps1 -Staged,
-which checks every file against the manifest again and keeps the busy gate and TermHost survival, T3799, T3815) and
+which checks every file against the manifest again and keeps the busy gate and CliHost survival, T3799, T3815) and
 answers with its exit code within `MeshDeployTimeoutMinutes`. Only members the roster names as issuers may open `deploy`
 (`DeployChannel.FromIssuers`). `ShipOrFallbackAsync` takes today's path when there is no link or the peer refuses the
 channel. The daemon passes these five settings to the Gateway as `--mesh-file-chunk-kb`, `--mesh-file-max-mb`,
@@ -350,7 +350,7 @@ deploy` choosing the channel needs a route from the CLI to the Gateway's link ma
 The folder a sender ships is the layout run.ps1 -Staged installs, with the manifest naming every file in it and nothing
 else there (a file the manifest doesn't name, or a missing one, stops the install): for MindAttic.Orchestrator,
 `MindAttic.Orchestrator.Wpf.exe` (required), `MindAttic.Orchestrator.Daemon.exe` and `.publish.json` at the top, and the
-`Cli`, `TermHost`, `Gateway` and `TermViewer` folders, each installed only when it holds its exe (a build without `Cli`
+`Cli`, `CliHost`, `Gateway` and `TermViewer` folders, each installed only when it holds its exe (a build without `Cli`
 leaves the installed CLI as it is). The manifest's `commit` is the one `--commit` names. An app whose run.ps1 takes no
 -Staged is built from the commit as before.
 
@@ -452,7 +452,7 @@ takes in while keeping its own copy after an edit or a pushed row, not only on i
 carry the session's or chat's id in the `channel.open` metadata (`session` and `mode` = `watch`; `chat`), and the handler answers
 once more (`ChannelAdmission`, a `ChannelAnswer`) after its own ACL decides, before anything else crosses; a refusal there is a
 `StreamRefusedException`, final, never retried on the other path. A term-stream then carries WebSocket frames (RFC 6455 over the
-channel's stream, no upgrade, no keep-alive), one TermHost frame per binary message, exactly as `/sessions/{id}/stream`: the
+channel's stream, no upgrade, no keep-alive), one CliHost frame per binary message, exactly as `/sessions/{id}/stream`: the
 Gateway serves it with `GatewayTermChannel`, which calls the route's own `GatewayApp.ServeStreamAsync` as a mesh peer (the owner,
 peer scope, named by its roster machine), so grants, sharing, masking, pause, consent, audit and the keyboard rules don't fork,
 and the stream ends when the roster refuses the node. `TermStreamChannel.ConnectAsync` opens it over the link when the manager
@@ -464,7 +464,7 @@ message (the `chat.*` subset, notifications for what a chat streams); the chat r
 (never a peer's); `?mode=watch` only watches. The machine is resolved to its NodeId through the roster's members that
 aren't refused, and `TermStreamChannel.ConnectAsync` opens that peer's term-stream before the upgrade, with no overlay
 fallback: a machine the roster doesn't name answers 404, no link (or a channel that can't be had) 502, the peer's ACL
-refusal 404. Then the socket is accepted and TermHost frames cross both ways between a `WebSocketFrameStream` on it and
+refusal 404. Then the socket is accepted and CliHost frames cross both ways between a `WebSocketFrameStream` on it and
 the channel, each as read (a Hello's flags, `ScreenText` among them, kept), except `RefreshToken` frames, which the link
 has no credential for and drops. The client side (M.ORCH-T3882) is `GatewayClient.ConnectPeerAsync` on this machine's own
 gateway (`GatewayClient.LocalRemote`), with no token refresher; `PeerStreams` tries it first when `mesh.transport` includes
@@ -542,7 +542,7 @@ NodeId on dial), replay, downgrade, join brute force, relay abuse, secrets in lo
 ### 11.1 What listens beyond loopback (M.ORCH-T4457)
 
 Every port the own transport opens on an address other than loopback. Nothing else in the transport listens off the
-machine: the UiHost, TermHost, Daemon and CLIs stay on loopback or named pipes as before. The firewall rules are the
+machine: the UiHost, CliHost, Daemon and CLIs stay on loopback or named pipes as before. The firewall rules are the
 inbound Windows Firewall rules `setup-node.ps1` adds (M.ORCH-T4478, `Set-MeshTransportFirewall` in setup-common.ps1),
 on the Private and Domain profiles only, so a node on a network Windows calls Public takes no inbound transport traffic.
 

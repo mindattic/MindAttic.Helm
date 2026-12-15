@@ -70,7 +70,7 @@ export default defineContract({
       t.object({
         login: t.string().describe('The login (an email) it runs on; empty for the global login. Not read for a commandLine.'),
         project: t.string().describe("A roster repo's name, or a folder's full path."),
-        mode: t.enum(['terminal', 'chat']).named('EngineCliMode').describe('terminal: its own TermHost; chat: a ChatHost chat.'),
+        mode: t.enum(['terminal', 'chat']).named('EngineCliMode').describe('terminal: its own CliHost; chat: a ChatHost chat.'),
         provider: t.optional(t.string().describe('A Launcher provider key; none is Claude.')),
         model: t.optional(t.string()),
         prompt: t.optional(t.string().describe('Its first prompt.')),
@@ -84,16 +84,16 @@ export default defineContract({
       t
         .object({
           ok: t.boolean(),
-          id: t.nullable(t.string().describe("The TermHost session id (pipe mindattic-term-<user>-<id>), or a chat's id.")),
+          id: t.nullable(t.string().describe("The CliHost session id (pipe mindattic-term-<user>-<id>), or a chat's id.")),
           message: t.string().describe('What happened, or why it was not started.'),
         })
         .named('EngineCliStarted'),
-      'Starts one CLI: the daemon is the only parent of its TermHost, with that login\'s environment.',
+      'Starts one CLI: the daemon is the only parent of its CliHost, with that login\'s environment.',
     ),
     'engine.cli.stop': method(
-      t.object({ id: t.string().describe('A TermHost session id.') }),
+      t.object({ id: t.string().describe('A CliHost session id.') }),
       t.object({ ok: t.boolean(), message: t.string() }).named('EngineCliStopped'),
-      'Ends one CLI and its TermHost.',
+      'Ends one CLI and its CliHost.',
     ),
     'engine.cli.list': method(
       t.object({}),
@@ -118,7 +118,7 @@ export default defineContract({
           ),
         })
         .named('EngineClis'),
-      "Every CLI's TermHost on this machine, from the TermHosts' registry.",
+      "Every CLI's CliHost on this machine, from the CliHosts' registry.",
     ),
   },
   state: {},

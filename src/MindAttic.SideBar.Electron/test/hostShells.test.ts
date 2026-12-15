@@ -1,4 +1,4 @@
-// The Shells menu's TermHost shells and New CLI's Shell pick off Windows (M.ORCH-T4663). Run only when the owner asks: npm test.
+// The Shells menu's CliHost shells and New CLI's Shell pick off Windows (M.ORCH-T4663). Run only when the owner asks: npm test.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hostShellParams, withHostShells } from "../src/renderer/app/hostShells.ts";

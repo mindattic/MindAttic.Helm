@@ -18,7 +18,7 @@ export function hasCapability(info: Pick<HostInfo, "capabilities"> | undefined, 
 export type HostShell = HostInfo["shells"][number];
 
 /**
- * The shells the backend's TermHost offers, its default first (M.ORCH-T4662): none until host.info arrives, and none on a
+ * The shells the backend's CliHost offers, its default first (M.ORCH-T4662): none until host.info arrives, and none on a
  * backend too old to send the list.
  */
 export function hostShells(info: Pick<HostInfo, "shells"> | undefined): readonly HostShell[] {

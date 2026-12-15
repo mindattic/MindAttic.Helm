@@ -9,7 +9,7 @@ namespace MindAttic.SideBar.Budget;
 /// <summary>
 /// Claude's usage figures read off a hosted CLI's screen (M.ORCH-T1118): Claude Code's <c>/usage</c> shows the running 5-hour
 /// window ("Current session ... N% used / Resets 2:30pm (America/Chicago)") and the week ("Current week (all models) ... N% used
-/// / Resets Oct 29, 4pm (America/Chicago)"). Every hosted CLI's output already streams to the dashboard through its TermHost's
+/// / Resets Oct 29, 4pm (America/Chicago)"). Every hosted CLI's output already streams to the dashboard through its CliHost's
 /// relay, so a figure the CLI shows is written as its login's fresh reading the moment it's drawn, rather than at the
 /// statusline's next write or the meter probe's next ask (Amy's tab read wk 86% while her /usage showed 87%).
 /// </summary>

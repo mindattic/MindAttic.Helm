@@ -138,7 +138,7 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
     internal Func<string, string, string, string, bool, (string? Error, Task<bool>? CameUp)>? OpenTab { get; init; }
 
     /// <summary>Opens a ticket's Claude CLI as a chat in ChatHost and gives its chat id (M.ORCH-T4860): set only where a ChatHost link
-    /// is (UiHost, <see cref="Ui.Dashboard.NewCli.TryChatOpener"/>). Unset, as in the daemon, every ticket opens in a TermHost.</summary>
+    /// is (UiHost, <see cref="Ui.Dashboard.NewCli.TryChatOpener"/>). Unset, as in the daemon, every ticket opens in a CliHost.</summary>
     internal Func<Ui.Dashboard.ChatOpenRequest, string>? OpenChat { get; init; }
 
     /// <summary>Where <see cref="Open"/> writes a dispatched ticket's <see cref="TermPaneFile"/> sidecar; null is its default
@@ -250,13 +250,13 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
         if (Activity.NodeAdmission.StartHeld(store.LoadSettings()) is { } low) return (low, null);
         // Nor under the disk floor (M.ORCH-T1679): a new CLI's transcript, scratch and builds are what fill the last few GB.
         if (Activity.DiskGuard.StartHeld(store.LoadSettings()) is { } full) return ($"{full}; no new CLI starts until then.", null);
-        // A TermHost-hosted session (M.ORCH-T2411), not a standalone wt.exe tab (M.ORCH-T2403): registered under the claim's
+        // A CliHost-hosted session (M.ORCH-T2411), not a standalone wt.exe tab (M.ORCH-T2403): registered under the claim's
         // agent id and the assignee's login, so the dashboard's TerminalsViewModel docks it under them the same way a
         // manually-opened Terminals tab already is.
         // A Claude ticket on a login of its own opens as a chat where ChatHost is linked (M.ORCH-T4860): headless, its output formatted
         // on the page. Titled for the ticket and running as the claim's agent, so the orphan watch and the claim see it (M.ORCH-T4861).
         // The API key's login opens as a chat too, its launch billing the Vault key (M.ORCH-T4880). Only ChatHost being down or
-        // refusing falls back to a TermHost, which runs headless and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
+        // refusing falls back to a CliHost, which runs headless and becomes a chat once a frontend links ChatHost (M.ORCH-T4881).
         if (OpenChat is { } openChat && Ui.Dashboard.NewCli.IsChatProvider(provider) && (login?.Email ?? pickedEmail) is { Length: > 0 } chatLogin)
         {
             Sessions.ProviderCredentials.Prepare(Ui.Dashboard.NewCli.ChatProviderOf(provider));
@@ -291,12 +291,12 @@ public sealed class Dispatcher(SessionControl sessions, JsonStore store)
             : TermSessionReadiness.WaitUpAsync(id, SubmitTimeout));
     }
 
-    /// <summary>Seam: starts <paramref name="spec"/>'s CLI under a TermHost and returns its session record; the real
+    /// <summary>Seam: starts <paramref name="spec"/>'s CLI under a CliHost and returns its session record; the real
     /// implementation mirrors <c>TerminalsViewModel</c>'s own Launch (<see cref="TermLauncher.StartElevated"/> for an elevated
     /// spec, which dispatch never builds today, else <see cref="TermLauncher.Start(TermLaunchSpec, TimeSpan?)"/>). Throws
     /// <see cref="InvalidOperationException"/> when the host can't be found or fails to launch; <see cref="Open"/> turns that
     /// into the dispatch error, so <c>Dispatch</c>'s claim rolls back exactly as it did for "Launcher not found". Tests fake
-    /// this so no real TermHost starts.</summary>
+    /// this so no real CliHost starts.</summary>
     internal Func<TermLaunchSpec, TermSessionRecord> StartHost { get; init; } =
         spec => spec.Elevated ? TermLauncher.StartElevated(spec, TermLauncher.DefaultElevatedWait) : TermLauncher.Start(spec);
 

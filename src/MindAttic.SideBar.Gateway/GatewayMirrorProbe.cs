@@ -9,7 +9,7 @@ namespace MindAttic.SideBar.Gateway;
 internal sealed record MirrorProbeStart(bool Ok, string? Session, string Output, bool NotSupported = false);
 
 /// <summary>
-/// Mirror probes (M.ORCH-T2784): an unlisted TermHost running a plain echo shell (<c>cmd.exe</c>, no Claude, no login spent) in its
+/// Mirror probes (M.ORCH-T2784): an unlisted CliHost running a plain echo shell (<c>cmd.exe</c>, no Claude, no login spent) in its
 /// own scratch folder, for <c>orchestrator mesh mirror-check</c> to attach to and type into. Never in <c>GET /sessions</c>, the
 /// registry, MirrorPeerTabs or mesh_agents: only this ledger knows it. Ended, with its folder removed, on request or once older than
 /// <see cref="GatewayOptions.MirrorProbeMaxMinutes"/>.
@@ -39,8 +39,8 @@ internal sealed class NoMirrorProbes : IMirrorProbes
     public int Reap(DateTime nowUtc) => 0;
 }
 
-/// <summary>The real probes: TermHost <c>--launch --unlisted</c>, as <c>TermLauncher</c> starts the release smoke's host.</summary>
-internal sealed class TermHostMirrorProbes : IMirrorProbes, IDisposable
+/// <summary>The real probes: CliHost <c>--launch --unlisted</c>, as <c>TermLauncher</c> starts the release smoke's host.</summary>
+internal sealed class CliHostMirrorProbes : IMirrorProbes, IDisposable
 {
     /// <summary>The command the probe's host runs: cmd with no AutoRun, which echoes what's typed.</summary>
     public const string Shell = "cmd.exe /d /q /k prompt probe$G";
@@ -48,15 +48,15 @@ internal sealed class TermHostMirrorProbes : IMirrorProbes, IDisposable
     private sealed record Probe(TermSessionRecord Record, string Folder, DateTime StartedUtc);
 
     private readonly ConcurrentDictionary<string, Probe> probes = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Func<string?> termHostExe;
+    private readonly Func<string?> cliHostExe;
     private readonly Func<string> root;
     private readonly TimeSpan maxAge;
     private readonly GatewayLog? log;
     private readonly Timer reaper;
 
-    public TermHostMirrorProbes(Func<string?> termHostExe, TimeSpan maxAge, GatewayLog? log = null, Func<string>? root = null)
+    public CliHostMirrorProbes(Func<string?> cliHostExe, TimeSpan maxAge, GatewayLog? log = null, Func<string>? root = null)
     {
-        this.termHostExe = termHostExe;
+        this.cliHostExe = cliHostExe;
         this.maxAge = maxAge;
         this.log = log;
         this.root = root ?? DefaultRoot;
@@ -72,7 +72,7 @@ internal sealed class TermHostMirrorProbes : IMirrorProbes, IDisposable
     public async Task<MirrorProbeStart> StartAsync(string by, CancellationToken ct)
     {
         Reap(DateTime.UtcNow);
-        if (termHostExe() is not { } exe || !File.Exists(exe)) return new MirrorProbeStart(false, null, "The terminal host (TermHost) isn't installed on this machine.");
+        if (cliHostExe() is not { } exe || !File.Exists(exe)) return new MirrorProbeStart(false, null, "The terminal host (CliHost) isn't installed on this machine.");
         var id = TermProtocol.NewSessionId();
         var folder = Path.Combine(root(), TermProtocol.Sanitize(id));
         Directory.CreateDirectory(folder);
@@ -98,7 +98,7 @@ internal sealed class TermHostMirrorProbes : IMirrorProbes, IDisposable
             if (launch.ExitCode != 0 || ReadLaunch(output) is not { } launched || TermSessions.HostStartOf(launched.Pid) is not { } hostStart)
             {
                 DeleteFolder(folder);
-                return new MirrorProbeStart(false, null, $"TermHost --launch failed (exit {launch.ExitCode}): {(error.Trim().Length > 0 ? error.Trim() : output.Trim())}");
+                return new MirrorProbeStart(false, null, $"CliHost --launch failed (exit {launch.ExitCode}): {(error.Trim().Length > 0 ? error.Trim() : output.Trim())}");
             }
             var record = new TermSessionRecord
             {

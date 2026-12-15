@@ -63,7 +63,7 @@ public static class EngineDirect
         }
     }
 
-    /// <summary>Asks the daemon to end CLI <paramref name="id"/> and its TermHost (engine.cli.stop, M.ORCH-T5105), waiting up to
+    /// <summary>Asks the daemon to end CLI <paramref name="id"/> and its CliHost (engine.cli.stop, M.ORCH-T5105), waiting up to
     /// <paramref name="wait"/> (the socket's own timeout when null); a daemon that isn't running or doesn't answer is a failed stop
     /// saying so, never a throw.</summary>
     public static EngineCliStopped StopCli(string id, TimeSpan? wait = null, string role = "cli")

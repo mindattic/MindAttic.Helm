@@ -89,7 +89,7 @@ owner's CLIs; the owner-run half of step 11 is still to do.
 | `mesh doctor` | ok (2 warn) | ok (1 warn) | ping relayed through DERP; ui-latency p50 646 ms, p95 1591 ms |
 | `mesh mirror-check --both` | ok | ok | echo 19 ms (to Omni) and 74 ms (to SnowCrash) |
 | CLI windows setting | on (default) | on (default) | Omni logs "CLI windows on: each CLI shows in its own window" |
-| CLIs hosted | 2 (old TermHost, own viewers) + 1 desktop | 0 | the dozen-CLI run is the owner's step 11 |
+| CLIs hosted | 2 (old CliHost, own viewers) + 1 desktop | 0 | the dozen-CLI run is the owner's step 11 |
 | UI stalls since v709 | dashboard down | 0 UiStall lines (idle) | "Applying a refresh to the tabs" about 300 ms every refresh on Omni with no CLIs, up to 2.8 s on SnowCrash the night before: M.ORCH-T3443 |
 
 ## Deploy and link check, 2026-12-15 (M.ORCH-T5158)

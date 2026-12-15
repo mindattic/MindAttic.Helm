@@ -24,7 +24,7 @@ public sealed record PtyStartInfo
 }
 
 /// <summary>
-/// A CLI running on a pseudoterminal (M.ORCH-T4639; docs/electron/cross-platform.md, section Plan): what TermHost drives, never
+/// A CLI running on a pseudoterminal (M.ORCH-T4639; docs/electron/cross-platform.md, section Plan): what CliHost drives, never
 /// the OS's own calls. Windows is ConPTY (<see cref="Windows.ConPty"/>), Linux and macOS openpty (<see cref="Unix.UnixPty"/>, M.ORCH-T3968).
 /// </summary>
 public interface IPseudoTerminal : IDisposable

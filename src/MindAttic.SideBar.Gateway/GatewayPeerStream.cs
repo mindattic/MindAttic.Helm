@@ -12,7 +12,7 @@ internal sealed class NoPeerLinkException(string machine) : Exception($"no mesh 
 /// A peer's session over its mesh link at <c>GET /mesh/peers/{machine}/sessions/{id}/stream</c> (M.ORCH-T3880,
 /// docs/electron/mesh-transport.md section 9): this machine's dashboard attaches to a session another node hosts through
 /// this gateway, which opens the link's term-stream channel (<see cref="TermStreamChannel.ConnectAsync"/>) before it upgrades,
-/// then pumps TermHost frames both ways between the accepted WebSocket and that channel, as <c>/sessions/{id}/stream</c> would.
+/// then pumps CliHost frames both ways between the accepted WebSocket and that channel, as <c>/sessions/{id}/stream</c> would.
 /// A machine the roster doesn't name (or refuses) answers 404, no link 502, the peer's refusal 404.
 /// </summary>
 internal static class GatewayPeerStream
@@ -61,7 +61,7 @@ internal static class GatewayPeerStream
         }
     }
 
-    /// <summary>Copies TermHost frames both ways between <paramref name="a"/> and <paramref name="b"/> until either ends, each frame
+    /// <summary>Copies CliHost frames both ways between <paramref name="a"/> and <paramref name="b"/> until either ends, each frame
     /// as read (a Hello's flags included), dropping <see cref="TermFrameKind.RefreshToken"/>, which the link has no credential for.</summary>
     public static async Task PumpAsync(Stream a, Stream b, CancellationToken cancel)
     {

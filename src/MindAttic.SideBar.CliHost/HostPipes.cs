@@ -6,7 +6,7 @@ using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using MindAttic.SideBar.Platform.Ipc;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>Makes the server end of a session's pipe (M.ORCH-T1656). The seam <see cref="TermSession"/> creates every pipe
 /// instance through, so tests can see which kind it picked without a real elevated host.</summary>

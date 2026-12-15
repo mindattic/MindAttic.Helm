@@ -22,7 +22,7 @@ The product the owner describes needs only this path, end to end:
 
 | Stage | Where | Lines |
 |---|---|---|
-| Host a CLI on a PTY, keep its screen, serve it on a pipe | `TermHost` | 2,533 |
+| Host a CLI on a PTY, keep its screen, serve it on a pipe | `CliHost` | 2,533 |
 | The session registry, protocol, bus, ACL, tokens | `Term` | 4,117 |
 | Show a session in a window (local pipe or remote WebSocket), the viewer app | `Term.Wpf`, `TermViewer` | 1,858 + 842 |
 | Carry a session to another PC: auth, mask, pause, bridge | `Gateway` | 5,445 |
@@ -48,12 +48,12 @@ All read-only: `Get-Process`, `typeperf`, file timestamps, SQLite `mode=ro` read
 | `MindAttic.Orchestrator.Daemon` | 14.2% (a second 30 s sample: 6.7%) | 504-650 MB (+130 MB inside one minute) | 396-412 MB | 1,066-1,225 | 32-34 |
 | `MindAttic.Orchestrator.Desktop` (now `MindAttic.Orchestrator.Wpf.exe`, M.ORCH-T3638) | 0.3% | 551 MB | 464 MB | 1,235-1,247 | 24 |
 | `MindAttic.Orchestrator.Gateway` | 0.0% | 96 MB | 47 MB | 849-869 | 39 |
-| TermHost | not running at measurement time | n/a | n/a | n/a | n/a |
+| CliHost | not running at measurement time | n/a | n/a | n/a | n/a |
 
 Whole-machine CPU over 55 s (`typeperf _Total`, 11 samples at 5 s): median 16.9%, p90 54.6%, max 70.1%; other processes (DisplayFusion,
 four `claude`, `sqlservr`, Discord, `testhost`) dominate. The three Orchestrator processes together are about 0.6% of the machine.
-**CPU is not the problem; memory (about 1.2 GB across the three), disk writes and tick latency are.** TermHost cost is from code only: no CLI
-was hosted in a TermHost during the sample.
+**CPU is not the problem; memory (about 1.2 GB across the three), disk writes and tick latency are.** CliHost cost is from code only: no CLI
+was hosted in a CliHost during the sample.
 
 ### The daemon tick (the biggest finding)
 
@@ -112,7 +112,7 @@ serialising the same data a second time on every refresh (`SnapshotFigures.cs:96
 
 Cli 11,497; Core 69,707 (Sessions 14,027, Setup 8,541, Scheduling 7,816, Budget 7,530, Settings 7,462, Mesh 5,971, Activity 3,969, Status 3,215,
 Tickets 1,670, Billing 1,658, Health 997, Reminders 832, Release 675, Audit 518, root files 4,826); Daemon 38; Gateway 5,445; Term 4,117;
-Term.Wpf 1,858; TermHost 2,533; TermViewer 842; Wpf 20,375. Total 116,412; tests are another 60,299.
+Term.Wpf 1,858; CliHost 2,533; TermViewer 842; Wpf 20,375. Total 116,412; tests are another 60,299.
 
 ## 3. Ranked findings
 

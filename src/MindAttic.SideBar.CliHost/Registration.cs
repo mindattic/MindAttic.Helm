@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using MindAttic.SideBar.Term;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
 /// The host's entry in the session registry and its announcements on the status bus (M.ORCH-T925). <see cref="Start"/> writes the

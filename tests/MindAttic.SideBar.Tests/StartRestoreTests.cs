@@ -103,7 +103,7 @@ public sealed class StartRestoreTests
     {
         var model = NewModel();
         model.Tabs.Put("a@x.com", new TabEntry("t1", TabKind.Terminal, "Alpha", TabState.Idle, null, ""));
-        OpenClis.Use(model, new TermHostOpenClis(model, () => [new TermSessionRecord { Id = "t1", Cwd = @"D:\repo", CommandLine = "orchestrator host" }]));
+        OpenClis.Use(model, new CliHostOpenClis(model, () => [new TermSessionRecord { Id = "t1", Cwd = @"D:\repo", CommandLine = "orchestrator host" }]));
         var store = new SessionRestoreStore(temps.New());
         using var restore = new StartRestore(model, store, _ => false, _ => false);
         restore.Begin();
@@ -126,7 +126,7 @@ public sealed class StartRestoreTests
     {
         var model = NewModel();
         var started = new List<PaneRequest>();
-        var clis = new TermHostOpenClis(model, () => [], start: request => { started.Add(request); return "new1"; });
+        var clis = new CliHostOpenClis(model, () => [], start: request => { started.Add(request); return "new1"; });
 
         var (cli, line) = clis.Reopen(new RestoreTab { Request = new("Alpha", @"D:\repo") { CommandLine = "orchestrator host" }, HandoffCode = "code-a" });
 
@@ -139,7 +139,7 @@ public sealed class StartRestoreTests
     [Test]
     public void A_tab_that_cannot_start_is_reported_not_thrown()
     {
-        var clis = new TermHostOpenClis(NewModel(), () => [], start: _ => throw new InvalidOperationException("no host exe"));
+        var clis = new CliHostOpenClis(NewModel(), () => [], start: _ => throw new InvalidOperationException("no host exe"));
 
         var (cli, line) = clis.Reopen(new RestoreTab { Request = new("Alpha", @"D:\repo") });
 

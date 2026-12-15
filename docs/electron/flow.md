@@ -22,9 +22,9 @@ not settle are in section 7.
 |      |  /ui /term (relayed)        /chat                                       |
 |      v                                v                                        |
 | UiHost <------- log.write -------- ChatHost ---- claude x chats (stdio)        |
-|   |  TermHost relay (pipe)            ^                                        |
+|   |  CliHost relay (pipe)            ^                                        |
 |   v                                   | Gateway /chats                         |
-| TermHost x CLIs <--- viewer links     |                                        |
+| CliHost x CLIs <--- viewer links     |                                        |
 |   ^                                   |                                        |
 | Daemon --- app bus --- Gateway -------+                                        |
 +----------------------------------------|---------------------------------------+
@@ -55,7 +55,7 @@ A node is a machine or a process on one. Ids are stable strings so a patch can a
 | chathost | `p:<nodeId>:chathost` | machine and OS user | `src/MindAttic.SideBar.ChatHost` |
 | gateway | `p:<nodeId>:gateway` | machine | `src/MindAttic.SideBar.Gateway` (7443) |
 | daemon | `p:<nodeId>:daemon` | machine | `src/MindAttic.SideBar.Daemon` |
-| termhost | `p:<nodeId>:term:<sessionId>` | hosted CLI | `src/MindAttic.SideBar.TermHost`; the `sessions` slice |
+| clihost | `p:<nodeId>:term:<sessionId>` | hosted CLI | `src/MindAttic.SideBar.CliHost`; the `sessions` slice |
 | claude | `p:<nodeId>:claude:<chatId>` | open chat | started by ChatHost through the Agent SDK |
 | rendezvous | `x:rendezvous` | deployment | `src/MindAttic.SideBar.Rendezvous` (rosters, relay) |
 | sql | `x:sql` | deployment | the SQL Server behind `SqlReplicaSync` and the tickets database |
@@ -73,9 +73,9 @@ An edge has a source, a target, a kind and, for a mesh link, its channels. Ids a
 | `term` | renderer > uihost, one per terminal page | `/term` (`TermSocket.Path`), binary |
 | `chat` | renderer > chathost | `/chat`, JSON-RPC 2.0 |
 | `log` | chathost or electron-main > uihost | `log.write` on `/ui` |
-| `term-pipe` | uihost > termhost, one per attached session | the TermHost relay (`UiHost/Term/TermAttach.cs`). For another mesh machine's CLI opened as a tab here the far end is that machine's termhost, `p:<peer>:term:<its session id there>`, the peer named as its gateway remote is here (as the `mesh` edge over Tailscale names it), since the stream goes through its gateway (M.ORCH-T4248) |
-| `viewer` | a viewer (TermViewer, the WPF TerminalView, a peer's term-stream) > termhost | TermHost's viewer links; counted by the host for all its viewers together and reported on its `term-session` messages (`Core/Flow/TermFlow.cs`: `viewer:p:<nodeId>:viewers>p:<nodeId>:term:<sessionId>`) |
-| `cli` | termhost > its CLI, one per hosted session | the CLI's own pipe (its ConPTY), counted by the host and reported the same way (`cli:p:<nodeId>:term:<sessionId>>p:<nodeId>:term:<sessionId>:cli`); a host that reports no totals has neither edge: unknown, not zero |
+| `term-pipe` | uihost > clihost, one per attached session | the CliHost relay (`UiHost/Term/TermAttach.cs`). For another mesh machine's CLI opened as a tab here the far end is that machine's clihost, `p:<peer>:term:<its session id there>`, the peer named as its gateway remote is here (as the `mesh` edge over Tailscale names it), since the stream goes through its gateway (M.ORCH-T4248) |
+| `viewer` | a viewer (TermViewer, the WPF TerminalView, a peer's term-stream) > clihost | CliHost's viewer links; counted by the host for all its viewers together and reported on its `term-session` messages (`Core/Flow/TermFlow.cs`: `viewer:p:<nodeId>:viewers>p:<nodeId>:term:<sessionId>`) |
+| `cli` | clihost > its CLI, one per hosted session | the CLI's own pipe (its ConPTY), counted by the host and reported the same way (`cli:p:<nodeId>:term:<sessionId>>p:<nodeId>:term:<sessionId>:cli`); a host that reports no totals has neither edge: unknown, not zero |
 | `bus` | daemon, gateway, uihost > the app bus | `Core/Status/AppBus.cs` |
 | `mesh` | gateway > a peer's gateway, one per peer | `IPeerLink`; its path is one of `PeerPaths` (`lan`, `direct`, `punched`, `overlay`, `relay`, `relay-ws`) |
 | `mesh` with sub `tailscale` | daemon or gateway > a peer's gateway by HTTP, one per peer | the Tailscale path, where no `IPeerLink` carries the traffic: `GatewayClient`'s calls with this machine's peer key (`MeshPoker`, the mirror probe, repo-pushed events), counted on the wire, TLS and headers included, by `Core/Flow/MeshHttpFlow.cs` as `mesh:<nodeId>><peer's remote name>:tailscale`; the time a connection took to open is the edge's round trip (`FlowCounter.RoundTrip`). Its WebSocket streams are not counted yet |
@@ -181,7 +181,7 @@ CPU. `flow.health` is declared in the contract (M.ORCH-T4702: `status`, and `nod
 The processes UiHost counts no edge to are in the topology too (M.ORCH-T4428, `Core/Ui/Dashboard/Flow/FlowProcesses.cs`):
 `uihost` and `chathost` when the pid in their discovery file runs, `gateway` when the pid in `gateway.json` runs, `daemon`
 while its mutex is held, `electron` when an Electron process no other Electron process started is in the process tree (main
-writes no file; a dev run under `electron.exe` is not seen), and for each session `TermSessions` lists its `termhost` node,
+writes no file; a dev run under `electron.exe` is not seen), and for each session `TermSessions` lists its `clihost` node,
 its CLI and the `cli` edge between them, so a CLI just started is there with no terminal page open. That edge has no
 metrics row until someone counts it. The model reads these once per `FlowSampleMs` on its own timer, watched or not, and
 publishes only when a node or an edge came or went.
@@ -207,8 +207,8 @@ Reused, not repeated: Flow reads these slices as they are and never copies their
 | `host.info` | this machine's node id, version and uptime |
 | `hostStats` | machine RAM, CPU, drives, memory guard level, admission (`allocatePaused`, `diskHold`), connected members, every mesh node's RAM and CPU |
 | `logins` | per-login 5-hour and weekly usage for the login panel |
-| `activity` | what each running session is doing, shown on its TermHost node |
-| `sessions` | the CLIs that become `termhost` nodes |
+| `activity` | what each running session is doing, shown on its CliHost node |
+| `sessions` | the CLIs that become `clihost` nodes |
 | `sidebar` | the machines of the mesh and whether each is online |
 
 The ticket names a `capacity` slice; there is none in the contract. Peer capacity (`NodeCapacity`: RAM free, CPU, free

@@ -19,17 +19,17 @@ public sealed partial class HostSessionScanner(OrchestratorOptions options)
     public IReadOnlyList<HostSession> Scan()
     {
         var launcher = ScanLauncher();
-        // A claude.exe pane started by TermHost itself (M.ORCH-T3321) has no Launcher host and no mindattic-host pipe; its
-        // registry record (TermHost's Registration) stands in, with the TermHost pipe, which SessionControl types into.
+        // A claude.exe pane started by CliHost itself (M.ORCH-T3321) has no Launcher host and no mindattic-host pipe; its
+        // registry record (CliHost's Registration) stands in, with the CliHost pipe, which SessionControl types into.
         var seen = launcher.Select(h => h.PipeName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return [.. launcher, .. DirectClaudeSessions(TermRecords()).Where(h => !seen.Contains(h.PipeName))];
     }
 
-    /// <summary>The live TermHost registry (tests set their own).</summary>
+    /// <summary>The live CliHost registry (tests set their own).</summary>
     internal Func<IReadOnlyList<Term.TermSessionRecord>> TermRecords { get; init; } = () => Term.TermSessions.Enumerate();
 
     /// <summary>The registry records that run claude.exe directly (command line's program is claude.exe), as host sessions:
-    /// provider Claude, <see cref="HostSession.ProcessId"/> the TermHost's pid, <see cref="HostSession.PipeName"/> the TermHost
+    /// provider Claude, <see cref="HostSession.ProcessId"/> the CliHost's pid, <see cref="HostSession.PipeName"/> the CliHost
     /// pipe. A menu, an exited CLI, and a Launcher-hosted one (its own pipe lists it) are left out.</summary>
     internal static IEnumerable<HostSession> DirectClaudeSessions(IEnumerable<Term.TermSessionRecord> records) =>
         records.Where(r => !r.IsMenu && !r.Exited && IsClaudeExe(r.CommandLine))

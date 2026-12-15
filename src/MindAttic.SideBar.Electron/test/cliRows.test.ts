@@ -25,9 +25,9 @@ const tabs = {
 const topology: FlowTopologySlice = {
   nodes: [
     { id: "m:a", kind: "machine", machine: null, label: "Alpha" },
-    { id: "p:a:term:s1", kind: "termhost", machine: "m:a", label: "termhost s1" },
+    { id: "p:a:term:s1", kind: "termhost", machine: "m:a", label: "clihost s1" },
     { id: "p:a:term:s1:cli", kind: "cli", machine: "m:a", label: "cli s1" },
-    { id: "p:a:term:s2", kind: "termhost", machine: "m:a", label: "termhost s2" },
+    { id: "p:a:term:s2", kind: "termhost", machine: "m:a", label: "clihost s2" },
   ],
   edges: [{ id: "cli:p:a:term:s1>p:a:term:s1:cli", kind: "cli", from: "p:a:term:s1", to: "p:a:term:s1:cli", sub: null, path: null }],
 };
@@ -63,7 +63,7 @@ const assigned = {
   ],
 } as AssignedSlice;
 
-void test("rows from fixture slices: terminal tabs first, then TermHosts no tab shows; chats left out", () => {
+void test("rows from fixture slices: terminal tabs first, then CliHosts no tab shows; chats left out", () => {
   const rows = cliRows(tabs, topology, metrics, assigned);
   assert.deepEqual(rows.map((row) => row.tabId), ["s1", "s2"]);
   const [first, second] = rows;

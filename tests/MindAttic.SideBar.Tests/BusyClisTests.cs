@@ -90,7 +90,7 @@ public sealed class BusyClisTests
     }
 
     [Test]
-    public void A_busy_cli_inside_a_live_termhost_is_hosted_and_never_blocks()
+    public void A_busy_cli_inside_a_live_clihost_is_hosted_and_never_blocks()
     {
         var report = Judge([Proc(1) with { HostPid = 900 }, Proc(2)], [State("a", 1, "busy"), State("b", 2, "idle")]);
         Assert.That(report.AllIdle, Is.True);
@@ -107,11 +107,11 @@ public sealed class BusyClisTests
     }
 
     [Test]
-    public void HostAncestor_finds_the_termhost_above_a_cli_by_walking_parent_pids()
+    public void HostAncestor_finds_the_clihost_above_a_cli_by_walking_parent_pids()
     {
         var tree = new Dictionary<int, (int Parent, string Exe)>
         {
-            [900] = (1, "TermHost.exe"), [901] = (900, "conhost.exe"), [902] = (901, "claude.exe"), [50] = (1, "cmd.exe"), [51] = (50, "claude.exe"),
+            [900] = (1, "CliHost.exe"), [901] = (900, "conhost.exe"), [902] = (901, "claude.exe"), [50] = (1, "cmd.exe"), [51] = (50, "claude.exe"),
         };
         var hosts = new HashSet<int> { 900 };
         Assert.That(BusyClis.HostAncestor(902, tree, hosts), Is.EqualTo(900));
@@ -120,10 +120,10 @@ public sealed class BusyClisTests
     }
 
     [Test]
-    public void A_termhost_that_reused_a_dead_parents_pid_is_not_the_clis_host()
+    public void A_clihost_that_reused_a_dead_parents_pid_is_not_the_clis_host()
     {
-        // M.ORCH-T1006: 950's parent died and a TermHost started later took its pid, 900.
-        var tree = new Dictionary<int, (int Parent, string Exe)> { [900] = (1, "TermHost.exe"), [950] = (900, "claude.exe"), [901] = (900, "conhost.exe"), [902] = (901, "claude.exe") };
+        // M.ORCH-T1006: 950's parent died and a CliHost started later took its pid, 900.
+        var tree = new Dictionary<int, (int Parent, string Exe)> { [900] = (1, "CliHost.exe"), [950] = (900, "claude.exe"), [901] = (900, "conhost.exe"), [902] = (901, "claude.exe") };
         var starts = new Dictionary<int, DateTime?> { [900] = Now.AddMinutes(-10), [950] = Now.AddHours(-2), [901] = Now.AddMinutes(-9), [902] = Now.AddMinutes(-9), [1] = Now.AddDays(-1) };
         var hosts = new HashSet<int> { 900 };
         Assert.That(BusyClis.HostAncestor(950, tree, hosts, pid => starts.GetValueOrDefault(pid)), Is.Null, "the host started after the CLI");

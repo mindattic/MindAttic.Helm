@@ -8,14 +8,14 @@ namespace MindAttic.SideBar.UiHost;
 
 /// <summary>
 /// Keeps the <c>host.info</c> state path (M.ORCH-T3789): this machine, its mesh NodeId, the whole-number Orchestrator version,
-/// Debug or Release, how long this UiHost has been up and the OS's <see cref="Capabilities"/> (M.ORCH-T3956) and the shells its TermHost offers (M.ORCH-T4662), refreshed every <see cref="RefreshEvery"/>.
+/// Debug or Release, how long this UiHost has been up and the OS's <see cref="Capabilities"/> (M.ORCH-T3956) and the shells its CliHost offers (M.ORCH-T4662), refreshed every <see cref="RefreshEvery"/>.
 /// </summary>
 internal sealed class HostInfoService(IElectronState state, IElectronHostInfo host) : BackgroundService
 {
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(1);
 
     /// <summary>The <see cref="HostInfo"/> for a host on <paramref name="os"/> that started at <paramref name="startedAt"/>, as of <paramref name="now"/>,
-    /// whose TermHost offers <paramref name="shells"/>.</summary>
+    /// whose CliHost offers <paramref name="shells"/>.</summary>
     internal static HostInfo Build(string nodeId, Version? version, DateTimeOffset startedAt, DateTimeOffset now, OsKind os, IReadOnlyList<TermShell> shells) => new(
         Environment.MachineName,
         nodeId,

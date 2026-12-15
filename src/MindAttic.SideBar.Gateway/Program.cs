@@ -66,13 +66,13 @@ try
     TimeSpan StartWait() => grants.Hub?.StartWait ?? TimeSpan.FromSeconds(TermHubPolicy.DefaultStartWaitSeconds);
     var memberHosts = new TermMemberHosts(options.DataDir, startWait: StartWait);
     var members = new MemberSessionLauncher(LogonRunAs.Instance, CredentialManagerMemberCredentials.Instance, memberHosts,
-        termHostExe: GatewayTermHost.Find, workspaceRoot: () => TicketsRunner.WorkspaceRoot, registryRoot: () => TermMemberHosts.DefaultRegistryRoot,
+        cliHostExe: GatewayCliHost.Find, workspaceRoot: () => TicketsRunner.WorkspaceRoot, registryRoot: () => TermMemberHosts.DefaultRegistryRoot,
         peerSid: () => OperatingSystem.IsWindows() ? TermPipeAcl.CurrentUser.Value : string.Empty, startWait: StartWait);
     // M.ORCH-T4262: off Windows the member routes answer MemberHostsRefusal (501) instead of starting anything.
     if (!MindAttic.SideBar.Platform.Capabilities.Has(MindAttic.SideBar.Platform.Capabilities.MemberHosts))
         log.Write("hub member hosts are Windows-only; members' CLIs under their own accounts are refused on this host");
     // M.ORCH-T2832: orchestrator mesh mirror-check's echo-shell probes, reaped past --mirror-probe-max-minutes.
-    using var mirrorProbes = new TermHostMirrorProbes(GatewayTermHost.Find, TimeSpan.FromMinutes(options.MirrorProbeMaxMinutes), log);
+    using var mirrorProbes = new CliHostMirrorProbes(GatewayCliHost.Find, TimeSpan.FromMinutes(options.MirrorProbeMaxMinutes), log);
     // M.ORCH-T3044: GET /mesh/ui/stream's rows, from orchestrator ui follow, restarted after an exit.
     var meshUi = new MeshUiMirror();
     var meshUiFeed = new MeshUiFeed(meshUi, MeshUiFeed.Follow(options.UiFollowPollMs, log.Write), log.Write);
@@ -170,7 +170,7 @@ try
         GitHubWebhookSecret = GitHubWebhookSecretReader.Cached(),
         GitHubPushed = message => GitHubPushWebhook.TrySend(message),
         // Hub phase 2 (M.ORCH-T1641): members start and stop their own CLIs (orchestrator start as the host's user, or, phase 2b,
-        // a TermHost under the member's own Windows account). Only reachable while the ACL snapshot carries the hub policy.
+        // a CliHost under the member's own Windows account). Only reachable while the ACL snapshot carries the hub policy.
         Launcher = new OrchestratorLauncher(members),
         SessionAccounts = new MemberAwareAccounts(HostUserAccounts.Instance, memberHosts),
         MirrorProbes = mirrorProbes,

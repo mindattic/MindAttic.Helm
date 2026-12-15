@@ -15,7 +15,7 @@ using Spectre.Console.Cli;
 /// already-open CLI's input, from outside it -- the way a person pasting TEXT and then pressing Enter would -- so any
 /// automation (psst, a scheduled task, a UI button), not just someone at the keyboard, can hand a CLI a command. TARGET is a
 /// pid or a repo name, matched against the same roster <c>orchestrator clis</c> lists; it must resolve to exactly one open
-/// CLI running under a TermHost (a dashboard-hosted tab, M.ORCH-T924), or the command fails with a clear message rather than
+/// CLI running under a CliHost (a dashboard-hosted tab, M.ORCH-T924), or the command fails with a clear message rather than
 /// guessing.
 /// <para>Mesh-wide (M.ORCH-T2809): TARGET may also be <c>machine\who\repo</c> (e.g. <c>SnowCrash\Erin\ThinkTank</c>: the CLI on
 /// that mesh machine running repo on who's login, who an email, the part before the @, or a member's name or alias), or a
@@ -290,7 +290,7 @@ internal static class SendKeysRemote
 
 /// <summary>
 /// <c>send-keys</c>'s queue-unless-idle rule (M.ORCH-T3163): whether TEXT goes straight in or waits in the target CLI's prompt
-/// queue (<see cref="PromptQueue"/>, keyed by its TermHost session id), and the adding. Built only without <c>--now</c>;
+/// queue (<see cref="PromptQueue"/>, keyed by its CliHost session id), and the adding. Built only without <c>--now</c>;
 /// <paramref name="replica"/> is null when this machine isn't in a mesh (no queue: an idle CLI is still typed into, any other is
 /// refused), and <paramref name="flush"/> sends a new item to the shared database (null in tests).
 /// </summary>
@@ -317,7 +317,7 @@ internal sealed class SendKeysQueue(MeshUiReplica? replica, Action<MeshUiReplica
     }
 }
 
-/// <summary>Resolves <c>send-keys</c>'s TARGET to one open CLI and the hosted TermHost session it runs under (M.ORCH-T2262).</summary>
+/// <summary>Resolves <c>send-keys</c>'s TARGET to one open CLI and the hosted CliHost session it runs under (M.ORCH-T2262).</summary>
 internal static class SendKeysTarget
 {
     /// <summary>The roster row TARGET names: its pid when it parses as one, else its repo (case-insensitive, exact); null with
@@ -351,7 +351,7 @@ internal static class SendKeysTarget
         };
     }
 
-    /// <summary>The hosted TermHost session <paramref name="row"/>'s CLI runs under: the one whose host started it, directly
+    /// <summary>The hosted CliHost session <paramref name="row"/>'s CLI runs under: the one whose host started it, directly
     /// or through processes between (its CLI is the host's ConPTY child). Null with why when none or more than one hosted
     /// session claims that pid.</summary>
     internal static (TermSessionRecord? Session, string? Error) ResolveSession(CliRow row, IReadOnlyList<TermSessionRecord> sessions,
@@ -361,7 +361,7 @@ internal static class SendKeysTarget
         var matches = sessions.Where(s => ProcessTree.IsAncestor(s.HostPid, row.Pid, map)).ToList();
         return matches.Count switch
         {
-            0 => (null, $"{row.Repo} (pid {row.Pid}) isn't running under a TermHost: send-keys only reaches a hosted CLI (a dashboard tab)."),
+            0 => (null, $"{row.Repo} (pid {row.Pid}) isn't running under a CliHost: send-keys only reaches a hosted CLI (a dashboard tab)."),
             1 => (matches[0], null),
             _ => (null, $"pid {row.Pid} matches {matches.Count} hosted sessions."),
         };

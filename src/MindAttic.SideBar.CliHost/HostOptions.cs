@@ -1,10 +1,10 @@
 using MindAttic.SideBar.Term;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
-/// TermHost's command line (M.ORCH-T924):
-/// <code>MindAttic.SideBar.TermHost [--launch] [--id &lt;id&gt;] [--cwd &lt;dir&gt;] [--env KEY=VALUE]... [--title &lt;text&gt;]
+/// CliHost's command line (M.ORCH-T924):
+/// <code>MindAttic.SideBar.CliHost [--launch] [--id &lt;id&gt;] [--cwd &lt;dir&gt;] [--env KEY=VALUE]... [--title &lt;text&gt;]
 ///     [--linger &lt;seconds&gt;] [--unlisted] [--menu] [-- &lt;command line&gt;]</code>
 /// <list type="bullet">
 /// <item><c>--launch</c> re-spawns the host detached and prints <c>{"id","pid","pipe"}</c> on one line.</item>

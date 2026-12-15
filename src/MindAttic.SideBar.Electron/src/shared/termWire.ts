@@ -36,7 +36,7 @@ export interface TermClosed {
 }
 
 /** A text message from the host. */
-export type TermHostText =
+export type CliHostText =
   | { readonly type: "resize"; readonly cols: number; readonly rows: number; readonly owned?: boolean }
   | { readonly type: "exit"; readonly code: number };
 
@@ -63,7 +63,7 @@ function isSize(value: unknown): value is number {
 }
 
 /** A host text message, or undefined for one this page doesn't act on. */
-export function parseHostText(text: string): TermHostText | undefined {
+export function parseHostText(text: string): CliHostText | undefined {
   let value: unknown;
   try {
     value = JSON.parse(text);

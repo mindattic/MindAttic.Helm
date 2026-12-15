@@ -8,7 +8,7 @@ using MindAttic.SideBar.Platform.Ipc;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The <c>term-session</c> kind of the Orchestrator's status bus (M.ORCH-T925, docs/app-bus.md): a TermHost announces itself as it
+/// The <c>term-session</c> kind of the Orchestrator's status bus (M.ORCH-T925, docs/app-bus.md): a CliHost announces itself as it
 /// starts, changes and ends, by writing one envelope line to the daemon's inbox pipe, which the daemon relays to every
 /// subscriber. This library doesn't reference Core, so it writes the envelope itself, the same line Core's
 /// <c>StatusEnvelope</c> and the Python hooks write: <c>{"kind":"term-session","v":1,"at":..,"pid":..,"payload":{..}}</c>.
@@ -127,7 +127,7 @@ public static class TermBus
     public static readonly TimeSpan RetryDrain = TimeSpan.FromSeconds(6);
 
     /// <summary>Waits, at most <paramref name="max"/> (<see cref="RetryDrain"/> by default), for the retries of the sends that
-    /// missed (M.ORCH-T1017): they run on the thread pool, so a process that exits right after its last announcement (a TermHost's
+    /// missed (M.ORCH-T1017): they run on the thread pool, so a process that exits right after its last announcement (a CliHost's
     /// <c>ended</c>, the gateway's watcher reset) would otherwise kill them and the announcement would be lost. Returns at once
     /// when none is pending. Never throws.</summary>
     public static void WaitForRetries(TimeSpan? max = null)

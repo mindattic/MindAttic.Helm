@@ -100,7 +100,7 @@ public sealed record RemoteConsent
     [JsonPropertyName("deadlineUtc")] public DateTime DeadlineUtc { get; init; }
 }
 
-/// <summary>What a remote start on a mesh peer came to (M.ORCH-T2715): its exit code and line, and the session, agent and TermHost pid
+/// <summary>What a remote start on a mesh peer came to (M.ORCH-T2715): its exit code and line, and the session, agent and CliHost pid
 /// the peer started when it named them, and whether it took the opening prompt (an older peer never says so).</summary>
 public sealed record PeerStart(int ExitCode, string Output, string? Session = null, string? Agent = null, int? Pid = null, bool Prompted = false);
 
@@ -649,7 +649,7 @@ public sealed class GatewayClient : IDisposable
     }
 
     /// <summary><see cref="StartOnPeerAsync(string, string, CancellationToken)"/> with <paramref name="prompt"/> as the CLI's opening
-    /// prompt when given (M.ORCH-T2715), naming the session, agent and TermHost pid the peer started when it says.</summary>
+    /// prompt when given (M.ORCH-T2715), naming the session, agent and CliHost pid the peer started when it says.</summary>
     public async Task<PeerStart> StartOnPeerAsync(string repo, string login, string? prompt, CancellationToken ct)
     {
         object body = prompt is null ? new { repo, login } : new { repo, login, prompt };

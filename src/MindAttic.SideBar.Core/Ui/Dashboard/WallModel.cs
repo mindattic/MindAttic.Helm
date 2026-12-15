@@ -15,7 +15,7 @@ public sealed record WatchWallCommand(IReadOnlyList<string> TabIds)
 
 /// <summary>
 /// The team wall's terminal snapshots (M.ORCH-T4072): the visible screen text of the tabs a client watches, published at the wall
-/// slice as one tile per tab. It is cheap by design: only watched tabs are read, each through its TermHost's screen text request
+/// slice as one tile per tab. It is cheap by design: only watched tabs are read, each through its CliHost's screen text request
 /// (<see cref="TermScreenText.RequestAsync"/>, a one-shot that never joins the host's viewers) at most
 /// <see cref="OrchestratorSettings.WallReadsPerSecond"/> times a second, a tab whose read is still out isn't asked again, a tile is
 /// replaced only when its text or asking state changed, and the changes of one burst are published together. With nothing
@@ -38,7 +38,7 @@ public sealed class WallModel
     private CancellationTokenRegistration ownerGone;
 
     /// <summary>A wall publishing on <paramref name="scheduler"/>. <paramref name="read"/> reads one tab's screen (null when its
-    /// host has none to give); the default asks the tab's TermHost. <paramref name="readsPerSecond"/> is asked each time the
+    /// host has none to give); the default asks the tab's CliHost. <paramref name="readsPerSecond"/> is asked each time the
     /// watched tabs change. With <paramref name="timed"/> false nothing ticks on its own: the caller drives
     /// <see cref="TickAsync"/>.</summary>
     public WallModel(IUiScheduler scheduler, Func<int> readsPerSecond, Func<string, CancellationToken, Task<TermScreenText?>>? read = null,
@@ -177,7 +177,7 @@ public sealed class WallModel
         Source.Set(new(tiles));
     }
 
-    /// <summary>Tab <paramref name="tabId"/>'s visible screen, asked of its TermHost once without joining its viewers; null when
+    /// <summary>Tab <paramref name="tabId"/>'s visible screen, asked of its CliHost once without joining its viewers; null when
     /// it has no host here. The wall's reads and the sidebar's hover preview (<c>cmd.cli.peek</c>, M.ORCH-T5127) use it.</summary>
     internal static async Task<TermScreenText?> ReadHostAsync(string tabId, CancellationToken ct)
     {

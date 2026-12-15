@@ -10,7 +10,7 @@ namespace MindAttic.SideBar.Sessions;
 /// starts the gateway as a per-user process when none runs, and restarts it when its settings changed or it exited (backing
 /// off, doubling from a minute to half an hour, while it keeps failing). Off: it stops the gateway it started. It only ever
 /// stops a gateway the daemon started (<see cref="TermGatewayStatus.Managed"/>), never one run by hand, and never touches a
-/// TermHost: stopping or losing the gateway only drops remote viewers.
+/// CliHost: stopping or losing the gateway only drops remote viewers.
 /// </summary>
 public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
 {
@@ -89,7 +89,7 @@ public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
         if (lastStartUtc != DateTime.MinValue && nowUtc - lastStartUtc < wait) return;
         if (FindExe() is not { } exe)
         {
-            SayOnce(LogEventLevel.Warning, $"the team gateway is turned on but isn't installed: no {TermHostInstalls.OnThisOs(TermGateway.ExeName)} found (set {TermGateway.PathVariable} for a dev build)");
+            SayOnce(LogEventLevel.Warning, $"the team gateway is turned on but isn't installed: no {CliHostInstalls.OnThisOs(TermGateway.ExeName)} found (set {TermGateway.PathVariable} for a dev build)");
             return;
         }
         if (lastStartUtc != DateTime.MinValue) failures++;
@@ -113,7 +113,7 @@ public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
         if (!string.IsNullOrWhiteSpace(current))
             return string.Equals(Normalize(current), Normalize(newest), StringComparison.OrdinalIgnoreCase) ? null : newest;
         var folder = Path.GetFileName(Path.GetDirectoryName(newest) ?? "");
-        return TermHostInstalls.Parse(folder, "", GatewayInstalls.ExeName) is { } installed
+        return CliHostInstalls.Parse(folder, "", GatewayInstalls.ExeName) is { } installed
                && (!Version.TryParse(running.Version, out var version) || version < installed.Version) ? newest : null;
     }
 
@@ -148,10 +148,10 @@ public sealed class GatewaySupervisor(Action<LogEventLevel, string> say)
         {
             var installDir = new Setup.Installer().InstallDir;
             candidates.Add(GatewayInstalls.ResolveExe(installDir));
-            candidates.Add(Path.Combine(installDir, GatewayInstalls.FolderName, TermHostInstalls.OnThisOs(TermGateway.ExeName)));
+            candidates.Add(Path.Combine(installDir, GatewayInstalls.FolderName, CliHostInstalls.OnThisOs(TermGateway.ExeName)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { }
-        candidates.Add(Path.Combine(AppContext.BaseDirectory, TermHostInstalls.OnThisOs(TermGateway.ExeName)));
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, CliHostInstalls.OnThisOs(TermGateway.ExeName)));
         return candidates.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p));
     }
 

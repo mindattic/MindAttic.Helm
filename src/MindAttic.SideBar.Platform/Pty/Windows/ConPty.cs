@@ -15,9 +15,9 @@ public sealed class ConPtyLauncher : IPseudoTerminalLauncher
 }
 
 /// <summary>
-/// A CLI on a Windows pseudoconsole (M.ORCH-T4639, from TermHost's TermSession, M.ORCH-T924), in the shapes
+/// A CLI on a Windows pseudoconsole (M.ORCH-T4639, from CliHost's TermSession, M.ORCH-T924), in the shapes
 /// EasyWindowsTerminalControl's TermPTY and ProcessFactory use. The pseudoconsole calls go to <c>conpty.dll</c>, which the host
-/// ships (TermHost's Microsoft.Windows.Console.ConPTY package), not kernel32's inbox copy. With
+/// ships (CliHost's Microsoft.Windows.Console.ConPTY package), not kernel32's inbox copy. With
 /// <see cref="PtyStartInfo.ContainTree"/> the CLI runs in a kill-on-close <see cref="JobObject"/> from its first instruction
 /// (M.ORCH-T1674).
 /// </summary>

@@ -6,13 +6,13 @@ using MindAttic.SideBar.Gateway;
 using MindAttic.SideBar.Settings;
 using MindAttic.SideBar.Setup;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>
-/// Hub phase 2b (M.ORCH-T1667): member TermHosts started under their own Windows account, through fakes only. Nothing here creates,
+/// Hub phase 2b (M.ORCH-T1667): member CliHosts started under their own Windows account, through fakes only. Nothing here creates,
 /// changes or deletes a Windows account, group, service, scheduled task or stored credential: the run-as and the credential store are
 /// fakes, folders are a test's own temp folders, and the one real pipe is a throwaway this test creates and ACLs to the current user.
 /// </summary>
@@ -321,7 +321,7 @@ public sealed class GatewayMemberHostsTests
         Assert.That(new OrchestratorSettings().HubMemberStartWaitSeconds, Is.EqualTo(TermHubPolicy.DefaultStartWaitSeconds));
     }
 
-    // ── the TermHost side ───────────────────────────────────────────────────────────────────────────────────────────────────
+    // ── the CliHost side ───────────────────────────────────────────────────────────────────────────────────────────────────
 
     [Test]
     public void A_member_host_takes_an_account_sid_and_a_full_registry_path_together()

@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
 /// The input a viewer's terminal sends by itself rather than its user typing (M.ORCH-T993): focus reports (<c>ESC[I</c>,

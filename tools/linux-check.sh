@@ -34,7 +34,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="${1:-$(cd "$here/.." && pwd)}"
 out="${2:-/tmp/linux-check}"
 wait_s="${LINUX_CHECK_WAIT:-20}"
-projects=(Core Term TermHost Gateway Daemon UiHost Cli Rendezvous)
+projects=(Core Term CliHost Gateway Daemon UiHost Cli Rendezvous)
 testprojects=(MindAttic.SideBar.Tests MindAttic.SideBar.Platform.Tests MindAttic.Orchestrator.Blazor.Tests)
 
 hosts_plan() {
@@ -42,7 +42,7 @@ hosts_plan() {
 UiHost      starts; writes its discovery and token files user-only (mode 600 or 700, no group or other bits)
 Gateway     starts on a free loopback port; GET /health answers
 Daemon      starts (orchestrator daemon) with nothing to dispatch; stays up the whole wait
-TermHost    hosts /bin/sh -c echo and exits 0 when the shell ends
+CliHost     hosts /bin/sh -c echo and exits 0 when the shell ends
 Rendezvous  started with no mesh certificate: records how far it gets (expected to refuse to run)
 Cli         orchestrator --version prints a version and exits 0
 PLAN
@@ -191,7 +191,9 @@ record() { # name state up exit listening check error
     results+=("{\"host\":\"$name\",\"started\":$([ "$state" = started ] && echo true || echo false),\"upSeconds\":$up,\"exit\":\"$ex\",\"listening\":\"$lis\",\"check\":\"$chk\",\"class\":\"$(json "$cls")\",\"error\":\"$(json "$err")\"}")
 }
 
-exe() { echo "$out/$1/MindAttic.Orchestrator.$1.dll"; }
+# CliHost builds to MindAttic.Orchestrator.TermHost: the legacy runtime name, kept so live CLIs and v163 peers keep working.
+asm() { [ "$1" = CliHost ] && echo TermHost || echo "$1"; }
+exe() { echo "$out/$1/MindAttic.Orchestrator.$(asm "$1").dll"; }
 ensure_built() {
     [ "$nobuild" = 1 ] && return 0
     [ -f "$(exe "$1")" ] || [ -f "$out/$1/orchestrator.dll" ] || build_one "$1" >/dev/null
@@ -244,11 +246,11 @@ check_uihost() {
 check_stays_up() { [ "$1" = probe ] && return 1; kill -0 "$2" 2>/dev/null || { CHECK_NOTE="exited during the wait"; return 1; }; }
 check_exits_zero() { [ "$1" = probe ] && return 1; kill -0 "$2" 2>/dev/null && { CHECK_NOTE="still running after the wait"; return 1; }; return 0; }
 
-ensure_built Gateway; ensure_built UiHost; ensure_built Cli; ensure_built TermHost; ensure_built Rendezvous
+ensure_built Gateway; ensure_built UiHost; ensure_built Cli; ensure_built CliHost; ensure_built Rendezvous
 if [ "$selfc" = 1 ]; then
     launch=()
     cli="$out/Cli/orchestrator"
-    exe() { echo "$out/$1/MindAttic.Orchestrator.$1"; }
+    exe() { echo "$out/$1/MindAttic.Orchestrator.$(asm "$1")"; }
 else
     launch=(dotnet)
     cli="$out/Cli/orchestrator.dll"
@@ -258,7 +260,7 @@ run_host UiHost no check_uihost "${launch[@]}" "$(exe UiHost)"
 GW_PORT=$(free_port)
 run_host Gateway no check_gateway "${launch[@]}" "$(exe Gateway)" --bind 127.0.0.1 --port "$GW_PORT" --data-dir "$root/data/gateway"
 run_host Daemon no check_stays_up "${launch[@]}" "$cli" daemon
-run_host TermHost yes check_exits_zero "${launch[@]}" "$(exe TermHost)" --unlisted --id linuxcheck --linger 1 -- /bin/sh -c 'echo linux-check'
+run_host CliHost yes check_exits_zero "${launch[@]}" "$(exe CliHost)" --unlisted --id linuxcheck --linger 1 -- /bin/sh -c 'echo linux-check'
 run_host Rendezvous no check_stays_up "${launch[@]}" "$(exe Rendezvous)" --bind 127.0.0.1 --port "$(free_port)" --echo-port "$(free_port)"
 run_host Cli yes check_exits_zero "${launch[@]}" "$cli" --version
 

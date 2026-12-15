@@ -27,15 +27,15 @@ public interface IEngineMethods
     [HostMethod(EngineMethodNames.ProjectsList)]
     Task<EngineProjects> ProjectsListAsync(EngineProjectsListParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Starts one CLI: the daemon is the only parent of its TermHost, with that login's environment.</summary>
+    /// <summary>Starts one CLI: the daemon is the only parent of its CliHost, with that login's environment.</summary>
     [HostMethod(EngineMethodNames.CliStart)]
     Task<EngineCliStarted> CliStartAsync(EngineCliStartParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Ends one CLI and its TermHost.</summary>
+    /// <summary>Ends one CLI and its CliHost.</summary>
     [HostMethod(EngineMethodNames.CliStop)]
     Task<EngineCliStopped> CliStopAsync(EngineCliStopParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>Every CLI's TermHost on this machine, from the TermHosts' registry.</summary>
+    /// <summary>Every CLI's CliHost on this machine, from the CliHosts' registry.</summary>
     [HostMethod(EngineMethodNames.CliList)]
     Task<EngineClis> CliListAsync(EngineCliListParams parameters, CancellationToken cancellationToken);
 }

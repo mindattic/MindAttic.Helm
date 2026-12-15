@@ -10,7 +10,7 @@ namespace MindAttic.SideBar.Engine;
 
 /// <summary>
 /// The Engine API's CLIs (M.ORCH-T5044): engine.cli.start, stop and list, run in the daemon, which is so the only parent of every
-/// CLI's TermHost. A start is checked and launched as the New CLI dialog's always was (<see cref="NewCli.StartHere"/>); a restored
+/// CLI's CliHost. A start is checked and launched as the New CLI dialog's always was (<see cref="NewCli.StartHere"/>); a restored
 /// tab's request starts exactly as saved (<see cref="NewCli.StartPane"/>); a chat opens in ChatHost (<see cref="ChatHostDirect"/>).
 /// </summary>
 public sealed class EngineCliOwner(JsonStore store, SessionControl control)
@@ -62,10 +62,10 @@ public sealed class EngineCliOwner(JsonStore store, SessionControl control)
     public static EngineCliStopped Stop(string id)
     {
         if (TermSessions.Get(id) is not { } session) return new(false, $"No CLI {id} runs on this machine");
-        return TermHostKill.Kill(session) ? new(true, $"{session.Title ?? id}: ended") : new(false, $"{session.Title ?? id}: its TermHost still runs (see the log)");
+        return CliHostKill.Kill(session) ? new(true, $"{session.Title ?? id}: ended") : new(false, $"{session.Title ?? id}: its CliHost still runs (see the log)");
     }
 
-    /// <summary>Every CLI's TermHost in the registry, each with its tab request when it has one.</summary>
+    /// <summary>Every CLI's CliHost in the registry, each with its tab request when it has one.</summary>
     public static EngineClis List() =>
         new([.. TermSessions.Enumerate().Select(s => new EngineCli(s.Id, s.Pipe, s.HostPid, s.Title, s.Login, s.Repo, s.Cwd, s.State,
             s.StartedUtc.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture), s.IsMenu,

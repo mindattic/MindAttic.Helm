@@ -4,7 +4,7 @@ using MindAttic.SideBar.FrontendStress.Load;
 
 namespace MindAttic.SideBar.FrontendStress.Verbs;
 
-/// <summary>Starts the fake CLIs of --clis through UiHost's cmd.cli.new, each a raw command line under a TermHost on no
+/// <summary>Starts the fake CLIs of --clis through UiHost's cmd.cli.new, each a raw command line under a CliHost on no
 /// login in a tab named stress-N, and with --stop closes every such tab and nothing else, so a crashed run leaves nothing
 /// (M.ORCH-T4305). With chats above 0 it also opens fake chats on a fake ChatHost, and --stop closes them and drains that
 /// ChatHost (M.ORCH-T4777); each part has its own errors, so a missing UiHost does not keep the chats from loading.</summary>

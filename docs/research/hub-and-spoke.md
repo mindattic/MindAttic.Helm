@@ -49,14 +49,14 @@ inventory and prior art, and `relay.md` §10 for how the federated plan maps ont
 - Several hubs, federation between orgs, or a highly available hub. One hub, backed up.
 - Syncing working trees. Git stays the integration point.
 - Throttling machines. Only the hard cutoffs (usage, and the memory guard) stop work.
-- Non-Windows spokes (TermHost is ConPTY only).
+- Non-Windows spokes (CliHost is ConPTY only).
 - The hub turning `/allocate` on in anyone's CLI.
 
 ## 2. What exists today
 
 | Piece | What it gives a multi-member setup | Gap |
 |---|---|---|
-| TermHost + relay protocol (`Term/TermProtocol.cs`, v2) | Detached CLIs, replay ring, several viewers, watch/interact Hello | Machine-local registry |
+| CliHost + relay protocol (`Term/TermProtocol.cs`, v2) | Detached CLIs, replay ring, several viewers, watch/interact Hello | Machine-local registry |
 | Gateway (`Gateway/GatewayApp.cs`): `/health`, `/auth/token`, `/tickets`, `/sessions`, `/sessions/{id}/stream` | TLS with SPKI pinning, WebSocket streams, masking before bytes leave (`StreamMasker`), grants with expiry rechecked every 10 s, audit of counts never content | An inbound listener per machine; `/tickets` is owner-only; member tokens are hand-minted by the owner |
 | ACL (`TermGatewayAcl`, `term_grants`) | Same-org watch by default, interact by grant | Decided from the host's own `orchestrator.db` |
 | Machine roles (`Core/Setup/MachineRole.cs`) | One host, one client, one writer of the committed DBs | Exactly one client identity: the owner |
@@ -165,7 +165,7 @@ New:
 
 - The first pass measured about 36 KB/s for 12 working CLIs, with bursts to about 360 KB/s, for watched streams. Frames
   only flow while someone watches; an idle Team Wall tile costs its session list, not bytes.
-- An attach costs one replay of TermHost's ring, once.
+- An attach costs one replay of CliHost's ring, once.
 - Ticket commands through `/tickets` are small JSON; the mirror refresh on `machine pull` is the largest periodic
   transfer (the ticket DB file).
 - Through a hub relay, watching adds one round trip of latency; under ~100 ms is fine for typing.
@@ -218,8 +218,8 @@ member without a spoke falls back to the owner's machine. This belongs to the la
 ```
           Hub machine (today's host)                        Member PC (client)       Member PC (spoke)
  +--------------------------------------------+            +----------------+       +----------------------+
- | Orchestrator daemon + gateway (:7443)      |<--wss------| Dashboard =    |       | Daemon, TermHost x N |
- | TermHost x N, one Windows user per member  |            | Team Wall,     |       | Gateway (local)      |
+ | Orchestrator daemon + gateway (:7443)      |<--wss------| Dashboard =    |       | Daemon, CliHost x N |
+ | CliHost x N, one Windows user per member  |            | Team Wall,     |       | Gateway (local)      |
  | Ticket DB (one writer), DB git sync        |            | tickets shim   |       | Relay leaf  ---------+--+
  | Relay hub server + Orchestrator.Hub        |<-----------------------------------------------leaf, wss :443 |
  |   (auth, devices, presence, leases, policy)|                                     | Tickets.db replica   |
@@ -288,7 +288,7 @@ before its foundation lands. Phases 1 and 2 don't depend on Relay at all.
 
 - **Relay's leaf/JetStream-domain sourcing** is unproven; phases 3 to 5 wait on M.RLY-T10's prototype. If it fails,
   phases 1 and 2 still stand, and the fallback for phase 3 is an outbound gateway dial (the first pass's `HubDialer`).
-- **Per-member Windows users on one host** (phase 2) is the largest unknown in the near-term track: launching TermHost
+- **Per-member Windows users on one host** (phase 2) is the largest unknown in the near-term track: launching CliHost
   under another account, ACLs on its pipes, and the Launcher's assumptions about one profile. Spike it at the start of
   phase 2.
 - **Host sizing.** Members × CLIs × builds on one box. The memory guard protects it; the owner sizes it.

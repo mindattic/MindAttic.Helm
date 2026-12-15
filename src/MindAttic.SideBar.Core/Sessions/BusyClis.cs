@@ -20,7 +20,7 @@ public enum CliActivity
     /// <summary>The CLI asking (the one running the deploy): necessarily busy, and left out.</summary>
     Self,
 
-    /// <summary>Running inside a live TermHost (M.ORCH-T928): it survives a dashboard redeploy, so it never blocks one.</summary>
+    /// <summary>Running inside a live CliHost (M.ORCH-T928): it survives a dashboard redeploy, so it never blocks one.</summary>
     Hosted,
 
     /// <summary>On a <c>/goal</c> and left out because the caller asked for that (<see cref="BusyScope.SkipGoal"/>, M.ORCH-T1827).</summary>
@@ -32,7 +32,7 @@ public enum CliActivity
 }
 
 /// <summary>What a busy check counts (M.ORCH-T1827). The default is the redeploy gate's: hosted CLIs never count, and a claim, a
-/// prompt or an unrecorded state does. <paramref name="Hosted"/>: judge a CLI in a TermHost by its real state too.
+/// prompt or an unrecorded state does. <paramref name="Hosted"/>: judge a CLI in a CliHost by its real state too.
 /// <paramref name="RunningOnly"/>: only work actually running counts (a turn, a subagent, a background job); a held claim, a
 /// prompt waiting on the user and a CLI nobody has typed in yet are all "not working". <paramref name="SkipGoal"/>: leave out a
 /// CLI on a <c>/goal</c>, which keeps itself going.</summary>
@@ -55,7 +55,7 @@ public sealed record BusyReport(DateTime AtUtc, IReadOnlyList<BusyCli> Clis)
     /// <summary>Whether nothing but idle CLIs (and the asking one) is open.</summary>
     public bool AllIdle => Blocking.Count == 0;
 
-    /// <summary>The CLIs running in a live TermHost: unaffected by a redeploy (M.ORCH-T928).</summary>
+    /// <summary>The CLIs running in a live CliHost: unaffected by a redeploy (M.ORCH-T928).</summary>
     public IReadOnlyList<BusyCli> Hosted => [.. Clis.Where(c => c.Activity == CliActivity.Hosted)];
 }
 
@@ -71,7 +71,7 @@ public sealed record BusyReport(DateTime AtUtc, IReadOnlyList<BusyCli> Clis)
 public static class BusyClis
 {
     /// <summary>A Claude process found running: its id, when it started (null when unreadable), the Claude CLI above it, if any, and
-    /// the live TermHost it runs under, if any (M.ORCH-T928).</summary>
+    /// the live CliHost it runs under, if any (M.ORCH-T928).</summary>
     public sealed record Proc(int Pid, DateTime? StartedUtc, int? ClaudeParent, int? HostPid = null, string? OwnWindowRoot = null);
 
     /// <summary>The processes a CLI in its own window runs under (M.ORCH-T4632): the desktop shell, or Windows Terminal.</summary>
@@ -96,11 +96,11 @@ public static class BusyClis
         return null;
     }
 
-    /// <summary>The TermHost (its pid) a process runs under: the nearest of <paramref name="hostPids"/> among its ancestors; null when
+    /// <summary>The CliHost (its pid) a process runs under: the nearest of <paramref name="hostPids"/> among its ancestors; null when
     /// none (an unhosted CLI, which a redeploy does cut off). With <paramref name="startOf"/> (when a pid's process started, null when
     /// it can't be read) each step up is checked (M.ORCH-T1006): a parent that started after its child is another process that took a
     /// dead parent's pid, so the walk ends there, and so does one whose start can't be read. Otherwise an unhosted CLI whose dead
-    /// parent's pid a TermHost reused counted as hosted, and an install cut it off.</summary>
+    /// parent's pid a CliHost reused counted as hosted, and an install cut it off.</summary>
     public static int? HostAncestor(int pid, IReadOnlyDictionary<int, (int Parent, string Exe)> tree, IReadOnlySet<int> hostPids,
         Func<int, DateTime?>? startOf = null)
     {
@@ -192,10 +192,10 @@ public static class BusyClis
                 clis.Add(new BusyCli(p.Pid, repo, login, state.SessionId, CliActivity.OnGoal, [$"on a /goal ({(goal.Length > 60 ? goal[..59] + "…" : goal).ReplaceLineEndings(" ")}), left out"]));
                 continue;
             }
-            // In a live TermHost it outlives the dashboard: hosted, unaffected by deploy, never blocking.
+            // In a live CliHost it outlives the dashboard: hosted, unaffected by deploy, never blocking.
             if (!scope.Hosted && p.HostPid is { } host)
             {
-                clis.Add(new BusyCli(p.Pid, repo, login, state?.SessionId, CliActivity.Hosted, [$"hosted in TermHost pid {host}, unaffected by deploy"]));
+                clis.Add(new BusyCli(p.Pid, repo, login, state?.SessionId, CliActivity.Hosted, [$"hosted in CliHost pid {host}, unaffected by deploy"]));
                 continue;
             }
             // In its own console window it isn't the dashboard's child: a redeploy can't touch it (M.ORCH-T4632).
@@ -279,7 +279,7 @@ public static class BusyClis
         IReadOnlyDictionary<int, (int Parent, string Exe)> tree;
         var hostPids = new HashSet<int>();
         try { hostPids = [.. (hosts ?? Term.TermSessions.Enumerate).Invoke().Select(t => t.HostPid)]; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { problems.Add($"the TermHost sessions couldn't be read: {ex.Message}"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { problems.Add($"the CliHost sessions couldn't be read: {ex.Message}"); }
         try { tree = ProcessTree.Snapshot(); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { tree = new Dictionary<int, (int, string)>(); problems.Add($"the process tree couldn't be read: {ex.Message}"); }
         var commandLines = CommandLinesOf(problems);
@@ -318,7 +318,7 @@ public static class BusyClis
                 // The Claude Desktop app also drives the real CLI binary headlessly, for its own agent features, over stdio with
                 // --input-format stream-json: no terminal, no interactive turn, and so no session state ever written for it. Taken
                 // for a CLI of unknown state, it refused every redeploy while the app had one open, though it isn't hosted in any
-                // TermHost and a dashboard restart can't touch it (M.ORCH-T1813).
+                // CliHost and a dashboard restart can't touch it (M.ORCH-T1813).
                 if (IsDesktopSdkSession(commandLines.GetValueOrDefault(p.Id))) continue;
                 // Claude Code's own background `claude.exe daemon run` is no terminal either: no session state, no host (M.ORCH-T2093).
                 if (IsDaemon(commandLines.GetValueOrDefault(p.Id))) continue;
@@ -420,7 +420,7 @@ public static class BusyClis
 
     /// <summary>Whether a claude.exe's command line marks it as a headless SDK session (the Claude Desktop app's own agent
     /// features drive the CLI binary this way, over stdio): started with <c>--input-format stream-json</c>. It keeps no session
-    /// state, isn't a terminal, and isn't hosted in any TermHost, so it never counts toward the busy gate (M.ORCH-T1813). A
+    /// state, isn't a terminal, and isn't hosted in any CliHost, so it never counts toward the busy gate (M.ORCH-T1813). A
     /// command line that couldn't be read doesn't match: never excused for a reason that couldn't be confirmed.</summary>
     internal static bool IsDesktopSdkSession(string? commandLine) => commandLine is not null &&
         commandLine.Contains("--input-format", StringComparison.OrdinalIgnoreCase) &&

@@ -8,7 +8,7 @@ using MindAttic.SideBar.Setup;
 // dashboard's --install was, with no dashboard (InstallRun), and then the process exits.
 
 // Whoever started us (a scheduled job, a forwarder), run with the PATH a fresh logon gives: the daemon needs tickets, and every
-// TermHost and CLI started from here inherits it (M.ORCH-T1314).
+// CliHost and CLI started from here inherits it (M.ORCH-T1314).
 ProcessPath.Refresh();
 OrchestratorLog.Start("Daemon");
 var log = OrchestratorLog.For("Daemon");

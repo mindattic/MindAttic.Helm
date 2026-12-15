@@ -7,7 +7,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 /// <summary>
 /// A CLI and its tree node live and end together (M.ORCH-T5255), each told by an event, never a poll:
 /// <list type="bullet">
-/// <item>The CLI ends (its <c>/exit</c>, a crash, Stop from anywhere): TermHost deletes the session's record as it goes; the record
+/// <item>The CLI ends (its <c>/exit</c>, a crash, Stop from anywhere): CliHost deletes the session's record as it goes; the record
 /// watcher (<see cref="CliTitles"/>) hears it, and the node goes at once.</item>
 /// <item>The CLI's own window is closed by its close button: the window's <c>attach</c> process (its PID, held since SideBar opened
 /// it) raises its exit; with the CLI's host still running, that close means "close this CLI", so the CLI is stopped as the

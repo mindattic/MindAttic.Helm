@@ -3,9 +3,9 @@ using System.IO.Pipes;
 using System.Text;
 using MindAttic.SideBar.Platform.Pty;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost.Replay;
+using MindAttic.SideBar.CliHost.Replay;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
 /// One CLI on a ConPTY and the named pipe its viewers attach to (M.ORCH-T924, promoted from the T923 prototype). Any number
@@ -168,7 +168,7 @@ internal sealed class TermSession
                 exitCode = code == 0 ? -1 : code;
                 MarkExited(exitCode);
                 // What a viewer that attaches is shown, so it can tell why nothing ran.
-                var message = Encoding.UTF8.GetBytes($"\u001b[31mTermHost: the CLI couldn't start: {why} (error {code})\u001b[0m\r\n");
+                var message = Encoding.UTF8.GetBytes($"\u001b[31mCliHost: the CLI couldn't start: {why} (error {code})\u001b[0m\r\n");
                 ring.Append(message);
                 FeedScreen(message);
             }

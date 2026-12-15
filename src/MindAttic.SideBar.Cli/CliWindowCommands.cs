@@ -31,7 +31,7 @@ internal static partial class CliWindows
     /// <summary>How long a window opened or closed has to take or let go of its session's viewer slot.</summary>
     private static readonly TimeSpan SlotWait = TimeSpan.FromSeconds(3);
 
-    /// <summary>The live TermHost session <paramref name="target"/> names: its id or the start of one (as <c>term list</c> shows),
+    /// <summary>The live CliHost session <paramref name="target"/> names: its id or the start of one (as <c>term list</c> shows),
     /// else a repo only one session runs in, else the pid of its host or of a process under it (the CLI's, as <c>clis</c> lists).</summary>
     internal static (TermSessionRecord? Session, string? Error) Resolve(string target)
     {
@@ -223,8 +223,8 @@ internal static partial class CliWindows
         return stopped;
     }
 
-    /// <summary><c>clis --json</c>: the roster as before, each CLI with its TermHost session (or null, one outside a TermHost) and
-    /// its window, then every TermHost session on this machine with its window.</summary>
+    /// <summary><c>clis --json</c>: the roster as before, each CLI with its CliHost session (or null, one outside a CliHost) and
+    /// its window, then every CliHost session on this machine with its window.</summary>
     internal static string RosterJson(CliRosterFile roster)
     {
         var sessions = TermSessions.Enumerate();
@@ -250,7 +250,7 @@ internal static partial class CliWindows
         return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    /// <summary>The table's Window cell for the CLI with <paramref name="pid"/>: shown, hidden, or blank outside a TermHost.</summary>
+    /// <summary>The table's Window cell for the CLI with <paramref name="pid"/>: shown, hidden, or blank outside a CliHost.</summary>
     internal static Func<int, string> WindowCells()
     {
         var sessions = TermSessions.Enumerate();
@@ -259,7 +259,7 @@ internal static partial class CliWindows
         return pid => owners(pid) is { } s ? (states[s.Id].Shown ? "[green]shown[/]" : "[grey]hidden[/]") : "";
     }
 
-    /// <summary>The TermHost session whose host <paramref name="pid"/> is or runs under.</summary>
+    /// <summary>The CliHost session whose host <paramref name="pid"/> is or runs under.</summary>
     private static Func<int, TermSessionRecord?> OwnerSessions(IReadOnlyList<TermSessionRecord> sessions)
     {
         var processes = ProcessPlatform.Current.Snapshot();
@@ -339,7 +339,7 @@ internal sealed class ClisFocusCommand : CliWindowCommand
     protected override (bool Ok, string Line) Act(TermSessionRecord session) => CliWindows.Focus(session);
 }
 
-/// <summary><c>orchestrator clis stop &lt;session&gt;</c>: ends the CLI and its TermHost, its window closing with it.</summary>
+/// <summary><c>orchestrator clis stop &lt;session&gt;</c>: ends the CLI and its CliHost, its window closing with it.</summary>
 internal sealed class ClisStopCommand : CliWindowCommand
 {
     protected override (bool Ok, string Line) Act(TermSessionRecord session) =>

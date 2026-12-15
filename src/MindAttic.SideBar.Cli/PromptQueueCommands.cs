@@ -109,7 +109,7 @@ internal static class PromptQueueCli
 }
 
 /// <summary>
-/// Resolves <c>clis queue</c>'s TARGET to the one session id its queue is kept under (M.ORCH-T3153): the TermHost session (a
+/// Resolves <c>clis queue</c>'s TARGET to the one session id its queue is kept under (M.ORCH-T3153): the CliHost session (a
 /// dashboard tab) of the CLI <c>send-keys</c> would reach, here or on another mesh machine.
 /// </summary>
 internal static class PromptQueueTarget

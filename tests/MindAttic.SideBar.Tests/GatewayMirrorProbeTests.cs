@@ -13,7 +13,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>
-/// Mirror probes end to end (M.ORCH-T2835, story M.ORCH-T2784): a real TermHost's echo shell started through
+/// Mirror probes end to end (M.ORCH-T2835, story M.ORCH-T2784): a real CliHost's echo shell started through
 /// <c>POST /mesh/mirror-probe</c>, attached through <c>/sessions/{id}/stream</c>, typed into, then ended through
 /// <c>DELETE /mesh/mirror-probe/{id}</c> with its scratch folder gone; a member's token is refused, and <c>GET /sessions</c>
 /// never lists a probe.
@@ -25,12 +25,12 @@ public sealed partial class GatewayTests
     [Test]
     public async Task A_mirror_probe_starts_for_the_owner_echoes_what_is_typed_ends_with_its_folder_gone_and_is_never_listed()
     {
-        if ((GatewayTermHost.Find() ?? TermLauncher.FindHost()) is not { } exe) { Assert.Ignore("No TermHost built or installed here."); return; }
+        if ((GatewayCliHost.Find() ?? TermLauncher.FindHost()) is not { } exe) { Assert.Ignore("No CliHost built or installed here."); return; }
         var temp = new TempDirs();
         try
         {
             var root = temp.New();
-            using var probes = new TermHostMirrorProbes(() => exe, TimeSpan.FromMinutes(5), root: () => root);
+            using var probes = new CliHostMirrorProbes(() => exe, TimeSpan.FromMinutes(5), root: () => root);
             await using var gateway = await MirrorProbeGateway.StartAsync(probes);
             using var http = gateway.Http(GatewayScopes.Interact, Owner);
 

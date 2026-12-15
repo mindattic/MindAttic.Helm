@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary><c>orchestrator clis send-keys</c> (M.ORCH-T2262): resolving TARGET to one open, hosted CLI, and the frames sent
-/// over its TermHost pipe.</summary>
+/// over its CliHost pipe.</summary>
 public sealed class SendKeysCommandTests
 {
     private static CliRow Row(int pid, string repo) => new(pid, "s-" + pid, repo, @"D:\Repo", BillingModes.Team, true, true, ["*"], false, null);
@@ -33,12 +33,12 @@ public sealed class SendKeysCommandTests
         Assert.That(SendKeysTarget.ResolveCli(clis, "MindAttic.Orchestrator").Error, Does.Contain("matches 2"));
     }
 
-    // ── Resolving a roster row to its hosted TermHost session ───────────
+    // ── Resolving a roster row to its hosted CliHost session ───────────
 
     [Test]
     public void A_clis_pid_resolves_to_the_hosted_session_whose_host_started_it()
     {
-        // 500 (the TermHost) started 600 (a shell) started 700 (claude.exe), the roster's pid.
+        // 500 (the CliHost) started 600 (a shell) started 700 (claude.exe), the roster's pid.
         var parents = new Dictionary<int, int> { [700] = 600, [600] = 500 };
         var sessions = new[] { new TermSessionRecord { Id = "abc", HostPid = 500 }, new TermSessionRecord { Id = "other", HostPid = 999 } };
 
@@ -55,7 +55,7 @@ public sealed class SendKeysCommandTests
             new Dictionary<int, int>());
 
         Assert.That(session, Is.Null);
-        Assert.That(error, Does.Contain("isn't running under a TermHost"));
+        Assert.That(error, Does.Contain("isn't running under a CliHost"));
     }
 
     // ── Mesh-wide (M.ORCH-T2809) ────────────────────────────────────────

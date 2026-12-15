@@ -21,10 +21,10 @@ public sealed record CliAllToChatCommand
 }
 
 /// <summary>
-/// A terminal CLI out of xterm (M.ORCH-T4857): an idle Claude CLI in a TermHost on this machine is closed and its Claude session
+/// A terminal CLI out of xterm (M.ORCH-T4857): an idle Claude CLI in a CliHost on this machine is closed and its Claude session
 /// reopened in ChatHost on the same login and folder (<c>chat.create</c>'s resume, M.ORCH-T4855), whose page shows its earlier
 /// turns (M.ORCH-T4856) and takes its next messages from the composer. Its session id, folder and login come from the live CLI
-/// roster (<see cref="AccountMove.Live"/>), found by its TermHost's pid as a restart finds it.
+/// roster (<see cref="AccountMove.Live"/>), found by its CliHost's pid as a restart finds it.
 /// <para>A Claude session has one open chat at most (M.ORCH-T5151): before the terminal closes, ChatHost's open chats are read
 /// afresh (<see cref="ChatHostCalls"/>), and an open chat already resuming the same session is brought back instead of a new
 /// one made (<see cref="OpenOverAsync"/>). A running or asking twin leaves the terminal as it is, and when ChatHost's list can't

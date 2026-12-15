@@ -6,8 +6,8 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// A connected WebSocket to a team gateway's <c>/sessions/{id}/stream</c> as a <see cref="Stream"/> of TermHost frames
-/// (M.ORCH-T936), so a RelayConnection reads and writes it exactly as it does a TermHost's pipe. The gateway carries one frame
+/// A connected WebSocket to a team gateway's <c>/sessions/{id}/stream</c> as a <see cref="Stream"/> of CliHost frames
+/// (M.ORCH-T936), so a RelayConnection reads and writes it exactly as it does a CliHost's pipe. The gateway carries one frame
 /// per binary message both ways (docs/spikes/cli-host-viewer.md, "The protocol over the WebSocket"):
 /// <list type="bullet">
 /// <item>reads hand out the bytes of each received message in turn, so <see cref="TermProtocol.ReadFrameAsync"/> reads one

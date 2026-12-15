@@ -89,15 +89,15 @@ public sealed class DeployScriptTests
     }
 
     [Test]
-    public void The_gateway_is_published_side_by_side_and_no_process_pattern_can_stop_a_TermHost()
+    public void The_gateway_is_published_side_by_side_and_no_process_pattern_can_stop_a_CliHost()
     {
         // M.ORCH-T967: the gateway was never published or installed, so `orchestrator gateway on` found no exe. It installs like
-        // TermHost (its own Gateway\<version>\ folder); TermViewer (M.ORCH-T960) reuses the same parameterized step.
+        // CliHost (its own Gateway\<version>\ folder); TermViewer (M.ORCH-T960) reuses the same parameterized step.
         var script = System.IO.File.ReadAllText(DeployScript());
         Assert.That(script, Does.Contain("function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs)"));
         Assert.That(script, Does.Contain("Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe'"));
-        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $termHostDir 'MindAttic.Orchestrator.TermHost.exe'"));
-        // Stop-Process only ever matches exact names (never a wildcard, never TermHost).
+        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe'"));
+        // Stop-Process only ever matches exact names (never a wildcard, never CliHost).
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(script, @"Stop-From\s+'([^']+)'"))
             Assert.That(m.Groups[1].Value, Does.Not.Contain("TermHost").And.Not.Contain("*"));
         Assert.That(script, Does.Not.Match(@"Get-Process\s+-Name\s+['""]?[^\s$]*\*"));

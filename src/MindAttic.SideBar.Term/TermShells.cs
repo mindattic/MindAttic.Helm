@@ -2,12 +2,12 @@ using MindAttic.SideBar.Platform;
 
 namespace MindAttic.SideBar.Term;
 
-/// <summary>A shell a TermHost can start: its <paramref name="Name"/> as menus show it and the <paramref name="Command"/> that
+/// <summary>A shell a CliHost can start: its <paramref name="Name"/> as menus show it and the <paramref name="Command"/> that
 /// starts it (a bare program name on Windows, a whole path elsewhere).</summary>
 public sealed record TermShell(string Name, string Command);
 
 /// <summary>
-/// The shells a TermHost offers on each OS (M.ORCH-T4660): on Windows pwsh when it is installed, then powershell.exe and cmd.exe;
+/// The shells a CliHost offers on each OS (M.ORCH-T4660): on Windows pwsh when it is installed, then powershell.exe and cmd.exe;
 /// on macOS and Linux zsh, bash and pwsh, each one only when installed, found on PATH or in <see cref="UnixFolders"/>. The first
 /// is the default shell. Which files exist is a seam, so tests pass a fake file system.
 /// </summary>
@@ -43,7 +43,7 @@ public static class TermShells
     /// <summary>This machine's shells.</summary>
     public static IReadOnlyList<TermShell> Current => For(Os.Current, Environment.GetEnvironmentVariable("PATH"), File.Exists);
 
-    /// <summary>The shell a TermHost starts when it is given no command off Windows: this machine's first, else <c>/bin/sh</c>.</summary>
+    /// <summary>The shell a CliHost starts when it is given no command off Windows: this machine's first, else <c>/bin/sh</c>.</summary>
     public static string UnixDefault(IReadOnlyList<TermShell> shells) => shells.Count > 0 ? shells[0].Command : "/bin/sh";
 
     private static bool Exists(Func<string, bool> fileExists, Func<string> file)

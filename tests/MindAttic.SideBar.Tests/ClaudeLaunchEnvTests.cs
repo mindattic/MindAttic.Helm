@@ -7,7 +7,7 @@ namespace MindAttic.SideBar.Tests;
 
 /// <summary>
 /// One set of launch credentials for a Claude pane and a chat (M.ORCH-T3652): <see cref="ClaudeLaunchEnv.For"/> ends with exactly
-/// the environment a dashboard pane's claude.exe has once its TermHost environment and its PowerShell setup have run, for a token
+/// the environment a dashboard pane's claude.exe has once its CliHost environment and its PowerShell setup have run, for a token
 /// login, a folder login and an explicit API-key choice. Scratch token store and login folders; a fake Vault key and inherited
 /// environment; no process starts.
 /// </summary>
@@ -155,7 +155,7 @@ public sealed class ClaudeLaunchEnvTests
         return Watched.ToDictionary(n => n, n => final.GetValueOrDefault(n), StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>What a direct claude.exe pane on the login ends with: its TermHost environment
+    /// <summary>What a direct claude.exe pane on the login ends with: its CliHost environment
     /// (<see cref="ClaudeLaunchEnv.HostEnvironment"/>, as <see cref="TermLaunchSpec.From"/> builds it) over <see cref="inherited"/>,
     /// then its PowerShell setup (<see cref="ClaudeLaunchEnv.PaneSetup"/>, as <see cref="PaneRequest.DirectClaudeSetup"/> runs it).</summary>
     private Dictionary<string, string?> Pane(ClaudeLaunchEnv env, bool usesApiKey)

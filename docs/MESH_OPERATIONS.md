@@ -578,7 +578,7 @@ seen with a new id. Only Stop (in the mesh sidebar) ends it.
 
 ### Acceptance: two-PC typing test
 
-Run this after any change to the gateway, TermHost, the relay or the mirrored tabs. You need two mesh PCs, A and B, both
+Run this after any change to the gateway, CliHost, the relay or the mirrored tabs. You need two mesh PCs, A and B, both
 on the same build, both paired (`orchestrator mesh doctor` clean on each), with `MeshMirrorPeerTabs` on.
 
 | # | Do | Expect |
@@ -782,7 +782,7 @@ database itself is left exactly as it was; this is a safety net, not the move.
 
 **3. Stop what writes to it.** Stop the daemon (`Stop-Process -Name MindAttic.Orchestrator.Daemon`) and, if one is
 running, the dashboard (`MindAttic.Orchestrator.Wpf`), so nothing writes to the node's store while it moves. A hosted
-CLI's TermHost is unaffected and keeps running.
+CLI's CliHost is unaffected and keeps running.
 
 **4. Bring the data back into the file, if it isn't there.** `orchestrator db migrate --mesh` always reads from
 `data/orchestrator.db` (`OrchestratorDb.LivePath`), never from whatever this node currently has configured. A node already
@@ -814,7 +814,7 @@ was altered since.
 stops at the first failure: it checks `MindAttic.Orchestrator.<machine>` opens with the sealed mesh login (refusing, and
 naming `db host-store --machine <name>`, when step 1 hasn't been done), records every table's row count, backs up the local
 SQL Server store (`COPY_ONLY` to `R:\Backups\Databases\MindAttic.Orchestrator_Local_<machine>_<yyyyMMdd>.bak`) or copies
-`data/orchestrator.db` there, stops the daemon and the dashboard (never a TermHost, TermViewer or the gateway), runs `db back`
+`data/orchestrator.db` there, stops the daemon and the dashboard (never a CliHost, TermViewer or the gateway), runs `db back`
 then `db migrate --mesh --replace`, compares every table's count with the recorded one and rolls back as above on any
 difference (naming the tables), starts the daemon again (and the dashboard, when it was running and there is a desktop to
 start it on), then reads back `status`, `budget` and `database.json` (the mesh server, `MindAttic.Orchestrator.<machine>`,

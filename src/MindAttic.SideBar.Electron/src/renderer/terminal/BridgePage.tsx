@@ -47,7 +47,7 @@ const TO_CHAT_TIP = "Close this CLI and reopen its Claude session as a chat: for
 const RESTART_TIP = "Restart this CLI on the same login, resuming the same session at its next idle point";
 
 export interface BridgePageProps {
-  /** The TermHost session: the tab's id in the tabs slice. */
+  /** The CliHost session: the tab's id in the tabs slice. */
   readonly sessionId: string;
   readonly title: string;
   /** The login the CLI runs on: its usage line shows under it. "" for none. */
@@ -93,7 +93,7 @@ export function screenTheme(scheme: TerminalScheme): ITheme {
 }
 
 /**
- * A TermHost CLI through the bridge (M.ORCH-T4890), drawn as Windows Terminal draws it (M.ORCH-T5028): xterm on WebGL in
+ * A CliHost CLI through the bridge (M.ORCH-T4890), drawn as Windows Terminal draws it (M.ORCH-T5028): xterm on WebGL in
  * Cascadia Mono 12pt with a 1.2 line height and 8px padding, the repo's MindAttic-<repo> scheme, bold as bright colour,
  * box-drawing cells joined, wide characters two cells, the CLI's own input box and footer on its screen as it drew them.
  * The one difference is where the keyboard is: an input box under the screen, drawn as Claude Code's own prompt box in the
@@ -202,7 +202,7 @@ export function BridgePage({ sessionId, title, login, repo, shell = false, remot
       state: setState,
     });
     // What xterm sends by itself: its replies to the CLI's queries (device attributes, cursor position, status), focus
-    // reports and mouse reports. TermHost passes the replies from the viewer that owns the size only (AutoReplies).
+    // reports and mouse reports. CliHost passes the replies from the viewer that owns the size only (AutoReplies).
     const replies = drawn.onData((data) => {
       if (!readOnlyNow.current) live.sendInput(data);
     });

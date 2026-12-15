@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>Command-line quoting and the detached start. The ConPTY calls are in Platform's Pty.Windows.ConPty (M.ORCH-T4639).</summary>
 internal static class Native

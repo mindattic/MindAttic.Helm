@@ -2,13 +2,13 @@ import type { MenuItemModel } from "@mindattic/electron-bridge";
 import type { HostShell } from "../hostInfo";
 import type { NewCliParams } from "../dialogs/newCli";
 
-/** Shells > Restart Daemon, which the TermHost's shells go ahead of. */
+/** Shells > Restart Daemon, which the CliHost's shells go ahead of. */
 export const RESTART_DAEMON_ID = "orchestrator.daemon.restart";
 
-/** A TermHost shell's item and command id in the Shells menu. */
+/** A CliHost shell's item and command id in the Shells menu. */
 export const hostShellId = (shell: Pick<HostShell, "name">): string => `orchestrator.shell.host.${shell.name}`;
 
-/** The Shells menu's items for the TermHost's shells (M.ORCH-T4663): one per shell, then a separator; none for none. */
+/** The Shells menu's items for the CliHost's shells (M.ORCH-T4663): one per shell, then a separator; none for none. */
 export function hostShellItems(shells: readonly HostShell[]): MenuItemModel[] {
   if (shells.length === 0) return [];
   return [
@@ -17,7 +17,7 @@ export function hostShellItems(shells: readonly HostShell[]): MenuItemModel[] {
   ];
 }
 
-/** `item` with the TermHost's shells ahead of Restart Daemon, anywhere under it; as it was when there are none. */
+/** `item` with the CliHost's shells ahead of Restart Daemon, anywhere under it; as it was when there are none. */
 export function withHostShells(item: MenuItemModel, shells: readonly HostShell[]): MenuItemModel {
   if (shells.length === 0 || !item.submenu) return item;
   const at = item.submenu.findIndex((child) => child.id === RESTART_DAEMON_ID);

@@ -21,11 +21,11 @@ public sealed record SetLoginCliWindowsCommand(string Login, bool? Show)
 
 /// <summary>
 /// A headless CLI made visible by hand (owner, 2026-12-12: "you can toggle visibility on or off if you want to see the cli";
-/// M.ORCH-T4895): on opens the CLI itself on its TermHost session (<see cref="FallbackViewers.OpenOwn"/>, which holds the
+/// M.ORCH-T4895): on opens the CLI itself on its CliHost session (<see cref="FallbackViewers.OpenOwn"/>, which holds the
 /// session's viewer slot) as a tab titled "RD: Repo" in its login's own Windows Terminal window running <c>orchestrator attach</c>,
 /// one window per login in the login's colour (M.ORCH-T4981), or in a TermViewer window without Windows Terminal; off closes
 /// the tab or window this opened (it ends the attach, never the CLI). The CLI runs on headless either way; the
-/// bridge page stays. Only a TermHost CLI on this machine has one: a chat runs in ChatHost with no console to show.
+/// bridge page stays. Only a CliHost CLI on this machine has one: a chat runs in ChatHost with no console to show.
 /// </summary>
 public static class CliVisibility
 {
@@ -139,7 +139,7 @@ public static class CliVisibility
                 return !window.HasExited;
             case false:
                 Hide(tabId, log);
-                // The closed window's viewer slot is let go by TermHost a moment after the window exits; answer once it has,
+                // The closed window's viewer slot is let go by CliHost a moment after the window exits; answer once it has,
                 // so the page's toggle reads Show CLI again (live proof, M.ORCH-T4927).
                 var freed = DateTime.UtcNow + SlotWait;
                 while (TermViewerSlot.IsHeld(tabId) && DateTime.UtcNow < freed) Thread.Sleep(50);

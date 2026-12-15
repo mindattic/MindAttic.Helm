@@ -79,7 +79,7 @@ public sealed class OrphanWatch(JsonStore store)
     /// <summary>Whether a CLI process still runs (seam).</summary>
     internal Func<int, bool> CliRunning { get; init; } = ContextCycler.IsClaude;
 
-    /// <summary>Whether a live TermHost runs a CLI in a folder (seam; M.ORCH-T928): a hosted CLI outlives a dashboard restart, so its
+    /// <summary>Whether a live CliHost runs a CLI in a folder (seam; M.ORCH-T928): a hosted CLI outlives a dashboard restart, so its
     /// tab vanishing from the dashboard (no Launcher tab seen) never makes its ticket dark. With a ticket (the repo's shared
     /// checkout, M.ORCH-T1122) only a host titled for that ticket counts; null takes any host in the folder (an old worktree).</summary>
     internal Func<string, string?, bool> HostedIn { get; init; } = DefaultHostedIn;

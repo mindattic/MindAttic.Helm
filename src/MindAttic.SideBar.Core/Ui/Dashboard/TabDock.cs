@@ -26,7 +26,7 @@ public sealed record UndockedTabsCommand
 /// Undock and Dock sessions in the new frontends, as WPF's tab menu and <c>orchestrator undock</c>/<c>dock</c> (M.ORCH-T1448) do
 /// them (M.ORCH-T4870): undocking marks the session's pane file <see cref="PaneRequest.Undocked"/>, which
 /// <see cref="Tabs.TabsFeed.Reader"/> leaves out, and tells any WPF dashboard over the term bus; docking clears the mark and
-/// re-announces the session as started. Neither touches the CLI or its TermHost.
+/// re-announces the session as started. Neither touches the CLI or its CliHost.
 /// </summary>
 public static class TabDock
 {

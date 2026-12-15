@@ -180,7 +180,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
     }
 
     /// <summary>The process groups whose sample properties carry per-process figures (M.ORCH-T3187), as HealthRecord names them.</summary>
-    private static readonly string[] Groups = ["Daemon", "Dashboard", "Gateway", "TermHost"];
+    private static readonly string[] Groups = ["Daemon", "Dashboard", "Gateway", "TermHost"]; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>Per process group, the growth per day (<see cref="LeakTrend.SlopePerDay"/>) of its largest process's private MB and
     /// handles over the health rows since <paramref name="cut"/> (M.ORCH-T3189), flagged when it reaches the settings' leak thresholds.

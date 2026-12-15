@@ -84,7 +84,7 @@ public static class LegacyExeMigration
     /// <summary>
     /// Plans and carries out the migration of <paramref name="installDir"/>, after the new exe is copied in. Never stops anything:
     /// an old dashboard still running there (the installer has already asked it to exit) keeps its files until a later run, and a
-    /// TermHost, under its own folder and exe name, is never among them. Returns what it did, or null when there was nothing. Never throws.
+    /// CliHost, under its own folder and exe name, is never among them. Returns what it did, or null when there was nothing. Never throws.
     /// </summary>
     public static string? Run(string installDir)
     {

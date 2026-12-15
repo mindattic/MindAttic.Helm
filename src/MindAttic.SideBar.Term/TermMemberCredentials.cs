@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The passwords of members' own Windows accounts on the host (hub phase 2b, M.ORCH-T1667), which starting a TermHost under one
+/// The passwords of members' own Windows accounts on the host (hub phase 2b, M.ORCH-T1667), which starting a CliHost under one
 /// needs. Never plain text on disk, never in a log, an audit record, a snapshot or an exception message: the real store is Windows
 /// Credential Manager (<see cref="CredentialManagerMemberCredentials"/>), sealed with the host user's DPAPI; tests use a fake.
 /// </summary>

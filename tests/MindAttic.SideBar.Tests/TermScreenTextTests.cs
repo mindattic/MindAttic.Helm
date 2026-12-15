@@ -1,12 +1,12 @@
 using System.Text;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
-using MindAttic.SideBar.TermHost.Replay;
+using MindAttic.SideBar.CliHost;
+using MindAttic.SideBar.CliHost.Replay;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>A TermHost session's screen as text (M.ORCH-T4071): the visible rows of the headless emulator, what the host
+/// <summary>A CliHost session's screen as text (M.ORCH-T4071): the visible rows of the headless emulator, what the host
 /// answers a protocol 3 screen text request with, and a host of protocol 2 refusing it cleanly.</summary>
 public sealed class TermScreenTextTests
 {

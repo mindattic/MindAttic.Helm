@@ -84,7 +84,7 @@ public sealed class SessionRestoreTests
     [Test]
     public void A_clean_exit_still_reopens_hosted_tabs_whose_host_died_since()
     {
-        // M.ORCH-T1867: a Windows restart closes the window (a clean exit) and then kills every TermHost.
+        // M.ORCH-T1867: a Windows restart closes the window (a clean exit) and then kills every CliHost.
         var hosted = new RestoreTab { Request = Host(), SessionId = "h", HostId = "dead" };
         var inProcess = new RestoreTab { Request = Host(), SessionId = "p" };
         var state = new RestoreState { Clean = true, SelectedTab = 1, Tabs = [inProcess, hosted] };

@@ -7,7 +7,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using MindAttic.SideBar.Platform.Ipc;
 
-/// <summary><c>orchestrator term list [--json]</c> (M.ORCH-T4625): every headless CLI on this machine, each under its own TermHost,
+/// <summary><c>orchestrator term list [--json]</c> (M.ORCH-T4625): every headless CLI on this machine, each under its own CliHost,
 /// read from the session registry (<see cref="TermSessions"/>), which needs no frontend, no UiHost and no daemon running. It is how
 /// to check that CLIs outlive every UI: close all four frontends and the list is the same.</summary>
 internal sealed class TermListCommand : Command<TermListCommand.Settings>
@@ -43,7 +43,7 @@ internal sealed class TermListCommand : Command<TermListCommand.Settings>
                     s.HostPid.ToString(),
                     s.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
             AnsiConsole.Write(table);
-            AnsiConsole.MarkupLine($"[grey]{live.Count} headless CLI(s), each under its own TermHost; any frontend attaches to them through UiHost /term.[/]");
+            AnsiConsole.MarkupLine($"[grey]{live.Count} headless CLI(s), each under its own CliHost; any frontend attaches to them through UiHost /term.[/]");
         }
         if (!complete) { AnsiConsole.MarkupLine("[yellow]A session record couldn't be read just now; the list may be short.[/]"); return 3; }
         return 0;

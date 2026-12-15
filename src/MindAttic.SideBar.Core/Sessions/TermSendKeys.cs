@@ -6,12 +6,12 @@ using MindAttic.SideBar.Platform.Ipc;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// Connects to a TermHost session's pipe as a second viewer and types text then Enter into its CLI (M.ORCH-T2262): the same
+/// Connects to a CliHost session's pipe as a second viewer and types text then Enter into its CLI (M.ORCH-T2262): the same
 /// frames a paste followed by a real Enter keystroke sends (<c>TerminalPaste</c>, M.ORCH-T868) -- TEXT as one Input frame
 /// (bracketed when the CLI has bracketed paste on, from the Replay's modes), then a bare CR as an Input frame of its own,
 /// never inside the bracket markers, so the CLI takes it as a submit rather than another pasted line
 /// (<c>RelayInput.IsSubmit</c>). Moved here from the Cli project's <c>send-keys</c> command (M.ORCH-T2409) so
-/// <see cref="TermSessionReadiness"/>'s own bare-Enter submit, once a dispatched CLI comes up under TermHost (M.ORCH-T2406),
+/// <see cref="TermSessionReadiness"/>'s own bare-Enter submit, once a dispatched CLI comes up under CliHost (M.ORCH-T2406),
 /// reuses the same attach dance rather than a second copy of it.
 /// </summary>
 public static partial class TermSendKeys
@@ -316,7 +316,7 @@ public static partial class TermSendKeys
         }
     }
 
-    /// <summary>Connects to a TermHost pipe (current user only), giving up after <paramref name="ct"/> cancels (mirrors
+    /// <summary>Connects to a CliHost pipe (current user only), giving up after <paramref name="ct"/> cancels (mirrors
     /// <c>RelayConnection.ConnectPipeAsync</c>, which the WPF dashboard's viewers use the same way; UiHost's <c>/term</c> attaches
     /// with it too, M.ORCH-T3692).</summary>
     public static async Task<Stream> ConnectPipeAsync(string pipeName, CancellationToken ct)

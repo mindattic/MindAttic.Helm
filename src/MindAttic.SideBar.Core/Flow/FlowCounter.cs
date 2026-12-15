@@ -73,7 +73,7 @@ public sealed class FlowCounter
     private void Touch() => Volatile.Write(ref lastActivityTicks, clock.GetUtcNow().UtcTicks);
 
     /// <summary>
-    /// Takes the totals another process counted for the edge and reported at <paramref name="at"/> (M.ORCH-T4136: a TermHost's):
+    /// Takes the totals another process counted for the edge and reported at <paramref name="at"/> (M.ORCH-T4136: a CliHost's):
     /// they replace this counter's, never add to them. The rate is the difference from the report before over the time between
     /// the two, on the reporter's clock. A total lower than the last one (the reporter restarted) or a report no later than
     /// the last starts a new baseline and leaves the rate as it was. Off the data path. Returns the current rate.

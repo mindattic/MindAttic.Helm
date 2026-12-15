@@ -11,7 +11,7 @@ namespace MindAttic.SideBar.Term;
 /// order as mindattic-agent-standard's <c>shared\paths.ps1</c> and the Launcher's SetupConfig. Folders come back without a
 /// trailing separator, except a drive root. Every default path the Orchestrator has (temp, backups, deployed apps, worktrees)
 /// is built from these. The Cache folder holds persistent caches (NuGet packages, AVDs, Gradle, pip/npm), never inside the
-/// TEMP root (M.ORCH-T2226). Lives in Term so the Gateway and TermHost, which never load Core, share it.
+/// TEMP root (M.ORCH-T2226). Lives in Term so the Gateway and CliHost, which never load Core, share it.
 /// </summary>
 public sealed record SetupConfig(string GitHubOwner, string Topic, string Workspace, string TempFolder, string ReleaseFolder, string CacheFolder)
 {
@@ -43,7 +43,7 @@ public sealed record SetupConfig(string GitHubOwner, string Topic, string Worksp
     /// <summary><paramref name="repo"/>'s deployed <paramref name="exe"/>, in <see cref="AppDir"/>.</summary>
     public string ReleaseExe(string repo, string exe) => Path.Combine(AppDir(repo), exe);
 
-    /// <summary>Where the Orchestrator installs itself, its side-by-side TermHost, Gateway and TermViewer versions and its
+    /// <summary>Where the Orchestrator installs itself, its side-by-side CliHost, Gateway and TermViewer versions and its
     /// <c>Cli\</c> included: <c>&lt;ReleaseFolder&gt;\MindAttic.Orchestrator</c> (M.ORCH-T2669; the engine's for good, M.ORCH-T4968).</summary>
     public string OrchestratorDir => AppDir(MindAttic.SideBar.Platform.SideBarNames.Engine);
 

@@ -117,9 +117,9 @@ internal static class CliApp
             config.SetHelpProvider(new AliasNoteHelpProvider(config.Settings));
             config.AddCommand<StatusCommand>("status").WithDescription("Every repo: state, live sessions, open tickets, tokens today.");
             config.AddCommand<DoctorCommand>("doctor").WithDescription("Check this machine's own setup (M.ORCH-T4756): where secrets are kept (DPAPI, the macOS Keychain, the Linux Secret Service, or a warning for Linux's user-only key file with no keyring), proven by sealing and unsealing a throwaway value; never prints a secret. Exit 0 ok or warn, 2 fail; --json. Mesh links: orchestrator mesh doctor.");
-            config.AddCommand<StartCommand>("start").WithDescription("Start a CLI for a repo; --account <email> runs its Claude CLI on that per-CLI login's token pool; --resume <session> reopens a Claude conversation (e.g. one cut off by a crash); --window runs it under its own TermHost and opens its window (a tab in the login's Windows Terminal window, M.ORCH-T4982).");
+            config.AddCommand<StartCommand>("start").WithDescription("Start a CLI for a repo; --account <email> runs its Claude CLI on that per-CLI login's token pool; --resume <session> reopens a Claude conversation (e.g. one cut off by a crash); --window runs it under its own CliHost and opens its window (a tab in the login's Windows Terminal window, M.ORCH-T4982).");
             config.AddCommand<DockCommand>("dock").WithDescription("Give a hosted CLI (its id, else this CLI's own) its dashboard tab back now, never restarting it (M.ORCH-T1448).");
-            config.AddCommand<AttachCommand>("attach").WithDescription("Make this console window a hosted CLI's own terminal (M.ORCH-T4980): attach <session> joins its TermHost session as a viewer, shows its output, sends keys and the window's size, and holds its viewer slot so no other window opens for it; ends when the CLI does, and closing the window leaves the CLI running.");
+            config.AddCommand<AttachCommand>("attach").WithDescription("Make this console window a hosted CLI's own terminal (M.ORCH-T4980): attach <session> joins its CliHost session as a viewer, shows its output, sends keys and the window's size, and holds its viewer slot so no other window opens for it; ends when the CLI does, and closing the window leaves the CLI running.");
             config.AddCommand<QuickLoadAllCommand>("quickload-all").WithDescription("Ask the running dashboard to run Quick Load All (every CLI resumes its repo's latest quicksave) and print what it resumed (M.ORCH-T2070, /quickload all).");
             config.AddCommand<EngineCommand>("engine").WithDescription("Call the daemon's Engine API (M.ORCH-T5042, docs/SERVICES.md): engine <method> [[params-json]], e.g. engine engine.ping; prints the JSON result, exit 1 when the daemon doesn't answer or refuses.");
             config.AddCommand<UndockCommand>("undock").WithDescription("Drop a hosted CLI's dashboard tab (its id, else this CLI's own); the CLI keeps running headless until orchestrator dock (M.ORCH-T1448).");
@@ -131,7 +131,7 @@ internal static class CliApp
             config.AddCommand<DispatchCommand>("dispatch").WithDescription("Start a session on a ticket, in its repo's own checkout on main.");
             config.AddCommand<ReleaseCommand>("release").WithDescription("Return a ticket to the queue; --remove-worktree also deletes its old clean worktree (one made before tickets were worked on main).");
             config.AddCommand<ReleaseGateCommand>("release-gate").IsHidden().WithDescription("orchestrator release gate [[--run]] [[--json]]: the release gate Deploy Latest waits on (M.ORCH-T2751). Resolve and record the candidate: each core app's main-line suite green on that exact commit with nothing skipped and the commit on origin/main, with how long ago it went green; then every step's status and reason. Exit 0 all passed, 2 a step failed (M.ORCH-T2752); --run also runs step 3, mesh and tickets schema --check against the shared databases (M.ORCH-T2754).");
-            config.AddCommand<ReleaseSmokeCommand>("release-smoke").IsHidden().WithDescription("orchestrator release smoke [[--json]]: against this machine's installed build, the dashboard window responds, the daemon and the gateway answer, a CLI under a TermHost on an idle login replies on the cheapest model, and a note on the scratch smoke ticket reads back; one line per check, exit 2 naming the first failure (ReleaseSmokeTimeoutSeconds each, M.ORCH-T2756).");
+            config.AddCommand<ReleaseSmokeCommand>("release-smoke").IsHidden().WithDescription("orchestrator release smoke [[--json]]: against this machine's installed build, the dashboard window responds, the daemon and the gateway answer, a CLI under a CliHost on an idle login replies on the cheapest model, and a note on the scratch smoke ticket reads back; one line per check, exit 2 naming the first failure (ReleaseSmokeTimeoutSeconds each, M.ORCH-T2756).");
             config.AddCommand<DaemonCommand>("daemon").WithDescription("Keep the budget file, pace and hooks fresh without the dashboard open.");
             config.AddCommand<SettingsCommand>("settings").WithDescription("Show or change scheduler settings.");
             config.AddCommand<DiskCleanupCommand>("disk-cleanup").WithDescription("Delete agent-made temp (ended sessions, stale scratch builds) oldest first when the temp drive is under --disk-cleanup-gb; --dry-run lists it.");
@@ -151,9 +151,9 @@ internal static class CliApp
             config.AddCommand<ReportCommand>("tokens").WithDescription("Uncached tokens by week, repo, provider and ticket type, and cost per completed ticket by model; --csv writes it out (was report before M.ORCH-T685).");
             config.AddBranch("term", term =>
             {
-                term.SetDescription("The headless CLIs on this machine, each under its own TermHost (M.ORCH-T4623): list [[--json]] works with no frontend, UiHost or daemon running.");
-                term.AddCommand<TermListCommand>("list").WithDescription("Every headless CLI on this machine: id, repo, login, state, size, host pid and start, from the TermHost session registry (M.ORCH-T4625).");
-                term.AddCommand<TermScreenCommand>("screen").WithDescription("A headless CLI's visible screen as plain text, read once from its TermHost without joining its viewers (M.ORCH-T4627).");
+                term.SetDescription("The headless CLIs on this machine, each under its own CliHost (M.ORCH-T4623): list [[--json]] works with no frontend, UiHost or daemon running.");
+                term.AddCommand<TermListCommand>("list").WithDescription("Every headless CLI on this machine: id, repo, login, state, size, host pid and start, from the CliHost session registry (M.ORCH-T4625).");
+                term.AddCommand<TermScreenCommand>("screen").WithDescription("A headless CLI's visible screen as plain text, read once from its CliHost without joining its viewers (M.ORCH-T4627).");
             });
             config.AddBranch("gateway", gw =>
             {
@@ -298,7 +298,7 @@ internal static class CliApp
                 c.AddCommand<ClisShowCommand>("show").WithDescription("Open a running CLI's own window (show <session|repo|pid>): a tab in its login's Windows Terminal window running orchestrator attach, through UiHost when it runs. Exit 1 no such CLI, 2 it couldn't open.");
                 c.AddCommand<ClisHideCommand>("hide").WithDescription("Close a running CLI's own window (hide <session|repo|pid>); the CLI runs on headless.");
                 c.AddCommand<ClisFocusCommand>("focus").WithDescription("Bring a running CLI's own window forward (focus <session|repo|pid>), opening it when it has none.");
-                c.AddCommand<ClisStopCommand>("stop").WithDescription("End a running CLI and its TermHost (stop <session|repo|pid>), as its tab's X does; its window closes with it.");
+                c.AddCommand<ClisStopCommand>("stop").WithDescription("End a running CLI and its CliHost (stop <session|repo|pid>), as its tab's X does; its window closes with it.");
                 c.AddCommand<SendKeysCommand>("send-keys").WithDescription("Type TEXT then Enter into an open CLI's input from outside it (TARGET: a pid or repo, orchestrator clis lists both, or machine\\who\\repo or a session or agent id on any mesh machine, M.ORCH-T2809); M.ORCH-T2262. Idle with an empty queue, it types straight in; busy, asking, unknown or with prompts already queued, the text waits in that CLI's prompt queue (prints queued #n, M.ORCH-T3163); --now types it at once regardless.");
                 c.AddBranch("queue", q =>
                 {
@@ -311,7 +311,7 @@ internal static class CliApp
                 });
             });
             config.AddCommand<HealthWeekCommand>("health").WithDescription("--week: daemon starts, daemon loop deaths, dashboard crashes and CLI crashes over the last 7 days, from the MindAttic.Log database (M.ORCH-T2367).");
-            config.AddCommand<SoakCommand>("soak").WithDescription("soak --agents N --hours H [[--mb-per-agent M]]: keeps N cheap fake agents (stubs under unlisted TermHosts, started through NodeAdmission, each holding M MB and restarting every few minutes) running for H hours, samples the node's health every minute to a CSV, and exits 2 if the node crossed its emergency line or a long-running process grew past LeakGrowthMbPerDay / LeakGrowthHandlesPerDay; --verdict <CSV> only judges an earlier run. Spends no LLM usage (M.ORCH-T3152).");
+            config.AddCommand<SoakCommand>("soak").WithDescription("soak --agents N --hours H [[--mb-per-agent M]]: keeps N cheap fake agents (stubs under unlisted CliHosts, started through NodeAdmission, each holding M MB and restarting every few minutes) running for H hours, samples the node's health every minute to a CSV, and exits 2 if the node crossed its emergency line or a long-running process grew past LeakGrowthMbPerDay / LeakGrowthHandlesPerDay; --verdict <CSV> only judges an earlier run. Spends no LLM usage (M.ORCH-T3152).");
             config.AddCommand<SoakStubCommand>("soak-stub").IsHidden().WithDescription("The soak's fake agent: --mb M --minutes MIN (M.ORCH-T3152).");
             config.AddCommand<UnattendedCommand>("unattended").WithDescription("Each login's unattended state: working, waiting for its 5-hour reset (until when), at its weekly cutoff (until when), locked, off or held by the memory guard, with its cutoffs, what it works and what is queued for it, and /allocate on or off in each CLI; --json writes the dashboard's unattended slice (M.ORCH-T3876).");
             config.AddCommand<FlowCommand>("flow").WithDescription("Flow health from this machine: its processes, its Gateway's mesh links, the peers' summaries, the memory guard and each login's use against its cutoffs, graded and printed as the flow.health rows (worst first); --json writes the slice; reads only (M.ORCH-T4701).");
@@ -526,7 +526,7 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         public bool New { get; init; }
 
         [CommandOption("--window")]
-        [Description("Run the CLI under its own TermHost (never as a ChatHost chat) and open its window: a tab in its login's Windows Terminal window running orchestrator attach (M.ORCH-T4982). orchestrator clis show|hide|focus|stop act on it after.")]
+        [Description("Run the CLI under its own CliHost (never as a ChatHost chat) and open its window: a tab in its login's Windows Terminal window running orchestrator attach (M.ORCH-T4982). orchestrator clis show|hide|focus|stop act on it after.")]
         public bool Window { get; init; }
 
         [CommandOption("--peer <MACHINE>")]
@@ -615,7 +615,7 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
             resumeSession: settings.Resume);
         if (request.Problem() is { } problem) { AnsiConsole.MarkupLine($"[red]{Markup.Escape(problem)}[/]"); return 1; }
         // A local Claude start opens as a chat in ChatHost when it runs (M.ORCH-T4864): headless, shown formatted in every window.
-        // Another machine's start (its gateway reads the TermHost line below), an elevated one, or ChatHost down starts a terminal.
+        // Another machine's start (its gateway reads the CliHost line below), an elevated one, or ChatHost down starts a terminal.
         // --window (M.ORCH-T4982) always starts a terminal: a chat has no console to show.
         if (provider == "Claude" && settings.Peer is null && !settings.Window && !request.Elevated && request.CommandLine is null)
         {
@@ -636,12 +636,12 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
                 AnsiConsole.MarkupLine($"[grey]ChatHost didn't open it as a chat ({Markup.Escape(ex.Message)}); starting a terminal.[/]");
             }
         }
-        // The daemon starts the TermHost (M.ORCH-T5105): engine.cli.start with this tab request, started exactly as given.
+        // The daemon starts the CliHost (M.ORCH-T5105): engine.cli.start with this tab request, started exactly as given.
         TermSessionRecord started;
         try
         {
             var sessionId = MindAttic.SideBar.Ui.Dashboard.NewCli.StartPaneThroughEngine(Ctx.Store(), request);
-            started = TermSessions.Get(sessionId) ?? throw new InvalidOperationException($"The daemon started {sessionId}, but its TermHost isn't registered.");
+            started = TermSessions.Get(sessionId) ?? throw new InvalidOperationException($"The daemon started {sessionId}, but its CliHost isn't registered.");
         }
         catch (InvalidOperationException ex)
         {

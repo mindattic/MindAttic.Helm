@@ -174,7 +174,7 @@
       }
     },
     "engine.cli.start": {
-      "description": "Starts one CLI: the daemon is the only parent of its TermHost, with that login's environment.",
+      "description": "Starts one CLI: the daemon is the only parent of its CliHost, with that login's environment.",
       "params": {
         "type": "object",
         "properties": {
@@ -192,7 +192,7 @@
               "terminal",
               "chat"
             ],
-            "description": "terminal: its own TermHost; chat: a ChatHost chat."
+            "description": "terminal: its own CliHost; chat: a ChatHost chat."
           },
           "provider": {
             "type": "string",
@@ -238,7 +238,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "description": "The TermHost session id (pipe mindattic-term-<user>-<id>), or a chat's id."
+                "description": "The CliHost session id (pipe mindattic-term-<user>-<id>), or a chat's id."
               },
               {
                 "type": "null"
@@ -259,13 +259,13 @@
       }
     },
     "engine.cli.stop": {
-      "description": "Ends one CLI and its TermHost.",
+      "description": "Ends one CLI and its CliHost.",
       "params": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "description": "A TermHost session id."
+            "description": "A CliHost session id."
           }
         },
         "required": [
@@ -291,7 +291,7 @@
       }
     },
     "engine.cli.list": {
-      "description": "Every CLI's TermHost on this machine, from the TermHosts' registry.",
+      "description": "Every CLI's CliHost on this machine, from the CliHosts' registry.",
       "params": {
         "type": "object",
         "properties": {},

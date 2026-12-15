@@ -1,7 +1,7 @@
 using MindAttic.SideBar.Budget;
 using MindAttic.SideBar.Mesh;
 using MindAttic.SideBar.Term;
-using MindAttic.SideBar.TermHost;
+using MindAttic.SideBar.CliHost;
 using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests.MeshEmulator;

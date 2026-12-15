@@ -52,7 +52,7 @@ public sealed class AdoptedClisTests
     }
 
     [Test]
-    public void A_cli_under_a_termhost_is_sidebars_own()
+    public void A_cli_under_a_clihost_is_sidebars_own()
     {
         var snapshot = new Dictionary<int, ProcessEntry>
         {

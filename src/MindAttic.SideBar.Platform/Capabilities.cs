@@ -26,7 +26,7 @@ public static class Capabilities
     /// <summary>Not taking the screen from a full-screen app and giving focus back after a window opens (Foreground).</summary>
     public const string WindowHygiene = "windowHygiene";
 
-    /// <summary>Hub member hosts (M.ORCH-T4262): a TermHost started under a member's own Windows account, that account's stored
+    /// <summary>Hub member hosts (M.ORCH-T4262): a CliHost started under a member's own Windows account, that account's stored
     /// password and its pipe and process rules (MemberSessionLauncher, TermMemberCredentials, MemberHost).</summary>
     public const string MemberHosts = "memberHosts";
 

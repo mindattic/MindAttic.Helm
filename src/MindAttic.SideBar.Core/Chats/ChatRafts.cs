@@ -13,7 +13,7 @@ public sealed record RaftableChat(string ChatId, string Cwd, string Title, strin
 /// Chat life rafts (M.ORCH-T4894): when the Orchestrator crashes (<see cref="UiHostAlive"/>), the daemon's life rafts open a
 /// TermViewer for each hosted CLI, but a chat has no console. So each open Claude chat that has a session becomes a hosted CLI
 /// first: the chat is closed in ChatHost (or, with ChatHost gone too, marked closed in its index, so a restarted ChatHost doesn't
-/// bring it back beside the raft), and its Claude session resumes in a TermHost on the same login and folder, which the life
+/// bring it back beside the raft), and its Claude session resumes in a CliHost on the same login and folder, which the life
 /// rafts then show. Once a UI is back, <see cref="Ui.Dashboard.CliToChat.KeepAsChats"/> turns it into a chat again. A Codex,
 /// Antigravity or Kimi chat, an elevated one (a raft can't answer a UAC prompt unseen) and one that never started a session
 /// stay as they are.

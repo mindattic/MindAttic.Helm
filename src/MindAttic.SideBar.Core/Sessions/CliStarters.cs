@@ -4,7 +4,7 @@ namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
 /// Only the daemon starts a CLI (M.ORCH-T5047, docs/SERVICES.md section 1a): <see cref="TermLauncher"/> calls <see cref="Check"/>
-/// before it starts any TermHost, which refuses inside a process that must ask the daemon instead (UiHost and the Gateway, whose
+/// before it starts any CliHost, which refuses inside a process that must ask the daemon instead (UiHost and the Gateway, whose
 /// starts go through the Engine API's engine.cli.start). <c>tools\check-cli-starters.ps1</c>, run by run.ps1, is the same rule at
 /// build time.
 /// </summary>

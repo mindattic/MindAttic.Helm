@@ -7,7 +7,7 @@ value for the effort; **S/M/L** is the rough size.
 | # | Feature | What it does | Size |
 |---|---|---|---|
 | 1 | **Answer from the sidebar** | A CLI asking a yes/no permission question shows **Yes** / **No** on its row; one click answers without bringing its window | M |
-| 2 | **Quick reply** | A one-line box under a waiting CLI (and in Find with Tab) sends text to it, through its TermHost | M |
+| 2 | **Quick reply** | A one-line box under a waiting CLI (and in Find with Tab) sends text to it, through its CliHost | M |
 | 3 | **Next waiting hotkey** | A second hotkey cycles through the CLIs waiting on you, oldest first, bringing each forward | S |
 | 4 | **Waiting for how long** | "asking 12m" on the row, so the longest wait is plain; rows over 10 minutes turn warm | S |
 | 5 | **Waiting first** | Option: within each person, CLIs waiting on you sort to the top | S |
@@ -36,7 +36,7 @@ Enter; Delete now asks to stop the highlighted one) and 18 (copy: on the row's r
 as soon as the pointer leaves the row, so a button on it couldn't be reached).
 
 **Built (v112, not yet deployed):** 1 (Yes / No on an asking CLI's row: Enter or Escape through the new `cmd.cli.answer`) and
-2 (Reply... on the row's menu, through the new `cmd.cli.reply`). Both type straight into the TermHost: the prompt queue waits for
+2 (Reply... on the row's menu, through the new `cmd.cli.reply`). Both type straight into the CliHost: the prompt queue waits for
 idle and never answers a question.
 
 **Built (v113, not yet deployed):** 13 (broadcast, as **Message its CLIs…** on a person's menu rather than Ctrl-click, which

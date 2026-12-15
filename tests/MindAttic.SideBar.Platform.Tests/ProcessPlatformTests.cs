@@ -6,7 +6,7 @@ namespace MindAttic.SideBar.Platform.Tests;
 /// <summary>M.ORCH-T3953: the Linux parser over a recorded /proc, the macOS parser over recorded ps output, and the tree walk.</summary>
 public class ProcessPlatformTests
 {
-    // Recorded from an Ubuntu 24.04 box: a TermHost (comm cut at 15) running bash running claude.
+    // Recorded from an Ubuntu 24.04 box: a CliHost (comm cut at 15) running bash running claude.
     private static readonly Dictionary<string, (string Stat, string Cmdline)> Proc = new()
     {
         ["1"] = ("1 (systemd) S 0 1 1 0 -1 4194560", "/sbin/init\0splash\0"),

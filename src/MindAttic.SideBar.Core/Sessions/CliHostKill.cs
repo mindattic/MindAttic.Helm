@@ -3,7 +3,7 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>Ends a hosted CLI (M.ORCH-T926): the dashboard tab's X and the standalone TermViewer's "End CLI" (M.ORCH-T960).</summary>
-public static class TermHostKill
+public static class CliHostKill
 {
     /// <summary>How long a killed host gets to be gone before its registry file is deleted, so a write it had in flight can't
     /// put the file back.</summary>
@@ -38,7 +38,7 @@ public static class TermHostKill
                 TermPaneFile.Delete(session.Id);
                 return true;
             }
-            OrchestratorLog.For("Terminals").Error(ex, "Killing TermHost {Id:l} (pid {Pid}) failed; it still runs", session.Id, session.HostPid);
+            OrchestratorLog.For("Terminals").Error(ex, "Killing CliHost {Id:l} (pid {Pid}) failed; it still runs", session.Id, session.HostPid);
             return false;
         }
     }

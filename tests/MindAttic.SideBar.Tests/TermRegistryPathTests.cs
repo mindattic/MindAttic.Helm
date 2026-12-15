@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>Where a TermHost registers on each OS (M.ORCH-T3983): the data folder's terms (M.ORCH-T4937).</summary>
+/// <summary>Where a CliHost registers on each OS (M.ORCH-T3983): the data folder's terms (M.ORCH-T4937).</summary>
 public sealed class TermRegistryPathTests
 {
     private static PathEnvironment Env(string home, string? xdg = null) =>

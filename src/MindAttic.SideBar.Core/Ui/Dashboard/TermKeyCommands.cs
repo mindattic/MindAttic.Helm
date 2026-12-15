@@ -5,7 +5,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 
 /// <summary>
 /// The compose box's passthrough without a terminal stream (M.ORCH-T4188): <see cref="TermKeyCommand"/> writes one of
-/// <see cref="ComposeKeys"/>'s keys into a CLI this machine hosts, over its TermHost pipe, as WPF's box writes it into the selected
+/// <see cref="ComposeKeys"/>'s keys into a CLI this machine hosts, over its CliHost pipe, as WPF's box writes it into the selected
 /// pane. A key the box keeps is refused; a tab of another node, or a CLI that has exited, answers false.
 /// </summary>
 public static class TermKeyCommands
@@ -15,7 +15,7 @@ public static class TermKeyCommands
     {
         commands.Declare<TermKeyCommand, bool>(TermKeyCommand.Name, "the compose box's keys with an empty draft (ComposeKeys.Passthrough)", Problems);
         commands.Handle<TermKeyCommand, bool>(TermKeyCommand.Name, (p, ct) => WriteAsync(model, p,
-            (session, keys) => TermHostInput.SendAsync(TermProtocol.PipeName(session), keys, submit: false, ct)));
+            (session, keys) => CliHostInput.SendAsync(TermProtocol.PipeName(session), keys, submit: false, ct)));
     }
 
     /// <summary>Why <paramref name="p"/> writes nothing: no session named, or a key the compose box keeps.</summary>

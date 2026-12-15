@@ -1,6 +1,6 @@
 using MindAttic.SideBar.Term;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
 /// Who may type and who owns the size when several viewers share one session (M.ORCH-T930, spike section 3, "Resize ownership

@@ -22,7 +22,7 @@ connection against the exact package versions we ship (see section 2).
    that talks to that session's pipe. EasyWindowsTerminalControl drops out of the viewer, because it always spawns a local
    process. The keyboard, focus, copy and paste work (T852, T846, T824, T866, T867, T868) all lives on the viewer side and
    carries over almost unchanged. Only paste's write target changes.
-3. **Phase 1 is the smallest change that ends "a dashboard crash kills every CLI".** It needs TermHost, a session registry,
+3. **Phase 1 is the smallest change that ends "a dashboard crash kills every CLI".** It needs CliHost, a session registry,
    the relay viewer, and a late-attach replay built from a raw output ring plus tracked terminal modes. Estimate about
    2 weeks of focused work. After it lands, a dashboard crash or redeploy costs a 1 to 2 second reattach, not a
    `claude --resume`.
@@ -42,7 +42,7 @@ connection against the exact package versions we ship (see section 2).
  │ ... x12                               │ │   └─────────────────────────────────────│───────┘
  └───────────────────────────────────────│─┘        named pipes (per user, per session)
    dashboard dies => pipes close =>      │     ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
-   conhost exits => every claude dies    │     │ TermHost #1  │ │ TermHost #2  │ │ TermHost #12 │
+   conhost exits => every claude dies    │     │ CliHost #1  │ │ CliHost #2  │ │ CliHost #12 │
                                          ▼     │ ConPTY+ring  │ │ ConPTY+ring  │ │ ConPTY+ring  │
                                    claude.exe  │  claude.exe  │ │  claude.exe  │ │  claude.exe  │
                                                └──────────────┘ └──────────────┘ └──────────────┘
@@ -108,8 +108,8 @@ it with a heartbeat-and-restart system. Per-session hosts make that unnecessary.
 ```mermaid
 flowchart LR
     subgraph user[Windows user session]
-      L[Launcher / dashboard\nOpen tab] -->|spawn detached| H1[TermHost s1]
-      L -->|spawn detached| H2[TermHost s2]
+      L[Launcher / dashboard\nOpen tab] -->|spawn detached| H1[CliHost s1]
+      L -->|spawn detached| H2[CliHost s2]
       H1 --- C1[ConPTY + claude]
       H2 --- C2[ConPTY + claude]
       R[(registry\n%LOCALAPPDATA%\\MindAttic\\Orchestrator\\terms\\*.json)]
@@ -132,11 +132,11 @@ flowchart LR
 | The dashboard (today) | Rejected: it is the process that crashes and gets redeployed |
 | The daemon | Rejected as the PTY owner: it is redeployed with every Orchestrator change, and a hang in it would freeze every CLI. It stays the **registry and announcer** on the status bus |
 | The Launcher | Close, because `Launcher host` already runs once per tab. But the Launcher is a Spectre CLI with a menu and its own release cadence, and it runs inside the PTY rather than owning it. It stays the **requester** |
-| One shared TermHost server (tmux style) | Workable, but needs ConPTY handle handoff to upgrade without losses, and one bug kills all sessions |
-| **One TermHost per session (dtach style)** | **Chosen.** About 10 to 15 MB extra per session as NativeAOT (section 7). Isolation and upgrade-by-attrition come free |
+| One shared CliHost server (tmux style) | Workable, but needs ConPTY handle handoff to upgrade without losses, and one bug kills all sessions |
+| **One CliHost per session (dtach style)** | **Chosen.** About 10 to 15 MB extra per session as NativeAOT (section 7). Isolation and upgrade-by-attrition come free |
 | A Windows service | Rejected: it would run in session 0. Spawning claude into the user's desktop needs `CreateProcessAsUser` and token juggling, and `claude /login` opens a browser, which needs the interactive session. Use a per-user process started like the daemon instead |
 
-**Lifetime rules for TermHost:**
+**Lifetime rules for CliHost:**
 
 - It is started *detached*: `CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS | CREATE_BREAKAWAY_FROM_JOB`, falling back to a
   plain detached start when the parent's job forbids breakaway. Its parent is never the dashboard's job, so a dashboard
@@ -261,7 +261,7 @@ cursor and modes exactly at the current size. Candidates:
 
 | Engine | Language | Fit |
 |---|---|---|
-| **libghostty-vt** | Zig, with a C API; no libc dependency; builds for Windows | Best fidelity, proven by Ghostty. Its C API signatures are still in flux, so pin a version and P/Invoke it from TermHost. **First choice; chosen in T929** (see "Phase 2 decisions") |
+| **libghostty-vt** | Zig, with a C API; no libc dependency; builds for Windows | Best fidelity, proven by Ghostty. Its C API signatures are still in flux, so pin a version and P/Invoke it from CliHost. **First choice; chosen in T929** (see "Phase 2 decisions") |
 | libvterm | C | Mature (Neovim uses it). Needs our own serializer, has no reflow, and its scrollback is callback-based |
 | vtnetcore (VtNetCore.XTermParser) | C# | Managed, so no native build, but old and lightly maintained. **Fallback** |
 | @xterm/headless + addon-serialize | JS | Exactly VS Code's path, but drags Node into every host. Rejected |
@@ -362,7 +362,7 @@ announcement is the fast path; the files are the truth.
 
 ```
 Ryan's PC                                             Teammate's PC
-TermHost x N ─pipe─ Gateway (ASP.NET Core, Kestrel) ─wss/TLS─ Dashboard viewer (RelayConnection over WebSocket)
+CliHost x N ─pipe─ Gateway (ASP.NET Core, Kestrel) ─wss/TLS─ Dashboard viewer (RelayConnection over WebSocket)
                      │  MindAttic.Authentication (login, TOTP)
                      │  ACL from orchestrator.db (members, org_members)
                      └  audit log
@@ -408,12 +408,12 @@ hooks, which is a cheap source for that feed.
 | Failure | Today | After |
 |---|---|---|
 | Dashboard crash or redeploy | Every CLI dies | No CLI dies; the dashboard reattaches from the registry on start (about 1 to 2 s) |
-| One TermHost crashes | n/a | **One** CLI dies (its ConPTY closes); T862's `--resume` offer covers that tab only. TermHost is small (pipe server, ring, ConPTY), so the crash surface is far smaller than WPF's |
-| TermHost upgrade | n/a | Install side by side: `TermHost\<version>\`. New sessions use the newest, running ones keep theirs, and the folder of a version is deleted once no process runs from it. The protocol is versioned in `Hello`, and a viewer speaks every version still running |
+| One CliHost crashes | n/a | **One** CLI dies (its ConPTY closes); T862's `--resume` offer covers that tab only. CliHost is small (pipe server, ring, ConPTY), so the crash surface is far smaller than WPF's |
+| CliHost upgrade | n/a | Install side by side: `TermHost\<version>\`. New sessions use the newest, running ones keep theirs, and the folder of a version is deleted once no process runs from it. The protocol is versioned in `Hello`, and a viewer speaks every version still running |
 | ConPTY handle handoff (stretch) | n/a | Possible in principle. A ConPTY is anonymous pipes plus a signal pipe, a reference handle and the conhost process; Windows Terminal's default-terminal `ITerminalHandoff` hands a live conhost session to another process, and node-pty is gaining an option to adopt `{input, output, signal, ref, server, client}`. But `HPCON`'s internals are undocumented. **Not needed** with per-session hosts; revisit only if one shared host is ever chosen |
 | Orphaned sessions (no viewer, CLI waiting forever) | n/a | A session is never killed for lacking a viewer. The dashboard shows it, with a "Detached" badge per person. The daemon reports sessions idle for more than N hours (a setting) on the status bus. A host whose CLI exited lingers 10 minutes, then exits |
 | Stale registry entries | n/a | Each entry holds the host's pid and start time; a viewer drops one whose process is gone or was reused |
-| Memory per session | ConPTY and buffers inside the dashboard | conhost 5 to 10 MB; TermHost about 10 to 15 MB (NativeAOT) or 30 to 40 MB (JIT); ring 4 MB; Phase 2 emulator with 10k lines x 120 cols about 9 MB plain, 25 MB worst case (measured in T929). Claude itself (300+ MB) dominates either way. About 40 to 60 MB of overhead per session, or about 0.5 to 0.7 GB for a dozen |
+| Memory per session | ConPTY and buffers inside the dashboard | conhost 5 to 10 MB; CliHost about 10 to 15 MB (NativeAOT) or 30 to 40 MB (JIT); ring 4 MB; Phase 2 emulator with 10k lines x 120 cols about 9 MB plain, 25 MB worst case (measured in T929). Claude itself (300+ MB) dominates either way. About 40 to 60 MB of overhead per session, or about 0.5 to 0.7 GB for a dozen |
 | Logoff, reboot | Everything dies | Everything still dies: the hosts are per-user processes. Keep T862's restore file, now written by each host, so the next logon offers `--resume` for each. A Windows service in session 0 could survive logoff but not run claude in the user's desktop; rejected in section 1 |
 | Sleep, hibernate, RDP reconnect, lock | Fine | Fine: no process changes |
 | Dashboard running from a job object (debugger, CI) | n/a | Hosts are started with breakaway, or by a broker that isn't in the job (the daemon's `spawn-term` inbox kind), so they don't die with the dashboard's job |
@@ -428,7 +428,7 @@ simplest, most rarely changed one. It also ends the T873 tension: a dashboard de
 | Phase | Goal | Effort | Ends |
 |---|---|---|---|
 | **0. Prove it** | A scratch WPF window with a bare `TerminalControl` and a `RelayConnection` to a stub host that owns a ConPTY running `claude`; kill and restart the viewer; check win32-input-mode, Ctrl+C, paste, resize, replay after the reset | 1 to 2 days | Unknowns about the renderer |
-| **1. Survive the dashboard** | TermHost per session, registry, relay viewer, ring replay with mode tracking, deploy decoupling | ~2 weeks | **"A dashboard crash kills every CLI"** |
+| **1. Survive the dashboard** | CliHost per session, registry, relay viewer, ring replay with mode tracking, deploy decoupling | ~2 weeks | **"A dashboard crash kills every CLI"** |
 | **2. Fidelity and many viewers** | Headless emulator snapshot, size ownership, pop-out viewers, versioned host install | 2 to 3 weeks | Garbled late attach; one viewer per CLI |
 | **3. Team screen-share** | TLS WebSocket gateway, auth, ACL, audit, masking, a Team Wall | 3 to 5 weeks | "Can't see what everyone is doing" |
 | **4. Optional** | A structured activity feed for phones and the wall | 1 week | — |
@@ -439,21 +439,21 @@ Phase 0
 - M.ORCH-T923: Prototype a relay viewer: a bare TerminalControl with a pipe-fed ITerminalConnection against a stub ConPTY host; verify keys, paste, resize and replay after a viewer restart.
 
 Phase 1
-- M.ORCH-T924: TermHost: a detached per-CLI process that owns one ConPTY and serves a per-user, per-session named pipe (framed output, input, resize, exit), outliving the dashboard.
+- M.ORCH-T924: CliHost: a detached per-CLI process that owns one ConPTY and serves a per-user, per-session named pipe (framed output, input, resize, exit), outliving the dashboard.
 - M.ORCH-T925: Session registry and discovery: hosts register under %LOCALAPPDATA% and announce a term-session kind on the status bus; the dashboard reattaches on start.
 - M.ORCH-T926: Dashboard viewer: Terminals tabs use a RelayTerminal (bare TerminalControl and RelayConnection) instead of EasyTerminalControl; port T852, T846, T824 and T866 to T868.
 - M.ORCH-T927: Late-attach replay: a raw output ring reset at full clears, with sticky-mode tracking and a redraw nudge, so a reattached viewer shows the current screen.
-- M.ORCH-T928: Deploy and restore: installs never stop TermHosts, the T873 idle gate applies only to unhosted CLIs, and T862 restore covers only sessions whose host died.
-- M.LNCH-T82: Launcher opens CLIs through a TermHost when no dashboard is listening, so they appear on the dashboard's next start instead of in a Windows Terminal window.
+- M.ORCH-T928: Deploy and restore: installs never stop CliHosts, the T873 idle gate applies only to unhosted CLIs, and T862 restore covers only sessions whose host died.
+- M.LNCH-T82: Launcher opens CLIs through a CliHost when no dashboard is listening, so they appear on the dashboard's next start instead of in a Windows Terminal window.
 
 Phase 2
-- M.ORCH-T929: Headless VT emulator in TermHost (libghostty-vt first, vtnetcore as fallback) for exact screen and scrollback snapshots on attach.
+- M.ORCH-T929: Headless VT emulator in CliHost (libghostty-vt first, vtnetcore as fallback) for exact screen and scrollback snapshots on attach.
 - M.ORCH-T930: Multi-viewer size policy: the interactive viewer that last sent input owns the size, others letterbox, and a viewer can take the size explicitly.
 - M.ORCH-T931: Pop-out and second-instance viewers: open any hosted CLI in another window, read-only or interactive, alongside its tab.
-- M.ORCH-T932: Versioned TermHost protocol and side-by-side installs: running sessions keep their host binary, and old versions are cleaned up once unused.
+- M.ORCH-T932: Versioned CliHost protocol and side-by-side installs: running sessions keep their host binary, and old versions are cleaned up once unused.
 
 Phase 3
-- M.ORCH-T933: Team gateway: an ASP.NET Core TLS WebSocket service that bridges local TermHost pipes to authenticated remote viewers.
+- M.ORCH-T933: Team gateway: an ASP.NET Core TLS WebSocket service that bridges local CliHost pipes to authenticated remote viewers.
 - M.ORCH-T934: Viewing ACL and audit: watch and interact grants from members and org_members, read-only by default, every attach and remote input logged.
 - M.ORCH-T935: Broadcast secret hygiene: an opt-in masker for token-shaped strings on remote streams, a "being watched" banner and pause broadcast.
 - M.ORCH-T936: Team Wall: a dashboard grid of every member's live CLIs through the gateway.
@@ -531,14 +531,14 @@ line. The kind is documented in `docs/app-bus.md`.
   - The other fields are the pane's `Directory`, `Title`, `Login` and `Name` (as `Repo`).
   - The CLI inherits the caller's environment. `TermLaunchSpec.Environment` adds or removes variables. They are set on the
     launching process's environment, never on a command line, so a token passed there never appears in a process list.
-- `Start` runs `TermHost --launch --id <new> --cwd --title --login --repo [--linger] -- "<command line>"`. That process
+- `Start` runs `CliHost --launch --id <new> --cwd --title --login --repo [--linger] -- "<command line>"`. That process
   re-spawns the host detached (its own process group, `CREATE_BREAKAWAY_FROM_JOB` with a fallback) and exits, so the host
   never dies with the caller's job.
 - `Start` then waits up to 5 s (`registerWait`) for the registry file and returns its record. It blocks, so call it off
   the UI thread.
 - It throws `InvalidOperationException` when the host isn't found, fails to launch, or exits before it registers.
 - It finds the host from `TermLauncher.HostPath`, then `%MINDATTIC_TERMHOST%`, then the newest side-by-side install
-  (`TermHostInstalls.ResolveExe`, M.ORCH-T932) under the Orchestrator's install folder or the app's own folder, then
+  (`CliHostInstalls.ResolveExe`, M.ORCH-T932) under the Orchestrator's install folder or the app's own folder, then
   `MindAttic.Orchestrator.TermHost.exe` beside the app, for a dev build (`TermLauncher.FindHost()`).
 
 **For T926 on dashboard start:**
@@ -560,7 +560,7 @@ The dashboard's Terminals tabs are now viewers of hosted CLIs.
   forwards focus). It holds a `RelayTerminal` (a bare `TerminalControl` plus `RelayConnection`, ported from the prototype
   with the four Phase 0 lessons) or, as the fallback, the old in-process `EasyTerminalControl`.
 - **Opening.** `TerminalsViewModel.Open` makes the tab at once, then runs `TermLauncher.Start` off the UI thread and attaches
-  when the host registers. When no TermHost is found, or the launch throws, the tab runs the CLI in-process instead, and the
+  when the host registers. When no CliHost is found, or the launch throws, the tab runs the CLI in-process instead, and the
   log says so.
 - **The tab file.** Before launching, the dashboard writes the tab's `PaneRequest` as `terms\<id>.pane` (`TermPaneFile`), so a
   restarted dashboard reattaches it with the same title, badge, colour and login. Whoever starts a host for a tab should write
@@ -581,7 +581,7 @@ The dashboard's Terminals tabs are now viewers of hosted CLIs.
 
 **Engine: libghostty-vt**, through the [DeBlasis.GhosttyVt](https://github.com/deblasis/libghostty-vt-dotnet) bindings,
 pinned to exactly `[1.4.1]`. That package bundles a prebuilt `ghostty-vt.dll` for win-x64 (upstream Ghostty 1.3.2-dev,
-commit `f54340ad`), so TermHost needs no Zig toolchain or native build of our own. Building libghostty-vt here wasn't
+commit `f54340ad`), so CliHost needs no Zig toolchain or native build of our own. Building libghostty-vt here wasn't
 practical: no Zig on the build machine, a Windows build needs MSVC and the Windows SDK and isn't reproducible, and the C
 API is still moving. The package's pin answers the moving API. It also exposes the raw C ABI next to the curated one.
 
@@ -595,7 +595,7 @@ The managed fallbacks were rejected:
 
 **Serializer: libghostty-vt's own VT formatter** (`Terminal.CreateFormatter(FormatterFormat.Vt)`). It is Ghostty's code
 for this exact job. It emits the text with SGR including 24-bit colour, then the modes, scrolling region, keyboard and
-charset state, and finally the cursor position and pen. `HeadlessScreen` (`src/MindAttic.SideBar.TermHost/Replay/`) wraps it:
+charset state, and finally the cursor position and pen. `HeadlessScreen` (`src/MindAttic.SideBar.CliHost/Replay/`) wraps it:
 
 - **Soft wraps** are kept: lines are written unwrapped, so the viewer wraps them again at the same width and can still
   reflow them.
@@ -607,7 +607,7 @@ charset state, and finally the cursor position and pen. `HeadlessScreen` (`src/M
 - **Left out:** the palette (it would override the viewer's theme), the title (the ModeTracker re-asserts it), and the
   pending-wrap flag of a cursor parked in the last column.
 
-**Wiring in TermHost.** Every output chunk feeds the ring, the ModeTracker and the emulator, all under the session lock.
+**Wiring in CliHost.** Every output chunk feeds the ring, the ModeTracker and the emulator, all under the session lock.
 The emulator starts at the session's size and is resized with it. ApplySize resizes it first, so a viewer that attaches
 at a new size gets a snapshot taken at that size. A replay from the emulator needs no redraw nudge.
 
@@ -639,8 +639,8 @@ with the cursor at the prompt.
 
 ## Phase 3 gateway (M.ORCH-T933, 2026-10-26)
 
-`src/MindAttic.SideBar.Gateway` is an ASP.NET Core minimal API on Kestrel with TLS. It bridges each local TermHost pipe
-to authenticated remote viewers over a WebSocket. Like TermHost, it references only the Term library, not Core. It is
+`src/MindAttic.SideBar.Gateway` is an ASP.NET Core minimal API on Kestrel with TLS. It bridges each local CliHost pipe
+to authenticated remote viewers over a WebSocket. Like CliHost, it references only the Term library, not Core. It is
 **off by default**.
 
 ### Enabling it
@@ -664,7 +664,7 @@ orchestrator gateway off
   - when it's turned off, it stops the gateway.
 
   It only ever stops a gateway it started (`managed` in the status file), never one run by hand. It never touches a
-  TermHost: a gateway crash, restart or stop only drops remote viewers. A named mutex keeps one gateway per user session.
+  CliHost: a gateway crash, restart or stop only drops remote viewers. A named mutex keeps one gateway per user session.
 - **Finding the exe.** The supervisor looks at `%MINDATTIC_GATEWAY%` first, then
   `R:\Apps\MindAttic.Orchestrator\Gateway\MindAttic.Orchestrator.Gateway.exe`, then the daemon's own folder. `run.ps1`
   doesn't publish it yet (a follow-up, kept out of T928's deploy work). Until then, either
@@ -816,7 +816,7 @@ import it into `term_audit` in `orchestrator.db` (each record once, by its id) a
 `data/orchestrator.sql`, since it grows with every attach. `term_grants` is. Both tables exist in SQLite (migration 16)
 and SQL Server (schema 5).
 
-Smoke test (2026-10-26). Setup: a TermHost running `cmd` on `sam@example.com`, and the gateway on `127.0.0.1:17443` with
+Smoke test (2026-10-26). Setup: a CliHost running `cmd` on `sam@example.com`, and the gateway on `127.0.0.1:17443` with
 a scratch data folder. The snapshot had Erin and Sam in sales and Pat in ops. The results:
 
 - **`/sessions`.** Erin saw the session as `watch`, Pat saw `[]`, and the owner saw it as `interact`.
@@ -840,7 +840,7 @@ Beyond the grant, a session is reachable only while the owner shares it.
 
 ### The protocol over the WebSocket
 
-It is the pipe protocol, unchanged: **each binary WebSocket message carries exactly one TermHost frame**
+It is the pipe protocol, unchanged: **each binary WebSocket message carries exactly one CliHost frame**
 (`u8 kind | u32 length | payload`) in both directions. A remote viewer runs the same RelayConnection logic, with a stream
 that reads and writes whole messages instead of a pipe:
 
@@ -877,7 +877,7 @@ remote one. Neither affects the CLI.
 
 ### Smoke test (2026-10-26)
 
-Setup: a TermHost running `cmd /d /k echo hello-gateway`, and the gateway on `127.0.0.1:17443` with a dev certificate and
+Setup: a CliHost running `cmd /d /k echo hello-gateway`, and the gateway on `127.0.0.1:17443` with a dev certificate and
 a scratch data folder. A throwaway `ClientWebSocket` client pinned the certificate. The results:
 
 - **Authentication.** `/sessions` answered 401 with no token and with a bad one, and listed the session with a watch
@@ -891,7 +891,7 @@ a scratch data folder. A throwaway `ClientWebSocket` client pinned the certifica
   closed the stream". The host ended and removed its record.
 ## Several viewers (M.ORCH-T930, M.ORCH-T966, 2026-10-26)
 
-**Protocol 2.** `TermProtocol.Version` is 2 and `Supported` is `[1, 2]`. TermHost's own version went to 2.0.0.
+**Protocol 2.** `TermProtocol.Version` is 2 and `Supported` is `[1, 2]`. CliHost's own version went to 2.0.0.
 
 - A viewer's Hello adds a flags byte (`TermHelloFlags.Interactive`) and its id as UTF-8 (`TermProtocol.Hello(protocol, cols, rows, interactive, viewerId)`, read with `ReadViewerHello`). A protocol 1 Hello has neither and counts as interactive.
 - The host answers with the protocol the two will speak (`TermProtocol.Negotiate`): the viewer's own when it speaks it. So a dashboard built before T930 still attaches to a protocol 2 host, as an interactive viewer that never letterboxes. A protocol it doesn't speak gets the host's own version, and then the pipe closes, as before.
@@ -990,7 +990,7 @@ message from a queue of its own, so typing never blocks on the network. `Gateway
   (`access: interact`), and adds `--interact`.
 - It is its own window rather than a dashboard panel, because the dashboard's terminal HWNDs would draw over a panel.
 
-**Smoke test.** An unlisted TermHost running `cmd`, a hand-written registry record, and the gateway on `127.0.0.1:17443` with
+**Smoke test.** An unlisted CliHost running `cmd`, a hand-written registry record, and the gateway on `127.0.0.1:17443` with
 a scratch data folder and its dev certificate. The results:
 
 - The list came over the gateway.
@@ -1166,8 +1166,8 @@ The results:
 
 ## Screen text (M.ORCH-T4071, 2026-12-08)
 
-**Protocol 3.** `TermProtocol.Version` is 3 and `Supported` is `[1, 2, 3]`. TermHost's own version went to 3.0.0, so it installs
-beside the 2.0.0 hosts still running (`TermHostInstalls`). Attaching is unchanged from protocol 2; the dashboard's own senders
+**Protocol 3.** `TermProtocol.Version` is 3 and `Supported` is `[1, 2, 3]`. CliHost's own version went to 3.0.0, so it installs
+beside the 2.0.0 hosts still running (`CliHostInstalls`). Attaching is unchanged from protocol 2; the dashboard's own senders
 that attach without reading the host's record (send-keys, the prompt queue's input, UiHost's `/term`, the mirror transport)
 open with `MultiViewer` (2), which every running host speaks.
 

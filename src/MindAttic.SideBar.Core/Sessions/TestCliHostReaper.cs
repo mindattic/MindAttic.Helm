@@ -6,22 +6,22 @@ using System.Text.RegularExpressions;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// Ends TermHosts a test run left behind (M.ORCH-T1623): a test that opens a real hosted tab starts a TermHost (with its
+/// Ends CliHosts a test run left behind (M.ORCH-T1623): a test that opens a real hosted tab starts a CliHost (with its
 /// powershell and conhost) whose <c>--cwd</c> is an <c>orch-test-*</c> temp folder; one a failed test never closed lived on
 /// all night (6 found 2026-11-11, the oldest 22:59 the night before). The daemon sweeps for them as a safety net (every
 /// <see cref="Settings.OrchestratorSettings.TestTermHostSweepMinutes"/>, M.ORCH-T1624), and the test
 /// suite's own teardown ends the ones it started (<see cref="EndIn"/>). Only a host whose folder is an <c>orch-test-*</c> folder
 /// directly under the temp folder, or inside one, is ever touched: any other host is left alone.
 /// </summary>
-public static class TestTermHostReaper
+public static class TestCliHostReaper
 {
     /// <summary>The name a test's temp folder starts with (the tests' TempDirs).</summary>
     public const string TestFolderPrefix = "orch-test-";
 
     /// <summary>The host's process names, SideBar's and the Orchestrator's, as WMI lists them.</summary>
-    private static readonly string HostProcessNames = string.Join(" OR ", MindAttic.SideBar.Platform.SideBarNames.Both(MindAttic.SideBar.Platform.SideBarNames.TermHost, ".exe").Select(n => $"Name = '{n}'"));
+    private static readonly string HostProcessNames = string.Join(" OR ", MindAttic.SideBar.Platform.SideBarNames.Both(MindAttic.SideBar.Platform.SideBarNames.CliHost, ".exe").Select(n => $"Name = '{n}'"));
 
-    /// <summary>A running TermHost: its process id, start time (UTC) and command line (null when it can't be read).</summary>
+    /// <summary>A running CliHost: its process id, start time (UTC) and command line (null when it can't be read).</summary>
     public sealed record HostInfo(int Pid, DateTime StartUtc, string? CommandLine);
 
     /// <summary>A test host that was ended: the host, its <c>--cwd</c>, and why it was.</summary>
@@ -80,7 +80,7 @@ public static class TestTermHostReaper
         return ended;
     }
 
-    /// <summary>The test suite's teardown: ends every TermHost running in one of <paramref name="folders"/> (or inside one), with its
+    /// <summary>The test suite's teardown: ends every CliHost running in one of <paramref name="folders"/> (or inside one), with its
     /// process tree, and waits briefly for them to be gone so the folders can be deleted. Never throws.</summary>
     public static int EndIn(IEnumerable<string> folders)
     {
@@ -135,8 +135,8 @@ public static class TestTermHostReaper
                     result.Add(new HostInfo((int)pid, started, o["CommandLine"] as string));
                 }
         }
-        catch (ManagementException ex) { OrchestratorLog.For("TestTermHostReaper").Warning(ex, "The WMI TermHost scan failed; contained"); }
-        catch (COMException ex) { OrchestratorLog.For("TestTermHostReaper").Warning(ex, "The WMI TermHost scan failed; contained"); }
+        catch (ManagementException ex) { OrchestratorLog.For("TestCliHostReaper").Warning(ex, "The WMI CliHost scan failed; contained"); }
+        catch (COMException ex) { OrchestratorLog.For("TestCliHostReaper").Warning(ex, "The WMI CliHost scan failed; contained"); }
         return result;
     }
 }

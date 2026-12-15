@@ -3,9 +3,9 @@
   Fails when anything but the daemon starts or stops a CLI (M.ORCH-T5047, docs/SERVICES.md section 1a).
 
 .DESCRIPTION
-  Only the daemon starts or stops a CLI's TermHost: UiHost and the Electron app ask it through the Engine API's
+  Only the daemon starts or stops a CLI's CliHost: UiHost and the Electron app ask it through the Engine API's
   engine.cli.start. This scans the C# and TypeScript under src\ for every way to start one (TermLauncher.Start or
-  StartElevated, NewCli.StartHere or StartPane, a process start naming TermHost or claude) and fails when one sits outside
+  StartElevated, NewCli.StartHere or StartPane, a process start naming CliHost or claude) and fails when one sits outside
   the files below, each of which runs in the daemon (or is a claude auth sign-in, not a CLI session).
   UiHost, the Gateway and the Electron app may start none at all. TermLauncher itself also refuses to start a host inside
   UiHost or the Gateway (CliStarters.Check), so this is the build-time half of one rule. run.ps1 runs it before it builds.
@@ -23,7 +23,7 @@ $allowed = @(
     'MindAttic.SideBar.Core\Sessions\TermLauncher.cs'          # the one launcher, guarded by CliStarters.Check
     'MindAttic.SideBar.Core\Sessions\CliStarters.cs'           # the guard
     'MindAttic.SideBar.Core\Engine\EngineCliOwner.cs'          # engine.cli.start and stop, in the daemon
-    'MindAttic.SideBar.Core\Sessions\TermHostKill.cs'          # the one stop, called by EngineCliOwner
+    'MindAttic.SideBar.Core\Sessions\CliHostKill.cs'          # the one stop, called by EngineCliOwner
     'MindAttic.SideBar.Core\Ui\Dashboard\NewCli.cs'            # StartHere and StartPane, called by EngineCliOwner only
     'MindAttic.SideBar.Core\Scheduling\Dispatcher.cs'          # /allocate dispatch, in the daemon
     'MindAttic.SideBar.Core\Chats\ChatRafts.cs'                # the life rafts after a UiHost crash, in the daemon
@@ -38,8 +38,8 @@ $forbidden = @('MindAttic.SideBar.UiHost', 'MindAttic.SideBar.Gateway', 'MindAtt
 $patterns = @(
     'TermLauncher\.Start(Elevated)?\s*\(',
     'NewCli\.Start(Here|Pane)\s*\(',
-    'TermHostKill\.Kill\s*\(',
-    '(Process\.Start|ProcessStartInfo|spawn)\s*\([^)]*(TermHost|claude)'
+    'CliHostKill\.Kill\s*\(',
+    '(Process\.Start|ProcessStartInfo|spawn)\s*\([^)]*(CliHost|claude)'
 )
 
 $bad = @()

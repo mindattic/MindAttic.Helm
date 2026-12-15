@@ -136,7 +136,7 @@ single serialised writer of:
 - *Local, unchanged:* everything else in the Orchestrator's store of record: `accounts`, `usage_samples`,
   `pace_ledger`, `usage_history`, `ticket_costs`, `settings`, `assignments` (this machine's own dispatch queue), `state`,
   `leases` (process locks, one row naming the holding pid; OrchestratorDb.cs:369, which "mean nothing on another
-  machine"), `gate_events`, the subagent tables, session and grant tables, plus the CLIs, TermHost sessions,
+  machine"), `gate_events`, the subagent tables, session and grant tables, plus the CLIs, CliHost sessions,
   `rl-status.json` per Claude home (src/MindAttic.SideBar.Core/Sessions/AccountDirs.cs:25) and `machine.json`. The
   mesh `mesh_claims` table is new and is not the local `assignments` or `leases` table.
 
@@ -344,7 +344,7 @@ makes revocation local and leaves the owner key's power where it is.
   (src/MindAttic.Orchestrator.Wpf/TeamWallWindow.cs:191 connects with `watch: true`, :427 pops out with
   `interact: false`). Each opens with interact when the gateway lists the session with `access=interact`, which every
   session does for a peer token.
-- **One keyboard per CLI.** TermHost tracks a keyboard holder per session. A viewer's keystrokes are delivered when that
+- **One keyboard per CLI.** CliHost tracks a keyboard holder per session. A viewer's keystrokes are delivered when that
   viewer holds the keyboard, or when the holder has been idle for `InputHandoffSeconds` (a Vault setting, default 2).
   The keyboard then passes to the new typist. Keystrokes from a non-holder inside that window are dropped. Every
   viewer's frame shows "Typing: RIG" (the holder's machine name). "Take keyboard" takes it at once, and the previous
@@ -630,7 +630,7 @@ NUnit tests:
 ## i. Session continuity
 
 Written under M.ORCH-T2811 (2026-12-04) for feature M.ORCH-T2810, "A session outlives its host node", in epic M.ORCH-T2776.
-Today each CLI has exactly one host node: its TermHost, ConPTY and Claude process live there, and every other dashboard
+Today each CLI has exactly one host node: its CliHost, ConPTY and Claude process live there, and every other dashboard
 is a viewer through that node's gateway (M.ORCH-T2694 mirrors it as a tab). That stays the model for live I/O. This
 section decides what happens when the host goes away.
 
@@ -648,7 +648,7 @@ section decides what happens when the host goes away.
 - **The transcript is shadowed while the host is alive.** A host that is asleep or off cannot hand anything over, so
   every peer that mirrors a session pulls its transcript tail through the host's gateway every `SessionShadowSeconds`
   (Vault, default 30) on the peer token: `GET /sessions/{id}/shadow?offset=N` returns the JSONL bytes after N (whole
-  lines only) and the tail of the TermHost output (the `ReplayBudget` bytes a newly attached viewer gets). The peer keeps
+  lines only) and the tail of the CliHost output (the `ReplayBudget` bytes a newly attached viewer gets). The peer keeps
   them under `%LOCALAPPDATA%\MindAttic\Orchestrator\shadows\<machine>\<session>\`. At most the last shadow interval is
   missing at resume; the scrollback still shows it. Nothing goes into the shared database.
 - **Uncommitted work is shadowed too, but only the session's own.** Checkouts are shared by several agents, so the
@@ -796,7 +796,7 @@ authority and `PUT /sessions/{id}/tab` (M.ORCH-T2795) writes it; mirrors pick it
   session's id as the host's gateway lists it, the same on every node, so a mirror and its host share one key.
 - Any node renames or recolours by writing the key through its replica (optimistic, LWW); it does not need the host.
   The host's daemon applies the key's value to its `.pane` file whenever its replica changes, so a CLI running without
-  the mesh, and the TermHost's own title, keep the name.
+  the mesh, and the CliHost's own title, keep the name.
 - `PUT /sessions/{id}/tab` stays, with its access check (interact, else 403/404). On a host at schema 10 it writes the
   keys as well as the pane, so an old peer's write-through still reaches everyone. A peer that can't reach the store
   falls back to it: the host is then the writer.
@@ -849,7 +849,7 @@ sidebar panels, login locks, tabs, groups, banners and badges, settings, then th
 ## k. CLIs opened across nodes (M.ORCH-T3484)
 
 Epic M.ORCH-T3484, "Code-tab CLIs across the mesh": twelve or more interactive CLIs across the nodes, worked from any
-window, each still a real `claude` CLI under TermHost so pacing and `/allocate` hold. This section is what SideBar runs now.
+window, each still a real `claude` CLI under CliHost so pacing and `/allocate` hold. This section is what SideBar runs now.
 
 **1. Where a CLI runs.** A CLI runs on the machine whose UI starts it (owner, 2026-12-12, M.ORCH-T4891). SideBar's New CLI
 (`cmd.cli.new`, Core's `NewCli`) starts on this machine only and refuses another machine; `cmd.tab.move` refuses a peer
@@ -898,7 +898,7 @@ SideBar's waiting notices and Ctrl+J. `TabsFeed` and `SidebarRules` turn `asking
 draws those two yet.
 
 **5. What stays machine-local.** Which CLI a window shows, its open modal, and which peer tabs it opened or closed
-(`PeerTabSet`) are that window's own (section j). The CLI's process, TermHost, scrollback, hooks, session state file and
+(`PeerTabSet`) are that window's own (section j). The CLI's process, CliHost, scrollback, hooks, session state file and
 pace gate stay on the machine that runs it; other nodes see only what `GET /sessions` lists and the frames of a stream
 they were granted. The asking text stays masked when it leaves the machine. Notices are raised per window from the
 shared waiting list, so two windows don't double a shared toast row.
@@ -981,7 +981,7 @@ request against the kept machine's state, and a compromised kept node can act on
 
 **Tasks**, in build order (level:task under M.ORCH-T4965, each requiring the first): M.ORCH-T5002 keeper in roster and
 certificate, `mesh invite --member`, no-Tailscale join; M.ORCH-T5003 `mesh_member_node` role, shared `repo_orgs`,
-row-level security; M.ORCH-T5004 `member-node` peer scope on gateway and TermHost; M.ORCH-T5005 lending, the keeper's
+row-level security; M.ORCH-T5004 `member-node` peer scope on gateway and CliHost; M.ORCH-T5005 lending, the keeper's
 cutoffs, personal use first (also requires T5003); M.ORCH-T5006 publish org work only, keeper and lending in the
 Machines panel; M.ORCH-T5007 updates by consent, no deploy push or remote start.
 

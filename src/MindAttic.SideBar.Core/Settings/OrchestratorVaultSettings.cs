@@ -1451,17 +1451,17 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 10080)]
     public double ReapSearchMaxMinutes { get; set; } = 30;
 
-    /// <summary>Minutes between cleanups of unused side-by-side TermHost, Gateway and TermViewer versions.</summary>
-    [Setting("Remove old TermHost versions every (minutes)", Group = "Scheduler", Order = 96,
-        Help = "Minutes between cleanups of unused side-by-side TermHost, Gateway and TermViewer versions.")]
+    /// <summary>Minutes between cleanups of unused side-by-side CliHost, Gateway and TermViewer versions.</summary>
+    [Setting("Remove old CliHost versions every (minutes)", Group = "Scheduler", Order = 96,
+        Help = "Minutes between cleanups of unused side-by-side CliHost, Gateway and TermViewer versions.")]
     [SettingRange(1, 10080)]
-    public double TermHostCleanupMinutes { get; set; } = 30;
+    public double TermHostCleanupMinutes { get; set; } = 30; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>Minutes until a cleanup of old side-by-side versions that failed is tried again.</summary>
     [Setting("Retry a failed version cleanup after (minutes)", Group = "Scheduler", Order = 97,
         Help = "Minutes until a cleanup of old side-by-side versions that failed is tried again.")]
     [SettingRange(1, 10080)]
-    public double TermHostCleanupRetryMinutes { get; set; } = 5;
+    public double TermHostCleanupRetryMinutes { get; set; } = 5; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>Hours between prunes of the CLI cycler's old marks.</summary>
     [Setting("Prune old CLI marks every (hours)", Group = "Scheduler", Order = 98, Help = "Hours between prunes of the CLI cycler's old marks.")]
@@ -2014,8 +2014,8 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 1048576)]
     public double HealthDiskFreeUnhealthyGb { get; set; } = 5;
 
-    /// <summary>Round-trip milliseconds at or past which the health screen grades a link (dashboard, daemon, TermHost, ticket DB, Azure) degraded.</summary>
-    [Setting("Link degraded past (ms)", Group = "Health", Order = 11, Help = "Round-trip milliseconds at or past which the health screen grades a link (dashboard, daemon, TermHost, ticket DB, Azure) degraded.")]
+    /// <summary>Round-trip milliseconds at or past which the health screen grades a link (dashboard, daemon, CliHost, ticket DB, Azure) degraded.</summary>
+    [Setting("Link degraded past (ms)", Group = "Health", Order = 11, Help = "Round-trip milliseconds at or past which the health screen grades a link (dashboard, daemon, CliHost, ticket DB, Azure) degraded.")]
     [SettingRange(1, 600000)]
     public double HealthLinkLatencyDegradedMs { get; set; } = 1000;
 
@@ -2587,11 +2587,11 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(OrchestratorSettings.MinPlanHeadKb, OrchestratorSettings.MaxPlanHeadKb)]
     public int PlanHeadKb { get; set; } = OrchestratorSettings.DefaultPlanHeadKb;
 
-    /// <summary>How long a TermHost whose folder is an orch-test-* temp folder (left by a test that never closed its tab) may run before the daemon ends it; one whose folder is gone is ended at once.</summary>
-    [Setting("Leaked test TermHost lifetime (minutes)", Group = "Dashboard", Order = 90,
-        Help = "How long a TermHost whose folder is an orch-test-* temp folder (left by a test that never closed its tab) may run before the daemon ends it; one whose folder is gone is ended at once. A host in any other folder is never touched.")]
+    /// <summary>How long a CliHost whose folder is an orch-test-* temp folder (left by a test that never closed its tab) may run before the daemon ends it; one whose folder is gone is ended at once.</summary>
+    [Setting("Leaked test CliHost lifetime (minutes)", Group = "Dashboard", Order = 90,
+        Help = "How long a CliHost whose folder is an orch-test-* temp folder (left by a test that never closed its tab) may run before the daemon ends it; one whose folder is gone is ended at once. A host in any other folder is never touched.")]
     [SettingRange(1, 10080)]
-    public double TestTermHostMaxMinutes { get; set; } = OrchestratorSettings.DefaultTestTermHostMaxMinutes;
+    public double TestTermHostMaxMinutes { get; set; } = OrchestratorSettings.DefaultTestCliHostMaxMinutes; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     /// <summary>After an Enter in a CLI tab lights it and its person's tab busy at once, a status read taken this many seconds or more later that still says idle ends it (nothing started).</summary>
     [Setting("Presumed busy confirm after (seconds)", Group = "Dashboard", Order = 21,
@@ -2724,9 +2724,9 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 3600)]
     public double LauncherRespawnSeconds { get; set; } = 30;
 
-    /// <summary>Seconds an elevated (Administrator) CLI tab waits for its TermHost to register, UAC prompt included (M.ORCH-T1656).</summary>
+    /// <summary>Seconds an elevated (Administrator) CLI tab waits for its CliHost to register, UAC prompt included (M.ORCH-T1656).</summary>
     [Setting("Elevated tab start wait (s)", Group = "Dashboard", Order = 12,
-        Help = "Seconds an elevated (Administrator) CLI tab waits for its TermHost to register after the UAC prompt opens; past it the tab reports that the host never started.")]
+        Help = "Seconds an elevated (Administrator) CLI tab waits for its CliHost to register after the UAC prompt opens; past it the tab reports that the host never started.")]
     [SettingRange(5, 3600)]
     public double ElevatedTermWaitSeconds { get; set; } = OrchestratorSettings.DefaultElevatedTermWaitSeconds;
 
@@ -2738,7 +2738,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Seconds UiHost waits for the daemon's list of running CLIs on each tabs pass (M.ORCH-T5049).</summary>
     [Setting("CLI list wait (s)", Group = "Dashboard", Order = 13,
-        Help = "Seconds SideBar waits for the daemon's list of running CLIs (engine.cli.list) each time it lays out the tabs; past it SideBar reads the TermHosts' registry itself.")]
+        Help = "Seconds SideBar waits for the daemon's list of running CLIs (engine.cli.list) each time it lays out the tabs; past it SideBar reads the CliHosts' registry itself.")]
     [SettingRange(1, 120)]
     public double EngineCliListWaitSeconds { get; set; } = 5;
 
@@ -2877,11 +2877,11 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 600)]
     public double RenderRestartCommitWaitSeconds { get; set; } = 20;
 
-    /// <summary>Minutes between the daemon's sweeps for TermHosts left running in orch-test-* temp folders.</summary>
-    [Setting("Sweep for leaked test TermHosts every (minutes)", Group = "Dashboard", Order = 91,
-        Help = "Minutes between the daemon's sweeps for TermHosts left running in orch-test-* temp folders. Each sweep is a WMI query.")]
+    /// <summary>Minutes between the daemon's sweeps for CliHosts left running in orch-test-* temp folders.</summary>
+    [Setting("Sweep for leaked test CliHosts every (minutes)", Group = "Dashboard", Order = 91,
+        Help = "Minutes between the daemon's sweeps for CliHosts left running in orch-test-* temp folders. Each sweep is a WMI query.")]
     [SettingRange(1, 10080)]
-    public double TestTermHostSweepMinutes { get; set; } = 5;
+    public double TestTermHostSweepMinutes { get; set; } = 5; // legacy runtime name, kept so live CLIs and v163 peers keep working
 
     // ── Folders ────────────────────────────────────────────────────────────
 

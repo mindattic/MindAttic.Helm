@@ -92,12 +92,12 @@ dotnet run --project src/MindAttic.Orchestrator.Wpf   # a dev build: never insta
 Redeploy (MAT-T298) builds Release only (the self-contained drag-and-drop exe and its daemon), staged in
 `<Temp folder>\MindAttic\Stage\MindAttic.Orchestrator`; Debug is never deployed, Run Debug runs it from the repo. The one
 installed copy is `<Release folder>\MindAttic.Orchestrator` (`R:\Apps\MindAttic.Orchestrator` on the rig, MAT-T550,
-M.ORCH-T2669). After the build it publishes the CLI to its `Cli\`, adds new TermHost, Gateway and
+M.ORCH-T2669). After the build it publishes the CLI to its `Cli\`, adds new CliHost, Gateway and
 TermViewer version folders beside the old ones, and runs `--install`. Nothing installs while another Claude CLI is still working:
-`orchestrator busy` decides, and `-WaitForIdle` or `-IgnoreBusyClis` change that. A TermHost is never stopped, so hosted CLIs
+`orchestrator busy` decides, and `-WaitForIdle` or `-IgnoreBusyClis` change that. A CliHost is never stopped, so hosted CLIs
 survive. `-UiOnly` installs only the dashboard, and `-LauncherOnly` only rewrites the shortcuts' launcher,
 `<install>\run.bat`. A machine still installed in the old `C:\Apps\MindAttic.Orchestrator` moves on its next redeploy: the
-dashboard, daemon and gateway running from there are stopped (TermHosts keep running), the user PATH's Cli entry, the
+dashboard, daemon and gateway running from there are stopped (CliHosts keep running), the user PATH's Cli entry, the
 scheduled tasks and the shortcuts that ran from there are pointed at the new install, and the old folder is left to delete
 by hand.
 
@@ -278,7 +278,7 @@ The same core drives a CLI, deployed as `orchestrator.exe` in `<Release folder>\
 | `move <repo\|pid\|session> --account <email>`, `move <repo\|pid\|session> --global` | move a running Claude CLI to another signed-in login: its Launcher tab restarts it with `claude --resume` on that login at its next idle point, keeping its session |
 | `clis [--json]` | every open Claude CLI and whether `/allocate` is on in it (the roster the daemon keeps in `orchestrator.db`) |
 | `memory [--json]` | what each hosted CLI's whole process tree holds (private and working-set MB, by exe), beside the dashboard, the daemon, the hubs and the other MindAttic processes (M.ORCH-T1733) |
-| `busy [--json] [--wait] [--poll 30] [--timeout <min>] [--self <pid>] [--all] [--running-only] [--skip-goal]` | whether any Claude CLI on this machine (any login) is still working: exits 1 when any is working or can't be read, 0 when all are idle; the calling CLI is left out; `--wait` polls (`--poll` seconds apart, default 30) until all are idle or `--timeout` minutes pass; `--all` also judges CLIs hosted in a TermHost; `--running-only` counts only work actually running; `--skip-goal` leaves out CLIs on a `/goal`. `run.ps1` runs it before a redeploy (M.ORCH-T873) |
+| `busy [--json] [--wait] [--poll 30] [--timeout <min>] [--self <pid>] [--all] [--running-only] [--skip-goal]` | whether any Claude CLI on this machine (any login) is still working: exits 1 when any is working or can't be read, 0 when all are idle; the calling CLI is left out; `--wait` polls (`--poll` seconds apart, default 30) until all are idle or `--timeout` minutes pass; `--all` also judges CLIs hosted in a CliHost; `--running-only` counts only work actually running; `--skip-goal` leaves out CLIs on a `/goal`. `run.ps1` runs it before a redeploy (M.ORCH-T873) |
 | `inbox [--json]` | everything waiting on the owner now: tickets to approve, tickets parked as waiting-on-owner, stale and orphaned tickets, logins to sign in again, consent requests, each with the command that answers it (M.ORCH-T1689) |
 | `claim <ID>` | claim one named ticket this CLI starts by hand at the user's request: `/allocate` and other CLIs skip it until it closes or is released; refused when another live CLI holds it (M.ORCH-T1696) |
 | `send <Repo> "text" [--no-submit]` | type text + Enter (or just the text) into that repo's Launcher tab(s) |
@@ -579,7 +579,7 @@ There's no tray icon: closing the window quits the dashboard (the daemon keeps r
 | `src/MindAttic.SideBar.Cli` | the `orchestrator` CLI (Spectre.Console) |
 | `src/MindAttic.SideBar.Daemon` | the headless daemon exe (no window): keeps the budget file, pace and hooks current |
 | `src/MindAttic.SideBar.Term` | the terminal-hosting library: session records, the pipe protocol, the bus, the gateway and its grants and tokens |
-| `src/MindAttic.SideBar.TermHost` | the process that owns a CLI on a ConPTY so it outlives the dashboard; its `Replay` folder keeps the screen replay ring and terminal modes for a viewer that attaches late |
+| `src/MindAttic.SideBar.CliHost` | the process that owns a CLI on a ConPTY so it outlives the dashboard; its `Replay` folder keeps the screen replay ring and terminal modes for a viewer that attaches late |
 | `src/MindAttic.Orchestrator.Term.Wpf` | the WPF terminal control that mirrors a hosted CLI over the relay (the dashboard's Terminals panel and the viewer use it) |
 | `src/MindAttic.Orchestrator.TermViewer` | a standalone window that watches (and, when granted, types into) a hosted CLI |
 | `src/MindAttic.SideBar.Gateway` | the team gateway: serves hosted CLIs to teammates' viewers over TLS, with grants, masking and an audit log; off by default |
@@ -619,13 +619,13 @@ on the right model, across repos).
 - [docs/MESH.md](MESH.md): the mesh user guide: what it is, adding and removing a machine, the logins grid, outages, FAQ (M.ORCH-T2582).
 - [docs/MESH_OPERATIONS.md](MESH_OPERATIONS.md): the mesh operator runbook: the shared server, SQL logins, backups and restore, revoking a lost laptop, every mesh Vault setting (M.ORCH-T2582).
 - [docs/MESH_ARCHITECTURE.md](MESH_ARCHITECTURE.md): the mesh design record, decisions and what is built so far (M.ORCH-T2543).
-- [docs/electron/architecture.md](electron/architecture.md): the Electron desktop UI's processes (Electron main, renderer, UiHost, ChatHost, TermHost, Gateway, mesh transport), who starts whom, lifetimes, sockets, tokens, logs and parity scope; [protocol.md](electron/protocol.md) is its wire (M.ORCH-T3642).
+- [docs/electron/architecture.md](electron/architecture.md): the Electron desktop UI's processes (Electron main, renderer, UiHost, ChatHost, CliHost, Gateway, mesh transport), who starts whom, lifetimes, sockets, tokens, logs and parity scope; [protocol.md](electron/protocol.md) is its wire (M.ORCH-T3642).
 - [docs/ORCHESTRATION.md](ORCHESTRATION.md): how the measure, pace and steer loop works, and what happens when something fails.
 - [docs/USER_STORIES.md](USER_STORIES.md): every ticket, open and closed (a view generated from the ticket database).
 - [docs/FEATURES.md](FEATURES.md): the team gateway, broadcast, milestones, branches, named agents, mail, inbox, health probes, dock/undock/quickload-all and pace-watch: what each is for, its commands, defaults and limits (M.ORCH-T2150).
 - [docs/HEALTH.md](HEALTH.md): the health-check probe contract and which parts are reused (M.ORCH-T2019).
 - [docs/WORK_UNITS.md](WORK_UNITS.md): why every dispatch is one small task, and the epic > feature > story > task tree (M.ORCH-T1901).
-- [docs/ELEVATED_TABS.md](ELEVATED_TABS.md): how an Administrator CLI tab is started under a TermHost (M.ORCH-T1656).
+- [docs/ELEVATED_TABS.md](ELEVATED_TABS.md): how an Administrator CLI tab is started under a CliHost (M.ORCH-T1656).
 - [docs/app-bus.md](app-bus.md): the local message bus between the dashboard, Tickets Desktop and the daemon: pipes, message kinds and a sender example (M.ORCH-T879).
 - [docs/AGENTIC_ROADMAP.md](AGENTIC_ROADMAP.md): the roadmap from one ticket per login toward role-configured agents running jobs.
 - [docs/design/hub-and-spoke/](design/hub-and-spoke/): the first hub-and-spoke pass (research spike, plan, implementation plan), closed as wont-do; superseded by the research note below.

@@ -113,7 +113,7 @@ const kindOrder = [
   "claude",
   "gateway",
   "daemon",
-  "termhost",
+  "termhost", // legacy runtime name, kept so live CLIs and v163 peers keep working
   "cli",
   "viewers",
   "rendezvous",
@@ -134,7 +134,7 @@ const kindLayer: Readonly<Record<string, number>> = {
   claude: 3,
   gateway: 3,
   daemon: 3,
-  termhost: 3,
+  termhost: 3, // legacy runtime name, kept so live CLIs and v163 peers keep working
   cli: 4,
   viewers: 4,
   rendezvous: 0,

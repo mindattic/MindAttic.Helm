@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary>M.ORCH-T4660: the shells a TermHost offers per OS, from a fake file system.</summary>
+/// <summary>M.ORCH-T4660: the shells a CliHost offers per OS, from a fake file system.</summary>
 [TestFixture]
 public sealed class TermShellsTests
 {

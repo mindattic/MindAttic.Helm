@@ -90,7 +90,7 @@ function Remove-AtLogonStarts {
 }
 
 # Stops what an earlier remote run left in session 0: the dashboard, the daemon (first, so it doesn't restart its gateway), the
-# gateway, TermViewers and test hosts. Never a TermHost: a CLI may be running in it.
+# gateway, TermViewers and test hosts. Never a CliHost: a CLI may be running in it.
 function Stop-SessionZeroLeftovers {
     foreach ($name in 'MindAttic.Orchestrator.Daemon', 'MindAttic.Orchestrator.Wpf', 'MindAttic.Orchestrator.Desktop', 'MindAttic.Orchestrator',
             'MindAttic.Orchestrator.Gateway', 'MindAttic.Orchestrator.TermViewer', 'testhost') {

@@ -1,7 +1,7 @@
 # The CLIProxy's keys (M.ORCH-T5063)
 
 The CLIProxy (`renderer/terminal/BridgePage.tsx`) takes the keyboard in the prompt box under the screen and sends each key
-the moment it is pressed, encoded by `keyBytes` in `termRules.ts` as Windows Terminal sends it to a CLI. TermHost writes the
+the moment it is pressed, encoded by `keyBytes` in `termRules.ts` as Windows Terminal sends it to a CLI. CliHost writes the
 bytes to the CLI's ConPTY, whose input parser turns them back into the key events a Windows console program reads, so a key
 reaches Claude Code as it would from a Windows Terminal window.
 
@@ -27,7 +27,7 @@ reaches Claude Code as it would from a Windows Terminal window.
 
 The screen's own replies go back to the CLI: device attributes, cursor position and status reports, focus in and out when
 the CLI turned focus events on, and mouse reports when it turned mouse tracking on. Every viewer of a session answers, so
-TermHost passes these from the viewer that owns the size only (`AutoReplies`). While the CLI's own window is open the page
+CliHost passes these from the viewer that owns the size only (`AutoReplies`). While the CLI's own window is open the page
 only watches and sends none.
 
 xterm treats the screen as focused while the prompt box has the focus, so the cursor blinks and takes the shape the CLI asks

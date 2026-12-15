@@ -9,7 +9,7 @@ internal sealed record BridgeResult(string EndedBy, long FramesUp, long FramesDo
 
 /// <summary>
 /// Bridges one remote viewer's WebSocket to one session's local pipe (M.ORCH-T933), frame for frame: each binary WebSocket
-/// message carries exactly one TermHost frame (<c>u8 kind | u32 length | payload</c>, <see cref="TermProtocol"/>), in both
+/// message carries exactly one CliHost frame (<c>u8 kind | u32 length | payload</c>, <see cref="TermProtocol"/>), in both
 /// directions, so a remote viewer runs the same RelayConnection logic over a WebSocket stream as a local one does over the pipe.
 /// <para>Viewer to host, only the viewer's kinds go through, and the first must be Hello. A read-only (<see cref="GatewayAccess.Watch"/>)
 /// viewer's Hello is rewritten to size 0x0, which the host ignores, so it never takes the session's size, and from protocol 2

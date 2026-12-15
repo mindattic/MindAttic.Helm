@@ -204,7 +204,7 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
     /// <summary>
     /// The docked CLIs running here, as the daemon lists them (engine.cli.list, M.ORCH-T5049): a SideBar or UiHost that starts again
     /// finds every CLI still running and shows each as its tab, whose view reattaches through /term with its scrollback replayed;
-    /// none is restarted. The TermHosts' own registry when the daemon doesn't answer within <paramref name="wait"/>.
+    /// none is restarted. The CliHosts' own registry when the daemon doesn't answer within <paramref name="wait"/>.
     /// </summary>
     public static IEnumerable<TermSessionRecord> Running(TimeSpan wait)
     {

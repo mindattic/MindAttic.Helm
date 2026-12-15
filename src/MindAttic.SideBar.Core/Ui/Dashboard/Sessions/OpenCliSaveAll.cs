@@ -96,7 +96,7 @@ public static class OpenCliSaveAll
         };
     }
 
-    /// <summary>Whether <paramref name="tab"/> is <paramref name="cli"/>'s: the same TermHost session, else the same Claude session.</summary>
+    /// <summary>Whether <paramref name="tab"/> is <paramref name="cli"/>'s: the same CliHost session, else the same Claude session.</summary>
     internal static bool Is(RestoreTab tab, IOpenCli cli) =>
         tab.HostId is { Length: > 0 } host && string.Equals(cli.TermId, host, StringComparison.OrdinalIgnoreCase)
         || tab.SessionId is { Length: > 0 } session && string.Equals(cli.SessionId, session, StringComparison.OrdinalIgnoreCase);

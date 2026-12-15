@@ -6,11 +6,11 @@ using MindAttic.SideBar.Platform.Ipc;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// Types into a claude.exe pane hosted by TermHost (M.ORCH-T3324), whose pipe speaks <see cref="TermProtocol"/>'s frames rather
+/// Types into a claude.exe pane hosted by CliHost (M.ORCH-T3324), whose pipe speaks <see cref="TermProtocol"/>'s frames rather
 /// than the Launcher host's raw text pipe: <see cref="TermSendKeys"/> does the attach, paste and Enter; text without Enter
 /// (an Escape, <c>--no-submit</c>) attaches the same way and writes the keys alone.
 /// </summary>
-internal static class TermHostInput
+internal static class CliHostInput
 {
     /// <summary>Types <paramref name="text"/> into the session behind <paramref name="pipeName"/>; <paramref name="submit"/> presses
     /// Enter after it. False when the host can't be reached or the CLI has exited.</summary>

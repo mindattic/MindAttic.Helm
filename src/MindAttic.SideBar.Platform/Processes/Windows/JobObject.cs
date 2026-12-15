@@ -5,11 +5,11 @@ namespace MindAttic.SideBar.Platform.Processes.Windows;
 
 /// <summary>
 /// A Windows Job Object that ends every process in it when its last handle closes (<c>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</c>):
-/// what guarantees a process tree leaves nothing behind (roadmap Phase 4). A TermHost puts its CLI in one (M.ORCH-T1674) and
+/// what guarantees a process tree leaves nothing behind (roadmap Phase 4). A CliHost puts its CLI in one (M.ORCH-T1674) and
 /// the daemon its builds and tests (M.ORCH-T1675). Whoever holds this object owns the tree: when the holder disposes it, exits
 /// or is killed, Windows ends every member, children and grandchildren included, however they were started.
 /// <para>The job is unnamed and its handle is never inherited, so only the holder can close it. A member that asks for it
-/// (<c>CREATE_BREAKAWAY_FROM_JOB</c>, as a detached TermHost does) may start a child outside the job
+/// (<c>CREATE_BREAKAWAY_FROM_JOB</c>, as a detached CliHost does) may start a child outside the job
 /// (<c>JOB_OBJECT_LIMIT_BREAKAWAY_OK</c>); everything else it starts stays inside. Jobs nest (Windows 8 and later), so a holder
 /// that is itself in a job works too.</para>
 /// Nothing here throws: a job that can't be made or joined is reported, and the caller carries on without it.

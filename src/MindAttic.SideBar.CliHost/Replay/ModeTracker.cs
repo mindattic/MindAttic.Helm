@@ -1,7 +1,7 @@
 using System.Text;
 using MindAttic.SideBar.Term;
 
-namespace MindAttic.SideBar.TermHost.Replay;
+namespace MindAttic.SideBar.CliHost.Replay;
 
 /// <summary>
 /// Follows the sticky terminal modes in the CLI's output (M.ORCH-T927), the way TerminalPaste.Scan follows bracketed paste,

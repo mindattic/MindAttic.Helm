@@ -450,7 +450,7 @@ public sealed class FallbackViewers
     }
 
     /// <summary>The TermViewer to start: <c>%MINDATTIC_TERMVIEWER%</c>, then the newest <c>TermViewer\&lt;version&gt;\</c> under the install
-    /// folder (<see cref="TermViewerInstalls"/>, as TermHost and the Gateway), then a plain <c>TermViewer\</c> there, then one beside
+    /// folder (<see cref="TermViewerInstalls"/>, as CliHost and the Gateway), then a plain <c>TermViewer\</c> there, then one beside
     /// this app (for a dev build). Null when none exists.</summary>
     public static string? DefaultExe()
     {

@@ -57,7 +57,7 @@ public sealed class InstallerTests
     [Test]
     public void The_installed_gateway_is_the_newest_version_folder_and_a_plain_Gateway_folder_is_not_one()
     {
-        // M.ORCH-T967: GatewaySupervisor resolves the exe like TermHostInstalls does.
+        // M.ORCH-T967: GatewaySupervisor resolves the exe like CliHostInstalls does.
         var dir = Path.Combine(Path.GetTempPath(), $"orch-gw-{Guid.NewGuid():N}");
         try
         {
@@ -70,7 +70,7 @@ public sealed class InstallerTests
             Directory.CreateDirectory(Path.Combine(root, "9.9.9-20269999999999"));   // no exe: not an install
             Assert.That(MindAttic.SideBar.Term.GatewayInstalls.ResolveExe(dir),
                 Is.EqualTo(Path.Combine(root, "1.0.1-20261025000000", MindAttic.SideBar.Term.GatewayInstalls.ExeName)));
-            Assert.That(MindAttic.SideBar.Term.TermHostInstalls.ResolveExe(dir), Is.Null, "a Gateway folder is never a TermHost");
+            Assert.That(MindAttic.SideBar.Term.CliHostInstalls.ResolveExe(dir), Is.Null, "a Gateway folder is never a CliHost");
         }
         finally { try { Directory.Delete(dir, recursive: true); } catch (IOException) { } }
     }
@@ -275,7 +275,7 @@ public sealed class InstallerTests
     }
 
     [Test]
-    public void An_install_removes_the_old_wpf_exe_files_once_the_new_exe_is_in_and_leaves_the_TermHost_folder()
+    public void An_install_removes_the_old_wpf_exe_files_once_the_new_exe_is_in_and_leaves_the_CliHost_folder()
     {
         // M.ORCH-T3636: an install over a MindAttic.Orchestrator.Desktop.exe install moves it to the Wpf name.
         var root = Path.Combine(Path.GetTempPath(), "orch-legacy-wpf-" + Guid.NewGuid().ToString("N"));
@@ -283,10 +283,10 @@ public sealed class InstallerTests
         {
             var installer = new Installer(Path.Combine(root, "Apps"));
             var publish = Path.Combine(root, "publish");
-            var termHost = Path.Combine(installer.InstallDir, "TermHost", "1.0.0");
-            Directory.CreateDirectory(termHost);
+            var cliHost = Path.Combine(installer.InstallDir, "TermHost", "1.0.0");
+            Directory.CreateDirectory(cliHost);
             Directory.CreateDirectory(publish);
-            File.WriteAllText(Path.Combine(termHost, "MindAttic.Orchestrator.TermHost.exe"), "termhost");
+            File.WriteAllText(Path.Combine(cliHost, "MindAttic.Orchestrator.TermHost.exe"), "termhost");
             foreach (var name in LegacyExeMigration.OldFileNames) File.WriteAllText(Path.Combine(installer.InstallDir, name), "old");
             File.WriteAllText(Path.Combine(publish, Installer.ExeName), "wpf v2");
 
@@ -294,7 +294,7 @@ public sealed class InstallerTests
 
             Assert.That(File.ReadAllText(installer.InstalledExe), Is.EqualTo("wpf v2"));
             Assert.That(LegacyExeMigration.OldFileNames.Where(n => File.Exists(Path.Combine(installer.InstallDir, n))), Is.Empty);
-            Assert.That(File.Exists(Path.Combine(termHost, "MindAttic.Orchestrator.TermHost.exe")), Is.True, "a TermHost is never touched");
+            Assert.That(File.Exists(Path.Combine(cliHost, "MindAttic.Orchestrator.TermHost.exe")), Is.True, "a CliHost is never touched");
         }
         finally { Directory.Delete(root, recursive: true); }
     }

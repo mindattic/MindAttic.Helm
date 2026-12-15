@@ -18,7 +18,7 @@ public static class CliPids
         commands.Handle<CliPidsCommand, CliPidsResult>(CliPidsCommand.Name, p => Of(model, p.TabId));
 
     /// <summary>Tab <paramref name="tabId"/>'s pids, each null when it isn't known (a chat, another machine's tab, a CLI whose first
-    /// turn hasn't started): its TermHost's from the running sessions, its CLI's from the live CLI roster
+    /// turn hasn't started): its CliHost's from the running sessions, its CLI's from the live CLI roster
     /// found by that host's pid, as Open as chat finds it.</summary>
     public static CliPidsResult Of(DashboardModel model, string tabId)
     {

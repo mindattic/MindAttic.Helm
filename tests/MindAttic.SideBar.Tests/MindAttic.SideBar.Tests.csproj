@@ -21,9 +21,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MindAttic.SideBar.Core\MindAttic.SideBar.Core.csproj" />
     <ProjectReference Include="..\..\src\MindAttic.SideBar.Cli\MindAttic.SideBar.Cli.csproj" />
-    <!-- TermHost's protocol, options and replay pieces (M.ORCH-T924, M.ORCH-T927). -->
+    <!-- CliHost's protocol, options and replay pieces (M.ORCH-T924, M.ORCH-T927). -->
     <ProjectReference Include="..\..\src\MindAttic.SideBar.Term\MindAttic.SideBar.Term.csproj" />
-    <ProjectReference Include="..\..\src\MindAttic.SideBar.TermHost\MindAttic.SideBar.TermHost.csproj" />
+    <ProjectReference Include="..\..\src\MindAttic.SideBar.CliHost\MindAttic.SideBar.CliHost.csproj" />
     <!-- The team gateway (M.ORCH-T933), on a TestServer. -->
     <ProjectReference Include="..\..\src\MindAttic.SideBar.Gateway\MindAttic.SideBar.Gateway.csproj" />
     <!-- The Electron dashboard's UI host on the kit host (M.ORCH-T3643). -->

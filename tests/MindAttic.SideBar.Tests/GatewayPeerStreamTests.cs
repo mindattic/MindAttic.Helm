@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary><c>GET /mesh/peers/{machine}/sessions/{id}/stream</c> (M.ORCH-T3880): the machine resolved through the roster, no link
-/// told apart from no member, and TermHost frames pumped both ways as read, refresh tokens dropped.</summary>
+/// told apart from no member, and CliHost frames pumped both ways as read, refresh tokens dropped.</summary>
 public sealed class GatewayPeerStreamTests
 {
     private static readonly RosterMember Omni = new("node-omni", "OMNI", [RosterMember.Node], "", DateTimeOffset.UtcNow, "test");

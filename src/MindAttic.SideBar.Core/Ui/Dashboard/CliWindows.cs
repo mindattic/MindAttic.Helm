@@ -30,7 +30,7 @@ public sealed record CliSoloCommand(string TabId, IReadOnlyList<string> Others)
 }
 
 /// <summary>The hover preview (M.ORCH-T5127): CLI tab <paramref name="TabId"/>'s last non-blank screen lines, read once from its
-/// TermHost; none when it has no host here or doesn't answer.</summary>
+/// CliHost; none when it has no host here or doesn't answer.</summary>
 public sealed record CliPeekCommand(string TabId)
 {
     public const string Name = "cmd.cli.peek";

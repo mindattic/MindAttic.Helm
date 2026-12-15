@@ -9,7 +9,7 @@ copy under a provider-specific command folder.
 MindAttic.SideBar continues MindAttic.Orchestrator and carries its history. The Orchestrator repo is archived; all new work
 is filed and done here. SideBar's tickets use the `SIDEBAR` prefix, and an old `M.ORCH-T…` ID still resolves to its `SIDEBAR-T…`
 ticket. SideBar is the Electron stack alone: the Electron app and its React renderer, UiHost, ChatHost, the daemon, Core, the
-CLI, TermHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri, Blazor and the WebView bundle stayed
+CLI, CliHost, the Gateway and Rendezvous. The WPF app, the WPF shell, MAUI, Tauri, Blazor and the WebView bundle stayed
 behind in the archive; UI work goes into the Electron renderer.
 
 ## The engine keeps the Orchestrator's names; SideBar is the UI (M.ORCH-T4955)
@@ -18,18 +18,18 @@ The engine runs under MindAttic.Orchestrator's runtime names for good, and its d
 M.ORCH-T4935's runtime rename and deleted its data migration). SideBar is the UI that drives it. The projects are
 `src\MindAttic.SideBar.*`, but each engine project builds an Orchestrator-named exe. What keeps the Orchestrator's name:
 
-- The engine's exes and processes: `MindAttic.Orchestrator.Daemon`, `.Gateway`, `.Rendezvous`, `.TermHost`, `.UiHost` and
+- The engine's exes and processes: `MindAttic.Orchestrator.Daemon`, `.Gateway`, `.Rendezvous`, `.CliHost`, `.UiHost` and
   `.ChatHost`, and the TermViewer.
 - The `orchestrator` CLI; `sidebar` is an alias of it.
 - The data folders, always: `%APPDATA%\MindAttic\MindAttic.Orchestrator`, `%LOCALAPPDATA%\MindAttic\MindAttic.Orchestrator`,
   `%LOCALAPPDATA%\MindAttic\Orchestrator` and `%ProgramData%\MindAttic\MindAttic.Orchestrator`, and the `orchestrator.db`
   file. Nothing moves them to a `MindAttic.SideBar` folder.
 - The status stream and inbox pipes (`mindattic-orchestrator-status-*`), the daemon, gateway, host and pane-broker pipes and
-  mutexes (`Local\MindAttic.Orchestrator.*`), and the TermHost-side locks (`mindattic-orchestrator-broadcast`,
+  mutexes (`Local\MindAttic.Orchestrator.*`), and the CliHost-side locks (`mindattic-orchestrator-broadcast`,
   `-member-keys`, `-peer-keys`).
 - The keychain service and the stored member credentials, the log source and log database, the hooks, and the
   `orchestrator` and `orchestrator-desktop` app-bus and latch sources, which MindAttic.Tickets.Desktop and running
-  TermHosts share.
+  CliHosts share.
 - The SQL database `MindAttic.Orchestrator` and the hosts' `MindAttic.Orchestrator.<machine>` stores, the Vault settings
   AppId `Orchestrator`, and the Scheduler job owner `Orchestrator`.
 - The live install, `R:\Apps\MindAttic.Orchestrator`.
@@ -45,7 +45,7 @@ Don't give an engine part a SideBar name or move its data; a new engine name tak
 
 ## Who owns what (M.ORCH-T4977)
 
-docs/SERVICES.md maps every service (daemon, gateway, TermHost, UiHost, ChatHost, Rendezvous, the CLI, SideBar Electron,
+docs/SERVICES.md maps every service (daemon, gateway, CliHost, UiHost, ChatHost, Rendezvous, the CLI, SideBar Electron,
 Launcher, Tickets Desktop, Scheduler, Vault): what it owns, its contract and who reads it, the one owner of each fact
 (logins, signed-in state, running CLIs, their windows, pacing, claims), and the tangles still to undo, each with its
 ticket. A change that moves a fact to another owner, or adds a contract, updates it in the same piece of work.

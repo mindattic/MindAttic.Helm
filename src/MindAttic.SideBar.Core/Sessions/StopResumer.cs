@@ -6,7 +6,7 @@ namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
 /// Sends <c>/do</c> to each hosted CLI that froze mid-work at its login's stop once that window has reset (M.ORCH-T5033), so work
-/// goes on whenever there are tokens, with no one there. Each tick looks at every TermHost session this machine hosts
+/// goes on whenever there are tokens, with no one there. Each tick looks at every CliHost session this machine hosts
 /// (<see cref="TermSessions.Enumerate()"/>): one whose login is at its weekly or 5-hour cutoff while its badge
 /// (<see cref="TermActivity.Read"/>) is busy or paced gets a resume recorded for that window's reset (the weekly one for a weekly
 /// stop or an Ultra login, which has no 5-hour window), kept in the store's <see cref="StateName"/> row beside the stop latch so a
@@ -18,7 +18,7 @@ namespace MindAttic.SideBar.Sessions;
 /// </summary>
 public sealed class StopResumer(JsonStore store)
 {
-    /// <summary>The resumes recorded at a login's stop, by TermHost session id, in the engine's store (machine-local, beside the stop latch).</summary>
+    /// <summary>The resumes recorded at a login's stop, by CliHost session id, in the engine's store (machine-local, beside the stop latch).</summary>
     public const string StateName = "stop-resumes";
 
     /// <summary>What is typed into a CLI to carry on.</summary>

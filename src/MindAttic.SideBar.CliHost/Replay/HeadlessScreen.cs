@@ -6,7 +6,7 @@ using Ghostty.Vt.Raw;
 using MindAttic.SideBar.Term;
 using MindAttic.SideBar.Term.Vt;
 
-namespace MindAttic.SideBar.TermHost.Replay;
+namespace MindAttic.SideBar.CliHost.Replay;
 
 /// <summary>
 /// The Phase 2 replay (M.ORCH-T929, spike docs/spikes/cli-host-viewer.md, Option B): a headless VT emulator, libghostty-vt

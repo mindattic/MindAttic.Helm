@@ -6,7 +6,7 @@ using Spectre.Console.Cli;
 
 /// <summary>
 /// <c>orchestrator attach &lt;SESSION&gt;</c> (M.ORCH-T4980): makes this console window a hosted CLI's own terminal. It joins the
-/// CLI's TermHost session as an interactive viewer (<see cref="TermAttach"/>), writes its VT output to the console, sends the
+/// CLI's CliHost session as an interactive viewer (<see cref="TermAttach"/>), writes its VT output to the console, sends the
 /// console's keys and size back, and holds the session's viewer slot (<see cref="TermViewerSlot"/>) so no fallback viewer or
 /// Show CLI window doubles it. It ends when the CLI exits or its host goes away; closing the window ends only this process, and
 /// the CLI runs on under its host.

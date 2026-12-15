@@ -13,7 +13,7 @@ OS's build is made and deployed, and which task takes each row.
 
 - **First non-Windows node: mindattic-01 (Linux), decided 2026-12-09 (M.ORCH-T4482).** It runs the Rendezvous, so the
   chain that matters first is the Platform project (M.ORCH-T3936), secrets (M.ORCH-T3951), Core building for Linux
-  (M.ORCH-T3984), Term and TermHost (M.ORCH-T3995), the other hosts (M.ORCH-T3997) and systemd (M.ORCH-T3972).
+  (M.ORCH-T3984), Term and CliHost (M.ORCH-T3995), the other hosts (M.ORCH-T3997) and systemd (M.ORCH-T3972).
 - **Still open: where macOS builds are made and signed.** A macOS package can only be built, signed and notarised on a Mac
   with an Apple Developer ID. The plan assumes a GitHub-hosted macOS runner (M.ORCH-T3999) and the owner's Developer ID
   (M.ORCH-T3959); neither exists yet.
@@ -22,7 +22,7 @@ OS's build is made and deployed, and which task takes each row.
 
 One new project, `src/MindAttic.SideBar.Platform` (plain `net10.0`, M.ORCH-T3936), holds every seam's interface,
 its Windows implementation (today's code moved there) and its macOS and Linux implementations. `OsKind` says which OS
-this is, and the `Platform` registry hands out the implementation for it. Core, Term, TermHost and the hosts call the
+this is, and the `Platform` registry hands out the implementation for it. Core, Term, CliHost and the hosts call the
 interfaces, never the OS APIs.
 
 | Seam | Interface | Folder | Tasks |
@@ -42,7 +42,7 @@ interfaces, never the OS APIs.
 Plain `net10.0` with OS checks, not multi-targeting. The trial build compiled every project under `net10.0`, so the work
 is guarding rows, not forking code; one target keeps one build per runtime identifier (`win-x64`, `linux-x64`,
 `linux-arm64`, `osx-arm64`) instead of a second compile of everything. The platform compatibility analyzer (CA1416) is
-an error in Platform, Core, Term, TermHost, Gateway, UiHost, Daemon, Cli and Rendezvous, so an unguarded Windows call fails
+an error in Platform, Core, Term, CliHost, Gateway, UiHost, Daemon, Cli and Rendezvous, so an unguarded Windows call fails
 the build. The WPF, WinUI and MAUI frontends stay `-windows`; the frozen WPF app and TermViewer are Windows-only for good.
 
 ### Build and deploy
@@ -77,7 +77,7 @@ Core:
 | user-only files: MeshInstallKey, NodeKeys | M.ORCH-T3952 |
 | user-only files: HubPolicy | M.ORCH-T3956 |
 | paths: DiskVolumes, DiskWatch | M.ORCH-T3955 |
-| paths: LocalNuGet (MilestoneAcceptance, MachineSetup), ClaudeExe, TermLauncher, ProcessTree, BackgroundJobs, TestTermHostReaper, HostSessionScanner, BranchQueue, MeshBuildReport, Installer exe names | M.ORCH-T3954 |
+| paths: LocalNuGet (MilestoneAcceptance, MachineSetup), ClaudeExe, TermLauncher, ProcessTree, BackgroundJobs, TestCliHostReaper, HostSessionScanner, BranchQueue, MeshBuildReport, Installer exe names | M.ORCH-T3954 |
 | paths: GatewayTokenReminders | M.ORCH-T3970 (and a note for MindAttic.Psst's window) |
 | paths: AccountDirs `open-login.cmd`, AgentGate's hook | M.ORCH-T4260 |
 | paths: Installer per-user folder | M.ORCH-T3987 |
@@ -106,7 +106,7 @@ Hosts and CLI:
 
 | Audit rows | Task |
 |---|---|
-| Projects: Term and TermHost TFMs | M.ORCH-T3995 |
+| Projects: Term and CliHost TFMs | M.ORCH-T3995 |
 | Projects: Gateway, UiHost, Daemon, Cli and Rendezvous TFMs | M.ORCH-T3997 |
 | Projects: the ConPTY package; pty: Native, TermSession, HostOptions shell and command search | M.ORCH-T3949, M.ORCH-T3968 |
 | pty: GatewayMirrorProbe | M.ORCH-T3970 |
@@ -123,7 +123,7 @@ Hosts and CLI:
 | process: GatewayMemberHosts `CreateProcessWithLogonW` | M.ORCH-T3956 |
 | process: NodeExecCommand, NodeUpdateCommand, NodeCommands (elevation, ssh, remote PowerShell) | M.ORCH-T4634 |
 | process: SoakCommand, TicketsRunner | M.ORCH-T3954 |
-| paths: SetupConfig, TermGateway, TermHostInstalls, TermMemberHosts | M.ORCH-T3954 |
+| paths: SetupConfig, TermGateway, CliHostInstalls, TermMemberHosts | M.ORCH-T3954 |
 | paths: TermTailscale | not needed (Tailscale is being retired, M.ORCH-T3710) |
 | paths: DbCutoverCommand, the help texts | M.ORCH-T3970 |
 | paths: NodeCommands folder check and invite file | M.ORCH-T4634 |
@@ -225,10 +225,10 @@ Facts that apply to many rows:
 | Scheduling/MilestoneAcceptance.cs:36 | `C:\LocalNuGet` | the local package feed a build check looks in | paths | Needed: a setting (default `~/LocalNuGet`) |
 | Setup/MachineSetup.cs:257, 265 | `C:\LocalNuGet` | the host kit's package feed | paths | Needed: the same setting |
 | Sessions/ClaudeExe.cs:11-62 | `claude.exe`, `%USERPROFILE%\.local\bin`, `%APPDATA%\npm` | finds the Claude CLI | paths | Needed: `claude` on PATH, `~/.local/bin`, npm's global bin; the `.exe` suffix only on Windows |
-| Sessions/TermLauncher.cs:105 | `MindAttic.Orchestrator.TermHost.exe` | the TermHost to start | paths | Needed: exe names without `.exe` off Windows (one `AppExes.FileName(name)` helper) |
+| Sessions/TermLauncher.cs:105 | `MindAttic.Orchestrator.TermHost.exe` | the CliHost to start | paths | Needed: exe names without `.exe` off Windows (one `AppExes.FileName(name)` helper) |
 | Sessions/ProcessTree.cs:21, 68-70 | `claude.exe`, `*.exe` names | which processes are ours | paths / process | Needed: match on name without `.exe` |
 | Sessions/BackgroundJobs.cs:30, 87 | `bash.exe`, `powershell.exe`, `claude.exe` | finds a CLI's background shell | paths / process | Needed: `bash`, `sh`, `pwsh`, `claude` |
-| Sessions/TestTermHostReaper.cs:22 | `MindAttic.Orchestrator.TermHost.exe` | which test hosts to reap | paths / process | Needed: name without `.exe` |
+| Sessions/TestCliHostReaper.cs:22 | `MindAttic.Orchestrator.TermHost.exe` | which test hosts to reap | paths / process | Needed: name without `.exe` |
 | Sessions/HostSessionScanner.cs:48 | `claude.exe` | recognises a Claude process by argv[0] | paths / process | Needed: name without `.exe` |
 | Sessions/ProcessReaper.cs:83 | `.exe` trimming | normalises process names | paths | Portable already (a no-op without the suffix) |
 | Sessions/GatewayTokenReminders.cs:61, 66 | `psst.exe`, `net10.0-windows` bin path | finds the Psst CLI | paths | Needed: `psst` and the TFM the Psst repo builds (note for MindAttic.Psst's window) |
@@ -252,7 +252,7 @@ Facts that apply to many rows:
 | Sessions/ProcessReaper.cs:2, 313 | WMI `Win32_Process` | a process's command line before reaping it | process | Needed: the same seam |
 | Sessions/ProcessReaper.cs:294-305 | `kernel32` `OpenProcess`, `GetProcessHandleCount`, `GetProcessTimes` | leak and age checks before reaping | process | Partly: start time from `Process.StartTime`; handle count has `/proc/<pid>/fd` on Linux only |
 | Sessions/SessionLiveness.cs:1, 204 | WMI `Win32_Process` (every process) | which sessions still have a live CLI | process | Needed: the same seam |
-| Sessions/TestTermHostReaper.cs:2, 124 | WMI `Win32_Process` | test TermHosts left behind | process | Needed (tests on Unix): the same seam |
+| Sessions/TestCliHostReaper.cs:2, 124 | WMI `Win32_Process` | test CliHosts left behind | process | Needed (tests on Unix): the same seam |
 | Sessions/ProcessTree.cs:117-126 | `kernel32` `CreateToolhelp32Snapshot`, `Process32FirstW/NextW` | parent/child process tree | process | Needed: `/proc/<pid>/stat` ppid on Linux, `proc_pidinfo` or `ps -o ppid=` on macOS |
 | Activity/SqlServerKeeper.cs:56 | `sc.exe` | keeps the local SQL Server service running | process / service install | Not needed: SQL Server on Unix nodes is a container or remote; skip off Windows |
 | Release/ReleaseSmoke.cs:185 | `cmd.exe /d /s /c` with redirection | runs a smoke prompt through `claude` | process | Needed: `/bin/sh -c` |
@@ -283,8 +283,8 @@ Facts that apply to many rows:
 | Mesh/MeshPoker.cs:51-58 | named event `Local\`/`Global\...MeshUi.Written` | pokes local readers that the mesh UI changed | ipc | Guarded by `IsWindows()`; Unix needs a pipe or socket broadcast |
 | Health/LinkProbe.cs:235 | `NamedPipeClientStream` | probes the status stream | ipc | Works on Unix as is |
 | Sessions/SessionControl.cs:202 | `NamedPipeClientStream` | sends a session control message | ipc | Works on Unix as is |
-| Sessions/TermHostInput.cs:50 | `NamedPipeClientStream`, `CurrentUserOnly` | input to a TermHost | ipc | Works on Unix as is |
-| Sessions/TermSendKeys.cs:322 | `NamedPipeClientStream`, `CurrentUserOnly` | keys to a TermHost | ipc | Works on Unix as is |
+| Sessions/CliHostInput.cs:50 | `NamedPipeClientStream`, `CurrentUserOnly` | input to a CliHost | ipc | Works on Unix as is |
+| Sessions/TermSendKeys.cs:322 | `NamedPipeClientStream`, `CurrentUserOnly` | keys to a CliHost | ipc | Works on Unix as is |
 | Sessions/TerminalPanes.cs:294-341 | named pipe client and server | asks the dashboard to open a pane | ipc | Works on Unix as is |
 | Status/StatusInbox.cs:76-132 | named pipe server and client | the status inbox | ipc | Works on Unix as is |
 | Status/StatusStream.cs:414-575 | named pipe server and client | the status stream | ipc | Works on Unix as is |
@@ -341,7 +341,7 @@ Matched the search but are not Windows-only:
   OrchestratorOptions.cs:32; Sessions/AutoTabName.cs:65; Sessions/BackgroundAgent.cs:17;
   Sessions/BackgroundJobs.cs:11; Sessions/LoginTokens.cs:60; Sessions/ProjectDiscovery.cs:59-60;
   Sessions/ProjectRoster.cs:42, 49, 134, 175; Sessions/SaveState.cs:5; Sessions/SessionRestore.cs:86;
-  Sessions/TestTermHostReaper.cs:10; Setup/Installer.cs:38; Settings/JsonStore.cs:11, 36, 47, 50; Settings/OrchestratorDb.cs:44;
+  Sessions/TestCliHostReaper.cs:10; Setup/Installer.cs:38; Settings/JsonStore.cs:11, 36, 47, 50; Settings/OrchestratorDb.cs:44;
   Settings/OrchestratorHistory.cs:11; Settings/OrchestratorServer.cs:26; Settings/OrchestratorSettings.cs:806, 816;
   Settings/OrchestratorVaultSettings.cs:11, 27, 2645; Settings/RemoteSqlAdmin.cs:75; Setup/AgentGate.cs:1044,
   2511, 5249; Setup/HeavyGate.cs:27, 201; Setup/MachineRole.cs:56; Setup/MachineSetup.cs:301, 390;
@@ -365,7 +365,7 @@ Matched the search but are not Windows-only:
 
 ## Hosts and CLI
 
-`src/MindAttic.Orchestrator.{Term, TermHost, Gateway, UiHost, Daemon, Cli, Rendezvous}` (M.ORCH-T3879). Paths are
+`src/MindAttic.Orchestrator.{Term, CliHost, Gateway, UiHost, Daemon, Cli, Rendezvous}` (M.ORCH-T3879). Paths are
 relative to `src/MindAttic.Orchestrator.`. The trial build covered every project but Cli, whose reference to
 MindAttic.Helpers resolves outside the copied tree; Cli was searched only. UiHost and Daemon had no CA1416 warnings
 of their own: what they need is in Core and Term.
@@ -374,17 +374,17 @@ of their own: what they need is in Core and Term.
 
 | Where | API | For | Seam | macOS/Linux |
 |---|---|---|---|---|
-| Term/MindAttic.SideBar.Term.csproj:9; TermHost/...csproj:10; Gateway/...csproj:17; UiHost/...csproj:12; Daemon/...csproj:10; Cli/...csproj:5; Rendezvous/...csproj:12 | `net10.0-windows` TFM | every host | all | Needed: `net10.0` once the rows below are guarded; UiHost, Daemon and Rendezvous are otherwise close to portable |
-| TermHost/MindAttic.SideBar.TermHost.csproj:18 (and its `Microsoft.Windows.Console.ConPTY` package) | bundled `conpty.dll` | the pseudoconsole every CLI runs in | pty | Needed: a Unix pty (`openpty`/`forkpty`) behind one `IPseudoConsole`; the ConPTY package stays Windows-only. `DeBlasis.GhosttyVt`'s native parts need checking for Unix builds |
+| Term/MindAttic.SideBar.Term.csproj:9; CliHost/...csproj:10; Gateway/...csproj:17; UiHost/...csproj:12; Daemon/...csproj:10; Cli/...csproj:5; Rendezvous/...csproj:12 | `net10.0-windows` TFM | every host | all | Needed: `net10.0` once the rows below are guarded; UiHost, Daemon and Rendezvous are otherwise close to portable |
+| CliHost/MindAttic.SideBar.CliHost.csproj:18 (and its `Microsoft.Windows.Console.ConPTY` package) | bundled `conpty.dll` | the pseudoconsole every CLI runs in | pty | Needed: a Unix pty (`openpty`/`forkpty`) behind one `IPseudoConsole`; the ConPTY package stays Windows-only. `DeBlasis.GhosttyVt`'s native parts need checking for Unix builds |
 
 ### pty
 
 | Where | API | For | Seam | macOS/Linux |
 |---|---|---|---|---|
-| TermHost/Native.cs:35-68 | `conpty` `CreatePseudoConsole`/`ResizePseudoConsole`/`ClosePseudoConsole`; `kernel32` `CreatePipe`, proc-thread attribute lists, `CreateProcessW`, `WaitForSingleObject`, `GetExitCodeProcess`, `CloseHandle` | starts a CLI inside a pseudoconsole | pty | Needed: `forkpty` (or `posix_openpt` + `fork`/`execve` via a small native shim), `ioctl(TIOCSWINSZ)` for resize, `waitpid` for exit |
-| TermHost/TermSession.cs:165, 199, 204 | `CreatePseudoConsole`, `Win32Exception` | one session's pty | pty | Needed: the same seam |
-| TermHost/HostOptions.cs:26, 168 | `pwsh`, else `powershell.exe` | the shell a host runs with no command | pty | Needed: `$SHELL`, else `/bin/sh` |
-| TermHost/HostOptions.cs:165, 176, 184; TermHost/Native.cs:77, 86 | `cmd.exe /d /c` for `.cmd`/`.bat`, PATHEXT-style `.exe .com .cmd .bat`, `CmdQuote` | runs a script command and finds a command on PATH | pty / process | Needed: no extension search and no cmd quoting; exec bit on PATH |
+| CliHost/Native.cs:35-68 | `conpty` `CreatePseudoConsole`/`ResizePseudoConsole`/`ClosePseudoConsole`; `kernel32` `CreatePipe`, proc-thread attribute lists, `CreateProcessW`, `WaitForSingleObject`, `GetExitCodeProcess`, `CloseHandle` | starts a CLI inside a pseudoconsole | pty | Needed: `forkpty` (or `posix_openpt` + `fork`/`execve` via a small native shim), `ioctl(TIOCSWINSZ)` for resize, `waitpid` for exit |
+| CliHost/TermSession.cs:165, 199, 204 | `CreatePseudoConsole`, `Win32Exception` | one session's pty | pty | Needed: the same seam |
+| CliHost/HostOptions.cs:26, 168 | `pwsh`, else `powershell.exe` | the shell a host runs with no command | pty | Needed: `$SHELL`, else `/bin/sh` |
+| CliHost/HostOptions.cs:165, 176, 184; CliHost/Native.cs:77, 86 | `cmd.exe /d /c` for `.cmd`/`.bat`, PATHEXT-style `.exe .com .cmd .bat`, `CmdQuote` | runs a script command and finds a command on PATH | pty / process | Needed: no extension search and no cmd quoting; exec bit on PATH |
 | Gateway/GatewayMirrorProbe.cs:12, 46 | `cmd.exe /d /q /k prompt probe$G` | the echo shell a mirror probe runs | pty | Needed: `/bin/sh` with `PS1='probe>'` |
 
 ### secrets
@@ -400,13 +400,13 @@ of their own: what they need is in Core and Term.
 |---|---|---|---|---|
 | Term/TermPipeAcl.cs:5, 29, 61-62 | `WindowsIdentity`, `SecurityIdentifier`, `NamedPipeServerStreamAcl.Create` | a host's pipe that this user and one member's SID may open | ipc / user-only files | Needed: a Unix socket file owned by the host user with mode 0660 and a shared group, peer checked by `SO_PEERCRED`/`getpeereid` |
 | Term/TermPipeAcl.cs:68-74 | `kernel32` `GetNamedPipeServerProcessId` | which process serves a pipe | ipc / process | Needed: `SO_PEERCRED` (Linux), `LOCAL_PEERPID` (macOS) |
-| TermHost/HostPipes.cs:16, 43-44 | `NamedPipeServerStream` | the host's own pipe | ipc | Works on Unix as is |
-| TermHost/HostPipes.cs:5, 32-33 | `WindowsPrincipal.IsInRole(Administrator)` | is the host elevated (elevated hosts need an explicit pipe DACL) | ipc | Needed: `geteuid() == 0` |
-| TermHost/HostPipes.cs:64-67, 99, 106-107, 126-155 | `CreateNamedPipeW` with an SDDL, `ConvertStringSecurityDescriptorToSecurityDescriptorW`, `ConvertSecurityDescriptorToStringSecurityDescriptorW`, `GetSecurityInfo`, `LocalFree` | an ACL'd pipe for a member's host | ipc / user-only files | Needed: the same Unix socket file with owner, group and mode |
-| TermHost/HostOptions.cs:107 | `SecurityIdentifier.Value` | parses the `--peer` SID a member's host trusts | ipc | Needed: a uid instead of a SID |
-| TermHost/TermSession.cs:5, 65, 97, 434-461 | `NamedPipeServerStream`, `SafeHandles` | serves the session over its pipe | ipc | Works on Unix once the ACL'd variant is a socket file |
-| TermHost/MemberHost.cs:29-55, 68-75 | `RawSecurityDescriptor`, `RawAcl`, `CommonAce`; `kernel32` `GetCurrentProcess`, `advapi32` `GetKernelObjectSecurity`/`SetKernelObjectSecurity` | lets the owner's gateway open (and end) a member's host process | process / user-only files | Needed only if members get Unix accounts: same-group signalling, or the gateway asks the host to exit over its socket |
-| TermHost/Registration.cs:123-124 | `WindowsIdentity.GetCurrent().Name` | which account a host runs as, in its registration | process | Needed: `Environment.UserName` |
+| CliHost/HostPipes.cs:16, 43-44 | `NamedPipeServerStream` | the host's own pipe | ipc | Works on Unix as is |
+| CliHost/HostPipes.cs:5, 32-33 | `WindowsPrincipal.IsInRole(Administrator)` | is the host elevated (elevated hosts need an explicit pipe DACL) | ipc | Needed: `geteuid() == 0` |
+| CliHost/HostPipes.cs:64-67, 99, 106-107, 126-155 | `CreateNamedPipeW` with an SDDL, `ConvertStringSecurityDescriptorToSecurityDescriptorW`, `ConvertSecurityDescriptorToStringSecurityDescriptorW`, `GetSecurityInfo`, `LocalFree` | an ACL'd pipe for a member's host | ipc / user-only files | Needed: the same Unix socket file with owner, group and mode |
+| CliHost/HostOptions.cs:107 | `SecurityIdentifier.Value` | parses the `--peer` SID a member's host trusts | ipc | Needed: a uid instead of a SID |
+| CliHost/TermSession.cs:5, 65, 97, 434-461 | `NamedPipeServerStream`, `SafeHandles` | serves the session over its pipe | ipc | Works on Unix once the ACL'd variant is a socket file |
+| CliHost/MemberHost.cs:29-55, 68-75 | `RawSecurityDescriptor`, `RawAcl`, `CommonAce`; `kernel32` `GetCurrentProcess`, `advapi32` `GetKernelObjectSecurity`/`SetKernelObjectSecurity` | lets the owner's gateway open (and end) a member's host process | process / user-only files | Needed only if members get Unix accounts: same-group signalling, or the gateway asks the host to exit over its socket |
+| CliHost/Registration.cs:123-124 | `WindowsIdentity.GetCurrent().Name` | which account a host runs as, in its registration | process | Needed: `Environment.UserName` |
 | Gateway/Program.cs:65 | `TermPipeAcl.CurrentUser.Value` (SID) | the peer a member's host trusts | ipc | Needed: the uid |
 | Gateway/GatewayMemberHosts.cs:291, 295 | `NamedPipeClientStream` with `TokenImpersonationLevel.Identification` | the gateway opens a member's host pipe | ipc | Needed: plain socket connect; the host checks the peer uid |
 | Gateway/GatewayMemberHosts.cs:336-358 | `DirectorySecurity`, `FileSystemAccessRule`, `WellKnownSidType`, `NTAccount.Translate`, `SetAccessControl` | the member-hosts folder: SYSTEM, Administrators, owner and member only | user-only files | Needed: `chown`/`chmod 0770` with a shared group |
@@ -424,7 +424,7 @@ of their own: what they need is in Core and Term.
 |---|---|---|---|---|
 | Term/JobObject.cs:131-146 | `kernel32` `CreateJobObjectW`, `SetInformationJobObject`, `AssignProcessToJobObject`, `TerminateJobObject`, `CloseHandle` | kill-on-close job for a host's children | process | Needed: process groups (`setpgid`, `kill(-pgid)`) plus `prctl(PR_SET_PDEATHSIG)` on Linux |
 | Term/Breakaway.cs:173, 179 | `kernel32` `CreateProcessW` (`CREATE_BREAKAWAY_FROM_JOB`), `CloseHandle` | starts a process outside the caller's job | process | Needed: `setsid` so the child outlives the parent's group |
-| Gateway/GatewayMemberHosts.cs:8, 40, 98-114, 193 | `advapi32` `CreateProcessWithLogonW`; `kernel32` `GetProcessTimes`, `TerminateProcess`, `CloseHandle` | starts a member's TermHost as that member's Windows account | process | Keep Windows-only while hub members are Windows accounts; on Unix `sudo -u`/`su` with a sudoers rule if it is ever wanted |
+| Gateway/GatewayMemberHosts.cs:8, 40, 98-114, 193 | `advapi32` `CreateProcessWithLogonW`; `kernel32` `GetProcessTimes`, `TerminateProcess`, `CloseHandle` | starts a member's CliHost as that member's Windows account | process | Keep Windows-only while hub members are Windows accounts; on Unix `sudo -u`/`su` with a sudoers rule if it is ever wanted |
 | Cli/NodeExecCommand.cs:54-55 | `kernel32` `GetCommandLineW` | the raw command line, to pass it on unchanged | process | Needed: `Environment.GetCommandLineArgs()` (argv is not re-parsed on Unix) |
 | Cli/NodeUpdateCommand.cs:44 | `powershell -File` | runs a node's update script | process | Needed: `pwsh` or a `sh` script |
 | Cli/NodeCommands.cs:299 | `powershell.exe Start-Process -Verb RunAs` | elevates node setup | process | Needed: `sudo` |
@@ -439,7 +439,7 @@ of their own: what they need is in Core and Term.
 |---|---|---|---|---|
 | Term/SetupConfig.cs:9, 20-21, 47 | defaults `C:\MindAttic\Projects`, `C:\MindAttic\`, `Cli\orchestrator.exe` | the workspace, temp and release folders when setup chose none | paths | Needed: `~/MindAttic/Projects`, `~/MindAttic`, `orchestrator` |
 | Term/SetupConfig.cs:79 | drive-root trimming (`R:\`) | keeps a drive root's separator | paths | Needed: keep `/` too (`Path.GetPathRoot`) |
-| Term/TermGateway.cs:47; Term/TermHostInstalls.cs:19, 228 | `*.exe` names | gateway, TermHost and TermViewer exes | paths | Needed: names without `.exe` (TermViewer is WPF: Windows-only) |
+| Term/TermGateway.cs:47; Term/CliHostInstalls.cs:19, 228 | `*.exe` names | gateway, CliHost and TermViewer exes | paths | Needed: names without `.exe` (TermViewer is WPF: Windows-only) |
 | Term/TermMemberHosts.cs:64 | `SpecialFolder.CommonApplicationData` | the machine-wide member-hosts registry | paths | Needed: `/var/lib/mindattic` (Linux), `/Library/Application Support` (macOS); .NET gives `/usr/share`, which is read-only |
 | Term/TermTailscale.cs:127, 132 | `tailscale.exe`, `ProgramFiles\Tailscale` | finds the Tailscale CLI | paths | Needed: `tailscale` on PATH, `/Applications/Tailscale.app/Contents/MacOS/Tailscale` |
 | Cli/DbCutoverCommand.cs:25-31; Cli/Program.cs:300 | `R:\Backups\Databases` when an R: drive exists | where a cutover backs up the store | paths | Partly: the `LocalApplicationData` fallback already works; the R: check is Windows-only |
@@ -458,11 +458,11 @@ of their own: what they need is in Core and Term.
 
 - Doc comments and help text spelling a portable `SpecialFolder` path the Windows way: Term/SetupConfig.cs:8, 27,
   43; Term/TempRoot.cs:16; Term/TermActivity.cs:56; Term/TermGateway.cs:9, 75; Term/TermSessionRecord.cs:18;
-  Term/TermSessions.cs:18; TermHost/HostLog.cs:4; TermHost/Native.cs:7; Gateway/GatewayOptions.cs:27;
+  Term/TermSessions.cs:18; CliHost/HostLog.cs:4; CliHost/Native.cs:7; Gateway/GatewayOptions.cs:27;
   Gateway/GatewayTokens.cs:144; UiHost/MindAttic.SideBar.UiHost.csproj:24; UiHost/UiHostOptions.cs:7, 12;
   Daemon/MindAttic.SideBar.Daemon.csproj:5; Cli/DbCutoverCommand.cs:27; Cli/SchedulingCommands.cs:64, 585.
 - Portable folder lookups: Term/SetupConfig.cs:29; Term/TermGateway.cs:77; Term/TermSessions.cs:20;
-  TermHost/HostLog.cs:10; Gateway/GatewayApp.cs:319; Cli/PaceWatchCommand.cs:67.
+  CliHost/HostLog.cs:10; Gateway/GatewayApp.cs:319; Cli/PaceWatchCommand.cs:67.
 - `Registry.` inside another name: Gateway/GatewayOptions.cs:154 (`RendezvousRegistry.MaxCandidates`).
 - Term/AppExes.cs:32 trims a trailing `.exe` from a process name: portable.
 

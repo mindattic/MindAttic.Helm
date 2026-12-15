@@ -8,7 +8,7 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// <c>orchestrator attach &lt;session&gt;</c>'s viewer (M.ORCH-T4980): joins a CLI's TermHost session as an interactive viewer
+/// <c>orchestrator attach &lt;session&gt;</c>'s viewer (M.ORCH-T4980): joins a CLI's CliHost session as an interactive viewer
 /// and makes the console it runs in that CLI's terminal -- the Replay and live VT output written to the console as the CLI wrote
 /// it, the console's raw keys sent back as Input frames, and the console's size sent as Resize frames (taking the size on attach,
 /// so the CLI fits this window). It holds the session's <see cref="TermViewerSlot"/> while attached, so the fallback viewers and
@@ -46,7 +46,7 @@ public static class TermAttach
         return null;
     }
 
-    /// <summary>Connects to <paramref name="pipeName"/> (the session's TermHost pipe) and runs <see cref="RunAsync"/> over it.</summary>
+    /// <summary>Connects to <paramref name="pipeName"/> (the session's CliHost pipe) and runs <see cref="RunAsync"/> over it.</summary>
     public static async Task<Ended> AttachAsync(string pipeName, Stream console, Stream keys, Func<(ushort Cols, ushort Rows)> size,
         Action<string>? title, CancellationToken ct)
     {
@@ -61,7 +61,7 @@ public static class TermAttach
     }
 
     /// <summary>
-    /// Attaches over <paramref name="host"/> (a TermHost pipe, or any stream carrying its frames) as an interactive viewer of size
+    /// Attaches over <paramref name="host"/> (a CliHost pipe, or any stream carrying its frames) as an interactive viewer of size
     /// <paramref name="size"/>: writes the Replay and every Output frame to <paramref name="console"/>, sends what
     /// <paramref name="keys"/> reads as Input frames, sends a Resize whenever <paramref name="size"/> changes, and passes each
     /// Title to <paramref name="title"/>. Answers once the CLI exits, the host closes the pipe, or <paramref name="ct"/> is cancelled.

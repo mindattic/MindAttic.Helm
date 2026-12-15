@@ -4,10 +4,10 @@ M.ORCH-T1656 (for M.LNCH-T125's "Open Command Prompt (Admin)" and "Open PowerShe
 
 ## How a tab gets elevated
 
-The dashboard never runs elevated, so an elevated tab always runs under a TermHost:
+The dashboard never runs elevated, so an elevated tab always runs under a CliHost:
 
 1. A `PaneRequest` with `Elevated = true` becomes a `TermLaunchSpec` with `Elevated = true`. `TerminalsViewModel.Open`
-   refuses it when no TermHost is available rather than running it unelevated in-process.
+   refuses it when no CliHost is available rather than running it unelevated in-process.
 2. `TermLauncher.StartElevated` shell-executes `MindAttic.Orchestrator.TermHost.exe --launch ...` with the `runas` verb,
    which shows the UAC prompt. The arguments are the same ones an unelevated launch passes.
 3. The elevated `--launch` process respawns the host detached (the normal `SpawnDetached` path). The respawn inherits the

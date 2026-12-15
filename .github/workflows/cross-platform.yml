@@ -28,7 +28,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          for p in Core Platform Term TermHost Gateway Daemon Rendezvous UiHost; do
+          for p in Core Platform Term CliHost Gateway Daemon Rendezvous UiHost; do
             dotnet build "src/MindAttic.SideBar.$p/MindAttic.SideBar.$p.csproj" -c Release
           done
 

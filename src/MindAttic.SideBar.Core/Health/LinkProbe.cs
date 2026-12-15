@@ -25,10 +25,10 @@ public sealed record DaemonReach(double? Ms, string? Error = null);
 /// (<see cref="DaemonTick"/>, M.ORCH-T2032), graded by <see cref="HealthThresholds.TickSeconds"/>: the M.ORCH-T1922 stall held one tick for
 /// many minutes. No tick kept, or a daemon no longer running, is degraded with no reading.</item>
 /// <item><c>link:up</c> for each other end the daemon holds, a state graded by rule: <c>daemon-&gt;dashboard</c> and
-/// <c>daemon-&gt;tickets-desktop</c> from their presences, <c>daemon-&gt;termhost:&lt;pid&gt;</c> for each hosted session kept and
+/// <c>daemon-&gt;tickets-desktop</c> from their presences, <c>daemon-&gt;clihost:&lt;pid&gt;</c> for each hosted session kept and
 /// <c>daemon-&gt;cli:&lt;pid&gt;</c> for each CLI whose activity it follows. <c>up</c> (its process runs) is healthy; <c>gone</c>
 /// (still held, its process isn't running) is healthy for the two apps, as a cleanly closed app is no broken link (M.ORCH-T2062),
-/// but degraded for a TermHost or CLI, a stale entry worth a look; <c>absent</c> (an app never heard) is healthy too.</item>
+/// but degraded for a CliHost or CLI, a stale entry worth a look; <c>absent</c> (an app never heard) is healthy too.</item>
 /// </list>
 /// Every source is a function, so a test runs it on fakes; <see cref="ForHub"/> wires it to the daemon's own hub. Only reads.
 /// </summary>
@@ -123,7 +123,7 @@ public sealed class LinkProbe
 
     /// <summary>The probe as <c>orchestrator probe links</c> runs it, outside the daemon: the status stream, one timed read of
     /// <paramref name="workspaceRoot"/>'s ticket database and the daemon's tick as <paramref name="db"/> keeps it (M.ORCH-T2032).
-    /// The app, TermHost and CLI links are the daemon's own to read, so they're left out here.</summary>
+    /// The app, CliHost and CLI links are the daemon's own to read, so they're left out here.</summary>
     public static LinkProbe ForCli(string? workspaceRoot, OrchestratorDb db, HealthThresholds thresholds) => new()
     {
         ReadTicketDb = ct => TicketDbPing.TimeAsync(workspaceRoot, TimeSpan.FromSeconds(15), ct),
@@ -188,6 +188,7 @@ public sealed class LinkProbe
                 }));
 
         foreach (var session in Safe(TermSessions))
+            // "daemon->termhost": legacy runtime name, kept so live CLIs and v163 peers keep working
             results.Add(Read("daemon->termhost:" + session.HostPid, () => HostAlive(session)
                 ? (Up, HealthGrade.Healthy, null)
                 : (Gone, HealthGrade.Degraded, $"session {session.Id} is still held; its host is gone")));
@@ -197,7 +198,7 @@ public sealed class LinkProbe
                 ? (Up, HealthGrade.Healthy, null)
                 : (Gone, HealthGrade.Degraded, "its activity is still followed; the CLI is gone")));
 
-        return new HealthReport(Name, Host, "The daemon's status stream and every app, TermHost and CLI it holds", Clock(),
+        return new HealthReport(Name, Host, "The daemon's status stream and every app, CliHost and CLI it holds", Clock(),
             watch.ElapsedMilliseconds, IntervalSeconds, results);
 
         HealthResult TickResult(Func<DaemonTick?> read)

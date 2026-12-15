@@ -60,7 +60,7 @@ public sealed record EngineProject(
 public sealed record EngineProjects(
     [property: JsonPropertyName("projects")] IReadOnlyList<EngineProject> Projects);
 
-/// <summary>terminal: its own TermHost; chat: a ChatHost chat.</summary>
+/// <summary>terminal: its own CliHost; chat: a ChatHost chat.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<EngineCliMode>))]
 public enum EngineCliMode
 {
@@ -70,7 +70,7 @@ public enum EngineCliMode
 
 /// <param name="Login">The login (an email) it runs on; empty for the global login. Not read for a commandLine.</param>
 /// <param name="Project">A roster repo's name, or a folder's full path.</param>
-/// <param name="Mode">terminal: its own TermHost; chat: a ChatHost chat.</param>
+/// <param name="Mode">terminal: its own CliHost; chat: a ChatHost chat.</param>
 public sealed record EngineCliStartParams(
     [property: JsonPropertyName("login")] string Login,
     [property: JsonPropertyName("project")] string Project,
@@ -89,7 +89,7 @@ public sealed record EngineCliStarted(
     [property: JsonPropertyName("id")] string? Id,
     [property: JsonPropertyName("message")] string Message);
 
-/// <param name="Id">A TermHost session id.</param>
+/// <param name="Id">A CliHost session id.</param>
 public sealed record EngineCliStopParams(
     [property: JsonPropertyName("id")] string Id);
 

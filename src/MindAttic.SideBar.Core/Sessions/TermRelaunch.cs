@@ -9,7 +9,7 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// A restart-resume request for a claude.exe pane TermHost hosts itself (M.ORCH-T3325), the Launcher's control-pipe message
+/// A restart-resume request for a claude.exe pane CliHost hosts itself (M.ORCH-T3325), the Launcher's control-pipe message
 /// (docs/ORCHESTRATION.md, "The Launcher's control pipe") as a value: <see cref="Reason"/> is <c>billing</c>, <c>account</c>,
 /// <c>restart</c> or <c>failover</c>; <see cref="Billing"/> is the mode the CLI is to bill (null: the mode in force);
 /// <see cref="ConfigDir"/> the login's folder to restart under (<c>""</c> the global login, null: the one it is on).
@@ -67,10 +67,10 @@ public sealed record RelaunchRequest(string TermId, string Session, int CliPid, 
 
 /// <summary>
 /// The Launcher's restart gate, moved into the Orchestrator (M.ORCH-T3325): a billing change, a move to another login or a plain
-/// restart of a claude.exe pane TermHost hosts is kept as a request beside the pane's registry record (<c>terms\&lt;id&gt;.relaunch</c>, never
+/// restart of a claude.exe pane CliHost hosts is kept as a request beside the pane's registry record (<c>terms\&lt;id&gt;.relaunch</c>, never
 /// <c>.json</c>: every <c>.json</c> there is a session), and <see cref="Tick"/> (the daemon's, each refresh) carries it out once the
 /// CLI is at its next idle point: its turn ended and no subagent running (<see cref="TermActivity"/>), never mid-turn. It then ends
-/// that claude.exe and starts <c>claude.exe --resume &lt;session&gt;</c> under a new TermHost with the same agent, tab look and folder, the
+/// that claude.exe and starts <c>claude.exe --resume &lt;session&gt;</c> under a new CliHost with the same agent, tab look and folder, the
 /// login of the request, and the environment of the mode (<c>team</c>: no <c>ANTHROPIC_API_KEY</c>; <c>api</c>: the Vault key, on the
 /// environment only, never a command line), so the session continues. A request whose CLI is gone, or whose billing mode was switched
 /// back meanwhile (not a failover), is dropped.
@@ -133,7 +133,7 @@ public sealed class TermRelaunch
 
     private readonly object gate = new();
 
-    /// <summary>Whether <paramref name="host"/> is a claude.exe pane of TermHost's own, which this restarts (the Launcher's tabs have a control pipe).</summary>
+    /// <summary>Whether <paramref name="host"/> is a claude.exe pane of CliHost's own, which this restarts (the Launcher's tabs have a control pipe).</summary>
     public static bool Hosts(HostSession host) => SessionControl.IsTermPipe(host.PipeName);
 
     private string PathOf(string termId) => Path.Combine(Directory, TermProtocol.Sanitize(termId) + Extension);

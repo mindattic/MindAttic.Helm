@@ -8,7 +8,7 @@ namespace MindAttic.SideBar.Mesh;
 /// <summary>
 /// <see cref="IMirrorTransport"/> over a node's gateway (M.ORCH-T3104): the probe starts and ends through
 /// <see cref="GatewayClient.StartMirrorProbeAsync"/> and <see cref="GatewayClient.EndMirrorProbeAsync"/>, and each viewer is a stream
-/// from <see cref="GatewayClient.ConnectAsync"/> (interactive, not watch) speaking the TermHost frames: Hello, the Replay up to Live,
+/// from <see cref="GatewayClient.ConnectAsync"/> (interactive, not watch) speaking the CliHost frames: Hello, the Replay up to Live,
 /// then live Output and Typing frames, its keys as Input frames.
 /// </summary>
 public sealed class GatewayMirrorTransport : IMirrorTransport

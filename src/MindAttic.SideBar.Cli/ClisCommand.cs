@@ -14,7 +14,7 @@ internal sealed class ClisCommand : Command<ClisCommand.Settings>
     public sealed class Settings : CommandSettings
     {
         [CommandOption("--json")]
-        [Description("Write the roster as JSON: each CLI with its TermHost session and its own window (Shown, Pid, WindowPid), then every TermHost session with its window (M.ORCH-T4982).")]
+        [Description("Write the roster as JSON: each CLI with its CliHost session and its own window (Shown, Pid, WindowPid), then every CliHost session with its window (M.ORCH-T4982).")]
         public bool Json { get; init; }
     }
 

@@ -259,7 +259,7 @@ public sealed class DispatcherTests
                 // Faked (never the real Vault/account folders, M.ORCH-T1422): counts whether Open's picker reached for it.
                 ApiKeyLogin = () => { apiKeyLoginCalls++; return new Dispatcher.TabLogin(Path.Combine(dir, "api-key"), "api-key@mindattic.vault"); },
                 Logins = new LoginPicker(empty, () => []),
-                // No real TermHost starts: a start that throws is what Open turns into the dispatch error past the gate.
+                // No real CliHost starts: a start that throws is what Open turns into the dispatch error past the gate.
                 StartHost = _ => throw new InvalidOperationException("Launcher not found"),
                 PaneDirectory = Path.Combine(dir, "terms"),
             };

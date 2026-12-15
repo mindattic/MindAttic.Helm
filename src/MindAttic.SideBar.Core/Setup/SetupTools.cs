@@ -17,7 +17,7 @@ public static class SetupTools
         new("Claude Code", "claude", "irm https://claude.ai/install.ps1 | iex"),
         // The pacing and context hooks the Orchestrator installs into Claude Code are Python (AgentGate.Command, M.ORCH-T1558).
         new("Python 3", "python", $"winget install --id Python.Python.3.13 {Winget}"),
-        // The CLI, TermHost, Gateway and TermViewer beside the self-contained Desktop exe run on the shared runtimes (M.ORCH-T1547).
+        // The CLI, CliHost, Gateway and TermViewer beside the self-contained Desktop exe run on the shared runtimes (M.ORCH-T1547).
         new("the .NET 10 Desktop Runtime", "", $"winget install --id Microsoft.DotNet.DesktopRuntime.10 {Winget}", () => HasRuntime("Microsoft.WindowsDesktop.App")),
         new("the ASP.NET Core 10 Runtime", "", $"winget install --id Microsoft.DotNet.AspNetCore.10 {Winget}", () => HasRuntime("Microsoft.AspNetCore.App")),
     ];

@@ -252,7 +252,7 @@ A process tree the orchestrator starts is owned by a Windows Job Object with kil
 included, the moment the job's last handle closes, and the only handle is held by the owner. So cleanup no longer
 depends on anyone walking parent pids in time.
 
-- **Hosted CLIs (M.ORCH-T1674).** Each TermHost starts its CLI inside its own job, from the CLI's first instruction
+- **Hosted CLIs (M.ORCH-T1674).** Each CliHost starts its CLI inside its own job, from the CLI's first instruction
   (`PROC_THREAD_ATTRIBUTE_JOB_LIST`), so nothing it starts (shells, builds, node, dotnet, git) can be born outside it.
   The job closes when the CLI exits, and when the host exits, is stopped (`machine stop`, a closed tab) or is killed:
   whatever was left of the tree ends with it. The host itself and the pseudoconsole's OpenConsole are not in the job.
@@ -269,7 +269,7 @@ depends on anyone walking parent pids in time.
   allows. One helper does that, `Breakaway.Start` (`MindAttic.SideBar.Term/Breakaway.cs`), and everything the
   orchestrator starts to outlive its caller goes through it, because a deploy or a command run from a hosted CLI would
   otherwise lose what it started the moment that CLI's host ended:
-  - a detached TermHost (`Native.SpawnDetached`), so a CLI opened by another CLI outlives it;
+  - a detached CliHost (`Native.SpawnDetached`), so a CLI opened by another CLI outlives it;
   - the daemon (`Installer.StartDaemon`: an install, `machine` setup, the dashboard finding none running);
   - the dashboard, when an install restarts it, when a copy hands over to the installed one, and when `run.ps1 -Launch`
     starts it;
@@ -286,14 +286,14 @@ depends on anyone walking parent pids in time.
   answers non-zero without starting anything, and the script falls back to `Start-Process` as before.
 - **What stays contained, on purpose.** Everything else a hosted CLI starts: its shells, builds, tests and tools, and
   whatever a command waits on (`claude` sign-ins and token mints, `git`, `schtasks`, the Launcher's `run.ps1` and
-  commit-all, a TermHost's short `--launch` step). So do `/allocate`'s background agents (`BackgroundAgent`), the
+  commit-all, a CliHost's short `--launch` step). So do `/allocate`'s background agents (`BackgroundAgent`), the
   sign-in page's private browser window (it is only needed while the sign-in command runs) and Explorer, VS Code or
   Notepad opened from the dashboard, which is itself outside any CLI's job. Nothing long-lived runs through
   `ProcessRunner`: every run is waited on to its exit or its timeout, and `ProcessRunner.Contained` is only `dotnet`
   builds and tests (branch builds, main's tests, a branch's test run).
 - **When there is no job.** If Windows refuses the job, or the CLI won't start in it, the host logs why and starts the
   CLI without one; `MINDATTIC_TERM_JOB=off` in the host's environment switches it off. The tree is then found by
-  parent pid as before (`ProcessTree`, `ProcessReaper`, `TermHostKill`), which also still covers CLIs that run in the
+  parent pid as before (`ProcessTree`, `ProcessReaper`, `CliHostKill`), which also still covers CLIs that run in the
   dashboard's own process and hosts started before this change.
 
 ## Billing
@@ -438,9 +438,9 @@ The request goes to the host, never into the CLI, on a pipe of its own beside th
      uses it because the switch approved it).
   5. A request for a session already restarting, or already restarted for the same mode, is a no-op: the orchestrator may
      send one again after a daemon restart.
-- **A claude.exe pane TermHost hosts itself (M.ORCH-T3325)** has no Launcher and no control pipe: the same message is kept as
+- **A claude.exe pane CliHost hosts itself (M.ORCH-T3325)** has no Launcher and no control pipe: the same message is kept as
   `terms\<id>.relaunch` and the daemon (`TermRelaunch.Tick`) does the steps above itself: it waits for the pane's idle badge
-  with no subagent, ends that claude.exe and starts `claude.exe --resume <session>` under a new TermHost (same agent, tab look and
+  with no subagent, ends that claude.exe and starts `claude.exe --resume <session>` under a new CliHost (same agent, tab look and
   folder, the request's login, `ANTHROPIC_API_KEY` removed for `team` or set from the Vault on the host's environment for `api`).
 - **Launching new CLIs:** every CLI the Launcher starts reads `billing.json` the same way (no file: keep today's rule, no
   key while a claude.ai login is signed in).

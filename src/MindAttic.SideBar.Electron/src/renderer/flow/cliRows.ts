@@ -24,16 +24,16 @@ export interface CliRow {
   readonly lastOutput: string | null;
 }
 
-/** A TermHost node's id, p:<nodeId>:term:<sessionId>, split; undefined for any other node id. */
-function termHost(id: string): { readonly machine: string; readonly session: string } | undefined {
+/** A CliHost node's id, p:<nodeId>:term:<sessionId>, split; undefined for any other node id. */
+function cliHost(id: string): { readonly machine: string; readonly session: string } | undefined {
   const parts = id.split(":");
   if (parts.length !== 4 || parts[0] !== "p" || parts[2] !== "term") return undefined;
   return { machine: `m:${parts[1] ?? ""}`, session: parts[3] ?? "" };
 }
 
 /**
- * Every open CLI on every node: each login's terminal tabs, then each TermHost the topology has that no tab shows. The
- * node is the machine the topology puts its TermHost on, else the tab's own; the pipe is that TermHost's Flow node; the
+ * Every open CLI on every node: each login's terminal tabs, then each CliHost the topology has that no tab shows. The
+ * node is the machine the topology puts its CliHost on, else the tab's own; the pipe is that CliHost's Flow node; the
  * rate and last output are its `cli` edge's (both ways together), the ticket the active one worked by its session.
  */
 export function cliRows(
@@ -46,14 +46,14 @@ export function cliRows(
   const hosts = new Map<string, { readonly id: string; readonly machine: string }>();
   for (const node of topology?.nodes ?? []) {
     if (node.kind === "machine") labels.set(node.id, node.label);
-    const host = node.kind === "termhost" ? termHost(node.id) : undefined;
+    const host = node.kind === "termhost" ? cliHost(node.id) : undefined; // legacy runtime name, kept so live CLIs and v163 peers keep working
     if (host && host.session.length > 0) hosts.set(host.session, { id: node.id, machine: host.machine });
   }
 
   const cliEdges = new Map<string, string>();
   for (const edge of topology?.edges ?? []) {
     if (edge.kind !== "cli") continue;
-    const host = termHost(edge.from);
+    const host = cliHost(edge.from);
     if (host) cliEdges.set(host.session, edge.id);
   }
 

@@ -3,7 +3,7 @@ namespace MindAttic.SideBar;
 /// <summary>
 /// Keeps this process's PATH whole (M.ORCH-T1314). A start that didn't come from the user's own session, such as the installer
 /// launching the app at the end of setup, hands over an environment with only the machine PATH: no <c>.dotnet\tools</c>
-/// (<c>tickets</c>), npm or <c>.local\bin</c> (<c>claude</c>). The daemon then can't sync tickets, and every TermHost, Launcher and CLI
+/// (<c>tickets</c>), npm or <c>.local\bin</c> (<c>claude</c>). The daemon then can't sync tickets, and every CliHost, Launcher and CLI
 /// it starts inherits the stripped PATH. At startup the machine and user PATH from the registry are merged in, so the app runs with
 /// the PATH a fresh logon would give it, whoever started it.
 /// </summary>

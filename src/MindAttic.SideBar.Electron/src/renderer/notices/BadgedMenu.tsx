@@ -13,7 +13,7 @@ import { badgeMenuItem } from "./inbox";
  * relabelled from the inbox and notifications slices, so the native menus get the same labels. The kit builds its menu
  * once from the registry (M.COMP-T535 asks it for run-time labels), hence the registry swapped under it. Settings >
  * Provider and Model get their checkable submenus the same way, from cmd.providers.list's answer (M.ORCH-T4083), with a
- * command for each pick. Off Windows the Shells menu lists the TermHost's shells ahead of Restart Daemon (M.ORCH-T4663).
+ * command for each pick. Off Windows the Shells menu lists the CliHost's shells ahead of Restart Daemon (M.ORCH-T4663).
  */
 export function BadgedMenu() {
   const shell = useShell();

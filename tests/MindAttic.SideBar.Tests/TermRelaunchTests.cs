@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary>
-/// The restart gate for claude.exe panes TermHost hosts itself (M.ORCH-T3325), and the review fixes to it (M.ORCH-T3428): the
+/// The restart gate for claude.exe panes CliHost hosts itself (M.ORCH-T3325), and the review fixes to it (M.ORCH-T3428): the
 /// API key outranking the login token, a request merged in while a tick works, a billing switch inherited across reasons, the
 /// pane's --model, the session after /clear, and a reused pid. Every process, Vault and host call goes through a fake.
 /// </summary>

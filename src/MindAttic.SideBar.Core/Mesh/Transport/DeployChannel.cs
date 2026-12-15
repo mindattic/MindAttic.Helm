@@ -41,7 +41,7 @@ public sealed record DeployOptions(long MaxBuildBytes, TimeSpan ApplyTimeout, Fi
 /// <see cref="DeployOptions.MaxBuildBytes"/>, paths under its staging folder) and answers <c>ready</c>; each file then follows as
 /// a <see cref="FileTransfer"/> on the same channel, chunked, SHA-256 checked against the manifest and resumable, into the staging
 /// folder for that app and commit. Once every file is verified the build is handed to the node's existing update path (the
-/// <c>apply</c> the node registered: update-node-app.ps1, whose run.ps1 -Redeploy keeps the busy gate and TermHost survival), and
+/// <c>apply</c> the node registered: update-node-app.ps1, whose run.ps1 -Redeploy keeps the busy gate and CliHost survival), and
 /// its exit code goes back as <c>applied</c>. Only nodes the roster names as issuers may open the channel (<see cref="FromIssuers"/>).
 /// </summary>
 public static class DeployChannel
@@ -79,9 +79,9 @@ public static class DeployChannel
     /// <paramref name="rid"/> (this machine's runtime identifier when null: the folder is the build deployed here).</summary>
     public static DeployManifest Manifest(string folder, string app, string commit, int version, string? rid = null)
     {
-        var newest = SideBySideRoots.ToDictionary(root => root, root => TermHostInstalls.Sort(
+        var newest = SideBySideRoots.ToDictionary(root => root, root => CliHostInstalls.Sort(
             (Directory.Exists(Path.Combine(folder, root)) ? Directory.EnumerateDirectories(Path.Combine(folder, root)) : [])
-                .Select(dir => TermHostInstalls.Parse(Path.GetFileName(dir), dir)).OfType<TermHostInstalls.Installed>()).LastOrDefault()?.Name,
+                .Select(dir => CliHostInstalls.Parse(Path.GetFileName(dir), dir)).OfType<CliHostInstalls.Installed>()).LastOrDefault()?.Name,
             StringComparer.OrdinalIgnoreCase);
         return new(app, commit, version,
             [.. Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
@@ -92,7 +92,7 @@ public static class DeployChannel
     }
 
     /// <summary>The install folder's parts that keep a version folder per build, <c>&lt;part&gt;\&lt;version&gt;-&lt;stamp&gt;\</c>.</summary>
-    private static readonly string[] SideBySideRoots = [TermHostInstalls.FolderName, GatewayInstalls.FolderName, TermViewerInstalls.FolderName];
+    private static readonly string[] SideBySideRoots = [CliHostInstalls.FolderName, GatewayInstalls.FolderName, TermViewerInstalls.FolderName];
 
     private static readonly Regex Aside = new(@"\.old-[0-9a-f]{8}$", RegexOptions.IgnoreCase);
 
@@ -109,7 +109,7 @@ public static class DeployChannel
         if (parts[..^1].Any(dir => dir.EndsWith(".staging", StringComparison.OrdinalIgnoreCase))) return false;
         if (Aside.IsMatch(parts[^1])) return false;
         return parts.Length < 3 || !newest.TryGetValue(parts[0], out var keep) || keep is null
-            || TermHostInstalls.Parse(parts[1], "") is null || string.Equals(parts[1], keep, StringComparison.OrdinalIgnoreCase);
+            || CliHostInstalls.Parse(parts[1], "") is null || string.Equals(parts[1], keep, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Ships the build in <paramref name="folder"/> over <paramref name="link"/> when there is one and its peer serves

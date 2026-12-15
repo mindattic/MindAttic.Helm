@@ -81,7 +81,7 @@ public sealed record TermStreamRequest(ChannelAdmission Admission, string Sessio
 /// Terminal relay streams over a peer link's <see cref="ChannelKinds.TermStream"/> channel (M.ORCH-T3705, mesh-transport.md
 /// section 9): the open carries <see cref="SessionKey"/> and <see cref="ModeKey"/> (<c>watch</c>, or nothing to ask for what the
 /// ACL allows), the server answers once (<see cref="ChannelAdmission"/>), and then the channel's stream carries WebSocket frames,
-/// one TermHost frame per binary message both ways, exactly as <c>/sessions/{id}/stream</c> does, so the Gateway's bridge and a
+/// one CliHost frame per binary message both ways, exactly as <c>/sessions/{id}/stream</c> does, so the Gateway's bridge and a
 /// <see cref="WebSocketFrameStream"/> run on it unchanged.
 /// </summary>
 public static class TermStreamChannel
@@ -101,7 +101,7 @@ public static class TermStreamChannel
             await serve(new TermStreamRequest(admission, session, watch), cancel);
         }, allowed);
 
-    /// <summary>Attaches to <paramref name="sessionId"/> on the link's peer: a stream of TermHost frames, as
+    /// <summary>Attaches to <paramref name="sessionId"/> on the link's peer: a stream of CliHost frames, as
     /// <see cref="GatewayClient.ConnectAsync"/>'s. Throws <see cref="StreamRefusedException"/> when its ACL refuses, and
     /// <see cref="ChannelRefusedException"/> or an I/O error when the channel itself can't be had.</summary>
     public static async Task<Stream> OpenAsync(ChannelRegistry registry, IPeerLink link, string sessionId, bool watch, CancellationToken cancel = default)

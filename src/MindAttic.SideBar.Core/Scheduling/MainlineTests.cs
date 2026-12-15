@@ -111,7 +111,7 @@ public sealed partial class MainlineTests(JsonStore store)
     private SuiteResult DefaultRunSuite(string solution) =>
         Dotnet(Runner, solution, Timeout, LockRetryDelay, LockRetries, EndLeftoverProcesses);
 
-    /// <summary>Ends processes whose program file lives under <paramref name="tree"/> (a testhost or TermHost a previous run left, which
+    /// <summary>Ends processes whose program file lives under <paramref name="tree"/> (a testhost or CliHost a previous run left, which
     /// holds the DLLs the build copies over); every other process, and this one, is left alone (M.ORCH-T1632).</summary>
     internal static int EndLeftoverProcesses(string tree)
     {

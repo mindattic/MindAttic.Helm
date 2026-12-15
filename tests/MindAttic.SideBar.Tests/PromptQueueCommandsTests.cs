@@ -182,7 +182,7 @@ public sealed class PromptQueueCommandsTests
 
         (id, error) = PromptQueueTarget.Local([Row(700, "Prose")], [new TermSessionRecord { Id = "abc", HostPid = 1 }], rows, "Prose", new Dictionary<int, int>());
         Assert.That(id, Is.Null);
-        Assert.That(error, Does.Contain("isn't running under a TermHost"));
+        Assert.That(error, Does.Contain("isn't running under a CliHost"));
 
         Assert.That(PromptQueueTarget.Local([], [], rows, " ").Error, Does.Contain("Name a target"));
     }

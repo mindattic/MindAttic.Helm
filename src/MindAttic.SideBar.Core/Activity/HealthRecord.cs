@@ -52,7 +52,7 @@ public static class HealthRecord
     }
 
     /// <summary>The extra whole-number properties of a sample row (old rows have none): for the daemon, the dashboard, the Gateway
-    /// and the TermHosts, how many run and the total and largest private MB, handles and threads of each (<c>DaemonCount</c>,
+    /// and the CliHosts, how many run and the total and largest private MB, handles and threads of each (<c>DaemonCount</c>,
     /// <c>TermHostPrivateMbTotal</c>, <c>GatewayHandlesMax</c>, <c>DashboardThreadsMax</c>...), plus <c>PagedPoolMb</c> for the
     /// system. A process that exits while read is skipped; never throws.</summary>
     internal static List<(string Key, long Value)> ProcessFigures()
@@ -65,7 +65,7 @@ public static class HealthRecord
                 ("Daemon", []),
                 ("Dashboard", [.. Setup.Installer.DashboardProcessNames]),
                 ("Gateway", [.. MindAttic.SideBar.Platform.SideBarNames.Both(Sessions.GatewaySupervisor.ProcessName)]),
-                ("TermHost", [.. MindAttic.SideBar.Platform.SideBarNames.Both(MindAttic.SideBar.Platform.SideBarNames.TermHost, ".exe")]),
+                ("TermHost", [.. MindAttic.SideBar.Platform.SideBarNames.Both(MindAttic.SideBar.Platform.SideBarNames.CliHost, ".exe")]), // legacy runtime name, kept so live CLIs and v163 peers keep working
             };
             foreach (var (name, exes) in groups)
             {

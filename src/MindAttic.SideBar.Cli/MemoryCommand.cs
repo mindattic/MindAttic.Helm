@@ -80,7 +80,7 @@ internal sealed class MemoryCommand : Command<MemoryCommand.Settings>
     {
         _ when Standalone.TryGetValue(p.Name, out var hub) => hub,
         AppExes.Wpf or AppExes.LegacyWpf => HasWindow(p.Pid) ? "Dashboard" : "Daemon",
-        MindAttic.SideBar.Platform.SideBarNames.TermHost or MindAttic.SideBar.Platform.SideBarNames.LegacyTermHost => "TermHost (not in the registry)",
+        MindAttic.SideBar.Platform.SideBarNames.CliHost or MindAttic.SideBar.Platform.SideBarNames.LegacyCliHost => "CliHost (not in the registry)",
         "claude" => "Claude CLI (own terminal)",
         _ when p.Name.StartsWith("MindAttic.", StringComparison.OrdinalIgnoreCase) => "App",
         _ => null,

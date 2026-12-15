@@ -5,7 +5,7 @@ import {
   TERM_STREAM,
   TermCloseCode,
   type TermClosed,
-  type TermHostText,
+  type CliHostText,
   type TermParams,
 } from "../../shared/termWire";
 
@@ -21,7 +21,7 @@ export interface TermConnectionEvents {
   readonly output: (text: string) => void;
   /** An attach's first message arrived and its replay follows: clear what an earlier attach drew. */
   readonly attached: () => void;
-  readonly hostText: (message: TermHostText) => void;
+  readonly hostText: (message: CliHostText) => void;
   readonly state: (state: TermState) => void;
 }
 
@@ -38,7 +38,7 @@ export function shouldRetry(closed: TermClosed): boolean {
 }
 
 /**
- * One terminal page's link to its TermHost session through Main: attaches, decodes output, sends input and sizes, and
+ * One terminal page's link to its CliHost session through Main: attaches, decodes output, sends input and sizes, and
  * attaches again with backoff whenever the socket drops (UiHost restarting, the session's host coming back), until
  * the CLI exits or the page closes it.
  */

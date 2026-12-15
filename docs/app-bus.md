@@ -146,7 +146,7 @@ How a client sends it (MindAttic.Media.Capture's PreviewLauncher, the /preview a
 
 ### `term-session` (v1): a hosted CLI started, changed or ended (M.ORCH-T925)
 
-Each TermHost (one detached process per hosted CLI, M.ORCH-T924) writes these to the inbox, and the daemon relays them
+Each CliHost (one detached process per hosted CLI, M.ORCH-T924) writes these to the inbox, and the daemon relays them
 to every subscriber unchanged (it keeps none). The payload is the host's registry record plus `event`:
 
 ```json
@@ -276,7 +276,7 @@ that connect later. The contract is `LoginsPayload` in `src/MindAttic.SideBar.Co
 ### `clis` (v1): every CLI running on this machine (M.ORCH-T4979)
 
 The whole list each time, so the latest replaces the last and a missed message loses nothing. A CLI missing from a newer list
-has ended. Read it instead of enumerating the TermHost registry, the viewer slots and the badges yourself.
+has ended. Read it instead of enumerating the CliHost registry, the viewer slots and the badges yourself.
 
 ```json
 {"kind":"clis","v":1,"at":"2026-12-14T12:00:00Z","pid":1234,"payload":{"machine":"DESKTOP-1","atUtc":"2026-12-14T12:00:00Z","clis":[
@@ -287,10 +287,10 @@ has ended. Read it instead of enumerating the TermHost registry, the viewer slot
 | Field | Meaning |
 |---|---|
 | `machine`, `atUtc` | The machine the CLIs run on, and when the daemon looked. |
-| `session` | The TermHost session id (the key; the same id as `term-session`'s `id`). |
+| `session` | The CliHost session id (the key; the same id as `term-session`'s `id`). |
 | `login`, `repo` | The login's email (null for the global login) and the repo it works in. |
 | `kind` | The CLI program (`claude`, `codex`, `kimi`, ...), or `launcher` for a Launcher menu. |
-| `pid`, `hostPid` | The CLI's own process (null until its badge names it) and its TermHost process. |
+| `pid`, `hostPid` | The CLI's own process (null until its badge names it) and its CliHost process. |
 | `window`, `windowPid` | Whether its own window is shown (a viewer holds the session's viewer slot, `TermViewerSlot`), and that window's process (a TermViewer, or an `attach`), null while hidden or not found yet. |
 | `state` | `busy`, `idle` or `asking`, as its badge reads (`TermActivity`; paced counts as busy). Null while not known. |
 | `startedUtc` | When its host started it. |

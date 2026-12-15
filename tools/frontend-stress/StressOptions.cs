@@ -63,7 +63,7 @@ public sealed class StressOptions
     [
         new() { Name = "uihost", Image = "MindAttic.Orchestrator.UiHost.exe" },
         new() { Name = "chathost", Image = "MindAttic.Orchestrator.ChatHost.exe" },
-        new() { Name = "termhost", Image = "MindAttic.Orchestrator.TermHost.exe" },
+        new() { Name = "termhost", Image = "MindAttic.Orchestrator.TermHost.exe" }, // legacy runtime name, kept so live CLIs and v163 peers keep working
     ];
 
     public List<int> CliCounts { get; set; } = [4, 16, 32];

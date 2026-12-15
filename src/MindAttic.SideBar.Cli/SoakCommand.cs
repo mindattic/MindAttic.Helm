@@ -7,7 +7,7 @@ using Spectre.Console.Cli;
 
 /// <summary>
 /// <c>orchestrator soak --agents N --hours H [--mb-per-agent M]</c> (M.ORCH-T3152): runs N cheap fake agents (this CLI's hidden
-/// <c>soak-stub</c> under unlisted TermHosts, started through NodeAdmission, each holding M MB, writing output and exiting to be
+/// <c>soak-stub</c> under unlisted CliHosts, started through NodeAdmission, each holding M MB, writing output and exiting to be
 /// started again every few minutes) for H hours, samples the node's health every minute to a CSV, and exits 2 when the node crossed
 /// its emergency line or a long-running process grew past the leak settings (<see cref="SoakVerdict"/>). <c>--verdict &lt;CSV&gt;</c>
 /// judges an earlier soak's CSV without running one. Spends no LLM usage.
@@ -113,7 +113,7 @@ internal sealed class SoakCommand : Command<SoakCommand.Settings>
 }
 
 /// <summary>The soak's fake agent (M.ORCH-T3152, hidden): holds <c>--mb</c> MB, writes a line every two seconds and exits after
-/// <c>--minutes</c>. <c>orchestrator soak</c> starts it under a TermHost; it is not meant to be run by hand.</summary>
+/// <c>--minutes</c>. <c>orchestrator soak</c> starts it under a CliHost; it is not meant to be run by hand.</summary>
 internal sealed class SoakStubCommand : Command<SoakStubCommand.Settings>
 {
     public sealed class Settings : CommandSettings

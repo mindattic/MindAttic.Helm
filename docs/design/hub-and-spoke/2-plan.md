@@ -12,7 +12,7 @@ architecture.
   - the ticket queue and who holds which ticket;
   - the org's pacing policy;
   - who may watch or type into what.
-- **Many spokes.** A spoke is a member's machine running today's Orchestrator: the daemon, TermHost, the dashboard, the
+- **Many spokes.** A spoke is a member's machine running today's Orchestrator: the daemon, CliHost, the dashboard, the
   Launcher and the hooks. It adds one **outbound** link to the hub.
 - **CLIs, Claude logins, credentials and masking stay on the spoke.**
 - **The hub relays and decides. The spoke executes and enforces.**
@@ -28,7 +28,7 @@ architecture.
 | Tickets (`TicketsDb` on the hub's SQL Server or SQLite) | **Store of record** and the Tickets API | Local `Tickets.db` **replica** for the hooks and Tickets Desktop; writes go through the hub |
 | Claims | **Leases** with renewal and fencing | Holds its leases, renews them on heartbeat, and works the ticket locally |
 | Claude logins, `.credentials.json`, `setup-token` tokens | Never sees them | **Owns** them (DPAPI, local Vault) |
-| CLIs (TermHost, ConPTY, claude.exe) | None for members. The hub machine may also run a spoke | **Runs them all** |
+| CLIs (CliHost, ConPTY, claude.exe) | None for members. The hub machine may also run a spoke | **Runs them all** |
 | Meter readings (`MeterReading`) | Merges them per login, keeps the history (`usage_samples`, `pace_ledger`), shows the org view | Reads Claude's meter (statusline, `ClaudeMeterProbe`) and pushes what it read |
 | Pacing policy (`PaceTargetPercent`, `org limit`, `org allow`, routing) | **Decides** and pushes it | Caches it. `AccountPacer` and the hooks **enforce** it locally and offline |
 | Subagent allowance for a login used on two spokes | Splits it (the `SubagentShare` rule across devices) | Enforces its share |
@@ -55,7 +55,7 @@ flowchart LR
   subgraph S1[Member machine: spoke]
     D1[Daemon + HubLink<br/>control socket]
     G1[Gateway, outbound mode<br/>stream sockets]
-    TH1[TermHost x N<br/>claude.exe]
+    TH1[CliHost x N<br/>claude.exe]
     W1[Orchestrator.Desktop<br/>Team Wall]
     R1[(Tickets.db replica<br/>rl-status.json, outbox)]
     D1 --- R1
@@ -141,7 +141,7 @@ sequenceDiagram
   participant V as Viewer (Team Wall, any spoke)
   participant H as Hub
   participant S as Owner's spoke (HubLink + Gateway)
-  participant TH as TermHost
+  participant TH as CliHost
   V->>H: GET /org/sessions (member token)
   H-->>V: sessions the viewer may see (grants x share)
   V->>H: wss /streams/{device}/{session}?mode=watch
@@ -206,4 +206,4 @@ suite runs unchanged against it.
 - Throttling or protecting machines from load. Per the owner's rules, only the hard cutoffs stop work.
 - Changing how `/allocate` is turned on. The hub never turns `/allocate` on in a CLI. Remote dispatch to a member's
   machine needs that member's own opt-in setting on their spoke.
-- Non-Windows spokes. TermHost is ConPTY-only today.
+- Non-Windows spokes. CliHost is ConPTY-only today.

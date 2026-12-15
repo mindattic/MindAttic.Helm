@@ -7,13 +7,13 @@ using Microsoft.Win32.SafeHandles;
 namespace MindAttic.SideBar.Term;
 
 /// <summary>
-/// The named pipe of a TermHost that runs under a member's own Windows account (hub phase 2b, M.ORCH-T1667). An ordinary host's
+/// The named pipe of a CliHost that runs under a member's own Windows account (hub phase 2b, M.ORCH-T1667). An ordinary host's
 /// pipe is <see cref="PipeOptions.CurrentUserOnly"/>, which a host running as the member would close to the daemon and gateway
 /// (the host's own user). This one's DACL is explicit and protected (nothing inherited): the account the host runs under
 /// (full control, so it can make more instances), the one peer it was started for (the host's user: read and write, no new
 /// instances, no change of permissions), and a deny for any network logon, so no other local user and no remote caller opens it.
 /// <para>The peer's side checks the other way round: <see cref="ServerProcessId"/> names the process serving the pipe it opened,
-/// which must be the TermHost it started, so a pipe of the same name squatted by anyone else is refused.</para>
+/// which must be the CliHost it started, so a pipe of the same name squatted by anyone else is refused.</para>
 /// Nothing here touches any pipe but the one a caller creates or opened.
 /// <para>Windows only (M.ORCH-T4641): a host under a member's own account rests on Windows accounts and pipe DACLs, so off
 /// Windows <see cref="Unsupported"/> is the refusal every entry point gives, and <see cref="ServerProcessId"/> says nothing,

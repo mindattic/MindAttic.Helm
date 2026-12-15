@@ -3,13 +3,13 @@ using MindAttic.SideBar.Term;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>
-/// Whether a CLI the dispatcher opened under TermHost (M.ORCH-T2406, M.ORCH-T2411) actually came up, and submitting its
-/// pre-filled prompt once it has (M.ORCH-T2409): the TermHost-hosted counterpart of the wt.exe tab's own wait-and-press-Enter
+/// Whether a CLI the dispatcher opened under CliHost (M.ORCH-T2406, M.ORCH-T2411) actually came up, and submitting its
+/// pre-filled prompt once it has (M.ORCH-T2409): the CliHost-hosted counterpart of the wt.exe tab's own wait-and-press-Enter
 /// (retired, M.ORCH-T2414) -- here the tell is the session's registry record (<see cref="TermSessions.Get(string, string?)"/>)
 /// reading <see cref="TermSessionStates.Running"/>, confirmed <see cref="StillUpAfter"/> later, and the Enter goes through the
-/// TermHost pipe (<see cref="TermSendKeys.SendEnterAsync"/>) rather than a Launcher control pipe.
+/// CliHost pipe (<see cref="TermSendKeys.SendEnterAsync"/>) rather than a Launcher control pipe.
 /// <para>The registry lookup, the clock and the send are seams (the internal overloads), so tests drive this with a fake
-/// registry and an instant clock and never touch a real TermHost.</para>
+/// registry and an instant clock and never touch a real CliHost.</para>
 /// </summary>
 public static class TermSessionReadiness
 {
@@ -49,7 +49,7 @@ public static class TermSessionReadiness
     /// <summary>
     /// Waits for session <paramref name="sessionId"/> up (<see cref="WaitUpAsync(string, TimeSpan, CancellationToken)"/>), then
     /// <paramref name="settle"/> so its agent has loaded whatever it was started with pre-filled, then presses Enter through
-    /// the TermHost pipe. False -- the Enter is never sent -- when the session never came up within <paramref name="timeout"/>.
+    /// the CliHost pipe. False -- the Enter is never sent -- when the session never came up within <paramref name="timeout"/>.
     /// </summary>
     public static Task<bool> SubmitWhenReadyAsync(string sessionId, TimeSpan settle, TimeSpan timeout, CancellationToken ct = default) =>
         SubmitWhenReadyAsync(sessionId, settle, timeout, id => TermSessions.Get(id), () => DateTime.UtcNow, Task.Delay,

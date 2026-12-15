@@ -4,10 +4,10 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
 
-namespace MindAttic.SideBar.TermHost;
+namespace MindAttic.SideBar.CliHost;
 
 /// <summary>
-/// What a TermHost started under a member's own Windows account does for its peer (hub phase 2b, M.ORCH-T1667; the host's user,
+/// What a CliHost started under a member's own Windows account does for its peer (hub phase 2b, M.ORCH-T1667; the host's user,
 /// <see cref="HostOptions.PeerSid"/>), beyond the pipe ACL (<see cref="Term.TermPipeAcl"/>): it adds one ACE to its <b>own</b>
 /// process's DACL so the peer can tell it still runs (its start time, which the registry and the gateway's ledger check) and end it
 /// (<c>machine stop</c>). Nothing more: no read or write of its memory, no handle duplication, no thread access. It touches only

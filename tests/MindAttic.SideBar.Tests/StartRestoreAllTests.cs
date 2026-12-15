@@ -9,7 +9,7 @@ namespace MindAttic.SideBar.Tests;
 
 /// <summary>Restore all at start for a host with no panes (M.ORCH-T4290): after the dead tabs are reopened, the newer state is
 /// resumed once; a CLI that outlived the last run gets only its modes, a reopened one its handoff and is never opened twice.
-/// The TermHost sessions, the typing and the starter are fakes: nothing is started or typed into.</summary>
+/// The CliHost sessions, the typing and the starter are fakes: nothing is started or typed into.</summary>
 [TestFixture]
 public sealed class StartRestoreAllTests
 {
@@ -39,7 +39,7 @@ public sealed class StartRestoreAllTests
         var running = new List<TermSessionRecord> { new() { Id = "live", Cwd = @"D:\Alive" } };
         var typed = new List<(string Id, string Text)>();
         var started = new List<PaneRequest>();
-        OpenClis.Use(model, new TermHostOpenClis(model, () => [.. running],
+        OpenClis.Use(model, new CliHostOpenClis(model, () => [.. running],
             (id, text) => { lock (typed) typed.Add((id, text)); return Task.FromResult(true); },
             request =>
             {
@@ -71,7 +71,7 @@ public sealed class StartRestoreAllTests
     {
         var model = NewModel();
         var started = new List<PaneRequest>();
-        OpenClis.Use(model, new TermHostOpenClis(model, () => [], (_, _) => Task.FromResult(true), request => { started.Add(request); return "new1"; }));
+        OpenClis.Use(model, new CliHostOpenClis(model, () => [], (_, _) => Task.FromResult(true), request => { started.Add(request); return "new1"; }));
         var store = new SessionRestoreStore(temps.New());
         store.Save(State(4242, Tab("Theirs", "dead", "code")));
         var saves = new SaveStateStore(temps.New());

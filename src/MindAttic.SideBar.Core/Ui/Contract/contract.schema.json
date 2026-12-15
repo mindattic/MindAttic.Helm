@@ -1679,7 +1679,7 @@
       }
     },
     "cmd.cli.peek": {
-      "description": "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.",
+      "description": "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its CliHost; none when it has no host here.",
       "params": {
         "type": "object",
         "properties": {
@@ -1902,7 +1902,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "description": "Its TermHost's process id; null for a chat or another machine's tab."
+                "description": "Its CliHost's process id; null for a chat or another machine's tab."
               },
               {
                 "type": "null"
@@ -3393,7 +3393,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "The shells this machine's TermHost offers (Term's TermShells), its default first."
+          "description": "The shells this machine's CliHost offers (Term's TermShells), its default first."
         }
       },
       "required": [

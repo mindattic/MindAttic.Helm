@@ -1,4 +1,4 @@
-namespace MindAttic.SideBar.TermHost.Replay;
+namespace MindAttic.SideBar.CliHost.Replay;
 
 /// <summary>
 /// The raw output ring replayed to a viewer that attaches (M.ORCH-T927, spike section 3 option A): the CLI's output since it

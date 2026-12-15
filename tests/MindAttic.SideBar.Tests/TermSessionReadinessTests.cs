@@ -4,9 +4,9 @@ using NUnit.Framework;
 
 namespace MindAttic.SideBar.Tests;
 
-/// <summary><see cref="TermSessionReadiness"/> (M.ORCH-T2409): whether a TermHost session is up (its registry record Running,
+/// <summary><see cref="TermSessionReadiness"/> (M.ORCH-T2409): whether a CliHost session is up (its registry record Running,
 /// still so a few seconds later), and submitting its prompt through the pipe once it is -- driven here with a fake registry,
-/// clock and send, never a real TermHost.</summary>
+/// clock and send, never a real CliHost.</summary>
 public sealed class TermSessionReadinessTests
 {
     private static TermSessionRecord Running(string id) => new() { Id = id, HostPid = 1, State = TermSessionStates.Running };

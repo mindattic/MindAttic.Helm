@@ -120,17 +120,17 @@ internal sealed class LogonRunAs : IRunAs
 }
 
 /// <summary>
-/// Starts a member's CLI under their own Windows account (hub phase 2b): a TermHost run as that account through
+/// Starts a member's CLI under their own Windows account (hub phase 2b): a CliHost run as that account through
 /// <see cref="IRunAs"/>, told the host's user as its one peer (<c>--peer-sid</c>, so its pipe is ACL'd to the two of them) and the
 /// member's registry folder (<c>--registry</c>), recorded in the gateway's ledger (<see cref="TermMemberHosts"/>) before anything
-/// trusts it, then waited on until it registers. Refuses, starting nothing, when the account has no stored password, the TermHost or
+/// trusts it, then waited on until it registers. Refuses, starting nothing, when the account has no stored password, the CliHost or
 /// the repo isn't there, or the member's registry folder hasn't been made by an admin.
 /// </summary>
 internal sealed partial class MemberSessionLauncher(
     IRunAs runAs,
     IMemberCredentials credentials,
     TermMemberHosts ledger,
-    Func<string?> termHostExe,
+    Func<string?> cliHostExe,
     Func<string> workspaceRoot,
     Func<string> registryRoot,
     Func<string> peerSid,
@@ -161,7 +161,7 @@ internal sealed partial class MemberSessionLauncher(
         if (!LoginShape().IsMatch(login)) return new LaunchResult(false, "That login isn't a plain email address.");
         if (!credentials.Has(account))
             return new LaunchResult(false, $"No password for {account} is stored on this host yet: its owner runs orchestrator machine isolate <member> {account} --password once (docs/REMOTE_HOST.md).");
-        if (termHostExe() is not { } exe || !File.Exists(exe)) return new LaunchResult(false, "The terminal host (TermHost) isn't installed on this host.");
+        if (cliHostExe() is not { } exe || !File.Exists(exe)) return new LaunchResult(false, "The terminal host (CliHost) isn't installed on this host.");
         var repoDir = Path.Combine(workspaceRoot(), repo);
         if (!Directory.Exists(repoDir)) return new LaunchResult(false, $"There's no {repo} in this host's workspace.");
         var registry = TermMemberHosts.RegistryDirOf(account, registryRoot());
@@ -218,7 +218,7 @@ internal sealed partial class MemberSessionLauncher(
         }
     }
 
-    /// <summary>The TermHost's command line: its own exe, then options, each quoted for CreateProcess's argument parsing. With
+    /// <summary>The CliHost's command line: its own exe, then options, each quoted for CreateProcess's argument parsing. With
     /// <paramref name="temp"/>, the CLI's TEMP, TMP and .NET unpack folder are there (M.ORCH-T2218).</summary>
     internal static string CommandLine(string exe, string id, string registry, string peerSid, string login, string repo, string repoDir, string? temp = null)
     {
@@ -284,7 +284,7 @@ internal sealed class MemberAwareSessions(ISessionSource inner, TermMemberHosts 
 /// <summary>
 /// Opens a session's pipe (hub phase 2b): a member's host (in the ledger) without <see cref="PipeOptions.CurrentUserOnly"/>, which
 /// would refuse a pipe its own user doesn't own, but at identification level only (the member's host can't act as the host's user),
-/// and only once Windows says the process serving it is the very TermHost the gateway started; every other session as before.
+/// and only once Windows says the process serving it is the very CliHost the gateway started; every other session as before.
 /// </summary>
 internal sealed class MemberAwarePipeConnector(IPipeConnector inner, TermMemberHosts ledger) : IPipeConnector
 {
@@ -309,17 +309,17 @@ internal sealed class MemberAwarePipeConnector(IPipeConnector inner, TermMemberH
     }
 }
 
-/// <summary>The TermHost executable the gateway starts members' hosts from (hub phase 2b).</summary>
-internal static class GatewayTermHost
+/// <summary>The CliHost executable the gateway starts members' hosts from (hub phase 2b).</summary>
+internal static class GatewayCliHost
 {
-    /// <summary>The Orchestrator's install folder, where the side-by-side TermHost versions live.</summary>
+    /// <summary>The Orchestrator's install folder, where the side-by-side CliHost versions live.</summary>
     public static string InstallDir => SetupConfig.Current.OrchestratorDir;
 
-    /// <summary><c>MINDATTIC_TERMHOST</c> when it names a file, else the newest installed TermHost, else null.</summary>
+    /// <summary><c>MINDATTIC_TERMHOST</c> when it names a file, else the newest installed CliHost, else null.</summary>
     public static string? Find()
     {
-        if (Environment.GetEnvironmentVariable("MINDATTIC_TERMHOST") is { Length: > 0 } set && File.Exists(set)) return Path.GetFullPath(set);
-        try { return TermHostInstalls.ResolveExe(InstallDir); }
+        if (Environment.GetEnvironmentVariable("MINDATTIC_TERMHOST") is { Length: > 0 } set && File.Exists(set)) return Path.GetFullPath(set); // legacy runtime name, kept so live CLIs and v163 peers keep working
+        try { return CliHostInstalls.ResolveExe(InstallDir); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return null; }
     }
 }

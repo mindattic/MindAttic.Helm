@@ -75,11 +75,11 @@ public sealed class SessionsModel : IUiSliceSource
         return (allocate, crossrepo);
     }
 
-    /// <summary>The TermHost sessions of the tabs each person last had chosen (M.ORCH-T1436), from the last run's restore file.</summary>
+    /// <summary>The CliHost sessions of the tabs each person last had chosen (M.ORCH-T1436), from the last run's restore file.</summary>
     public static IReadOnlyList<string> RememberedTerms(RestoreState? previous) =>
         [.. previous?.Tabs.Where(t => t.Chosen && t.HostId is { Length: > 0 }).Select(t => t.HostId!) ?? []];
 
-    /// <summary>The TermHost session of the CLI tab that was on screen when the last run's restore file was written
+    /// <summary>The CliHost session of the CLI tab that was on screen when the last run's restore file was written
     /// (M.ORCH-T1510); null when none was, or it ran unhosted.</summary>
     public static string? RememberedShown(RestoreState? previous) =>
         previous is { SelectedTab: { } i } && i >= 0 && i < previous.Tabs.Count && previous.Tabs[i].HostId is { Length: > 0 } id ? id : null;

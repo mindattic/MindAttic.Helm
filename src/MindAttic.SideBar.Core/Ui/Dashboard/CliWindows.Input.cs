@@ -86,7 +86,7 @@ public static partial class CliWindows
             return false;
         }
         var pipe = string.IsNullOrWhiteSpace(record.Pipe) ? TermProtocol.PipeName(record.Id) : record.Pipe;
-        var sent = await TermHostInput.SendAsync(pipe, text, submit, ct).ConfigureAwait(false);
+        var sent = await CliHostInput.SendAsync(pipe, text, submit, ct).ConfigureAwait(false);
         log.Information("Keys to CLI {Tab:l}: {What:l}", tabId, sent ? (submit ? "reply sent" : "answer sent") : "its host couldn't be reached");
         return sent;
     }

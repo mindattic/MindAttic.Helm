@@ -38,7 +38,7 @@ public sealed class TermActivityPublisher(string? path = null)
         Entry(row.Asking ? TermActivity.Asking : row.State == AgentState.HeldByPace ? TermActivity.Paced
             : row.IsBusy ? TermActivity.Busy : TermActivity.Idle, row.Subagents.Count, row);
 
-    /// <summary>Each live hosted CLI's badge by its TermHost session id: the agent row whose claude.exe is the host's process or runs
+    /// <summary>Each live hosted CLI's badge by its CliHost session id: the agent row whose claude.exe is the host's process or runs
     /// under it. A Launcher menu, an exited session and one no row matches yet are left out (unknown, never idle).</summary>
     public static IReadOnlyDictionary<string, TermActivityEntry> Build(
         IReadOnlyList<TermSessionRecord> sessions, IReadOnlyList<AgentBoardRow> agents, IReadOnlyDictionary<int, int> parents)

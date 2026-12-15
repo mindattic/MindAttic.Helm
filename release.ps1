@@ -98,7 +98,7 @@ New-Item -ItemType Directory -Force $sidebarApp | Out-Null
 Copy-Item -LiteralPath $electron -Destination (Join-Path $sidebarApp 'Electron') -Recurse
 New-Item -ItemType Directory -Force (Join-Path $app 'ChatHost') | Out-Null
 Copy-Item -LiteralPath (Join-Path $src (ConvertTo-OsPath "MindAttic.SideBar.ChatHost\dist\MindAttic.Orchestrator.ChatHost$exeSuffix")) -Destination (Join-Path $app 'ChatHost')
-foreach ($part in 'TermHost', 'Gateway') {
+foreach ($part in 'TermHost', 'Gateway') { # legacy runtime name, kept so live CLIs and v163 peers keep working
     $project = "MindAttic.SideBar.$part"
     $version = ([xml](Get-Content (Join-Path $src (ConvertTo-OsPath "$project\$project.csproj")))).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
     if (-not $version) { $version = '1.0.0' }

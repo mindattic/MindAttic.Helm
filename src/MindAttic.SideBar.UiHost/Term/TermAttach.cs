@@ -7,7 +7,7 @@ using MindAttic.SideBar.Term;
 
 namespace MindAttic.SideBar.UiHost.Term;
 
-/// <summary>The first text frame of a <c>/term</c> socket: the launch token, the TermHost session to attach to and the size the
+/// <summary>The first text frame of a <c>/term</c> socket: the launch token, the CliHost session to attach to and the size the
 /// page would show (0 for the host's default).</summary>
 public sealed record TermAttachRequest(string Token, string SessionId, ushort Cols, ushort Rows)
 {
@@ -32,7 +32,7 @@ public sealed record TermAttachRequest(string Token, string SessionId, ushort Co
 }
 
 /// <summary>
-/// One <c>/term</c> socket attached to a TermHost session (M.ORCH-T3692, docs/electron/protocol.md section 6): the same attach
+/// One <c>/term</c> socket attached to a CliHost session (M.ORCH-T3692, docs/electron/protocol.md section 6): the same attach
 /// the WPF TerminalView's <c>RelayConnection</c> makes over the session's frame stream (an interactive owner's Hello), its frames
 /// carried to and from the page as WebSocket messages. Host to page: the Replay's data and re-asserted modes, then each Output,
 /// as binary; Size and the Replay's size as <c>{type:"resize",cols,rows[,owned]}</c>; Exit as <c>{type:"exit",code}</c>. Page

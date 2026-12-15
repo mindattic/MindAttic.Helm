@@ -210,7 +210,7 @@ public sealed class Installer
         foreach (var aside in SafeFiles(InstallDir, ExeName + ".*.old").Concat(SafeFiles(InstallDir, LegacyExeMigration.OldExeName + ".*.old")))
             try { File.Delete(aside); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         if (LegacyExeMigration.Run(InstallDir) is { } migrated) OrchestratorLog.For("Installer").Information("Install: {Did:l}", migrated);
-        CleanupTermHosts();
+        CleanupCliHosts();
         CleanupGateways();
         CleanupTermViewers();
     }
@@ -218,7 +218,7 @@ public sealed class Installer
     /// <summary>
     /// Installs from the headless daemon exe <paramref name="runningDaemonExe"/> alone (M.ORCH-T4904), with no dashboard exe: the
     /// installed daemon and any old dashboard are stopped (an upgrade; the daemon restarts after), the daemon exe is copied over
-    /// <see cref="InstalledDaemonExe"/> (moved aside first when it is still locked), and the old TermHost, Gateway and TermViewer
+    /// <see cref="InstalledDaemonExe"/> (moved aside first when it is still locked), and the old CliHost, Gateway and TermViewer
     /// builds are swept as <see cref="Install"/> sweeps them. Refuses an older build than the installed daemon unless
     /// <paramref name="force"/>. Running from the install folder already, only the stops and sweeps happen. The daemon exe is also
     /// written as <see cref="LegacyExeName"/> (M.ORCH-T4905), the name MindAttic.Scheduler's logon job still starts with
@@ -244,7 +244,7 @@ public sealed class Installer
         InstallLegacyCopy(InstalledDaemonExe);
         foreach (var aside in SafeFiles(InstallDir, DaemonExeName + ".*.old"))
             try { File.Delete(aside); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        CleanupTermHosts();
+        CleanupCliHosts();
         CleanupGateways();
         CleanupTermViewers();
     }
@@ -376,11 +376,11 @@ public sealed class Installer
         return File.Exists(target) && !SamePath(target, self) ? target : null;
     }
 
-    /// <summary>Deletes the TermHost versions older than the newest that no process runs from (M.ORCH-T932). The daemon repeats it
+    /// <summary>Deletes the CliHost versions older than the newest that no process runs from (M.ORCH-T932). The daemon repeats it
     /// on a slow tick, for the versions that were still in use now. Never throws.</summary>
-    public void CleanupTermHosts()
+    public void CleanupCliHosts()
     {
-        try { Term.TermHostInstalls.Cleanup(Term.TermHostInstalls.Root(InstallDir)); }
+        try { Term.CliHostInstalls.Cleanup(Term.CliHostInstalls.Root(InstallDir)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { }
     }
 
@@ -413,7 +413,7 @@ public sealed class Installer
         path.EndsWith(".old", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Stops the installed dashboard and daemon, by their exact exe paths: the dashboard exe, its old-named copy, the dashboard
-    /// under its name before M.ORCH-T3635 (so its files can go, M.ORCH-T3636) and the headless daemon exe (M.ORCH-T1944). Never a TermHost (M.ORCH-T932): it is a different exe name under <c>TermHost\&lt;version&gt;\</c>, each
+    /// under its name before M.ORCH-T3635 (so its files can go, M.ORCH-T3636) and the headless daemon exe (M.ORCH-T1944). Never a CliHost (M.ORCH-T932): it is a different exe name under <c>TermHost\&lt;version&gt;\</c>, each
     /// running CLI keeps its host across an upgrade, and the path check below leaves anything under that folder alone.</summary>
     public void StopInstalledCopies()
     {

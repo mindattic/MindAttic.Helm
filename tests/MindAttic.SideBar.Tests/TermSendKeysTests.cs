@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace MindAttic.SideBar.Tests;
 
 /// <summary><see cref="TermSendKeys"/> (M.ORCH-T2262, moved from the Cli project's <c>send-keys</c> command to Core Sessions
-/// by M.ORCH-T2409): the frames sent over a session's TermHost pipe.</summary>
+/// by M.ORCH-T2409): the frames sent over a session's CliHost pipe.</summary>
 public sealed class TermSendKeysTests
 {
     [Test]

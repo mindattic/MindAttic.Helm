@@ -176,7 +176,7 @@ export function LoginTabs({
             {
               id: "tab.copyHostPid",
               label: "Copy host PID",
-              toolTip: "The process id of the TermHost that hosts this CLI: click to copy it",
+              toolTip: "The process id of the CliHost that hosts this CLI: click to copy it",
               onSelect: () => void copyPid(tab, "hostPid"),
             },
           ]

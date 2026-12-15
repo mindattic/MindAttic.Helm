@@ -245,7 +245,7 @@ Each phase is its own epic with one ticket per bullet, landed on `main` one tick
 
 ### Phase 4 — Resource ownership (never run out)
 - **Job Objects**: every hosted CLI's process tree goes in a Windows Job Object with
-  kill-on-close (`TermHost/Native.cs`, `TermSession.cs`); daemon-run builds too (`ProcessRunner.cs`).
+  kill-on-close (`CliHost/Native.cs`, `TermSession.cs`); daemon-run builds too (`ProcessRunner.cs`).
   This replaces name-list orphan hunting in `ProcessReaper` as the primary guarantee.
 - **Resource ledger**: `resources` table (kind, path/pid, owning unit/agent/session, lease expiry).
   Anything the orchestrator creates is registered before it exists and released when its unit ends.
@@ -352,7 +352,7 @@ that is one machine, always on, and all or nothing. It needs Phase 1 (agent iden
 - `workers` table: name, kind (`local`/`owned`/`cloud`), capabilities (`windows`, `gpu`, `unity`,
   `unreal`, `dotnet`, ...), measured RAM and cores, cost per hour, state
   (`off/starting/ready/draining/stopped`), heartbeat.
-- A worker runs the pieces that already exist: TermHost, the gateway (TCP 7443, pinned certificate,
+- A worker runs the pieces that already exist: CliHost, the gateway (TCP 7443, pinned certificate,
   member keys) and the pace hooks. `setup-host.ps1` and the host kit become `setup-worker.ps1`.
   Reached over Tailscale (`docs/TAILSCALE.md`).
 - Placement in `JobScheduler`: capability first, then cost. Planning, review, docs and research

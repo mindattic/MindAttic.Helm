@@ -148,7 +148,7 @@ function TerminalWindowsOpener({ pending, onDone }: { readonly pending: PendingT
 const noPicks: NewCliPicks = { repo: "", kind: "terminal", elevated: false };
 
 const kindOptions: { value: CliPageKind; label: string; description: string }[] = [
-  { value: "terminal", label: "Terminal", description: "A CLI under its own TermHost, as a tab of its login's window." },
+  { value: "terminal", label: "Terminal", description: "A CLI under its own CliHost, as a tab of its login's window." },
   { value: "chat", label: "Chat", description: "A chat page here, on one repo." },
 ];
 
@@ -157,7 +157,7 @@ const kindOptions: { value: CliPageKind; label: string; description: string }[] 
  * list, one repo or folder or several (M.ORCH-T4985), terminal (the default) or chat, and elevation; Start runs cmd.cli.new once
  * per repo, which starts each CLI headless, and its tab docks once its host registers; a terminal one opens in its login's window
  * unless that's unticked. It always starts on this machine: a CLI runs on the machine whose UI starts it (owner, 2026-12-12,
- * M.ORCH-T4891), so there is no machine pick. Off Windows a TermHost shell can be picked in place of a provider (M.ORCH-T4663).
+ * M.ORCH-T4891), so there is no machine pick. Off Windows a CliHost shell can be picked in place of a provider (M.ORCH-T4663).
  */
 export function NewCliDialog({
   login,
@@ -212,7 +212,7 @@ export function NewCliDialog({
         } else if (ok === false) toast({ kind: "warning", message: `${targets[0] ?? ""} didn't start; the log says why.` });
         return;
       }
-      // One cmd.cli.new kind terminal per repo, each its own TermHost CLI on the login (M.ORCH-T4985).
+      // One cmd.cli.new kind terminal per repo, each its own CliHost CLI on the login (M.ORCH-T4985).
       const before = terminalIdsOn(tabs, form.login);
       const failed: string[] = [];
       for (const repo of targets) if (!(await start.call(newCliParams(form, repo)))) failed.push(repo);

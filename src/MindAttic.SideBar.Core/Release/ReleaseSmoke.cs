@@ -26,7 +26,7 @@ public interface ISmokeCheck
 /// <summary>
 /// The release smoke run (M.ORCH-T2756, part of the release gate M.ORCH-T2751's canary): against the installed build on this
 /// machine, the dashboard's window is up and responding, the daemon answers its status stream, the gateway answers
-/// <c>/health</c> on its pinned certificate, a Claude CLI started under a TermHost on an idle login with room replies to a
+/// <c>/health</c> on its pinned certificate, a Claude CLI started under a CliHost on an idle login with room replies to a
 /// one-line prompt on the cheapest model, and a note written on the scratch smoke ticket reads back. Each check runs on its own,
 /// given <see cref="Settings.OrchestratorSettings.ReleaseSmokeTimeoutSeconds"/>.
 /// </summary>
@@ -154,7 +154,7 @@ public static class ReleaseSmoke
     }
 
     /// <summary>
-    /// A Claude CLI the daemon starts under its own undocked TermHost (no dashboard tab) on the idle login with the most room
+    /// A Claude CLI the daemon starts under its own undocked CliHost (no dashboard tab) on the idle login with the most room
     /// (<see cref="LoginPicker"/>) answers a one-line prompt on the cheapest model, with no tools or MCP servers, from a scratch
     /// folder; its host is ended and the folder removed whatever happened.
     /// </summary>

@@ -381,7 +381,7 @@ export default defineContract({
     'cmd.cli.peek': command(
       t.object({ tabId: t.string() }),
       t.array(t.string()),
-      "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.",
+      "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its CliHost; none when it has no host here.",
     ),
     'cmd.cli.answer': command(
       t.object({ tabId: t.string(), yes: t.boolean() }),
@@ -425,7 +425,7 @@ export default defineContract({
       t.object({ tabId: t.string() }),
       t.object({
         pid: t.nullable(t.integer().describe("The CLI's Claude process id, the one other CLIs address it by; null when unknown.")),
-        hostPid: t.nullable(t.integer().describe("Its TermHost's process id; null for a chat or another machine's tab.")),
+        hostPid: t.nullable(t.integer().describe("Its CliHost's process id; null for a chat or another machine's tab.")),
       }).named('CliPidsResult'),
       "A CLI tab's Copy PID and Copy host PID: the tab's process ids, each null when it isn't known.",
     ),
@@ -776,7 +776,7 @@ export default defineContract({
             })
             .named('HostShell'),
         )
-        .describe("The shells this machine's TermHost offers (Term's TermShells), its default first."),
+        .describe("The shells this machine's CliHost offers (Term's TermShells), its default first."),
     }).named('HostInfo'),
     'flow.topology': t
       .object({

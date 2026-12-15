@@ -57,7 +57,7 @@ All are Vault settings with their own LampSettingsTests case. Defaults as shippe
 ## Running a soak
 
 `orchestrator soak` (M.ORCH-T3152) keeps N fake agents running for H hours and samples the node every minute. A fake
-agent is this CLI's hidden `soak-stub` under its own unlisted TermHost: it holds M MB, writes a line every 2 seconds and
+agent is this CLI's hidden `soak-stub` under its own unlisted CliHost: it holds M MB, writes a line every 2 seconds and
 exits after about `--agent-minutes`, then its slot is started again. Each start goes through `NodeAdmission`, so a soak
 also shows admission holding back. **It spends no LLM usage.**
 
@@ -77,7 +77,7 @@ orchestrator soak --agents 8 --hours 72 --mb-per-agent 300
 | `--verdict CSV` | | judge an earlier run's CSV and exit 0 or 2, running nothing |
 
 Each sample row holds the node's admission level, free RAM, commit and handles, plus private MB and handles for the
-dashboard, daemon, gateway, other TermHosts and the soak process itself. Reaching the emergency line ends every stub and
+dashboard, daemon, gateway, other CliHosts and the soak process itself. Reaching the emergency line ends every stub and
 stops the run. Ctrl+C ends it early and still judges what was sampled.
 
 **Exit codes.** 0 passed; 2 when any sample hit the emergency line, or a process sampled for at least
@@ -86,7 +86,7 @@ minimum-span overload of `LeakTrend.SlopePerDay`, since the daily one needs a fu
 
 ## Reading `health --week`
 
-`orchestrator health --week` (M.ORCH-T3189) prints, for the Daemon, Dashboard, Gateway and TermHost groups, the largest
+`orchestrator health --week` (M.ORCH-T3189) prints, for the Daemon, Dashboard, Gateway and CliHost groups, the largest
 process's private MB/day and handles/day over the week's samples. A figure at or past `LeakGrowthMbPerDay` /
 `LeakGrowthHandlesPerDay` is marked **LEAK**. Under a day of samples shows "-" with no flag; no samples with the growth
 properties shows "no source". Read it after a multi-day soak: a group that the soak's verdict passed but `health --week`
