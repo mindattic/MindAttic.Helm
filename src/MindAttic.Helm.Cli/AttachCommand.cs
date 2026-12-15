@@ -58,6 +58,20 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         // A CLI that was stopped (Helm's ×, orchestrator clis stop) takes its host and session record with it: exit clean then,
         // so Windows Terminal closes the tab instead of leaving "[process exited with code 2]" (M.ORCH-T5116). A host that
         // went away while its session is still listed is a lost link, and the tab stays to say so.
-        return ended.ExitCode is not null || TermSessions.Get(session.Id) is null ? 0 : 2;
+        // The pipe breaks a moment before the host removes its record, so the record gets a few seconds to go (live, 2026-12-14:
+        // checked at once, a stopped CLI's tab stayed open).
+        return ended.ExitCode is not null || await SessionGoneAsync(session.Id, TimeSpan.FromSeconds(5)).ConfigureAwait(false) ? 0 : 2;
+    }
+
+    /// <summary>Whether session <paramref name="id"/>'s record is gone within <paramref name="wait"/>: its CLI was stopped.</summary>
+    private static async Task<bool> SessionGoneAsync(string id, TimeSpan wait)
+    {
+        var until = DateTime.UtcNow + wait;
+        while (true)
+        {
+            if (TermSessions.Get(id) is null) return true;
+            if (DateTime.UtcNow >= until) return false;
+            await Task.Delay(250).ConfigureAwait(false);
+        }
     }
 }
