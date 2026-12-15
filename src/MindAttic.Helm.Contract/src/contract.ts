@@ -369,6 +369,11 @@ export default defineContract({
       t.boolean(),
       "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
     ),
+    'cmd.cli.peek': command(
+      t.object({ tabId: t.string() }),
+      t.array(t.string()),
+      "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.",
+    ),
     'cmd.cli.solo': command(
       t.object({ tabId: t.string(), others: t.array(t.string().describe("This machine's other CLI tabs, whose windows are minimised.")) }),
       t.boolean(),

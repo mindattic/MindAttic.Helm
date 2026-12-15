@@ -177,7 +177,9 @@ public sealed class WallModel
         Source.Set(new(tiles));
     }
 
-    private static async Task<TermScreenText?> ReadHostAsync(string tabId, CancellationToken ct)
+    /// <summary>Tab <paramref name="tabId"/>'s visible screen, asked of its TermHost once without joining its viewers; null when
+    /// it has no host here. The wall's reads and the sidebar's hover preview (<c>cmd.cli.peek</c>, M.ORCH-T5127) use it.</summary>
+    internal static async Task<TermScreenText?> ReadHostAsync(string tabId, CancellationToken ct)
     {
         if (TermSessions.Get(tabId) is not { } record) return null;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);

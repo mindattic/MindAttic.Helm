@@ -183,6 +183,35 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* The hover preview (M.ORCH-T5127): the hovered CLI's last lines at the sidebar's foot. The row's hover wrapper adds no box. */
+.orch-sidebar-leaf__hover {
+  display: contents;
+}
+
+.orch-preview {
+  flex: none;
+  max-height: 180px;
+  overflow: hidden;
+  padding: 6px var(--ma-space-2);
+  border-top: 1px solid var(--ma-chrome-border);
+  background: var(--ma-chrome);
+}
+
+.orch-preview__lines {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ma-text);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: pre;
+}
+
+.orch-preview__empty {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+}
+
 /* The slide-in sidebar's Find (M.ORCH-T5121): a search box, what waits on you or matches, one row per CLI. */
 .orch-finder {
   display: flex;

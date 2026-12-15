@@ -1671,6 +1671,27 @@
         "type": "boolean"
       }
     },
+    "cmd.cli.peek": {
+      "description": "A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "tabId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tabId"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
     "cmd.cli.solo": {
       "description": "Focus mode (M.ORCH-T5125): one CLI's window forward, the others minimised; whether it is shown now.",
       "params": {

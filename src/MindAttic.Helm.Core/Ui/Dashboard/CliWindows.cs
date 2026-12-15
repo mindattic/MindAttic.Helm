@@ -27,6 +27,13 @@ public sealed record CliSoloCommand(string TabId, IReadOnlyList<string> Others)
     public const string Name = "cmd.cli.solo";
 }
 
+/// <summary>The hover preview (M.ORCH-T5127): CLI tab <paramref name="TabId"/>'s last non-blank screen lines, read once from its
+/// TermHost; none when it has no host here or doesn't answer.</summary>
+public sealed record CliPeekCommand(string TabId)
+{
+    public const string Name = "cmd.cli.peek";
+}
+
 /// <summary>
 /// A CLI's own window as the sidebar and tabs see it (M.ORCH-T4983): <c>cmd.cli.focus</c> brings it forward, opening it
 /// (<see cref="CliVisibility.Set"/>) when none is, and every terminal tab of this machine carries whether its window is shown
@@ -45,6 +52,20 @@ public static partial class CliWindows
         commands.Declare<CliSoloCommand, bool>(CliSoloCommand.Name, "Focus mode: one CLI forward, the others minimised (M.ORCH-T5125)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
         commands.Handle<CliSoloCommand, bool>(CliSoloCommand.Name, p => Solo(model, p.TabId, p.Others ?? []));
+        commands.Declare<CliPeekCommand, IReadOnlyList<string>>(CliPeekCommand.Name, "A sidebar CLI's hover preview: its last screen lines (M.ORCH-T5127)",
+            p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
+        commands.Handle<CliPeekCommand, IReadOnlyList<string>>(CliPeekCommand.Name, async (p, ct) =>
+        {
+            try
+            {
+                var screen = await WallModel.ReadHostAsync(p.TabId, ct).ConfigureAwait(false);
+                return screen is null ? [] : PeekLines(screen.Lines, PeekLineCount);
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException or UnauthorizedAccessException)
+            {
+                return [];
+            }
+        });
         commands.Declare<CliTileCommand, double>(CliTileCommand.Name,
             "Arrange CLIs: their own windows in a grid over the screen in use (M.ORCH-T5115, M.ORCH-T5118)",
             p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
@@ -239,6 +260,14 @@ public static partial class CliWindows
             area.Right - area.Left, area.Bottom - area.Top);
         return n;
     }
+
+    /// <summary>How many lines the hover preview shows.</summary>
+    internal const int PeekLineCount = 8;
+
+    /// <summary>The hover preview's lines: the last <paramref name="count"/> of <paramref name="lines"/> that aren't blank, each with
+    /// its trailing spaces cut, in screen order (M.ORCH-T5127).</summary>
+    internal static IReadOnlyList<string> PeekLines(IReadOnlyList<string> lines, int count) =>
+        [.. lines.Select(l => l.TrimEnd()).Where(l => l.Length > 0).TakeLast(Math.Max(0, count))];
 
     /// <summary>The grid a cmd.cli.tile call asks for: 1-12 columns and 1-6 rows; anything else (or none) leaves that side to
     /// <see cref="AutoGrid"/>, and a fraction is cut to its whole number.</summary>

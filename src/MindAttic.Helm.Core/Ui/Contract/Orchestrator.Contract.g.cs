@@ -336,6 +336,9 @@ public sealed record CmdCliVisibleParams(
 public sealed record CmdCliFocusParams(
     [property: JsonPropertyName("tabId")] string TabId);
 
+public sealed record CmdCliPeekParams(
+    [property: JsonPropertyName("tabId")] string TabId);
+
 public sealed record CmdCliSoloParams(
     [property: JsonPropertyName("tabId")] string TabId,
     [property: JsonPropertyName("others")] IReadOnlyList<string> Others);
@@ -1799,6 +1802,7 @@ public static class OrchestratorMethodNames
     public const string CmdTermPasteImage = "cmd.term.pasteImage";
     public const string CmdCliVisible = "cmd.cli.visible";
     public const string CmdCliFocus = "cmd.cli.focus";
+    public const string CmdCliPeek = "cmd.cli.peek";
     public const string CmdCliSolo = "cmd.cli.solo";
     public const string CmdCliTile = "cmd.cli.tile";
     public const string CmdTabUndock = "cmd.tab.undock";

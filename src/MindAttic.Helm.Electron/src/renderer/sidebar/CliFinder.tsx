@@ -5,6 +5,7 @@ import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
 import { useFocusMode } from "./focusMode";
+import { setHoveredCli } from "./hoverPreview";
 
 /**
  * The slide-in sidebar's Find (M.ORCH-T5121): it takes the keyboard each time the sidebar slides in. With nothing typed it
@@ -23,6 +24,12 @@ export function CliFinder() {
   const all = useMemo(() => findableClis(machines), [machines]);
   const found = useMemo(() => findClis(all, query), [all, query]);
   const at = Math.min(highlight, Math.max(0, found.length - 1));
+
+  // The highlighted CLI's last lines show at the sidebar's foot (M.ORCH-T5127) while Find lists any.
+  const highlighted = found[at]?.tabId;
+  useEffect(() => {
+    setHoveredCli(highlighted);
+  }, [highlighted]);
 
   useEffect(() => {
     const slidIn = () => {

@@ -15,6 +15,7 @@ import {
 import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
+import { setHoveredCli } from "../hoverPreview";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -31,6 +32,7 @@ function Leaf({
   trailing,
   menu,
   menuLabel,
+  previewTab,
 }: {
   readonly elbow: Elbow;
   readonly icon: ReactNode;
@@ -41,9 +43,11 @@ function Leaf({
   /** A right-click menu over this row (e.g. Rename), its own twin of LoginCard's ContextMenu. */
   readonly menu?: ContextMenuProps["items"];
   readonly menuLabel?: string;
+  /** This machine's terminal CLI whose last lines show at the sidebar's foot while the pointer rests here (M.ORCH-T5127). */
+  readonly previewTab?: string;
 }) {
   const rowClassName = ["orch-sidebar-row", "orch-sidebar-leaf", className].filter(Boolean).join(" ");
-  const content = (
+  const inner = (
     <>
       <Connector elbow={elbow} />
       <span className="orch-sidebar-leaf__icon">{icon}</span>
@@ -51,6 +55,22 @@ function Leaf({
       {trailing}
     </>
   );
+  const content =
+    previewTab === undefined ? (
+      inner
+    ) : (
+      <span
+        className="orch-sidebar-leaf__hover"
+        onMouseOver={() => {
+          setHoveredCli(previewTab);
+        }}
+        onMouseLeave={() => {
+          setHoveredCli(undefined);
+        }}
+      >
+        {inner}
+      </span>
+    );
   if (menu)
     return (
       <ContextMenu className={rowClassName} items={menu} label={menuLabel} title={title}>
@@ -222,6 +242,7 @@ function TerminalCliRow({
   const menu = useTerminalMenu(row.cli, shown, stop);
   return (
     <Leaf
+      previewTab={row.cli.tabId}
       elbow={row.elbow}
       icon={icon}
       label={row.cli.title}

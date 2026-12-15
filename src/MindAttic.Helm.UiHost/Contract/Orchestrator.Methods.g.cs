@@ -239,6 +239,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdCliFocus)]
     Task<bool> CmdCliFocusAsync(CmdCliFocusParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A sidebar CLI's hover preview (M.ORCH-T5127): its last non-blank screen lines, read once from its TermHost; none when it has no host here.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdCliPeek)]
+    Task<IReadOnlyList<string>> CmdCliPeekAsync(CmdCliPeekParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Focus mode (M.ORCH-T5125): one CLI's window forward, the others minimised; whether it is shown now.</summary>
     [HostMethod(OrchestratorMethodNames.CmdCliSolo)]
     Task<bool> CmdCliSoloAsync(CmdCliSoloParams parameters, CancellationToken cancellationToken);
