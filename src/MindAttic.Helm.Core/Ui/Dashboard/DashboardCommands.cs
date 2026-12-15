@@ -334,6 +334,7 @@ public sealed class DashboardCommands
         DesktopCommands.Add(commands);
         TimelapseCommands.Add(commands, model);
         ProjectsModel.Add(commands, model);
+        ProjectCreate.Add(commands, model);
         AuditRunModel.Add(commands, model);
         LayoutModel.Add(commands, model);
         PreferencesModel.Add(commands, model);

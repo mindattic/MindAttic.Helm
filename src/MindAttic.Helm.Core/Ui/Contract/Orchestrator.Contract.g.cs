@@ -402,6 +402,11 @@ public sealed record CmdProjectOpenParams(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("repo"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Repo = null);
 
+public sealed record CmdProjectCreateParams(
+    [property: JsonPropertyName("login")] string Login,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("kind")] string Kind);
+
 public sealed record CmdProjectsRefreshParams(
     [property: JsonPropertyName("login"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Login = null);
 
@@ -1851,6 +1856,7 @@ public static class OrchestratorMethodNames
     public const string CmdLoginsReorder = "cmd.logins.reorder";
     public const string CmdDaemonRestart = "cmd.daemon.restart";
     public const string CmdProjectOpen = "cmd.project.open";
+    public const string CmdProjectCreate = "cmd.project.create";
     public const string CmdProjectsRefresh = "cmd.projects.refresh";
     public const string CmdProvidersList = "cmd.providers.list";
     public const string CmdProvidersSetModel = "cmd.providers.setModel";

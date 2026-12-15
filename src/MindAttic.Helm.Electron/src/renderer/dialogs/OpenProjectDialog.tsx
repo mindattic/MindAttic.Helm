@@ -14,6 +14,7 @@ import {
   generalPromptKey,
   groupKeys,
   openProblem,
+  OPEN_PROJECT_PROVIDER,
   openProjectCalls,
   openProjectHint,
   openProjectNodes,
@@ -119,6 +120,10 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
   const repos = roster?.projects ?? [];
   const start = host.useHostCall("cmd.project.open");
   const refresh = host.useHostCall("cmd.projects.refresh");
+  const create = host.useHostCall("cmd.project.create");
+  // New Repo (M.ORCH-T5239): a name is all it asks; the host makes it on GitHub, clones it and opens a CLI in it.
+  const [newRepo, setNewRepo] = useState<string | undefined>(undefined);
+  const [createProblem, setCreateProblem] = useState<string | undefined>(undefined);
   const [filter, setFilter] = useState("");
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [expanded, setExpanded] = useState<ReadonlySet<string> | undefined>(undefined);
@@ -141,6 +146,17 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
     }
   };
 
+  const createRepo = async () => {
+    const name = newRepo?.trim() ?? "";
+    if (!login || !name || create.loading) return;
+    setCreateProblem(undefined);
+    const why = await create.call({ login: login.email, name, kind: providerChoices()?.default ?? OPEN_PROJECT_PROVIDER });
+    if (why === null) {
+      toast({ kind: "success", title: "New Repo", message: `${name} is on GitHub and in the workspace; its CLI is opening.` });
+      onClose();
+    } else setCreateProblem(why ?? "It couldn't be made; the log says why.");
+  };
+
   return (
     <Modal
       open
@@ -150,8 +166,18 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
       footer={
         <>
           <span className="orch-newcli__problem" role="status" data-testid="open-project-problem">
-            {start.error?.message ?? problem ?? ""}
+            {create.loading ? "Making it on GitHub…" : (createProblem ?? start.error?.message ?? problem ?? "")}
           </span>
+          <Button
+            title="Make a new private repo on GitHub, clone it into the workspace and open a CLI in it"
+            disabled={!login}
+            onClick={() => {
+              setNewRepo((open) => (open === undefined ? "" : undefined));
+              setCreateProblem(undefined);
+            }}
+          >
+            New Repo
+          </Button>
           <Button
             title={REFRESH_TIP}
             disabled={refresh.loading}
@@ -167,6 +193,28 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
       }
     >
       <div className="orch-open-project" data-testid="open-project-dialog">
+        {newRepo !== undefined && (
+          <form
+            className="orch-open-project__new"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createRepo();
+            }}
+          >
+            <Textbox
+              aria-label="New repo name"
+              placeholder="New repo name"
+              title="Letters, digits, '.', '-' or '_'; it's made private on GitHub"
+              autoFocus
+              value={newRepo}
+              disabled={create.loading}
+              onValueChange={setNewRepo}
+            />
+            <Button type="submit" variant="primary" disabled={!newRepo.trim() || create.loading}>
+              {create.loading ? "Creating…" : "Create"}
+            </Button>
+          </form>
+        )}
         <div className="orch-open-project__header">
           <span className="orch-open-project__hint">{openProjectHint(login?.displayName)}</span>
           <Textbox

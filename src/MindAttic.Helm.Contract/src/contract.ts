@@ -463,6 +463,11 @@ export default defineContract({
       done,
       'Projects menu > Open Project; no repo opens the General Prompt.',
     ),
+    'cmd.project.create': command(
+      t.object({ login: t.string(), name: t.string(), kind: t.string() }),
+      t.nullable(t.string()),
+      "Open Project's New Repo (M.ORCH-T5239): makes the repo on GitHub (private, with a README), clones it into the workspace through clone-repo.ps1, adds it to the roster and opens a CLI in it; null when done, else what stopped it.",
+    ),
     'cmd.projects.refresh': command(t.object({ login: t.optional(t.string()) }), done, 'Refresh projects.'),
     'cmd.providers.list': command(
       none(),

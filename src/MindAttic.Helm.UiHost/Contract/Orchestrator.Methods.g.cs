@@ -295,6 +295,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdProjectOpen)]
     Task<bool> CmdProjectOpenAsync(CmdProjectOpenParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>Open Project's New Repo (M.ORCH-T5239): makes the repo on GitHub (private, with a README), clones it into the workspace through clone-repo.ps1, adds it to the roster and opens a CLI in it; null when done, else what stopped it.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdProjectCreate)]
+    Task<string?> CmdProjectCreateAsync(CmdProjectCreateParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Refresh projects.</summary>
     [HostMethod(OrchestratorMethodNames.CmdProjectsRefresh)]
     Task<bool> CmdProjectsRefreshAsync(CmdProjectsRefreshParams parameters, CancellationToken cancellationToken);

@@ -2037,6 +2037,39 @@
         "type": "boolean"
       }
     },
+    "cmd.project.create": {
+      "description": "Open Project's New Repo (M.ORCH-T5239): makes the repo on GitHub (private, with a README), clones it into the workspace through clone-repo.ps1, adds it to the roster and opens a CLI in it; null when done, else what stopped it.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "cmd.projects.refresh": {
       "description": "Refresh projects.",
       "params": {

@@ -123,3 +123,15 @@
   font-family: Consolas, monospace;
   font-size: 12px;
 }
+
+/* Open Project's New Repo (M.ORCH-T5239): its name box and Create on one line over the list. */
+.orch-open-project__new {
+  display: flex;
+  gap: var(--ma-space-2);
+  align-items: center;
+  margin-bottom: var(--ma-space-2);
+}
+
+.orch-open-project__new > :first-child {
+  flex: 1;
+}
