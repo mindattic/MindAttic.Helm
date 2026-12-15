@@ -34,7 +34,7 @@ public sealed partial class GatewayTests
 
                 var (status, body) = await PostDeploy(gateway, IPAddress.Loopback, Owner, GatewayScopes.Interact, DeployBody(Omni.ToUpperInvariant(), folder));
 
-                Assert.That(status, Is.EqualTo(StatusCodes.Status200OK));
+                Assert.That(status, Is.EqualTo(StatusCodes.Status200OK), body);
                 using var answer = JsonDocument.Parse(body);
                 Assert.That(answer.RootElement.GetProperty("ok").GetBoolean(), Is.False);
                 Assert.That(answer.RootElement.GetProperty("overLink").GetBoolean(), Is.False);
@@ -65,7 +65,7 @@ public sealed partial class GatewayTests
             Assert.That(ran, Is.Zero);
 
             var (status, answer) = await PostDeploy(gateway, IPAddress.IPv6Loopback, Owner, GatewayScopes.Interact, body);
-            Assert.That(status, Is.EqualTo(StatusCodes.Status200OK));
+            Assert.That(status, Is.EqualTo(StatusCodes.Status200OK), answer);
             Assert.That(JsonDocument.Parse(answer).RootElement.GetProperty("overLink").GetBoolean(), Is.True);
             Assert.That(ran, Is.EqualTo(1));
         }
