@@ -228,6 +228,16 @@
   border-bottom: 1px solid var(--ma-chrome-border);
 }
 
+/* "SideBar v196" (M.ORCH-T5268): the top bar's upper left, pushing its buttons right. */
+.orch-topbar__version {
+  margin-right: auto;
+  overflow: hidden;
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .orch-topbar__button,
 .orch-topbar .orch-arrange__open {
   display: inline-flex;

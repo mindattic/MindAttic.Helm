@@ -1,3 +1,4 @@
+import { AppVersion } from "./AppVersion";
 import { host } from "../host";
 import { TooltipDelaySync } from "../tooltips/TooltipDelay";
 import { ArrangeSquare } from "./ArrangeStrip";
@@ -73,6 +74,7 @@ export function CodeSidebar() {
       <StuckWatcher />
       {/* The top bar (M.ORCH-T5237): Find and Arrange as square buttons, with the cog at its right end. */}
       <div className="orch-topbar" role="toolbar" aria-label="Find and arrange CLIs">
+        <AppVersion />
         <FindButton />
         <ArrangeSquare />
       </div>
