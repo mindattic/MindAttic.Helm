@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   COLOURS_KEY,
   DEFAULT_PREFS,
+  DRAG_THRESHOLD_KEY,
   ONLY_LOGIN_KEY,
   prunedPrefs,
   STUCK_MINUTES_KEY,
@@ -155,4 +156,17 @@ void test("window calls carry the pinned CLIs' tab ids, leaving the arguments th
   assert.deepEqual(withPins(args, new Set(["a", "b"])), { tabIds: ["c"], cols: 3, rows: 1, pinned: ["a", "b"] });
   assert.deepEqual(withPins({ tabId: "c" }, new Set()), { tabId: "c", pinned: [] });
   assert.equal("pinned" in args, false);
+});
+
+void test("the drag threshold reads back as whole px held to 2..30, and missing or broken is 8 (M.ORCH-T5140)", () => {
+  const read = (value: string | null) => prefsOf((key) => (key === DRAG_THRESHOLD_KEY ? value : null)).dragThreshold;
+  assert.equal(DEFAULT_PREFS.dragThreshold, 8);
+  assert.equal(read(null), 8);
+  assert.equal(read(""), 8);
+  assert.equal(read("abc"), 8);
+  assert.equal(read("12"), 12);
+  assert.equal(read("12.6"), 13);
+  assert.equal(read("1"), 2);
+  assert.equal(read("-5"), 2);
+  assert.equal(read("99"), 30);
 });

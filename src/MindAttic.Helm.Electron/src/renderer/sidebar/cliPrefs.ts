@@ -13,6 +13,7 @@ export const COLOURS_KEY = "orch.cliColours";
 export const WARM_MINUTES_KEY = "orch.warmMinutes";
 export const ONLY_LOGIN_KEY = "orch.onlyLogin";
 export const STUCK_MINUTES_KEY = "orch.stuckMinutes";
+export const DRAG_THRESHOLD_KEY = "orch.dragThreshold";
 
 /** The warm-wait choices, in minutes, and the default (M.ORCH-T5130). */
 export const WARM_CHOICES: readonly number[] = [5, 10, 15, 30];
@@ -20,6 +21,10 @@ export const DEFAULT_WARM_MINUTES = 10;
 /** The stuck choices, in minutes (0: the watch is off), and the default (M.ORCH-T5130). */
 export const STUCK_CHOICES: readonly number[] = [0, 10, 15, 30, 60];
 export const DEFAULT_STUCK_MINUTES = 15;
+/** How far, in px, a press on a tree row must move before it drags the row, its range and default (M.ORCH-T5140). */
+export const DRAG_THRESHOLD_MIN = 2;
+export const DRAG_THRESHOLD_MAX = 30;
+export const DEFAULT_DRAG_THRESHOLD = 8;
 
 /** How long Snooze silences a CLI. */
 export const SNOOZE_MS = 30 * 60_000;
@@ -42,6 +47,8 @@ export interface CliPrefs {
   readonly warmMinutes: number;
   /** After how many minutes of an unchanged screen a busy CLI is marked stuck; 0 turns the watch off. */
   readonly stuckMinutes: number;
+  /** How far, in px, a press on a row must move before it drags the row; anything shorter is a click. */
+  readonly dragThreshold: number;
 }
 
 /** Everything back to how it starts (M.ORCH-T5130's Reset): nothing pinned, snoozed or coloured, the switches off. */
@@ -55,6 +62,7 @@ export const DEFAULT_PREFS: CliPrefs = {
   onlyLogin: null,
   warmMinutes: DEFAULT_WARM_MINUTES,
   stuckMinutes: DEFAULT_STUCK_MINUTES,
+  dragThreshold: DEFAULT_DRAG_THRESHOLD,
 };
 
 /**
@@ -130,6 +138,12 @@ function choiceOf(raw: string | null, choices: readonly number[], fallback: numb
   return choices.includes(value) ? value : fallback;
 }
 
+/** A stored whole number held to <paramref name="min"/>..<paramref name="max"/>; anything not a number is <paramref name="fallback"/>. */
+function rangeOf(raw: string | null, min: number, max: number, fallback: number): number {
+  const value = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
+}
+
 /** Stored colour tags: only "#RRGGBB" strings are kept. */
 function coloursOf(raw: unknown): Record<string, string> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
@@ -165,6 +179,7 @@ export function prefsOf(read: (key: string) => string | null): CliPrefs {
     onlyLogin: onlyLoginOf(read(ONLY_LOGIN_KEY)),
     warmMinutes: choiceOf(read(WARM_MINUTES_KEY), WARM_CHOICES, DEFAULT_WARM_MINUTES),
     stuckMinutes: choiceOf(read(STUCK_MINUTES_KEY), STUCK_CHOICES, DEFAULT_STUCK_MINUTES),
+    dragThreshold: rangeOf(read(DRAG_THRESHOLD_KEY), DRAG_THRESHOLD_MIN, DRAG_THRESHOLD_MAX, DEFAULT_DRAG_THRESHOLD),
   };
 }
 
@@ -198,6 +213,7 @@ export function setCliPrefs(change: Partial<CliPrefs>): void {
     }
     if (change.warmMinutes !== undefined) store?.setItem(WARM_MINUTES_KEY, String(change.warmMinutes));
     if (change.stuckMinutes !== undefined) store?.setItem(STUCK_MINUTES_KEY, String(change.stuckMinutes));
+    if (change.dragThreshold !== undefined) store?.setItem(DRAG_THRESHOLD_KEY, String(change.dragThreshold));
     if (change.byRepo !== undefined) store?.setItem(GROUP_BY_KEY, change.byRepo ? "repo" : "person");
   } catch {
     // A full or blocked store keeps the change for this session only.

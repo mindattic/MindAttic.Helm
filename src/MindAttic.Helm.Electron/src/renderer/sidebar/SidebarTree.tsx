@@ -271,6 +271,7 @@ export function SidebarTree() {
         indent={14}
         emptyText={slice ? "No machines" : "Connecting to the backend..."}
         draggableNodes
+        dragThreshold={prefs.dragThreshold}
         onNodesDrop={(drop) => {
           runDrop(treeDropPlan(nodes, drop));
         }}
