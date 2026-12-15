@@ -745,6 +745,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 86400)]
     public int StaleChatGraceSeconds { get; set; } = 120;
 
+    /// <summary>Minutes an idle chat may go unused before UiHost closes it (M.ORCH-T5215).</summary>
+    [Setting("Close an unused chat after (minutes)", Group = "Dashboard", Order = 93,
+        Help = "Minutes an idle chat may stay open with nothing sent or done in it (such as one a save-state restore or the crash fallback reopened and nobody used) before UiHost closes it, which also takes it off the sidebar. It is archived, not deleted, and can be reopened. A running or waiting chat is never closed, and nothing is closed while ChatHost can't be reached. Zero: never.")]
+    [SettingRange(0, OrchestratorSettings.MaxIdleChatCloseMinutes)]
+    public int IdleChatCloseMinutes { get; set; } = OrchestratorSettings.DefaultIdleChatCloseMinutes;
+
     /// <summary>Milliseconds between ChatHost's flow.report calls to UiHost (M.ORCH-T4697).</summary>
     [Setting("ChatHost flow report (ms)", Group = "Dashboard", Order = 93,
         Help = "Milliseconds between ChatHost reporting its open chats, running turns, held messages, waiting questions and event counts to UiHost, which the Flow view shows.")]
@@ -3013,6 +3019,7 @@ public sealed class OrchestratorVaultSettings
         ChatHostReconnectMaxMs = s.ChatHostReconnectMaxMs,
         ChatHostListPollSeconds = s.ChatHostListPollSeconds,
         StaleChatGraceSeconds = s.StaleChatGraceSeconds,
+        IdleChatCloseMinutes = s.IdleChatCloseMinutes,
         ChatHostFlowReportMs = s.ChatHostFlowReportMs,
         MeshMailRelaySeconds = s.MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = s.MeshMailWaitPollSeconds,
@@ -3520,6 +3527,7 @@ public sealed class OrchestratorVaultSettings
         ChatHostReconnectMaxMs = Math.Clamp(ChatHostReconnectMaxMs, 100, 300000),
         ChatHostListPollSeconds = Math.Clamp(ChatHostListPollSeconds, 1, 600),
         StaleChatGraceSeconds = Math.Clamp(StaleChatGraceSeconds, 0, 86400),
+        IdleChatCloseMinutes = Math.Clamp(IdleChatCloseMinutes, 0, OrchestratorSettings.MaxIdleChatCloseMinutes),
         ChatHostFlowReportMs = Math.Clamp(ChatHostFlowReportMs, 250, 60000),
         MeshMailRelaySeconds = MeshMailRelaySeconds,
         MeshMailWaitPollSeconds = MeshMailWaitPollSeconds,

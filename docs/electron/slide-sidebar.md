@@ -13,6 +13,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 - Every CLI row has an × (chats too), always shown; a person's card counts every CLI listed under them, chats included.
 - The always-disabled **General Prompt** stand-in row is gone.
 - Idle duplicate chat rows clean themselves up: a chat over the same Claude session as another open chat is closed (archived, reopenable) after "Stale chat clean-up (seconds)", 120 by default (M.ORCH-T5146, docs/SERVICES.md "Open chats").
+- An idle chat lists under "CLIs" only while it is in use: one with nothing sent or done in it for "Close an unused chat after (minutes)", 30 by default, is closed (archived, reopenable), such as one a save-state restore or the crash fallback reopened and nobody touched since. Running and waiting chats always list (M.ORCH-T5215, docs/SERVICES.md "Open chats").
 - Right-click menus on rows and person cards open at the pointer (the OS menu).
 - Every icon is a rounded box, never a circle.
 - The slide-in and the cover's fade are instant by default and share one speed (`slideMs` in slide.json, 0 = instant); the

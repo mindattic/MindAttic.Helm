@@ -695,6 +695,16 @@ public sealed record OrchestratorSettings
     /// it in ChatHost (archived, reopenable; <see cref="Ui.Dashboard.Chats.ChatSweep"/>, M.ORCH-T5146); zero: never.</summary>
     public int StaleChatGraceSeconds { get; init; } = 120;
 
+    /// <summary>Minutes an idle open chat may go with nothing sent or done in it before UiHost closes it in ChatHost (archived,
+    /// reopenable; <see cref="Ui.Dashboard.Chats.ChatSweep.Unused"/>, M.ORCH-T5215); zero: never.</summary>
+    public int IdleChatCloseMinutes { get; init; } = DefaultIdleChatCloseMinutes;
+
+    /// <summary>The default <see cref="IdleChatCloseMinutes"/>.</summary>
+    public const int DefaultIdleChatCloseMinutes = 30;
+
+    /// <summary>The longest <see cref="IdleChatCloseMinutes"/> (a week).</summary>
+    public const int MaxIdleChatCloseMinutes = 10080;
+
     /// <summary>Milliseconds between ChatHost's <c>flow.report</c> calls to UiHost, so its flow shows in <c>flow.metrics</c> (M.ORCH-T4697).</summary>
     public int ChatHostFlowReportMs { get; init; } = 2000;
 

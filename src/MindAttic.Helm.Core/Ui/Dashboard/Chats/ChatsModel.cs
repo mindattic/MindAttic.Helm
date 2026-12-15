@@ -17,6 +17,7 @@ public sealed class ChatsModel
     private readonly Lock gate = new();
     private readonly Dictionary<string, string> lastActivity = [];
     private readonly Dictionary<string, DateTime> redundantSince = [];
+    private readonly Dictionary<string, DateTime> firstSeen = [];
     private IReadOnlyList<ChatInfo> listed = [];
 
     /// <summary>The slice at <see cref="OrchestratorStatePaths.Chats"/>; ChatHost unavailable until the first list.</summary>
@@ -48,15 +49,33 @@ public sealed class ChatsModel
         Publish(true);
     }
 
-    /// <summary>The chats of the last <see cref="Listed"/> to close now (<see cref="ChatSweep"/>, M.ORCH-T5146), each with why: idle
-    /// twins of another open chat over the same Claude session, redundant for <paramref name="grace"/>. Call it only right after a
-    /// <see cref="Listed"/>, so it never acts on a list ChatHost didn't just give.</summary>
-    public IReadOnlyList<(string ChatId, string Reason)> Stale(DateTime nowUtc, TimeSpan grace)
+    /// <summary>ChatHost already held an event of <paramref name="chatId"/>'s at <paramref name="at"/> (ISO 8601 UTC), as its
+    /// <c>chat.subscribe</c> answer gives them: kept unless a newer one is known.</summary>
+    public void Seen(string chatId, string at)
     {
         lock (gate)
         {
+            if (ChatSweep.At(lastActivity.GetValueOrDefault(chatId)) >= ChatSweep.At(at)) return;
+            lastActivity[chatId] = at;
+        }
+        Publish(true);
+    }
+
+    /// <summary>The chats of the last <see cref="Listed"/> to close now (<see cref="ChatSweep"/>), each with why: idle twins of another
+    /// open chat over the same Claude session, redundant for <paramref name="grace"/> (M.ORCH-T5146), and idle chats with nothing
+    /// sent or done in them for <paramref name="idleAfter"/> (M.ORCH-T5215). Call it only right after a <see cref="Listed"/>, so it
+    /// never acts on a list ChatHost didn't just give.</summary>
+    public IReadOnlyList<(string ChatId, string Reason)> Stale(DateTime nowUtc, TimeSpan grace, TimeSpan idleAfter = default)
+    {
+        lock (gate)
+        {
+            foreach (var gone in firstSeen.Keys.Where(id => listed.All(c => c.ChatId != id)).ToList()) firstSeen.Remove(gone);
+            foreach (var chat in listed) firstSeen.TryAdd(chat.ChatId, nowUtc);
             var redundant = ChatSweep.Redundant(listed, lastActivity);
-            return [.. ChatSweep.Due(redundant, redundantSince, nowUtc, grace).Select(id => (id, redundant[id]))];
+            var stale = ChatSweep.Due(redundant, redundantSince, nowUtc, grace).Select(id => (id, redundant[id])).ToList();
+            foreach (var (id, reason) in ChatSweep.Unused(listed, lastActivity, firstSeen, nowUtc, idleAfter).Where(u => stale.All(s => s.id != u.Key)))
+                stale.Add((id, reason));
+            return stale;
         }
     }
 

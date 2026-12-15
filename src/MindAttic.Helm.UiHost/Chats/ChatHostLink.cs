@@ -10,14 +10,17 @@ namespace MindAttic.Helm.UiHost.Chats;
 
 /// <summary>How <see cref="ChatHostLink"/> paces itself, from <see cref="OrchestratorSettings.ChatHostReconnectMinMs"/>,
 /// <see cref="OrchestratorSettings.ChatHostReconnectMaxMs"/>, <see cref="OrchestratorSettings.ChatHostListPollSeconds"/> and
-/// <see cref="OrchestratorSettings.StaleChatGraceSeconds"/> (zero: never sweep).</summary>
-public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan ReconnectMax, TimeSpan ListPoll, TimeSpan StaleChatGrace = default)
+/// <see cref="OrchestratorSettings.StaleChatGraceSeconds"/> (zero: never sweep) and <see cref="OrchestratorSettings.IdleChatCloseMinutes"/>
+/// (zero: never close an unused chat).</summary>
+public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan ReconnectMax, TimeSpan ListPoll, TimeSpan StaleChatGrace = default,
+    TimeSpan IdleChatClose = default)
 {
     public static ChatHostLinkOptions From(OrchestratorSettings settings)
     {
         var min = Math.Clamp(settings.ChatHostReconnectMinMs, 50, 60000);
         return new(TimeSpan.FromMilliseconds(min), TimeSpan.FromMilliseconds(Math.Max(min, Math.Clamp(settings.ChatHostReconnectMaxMs, 100, 300000))),
-            TimeSpan.FromSeconds(Math.Clamp(settings.ChatHostListPollSeconds, 1, 600)), TimeSpan.FromSeconds(Math.Clamp(settings.StaleChatGraceSeconds, 0, 86400)));
+            TimeSpan.FromSeconds(Math.Clamp(settings.ChatHostListPollSeconds, 1, 600)), TimeSpan.FromSeconds(Math.Clamp(settings.StaleChatGraceSeconds, 0, 86400)),
+            TimeSpan.FromMinutes(Math.Clamp(settings.IdleChatCloseMinutes, 0, OrchestratorSettings.MaxIdleChatCloseMinutes)));
     }
 }
 
@@ -29,7 +32,9 @@ public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan Reconne
 /// waiting <see cref="ChatHostLinkOptions.ReconnectMin"/> and doubling up to <see cref="ChatHostLinkOptions.ReconnectMax"/>;
 /// before each wait it calls <paramref name="ensureChatHost"/> (<see cref="ChatHostStarter.EnsureRunning"/>), which starts ChatHost
 /// again when none is running (M.ORCH-T4722). After each list it closes the chats <see cref="ChatsModel.Stale"/> names, logging
-/// why (M.ORCH-T5146); with ChatHost unreachable there is no list, so nothing is closed.
+/// why (M.ORCH-T5146); with ChatHost unreachable there is no list, so nothing is closed. Each <c>chat.subscribe</c> answer's newest
+/// event other than a query starting goes to <see cref="ChatsModel.Seen"/>, so a chat's last activity is known from before UiHost
+/// started (M.ORCH-T5215).
 /// </summary>
 public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats, Func<ChatHostLinkOptions> options, ILogger<ChatHostLink> log,
     Action? ensureChatHost = null)
@@ -186,7 +191,8 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
         var listed = (await connection.CallAsync("chat.list", new JsonObject(), cancel)).Deserialize<List<ChatInfo>>(Json) ?? [];
         chats.Listed(listed);
         var closed = false;
-        foreach (var (chatId, reason) in chats.Stale(DateTime.UtcNow, options().StaleChatGrace))
+        var paced = options();
+        foreach (var (chatId, reason) in chats.Stale(DateTime.UtcNow, paced.StaleChatGrace, paced.IdleChatClose))
         {
             try
             {
@@ -205,8 +211,9 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
         {
             try
             {
-                await connection.CallAsync("chat.subscribe", new JsonObject { ["chatId"] = chat.ChatId }, cancel);
+                var answer = await connection.CallAsync("chat.subscribe", new JsonObject { ["chatId"] = chat.ChatId }, cancel);
                 subscribed.Add(chat.ChatId);
+                if (LastActive(answer) is { } at) chats.Seen(chat.ChatId, at);
             }
             catch (ChatHostError ex)
             {
@@ -214,6 +221,14 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
             }
         }
     }
+
+    /// <summary>The time of the newest event in a <c>chat.subscribe</c> answer other than a query starting, which a restored chat's
+    /// first query writes without a word sent (as ChatHost's own idle archive counts it); null when it has none.</summary>
+    private static string? LastActive(JsonNode? subscribed) =>
+        (subscribed?["events"] as JsonArray)?.OfType<JsonObject>()
+            .Where(e => e["kind"]?.GetValue<string>() is not ("session.init" or "session.resumed" or "session.resumeFailed"))
+            .Select(e => e["at"]?.GetValue<string>())
+            .LastOrDefault(at => at is not null);
 
     /// <summary>JSON-RPC over one channel: numbered calls matched to their answers, chat events handed to <paramref name="touched"/>.</summary>
     private sealed class Connection(IChatHostChannel channel, CancellationTokenSource closed, Action<string, string> touched, Action relist)

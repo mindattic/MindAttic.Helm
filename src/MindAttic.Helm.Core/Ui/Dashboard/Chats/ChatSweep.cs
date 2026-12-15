@@ -9,6 +9,10 @@ namespace MindAttic.Helm.Ui.Dashboard.Chats;
 /// <see cref="Settings.OrchestratorSettings.StaleChatGraceSeconds"/> (<see cref="Due"/>) UiHost closes it in ChatHost: archived,
 /// its transcript kept and <c>chat.reopen</c> still bringing it back. A running or waiting chat, and a chat with no session yet,
 /// is never redundant; nothing is swept unless ChatHost just answered <c>chat.list</c>.
+/// <para>A lone chat that does nothing is <see cref="Unused"/> (M.ORCH-T5215): idle, with no event (a message sent, a turn, a
+/// reply) for <see cref="Settings.OrchestratorSettings.IdleChatCloseMinutes"/>, counted from no earlier than UiHost first listed it,
+/// so a chat a save-state restore or the crash fallback opened and nobody used since goes too, and nothing is closed in the first
+/// such span after UiHost starts. It is closed the same way.</para>
 /// </summary>
 public static class ChatSweep
 {
@@ -48,11 +52,37 @@ public static class ChatSweep
         return due;
     }
 
+    /// <summary>The idle chats in <paramref name="listed"/> quiet for at least <paramref name="after"/> as of <paramref name="nowUtc"/>,
+    /// each with why. A chat is quiet since its newest event (<paramref name="lastActivity"/>, ISO 8601 UTC) or since UiHost first
+    /// listed it (<paramref name="firstSeen"/>; none counts as now), whichever is later. Zero or less closes nothing.</summary>
+    internal static IReadOnlyDictionary<string, string> Unused(IReadOnlyList<ChatInfo> listed, IReadOnlyDictionary<string, string> lastActivity,
+        IReadOnlyDictionary<string, DateTime> firstSeen, DateTime nowUtc, TimeSpan after)
+    {
+        var unused = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (after <= TimeSpan.Zero) return unused;
+        foreach (var chat in listed.Where(c => !IsLive(c)))
+        {
+            var active = ActiveAt(lastActivity, chat.ChatId);
+            var seen = firstSeen.TryGetValue(chat.ChatId, out var at) ? at : nowUtc;
+            if (nowUtc - (active > seen ? active : seen) < after) continue;
+            unused[chat.ChatId] = active == DateTime.MinValue
+                ? $"idle with nothing sent or done in it since UiHost first listed it {Minutes(nowUtc - seen)} ago"
+                : $"idle with nothing sent or done in it for {Minutes(nowUtc - active)} (last at {active:u})";
+        }
+        return unused;
+    }
+
+    private static string Minutes(TimeSpan span) => $"{(int)span.TotalMinutes} min";
+
     /// <summary>Whether ChatHost has <paramref name="chat"/> mid-turn or waiting on the person.</summary>
     private static bool IsLive(ChatInfo chat) => ChatsModel.StatusOf(chat.State) != Contract.ChatStatus.Idle;
 
     private static DateTime ActiveAt(IReadOnlyDictionary<string, string> lastActivity, string chatId) =>
-        lastActivity.TryGetValue(chatId, out var at) && DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture,
+        At(lastActivity.GetValueOrDefault(chatId));
+
+    /// <summary>An event time (ISO 8601) as UTC; <see cref="DateTime.MinValue"/> when missing or unreadable.</summary>
+    internal static DateTime At(string? at) =>
+        DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed)
             ? parsed : DateTime.MinValue;
 }

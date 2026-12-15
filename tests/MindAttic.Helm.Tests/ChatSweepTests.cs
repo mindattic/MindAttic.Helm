@@ -112,6 +112,101 @@ public sealed class ChatSweepTests
         Assert.That(stale[0].Reason, Does.Contain("same Claude session"));
     }
 
+    private static readonly TimeSpan HalfHour = TimeSpan.FromMinutes(30);
+
+    [Test]
+    public void ALoneIdleChat_QuietPastTheSetting_IsUnused()
+    {
+        var activity = new Dictionary<string, string> { ["restored"] = "2026-12-15T03:21:21.430Z" };
+        var seen = new Dictionary<string, DateTime> { ["restored"] = Now.AddHours(-1) };
+
+        var unused = ChatSweep.Unused([Chat("restored", "s1")], activity, seen, Now.AddMinutes(30), HalfHour);
+
+        Assert.That(unused.Keys, Is.EquivalentTo(new[] { "restored" }));
+        Assert.That(unused["restored"], Does.Contain("nothing sent or done").And.Contain("38 min"));
+    }
+
+    [Test]
+    public void AChatUsedWithinTheSetting_IsKept()
+    {
+        var activity = new Dictionary<string, string> { ["used"] = "2026-12-15T03:10:00Z" };
+        var seen = new Dictionary<string, DateTime> { ["used"] = Now.AddHours(-2) };
+
+        Assert.That(ChatSweep.Unused([Chat("used", "s1")], activity, seen, Now, HalfHour), Is.Empty);
+    }
+
+    [Test]
+    public void AChatNeverUsed_GoesOnceListedForTheSetting()
+    {
+        var seen = new Dictionary<string, DateTime> { ["fallback"] = Now };
+
+        Assert.That(ChatSweep.Unused([Chat("fallback", "s1")], NoActivity, seen, Now.AddMinutes(29), HalfHour), Is.Empty);
+        var unused = ChatSweep.Unused([Chat("fallback", "s1")], NoActivity, seen, Now.AddMinutes(30), HalfHour);
+        Assert.That(unused["fallback"], Does.Contain("since UiHost first listed it"));
+    }
+
+    [Test]
+    public void AnOldChat_IsGivenTheWholeSettingAfterUiHostFirstListsIt()
+    {
+        var activity = new Dictionary<string, string> { ["old"] = "2026-12-14T22:20:38Z" };
+        var seen = new Dictionary<string, DateTime> { ["old"] = Now };
+
+        Assert.That(ChatSweep.Unused([Chat("old", "s1")], activity, seen, Now.AddMinutes(10), HalfHour), Is.Empty);
+        Assert.That(ChatSweep.Unused([Chat("old", "s1")], activity, NoSeen, Now, HalfHour), Is.Empty);
+    }
+
+    [TestCase("running")]
+    [TestCase("waiting")]
+    public void ALiveChat_IsNeverUnused(string state)
+    {
+        var seen = new Dictionary<string, DateTime> { ["live"] = Now.AddDays(-3) };
+
+        Assert.That(ChatSweep.Unused([Chat("live", "s1", state)], NoActivity, seen, Now, HalfHour), Is.Empty);
+    }
+
+    [Test]
+    public void ASettingOfZero_ClosesNothingUnused()
+    {
+        var seen = new Dictionary<string, DateTime> { ["a"] = Now.AddDays(-3) };
+
+        Assert.That(ChatSweep.Unused([Chat("a", "s1")], NoActivity, seen, Now, TimeSpan.Zero), Is.Empty);
+    }
+
+    [Test]
+    public void ChatsModel_NamesAnUnusedChatOnce_EvenWhenAlsoARedundantTwin()
+    {
+        var model = new ChatsModel();
+        model.Listed([Chat("old", "s1"), Chat("new", "s1"), Chat("lone", "s2"), Chat("busy", "s3", "running")]);
+        model.Stale(Now, TimeSpan.FromMinutes(2), HalfHour);
+
+        var stale = model.Stale(Now.AddMinutes(31), TimeSpan.FromMinutes(2), HalfHour);
+
+        Assert.That(stale.Select(s => s.ChatId), Is.EquivalentTo(new[] { "old", "new", "lone" }));
+        Assert.That(stale.Single(s => s.ChatId == "old").Reason, Does.Contain("same Claude session"));
+    }
+
+    [Test]
+    public void ChatsModel_Seen_KeepsTheNewestEventTime()
+    {
+        var model = new ChatsModel();
+        model.Listed([Chat("a", "s1")]);
+        model.Touched("a", "2026-12-15T03:20:00Z");
+        model.Seen("a", "2026-12-15T03:00:00Z");
+        model.Stale(Now.AddMinutes(-40), TimeSpan.Zero, HalfHour);
+
+        Assert.That(model.Stale(Now.AddMinutes(19), TimeSpan.Zero, HalfHour), Is.Empty);
+        Assert.That(model.Stale(Now.AddMinutes(20), TimeSpan.Zero, HalfHour).Select(s => s.ChatId), Is.EqualTo(new[] { "a" }));
+    }
+
+    private static readonly Dictionary<string, DateTime> NoSeen = [];
+
+    [Test]
+    public void TheUnusedChatSetting_DefaultsToThirtyMinutes()
+    {
+        Assert.That(new OrchestratorSettings().IdleChatCloseMinutes, Is.EqualTo(30));
+        Assert.That(new OrchestratorVaultSettings().IdleChatCloseMinutes, Is.EqualTo(30));
+    }
+
     [Test]
     public void TheGraceSetting_DefaultsToTwoMinutes()
     {
