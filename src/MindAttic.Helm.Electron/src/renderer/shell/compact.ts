@@ -16,8 +16,17 @@ export function wantsCompact(width: number, height: number, now: boolean): boole
   return width < COMPACT_BELOW + slack || (height > width && width < COMPACT_PORTRAIT_BELOW + slack);
 }
 
-/** The layout shown: the phone layout when the window is that small, or when compact is turned on by hand. */
-export const phoneLayout = (small: boolean, compactOn: boolean): boolean => small || compactOn;
+/** The layout shown: the phone layout when the window is that small, or when compact is turned on by hand. Shuttered for now
+ * (owner, 2026-12-14, M.ORCH-T5117): Helm is a desktop slide-in sidebar, narrow by design, and the phone layout hid its tree;
+ * localStorage "orch.phoneLayout" = "on" brings it back. */
+const phoneLayoutOn = (): boolean => {
+  try {
+    return globalThis.localStorage.getItem("orch.phoneLayout") === "on";
+  } catch {
+    return false;
+  }
+};
+export const phoneLayout = (small: boolean, compactOn: boolean): boolean => phoneLayoutOn() && (small || compactOn);
 
 /** One touch key: its name, face, accessible name and tip (the TouchBar's buttons). */
 export interface TouchKey {

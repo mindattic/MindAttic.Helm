@@ -159,6 +159,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
 
   const wire = (window: BrowserWindow) => {
     window.setSkipTaskbar(true);
+    // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
+    window.setMinimumSize(Math.min(300, SLIDE_WIDTH), 400);
     window.webContents.on("before-input-event", escapeCloses);
     // Focus left Helm (a CLI's window came forward, or the cover was clicked): put it away.
     window.on("blur", () => {
