@@ -40,13 +40,23 @@ export interface Rect {
 export const SLIDE_WIDTH = 360;
 
 /** The display whose left edge the point rests on: on its leftmost column, with no other display just left of it. */
-export function edgeDisplay<D extends { readonly bounds: Rect }>(point: { x: number; y: number }, displays: readonly D[]): D | undefined {
+export function edgeDisplay<D extends { readonly bounds: Rect }>(
+  point: { x: number; y: number },
+  displays: readonly D[],
+): D | undefined {
   return displays.find(
     (d) =>
       point.x === d.bounds.x &&
       point.y >= d.bounds.y &&
       point.y < d.bounds.y + d.bounds.height &&
-      !displays.some((o) => o !== d && point.x - 1 >= o.bounds.x && point.x - 1 < o.bounds.x + o.bounds.width && point.y >= o.bounds.y && point.y < o.bounds.y + o.bounds.height),
+      !displays.some(
+        (o) =>
+          o !== d &&
+          point.x - 1 >= o.bounds.x &&
+          point.x - 1 < o.bounds.x + o.bounds.width &&
+          point.y >= o.bounds.y &&
+          point.y < o.bounds.y + o.bounds.height,
+      ),
   );
 }
 
@@ -54,4 +64,73 @@ export function edgeDisplay<D extends { readonly bounds: Rect }>(point: { x: num
 export function slideBounds(work: Rect, shown: number): Rect {
   const width = Math.min(SLIDE_WIDTH, work.width);
   return { x: Math.round(work.x - width + width * shown), y: work.y, width, height: work.height };
+}
+
+/** The page reads and writes the slide-in settings through Main over these (M.ORCH-T5128). */
+export const SLIDE_SETTINGS_GET_CHANNEL = "orchestrator:slide-settings-get";
+export const SLIDE_SETTINGS_SET_CHANNEL = "orchestrator:slide-settings-set";
+
+/** A key press as the hotkey capture sees it: the DOM's key and code, and which modifiers were held. */
+export interface PressedKeys {
+  readonly key: string;
+  readonly code: string;
+  readonly ctrl: boolean;
+  readonly alt: boolean;
+  readonly shift: boolean;
+  readonly meta: boolean;
+}
+
+const MODIFIER_KEYS = new Set(["Control", "Alt", "Shift", "Meta", "AltGraph", "OS"]);
+
+/** A DOM key code's Electron accelerator key: KeyA reads A, Digit1 reads 1, F1 to F24, Space, arrows and the like. */
+function acceleratorKey(code: string): string | undefined {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return code;
+  if (/^Numpad[0-9]$/.test(code)) return `num${code.slice(6)}`;
+  const named: Readonly<Record<string, string>> = {
+    Space: "Space",
+    Tab: "Tab",
+    Enter: "Enter",
+    Backspace: "Backspace",
+    Delete: "Delete",
+    Insert: "Insert",
+    Home: "Home",
+    End: "End",
+    PageUp: "PageUp",
+    PageDown: "PageDown",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+    Backquote: "`",
+    Minus: "-",
+    Equal: "=",
+    BracketLeft: "[",
+    BracketRight: "]",
+    Backslash: "\\",
+    Semicolon: ";",
+    Quote: "'",
+    Comma: ",",
+    Period: ".",
+    Slash: "/",
+  };
+  return named[code];
+}
+
+/**
+ * The Electron accelerator for a key press while capturing a hotkey (M.ORCH-T5128): its modifiers, in Electron's order, then
+ * its key, read from the physical key so a layout or Shift doesn't change it. Undefined while only modifiers are held, for a
+ * key it can't name, and for a plain key with no Ctrl, Alt or Win (a global hotkey that steals ordinary typing). F-keys alone
+ * are allowed.
+ */
+export function acceleratorOf(pressed: PressedKeys): string | undefined {
+  if (MODIFIER_KEYS.has(pressed.key)) return undefined;
+  const key = acceleratorKey(pressed.code);
+  if (!key) return undefined;
+  const isFunctionKey = /^F\d+$/.test(key);
+  if (!pressed.ctrl && !pressed.alt && !pressed.meta && !isFunctionKey) return undefined;
+  return [pressed.ctrl && "Control", pressed.alt && "Alt", pressed.shift && "Shift", pressed.meta && "Super", key]
+    .filter((part): part is string => typeof part === "string")
+    .join("+");
 }

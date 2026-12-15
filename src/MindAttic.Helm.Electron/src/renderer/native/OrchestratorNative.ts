@@ -1,6 +1,7 @@
 import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
 import type { AppBuild } from "../../shared/appBuild";
+import type { SlideSettings } from "../../shared/slide";
 import type { TerminalScheme } from "../../shared/terminalScheme";
 
 export type HostInstruction = ResultOf<typeof contract, "cmd.plans.open">;
@@ -26,6 +27,9 @@ export interface OrchestratorNative {
   readonly terminalSchemes?: () => Promise<readonly TerminalScheme[]>;
   /** Docks the window to its screen's left edge, full height, so the CLIs' own windows take the rest (M.ORCH-T5113). */
   readonly dockLeft?: () => Promise<void>;
+  /** M.ORCH-T5128: the slide-in sidebar's settings, and a change to them; what they are after it. */
+  readonly slideSettings?: () => Promise<SlideSettings>;
+  readonly setSlideSettings?: (change: Partial<SlideSettings>) => Promise<SlideSettings>;
   /**
    * The local paths of dropped files where the shell gives them only through a round trip (M.ORCH-T4607: WebView2 hands a
    * dropped File's path to its host alone); undefined for a file without one. Electron answers through ShellApi.pathForFile.

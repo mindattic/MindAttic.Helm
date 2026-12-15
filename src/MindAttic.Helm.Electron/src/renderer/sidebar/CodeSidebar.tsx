@@ -2,6 +2,7 @@ import { host } from "../host";
 import { ArrangeStrip } from "./ArrangeStrip";
 import { CliFinder } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
+import { SlideSettingsPanel } from "./SlideSettingsPanel";
 import { WaitingNotifier } from "./WaitingNotifier";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
@@ -62,6 +63,7 @@ export function CodeSidebar() {
       <CliFinder />
       {order.map((key) => panel(key))}
       <CliPreview />
+      <SlideSettingsPanel />
       <UserSettingsHost />
     </div>
   );

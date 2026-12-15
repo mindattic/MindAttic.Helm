@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import { ADMIN_SHELL_CHANNEL } from "../shared/adminShell";
 import { APP_BUILD_CHANNEL, type AppBuild } from "../shared/appBuild";
 import { DOCK_LEFT_CHANNEL } from "../shared/dock";
+import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, type SlideSettings } from "../shared/slide";
 import { HOST_INSTRUCTION_CHANNEL } from "../shared/hostInstruction";
 import { TERMINAL_SCHEMES_CHANNEL, type TerminalScheme } from "../shared/terminalScheme";
 import { CAPTURE_WINDOW_CHANNEL } from "../shared/timelapse";
@@ -27,4 +28,8 @@ contextBridge.exposeInMainWorld("orchestrator", {
   terminalSchemes: (): Promise<TerminalScheme[]> => ipcRenderer.invoke(TERMINAL_SCHEMES_CHANNEL),
   // M.ORCH-T5113: the window docked to its screen's left edge, full height.
   dockLeft: (): Promise<void> => ipcRenderer.invoke(DOCK_LEFT_CHANNEL),
+  // M.ORCH-T5128: the slide-in sidebar's settings (slide.json), read and changed from its Slide-in settings.
+  slideSettings: (): Promise<SlideSettings> => ipcRenderer.invoke(SLIDE_SETTINGS_GET_CHANNEL),
+  setSlideSettings: (change: Partial<SlideSettings>): Promise<SlideSettings> =>
+    ipcRenderer.invoke(SLIDE_SETTINGS_SET_CHANNEL, change),
 });

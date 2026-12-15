@@ -183,6 +183,64 @@ body {
 }
 
 /* The Arrange strip (M.ORCH-T5118): each arrangement drawn as its little grid of cells, its name under it. */
+/* The sidebar's Slide-in settings (M.ORCH-T5128): closed at the foot until opened. */
+.orch-slide-settings {
+  flex: none;
+  padding: 4px var(--ma-space-2) 6px;
+  border-top: 1px solid var(--ma-chrome-border);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-slide-settings > summary {
+  color: var(--ma-muted);
+  cursor: pointer;
+}
+
+.orch-slide-settings__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.orch-slide-settings__label {
+  width: 48px;
+  color: var(--ma-muted);
+}
+
+.orch-slide-settings__key {
+  padding: 1px 6px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-xs);
+  font-family: inherit;
+}
+
+.orch-slide-settings button {
+  height: 22px;
+  padding: 0 var(--ma-space-2);
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.orch-slide-settings button:hover {
+  background: var(--ma-hover);
+}
+
+.orch-slide-settings__capture {
+  flex: 1;
+  border-color: var(--ma-focus) !important;
+  text-align: left;
+}
+
+.orch-slide-settings__note {
+  margin-top: 6px;
+  color: var(--ma-muted);
+}
+
 /* The hover preview (M.ORCH-T5127): the hovered CLI's last lines at the sidebar's foot. The row's hover wrapper adds no box. */
 .orch-sidebar-leaf__hover {
   display: contents;

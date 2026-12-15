@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  acceleratorOf,
   DEFAULT_SLIDE_SETTINGS,
   edgeDisplay,
   hotkeyLabel,
@@ -45,7 +46,12 @@ void test("the sidebar slides from just off the work area's left to its place, f
 });
 
 void test("on a second screen and on a screen narrower than the sidebar it still fits", () => {
-  assert.deepEqual(slideBounds({ x: 2560, y: 40, width: 1920, height: 1000 }, 1), { x: 2560, y: 40, width: SLIDE_WIDTH, height: 1000 });
+  assert.deepEqual(slideBounds({ x: 2560, y: 40, width: 1920, height: 1000 }, 1), {
+    x: 2560,
+    y: 40,
+    width: SLIDE_WIDTH,
+    height: 1000,
+  });
   assert.deepEqual(slideBounds({ x: 0, y: 0, width: 200, height: 400 }, 1), { x: 0, y: 0, width: 200, height: 400 });
 });
 
@@ -68,4 +74,43 @@ void test("the hotkey reads as people write it", () => {
   assert.equal(hotkeyLabel("CommandOrControl+Shift+K"), "Ctrl+Shift+K");
   assert.equal(hotkeyLabel("Alt+F1"), "Alt+F1");
   assert.equal(hotkeyLabel(""), "off");
+});
+
+const press = (
+  code: string,
+  mods: Partial<{ ctrl: boolean; alt: boolean; shift: boolean; meta: boolean }> = {},
+  key = code,
+) => ({
+  key,
+  code,
+  ctrl: mods.ctrl ?? false,
+  alt: mods.alt ?? false,
+  shift: mods.shift ?? false,
+  meta: mods.meta ?? false,
+});
+
+void test("pressing keys gives the hotkey in Electron's form, modifiers first in Electron's order (M.ORCH-T5128)", () => {
+  assert.equal(acceleratorOf(press("Space", { ctrl: true, alt: true }, " ")), "Control+Alt+Space");
+  assert.equal(acceleratorOf(press("KeyH", { ctrl: true, shift: true }, "H")), "Control+Shift+H");
+  assert.equal(acceleratorOf(press("Digit1", { alt: true }, "!")), "Alt+1");
+  assert.equal(acceleratorOf(press("ArrowLeft", { meta: true, ctrl: true })), "Control+Super+Left");
+  assert.equal(acceleratorOf(press("Numpad5", { ctrl: true }, "5")), "Control+num5");
+});
+
+void test("the physical key counts, so Shift or the keyboard layout doesn't change it", () => {
+  assert.equal(acceleratorOf(press("KeyA", { ctrl: true }, "q")), "Control+A");
+  assert.equal(acceleratorOf(press("Slash", { ctrl: true, shift: true }, "?")), "Control+Shift+/");
+});
+
+void test("an F-key alone is a hotkey, but an ordinary key needs Ctrl, Alt or Win", () => {
+  assert.equal(acceleratorOf(press("F9")), "F9");
+  assert.equal(acceleratorOf(press("F24", { shift: true })), "Shift+F24");
+  assert.equal(acceleratorOf(press("KeyK")), undefined);
+  assert.equal(acceleratorOf(press("KeyK", { shift: true }, "K")), undefined);
+});
+
+void test("modifiers alone, or a key it can't name, give no hotkey yet", () => {
+  assert.equal(acceleratorOf(press("ControlLeft", { ctrl: true }, "Control")), undefined);
+  assert.equal(acceleratorOf(press("ShiftLeft", { ctrl: true, shift: true }, "Shift")), undefined);
+  assert.equal(acceleratorOf(press("IntlRo", { ctrl: true }, "ro")), undefined);
 });

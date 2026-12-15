@@ -80,10 +80,14 @@ Kept in `%LOCALAPPDATA%\MindAttic\Helm\slide.json`. A change is picked up within
 }
 ```
 
+The easiest way to change them is **Slide-in settings** at the sidebar's foot. **Change** then press the keys you want
+(Ctrl, Alt or Win with a key, or an F-key on its own), **Off** to turn the hotkey off, and the **Dim the desktop** checkbox.
+The tray has the cover checkbox too, and the file can still be edited by hand.
+
 | Setting | Default | What it does | Where to change it |
 |---|---|---|---|
-| `cover` | `false` | A translucent, click-blocking cover over the desktop while the sidebar is in | Tray › **Dim the desktop behind the sidebar** |
-| `hotkey` | `Control+Alt+Space` | The global hotkey that slides the sidebar in or away, as an [Electron accelerator](https://www.electronjs.org/docs/latest/api/accelerator). `""` turns it off | Tray › **Slide-in hotkey: … (edit…)** opens the file |
+| `cover` | `false` | A translucent, click-blocking cover over the desktop while the sidebar is in | Slide-in settings, or Tray › **Dim the desktop behind the sidebar** |
+| `hotkey` | `Control+Alt+Space` | The global hotkey that slides the sidebar in or away, as an [Electron accelerator](https://www.electronjs.org/docs/latest/api/accelerator). `""` turns it off | Slide-in settings › **Change** / **Off**, or Tray › **Slide-in hotkey: … (edit…)** opens the file |
 
 If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
 
@@ -105,6 +109,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts` |
 | `slide.json` read, write and watch | `src/main/slideSettings.ts` (tested in `test/slideSettings.test.ts`) |
 | Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
+| Slide-in settings | `SlideSettingsPanel.tsx`; keys to hotkey `acceleratorOf` in `shared/slide.ts` (tested); Main's `orchestrator:slide-settings-get`/`-set` in `main/index.ts`, through the preload (tested in `test/native.test.ts`) |
 | Tray items | `src/shared/tray.ts`, `src/main/tray.ts` |
 | Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
@@ -119,7 +124,7 @@ These are packed away, not deleted. Each comes back with one switch:
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5127 (hover preview), M.ORCH-T5128 (Slide-in settings), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).
 
 The tests are written to be run with `/test`; none runs on its own.
