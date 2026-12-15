@@ -27,10 +27,6 @@
   display: none;
 }
 
-.orch-sidebar-login__icon {
-  flex: none;
-}
-
 /* The card on one line (M.ORCH-T5241): its name and facts, then its bars, every item the same gap apart. */
 .orch-login-card__body {
   display: flex;

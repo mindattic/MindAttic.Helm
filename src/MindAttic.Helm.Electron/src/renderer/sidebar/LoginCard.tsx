@@ -1,4 +1,4 @@
-import { Avatar, Badge, ContextMenu } from "@mindattic/electron-react";
+import { Badge, ContextMenu } from "@mindattic/electron-react";
 import { isApiKey } from "../dialogs/newCli";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
@@ -56,7 +56,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       label={`${login.name}'s login`}
       title={tip || undefined}
     >
-      <Avatar name={login.name} size="xs" square title={tip || login.name} aria-hidden className="orch-sidebar-login__icon" />
+      {/* No avatar (M.ORCH-T5253): the name follows the chevron. */}
       <span className="orch-login-card__body">
         <span className="orch-login-card__top">
           {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
