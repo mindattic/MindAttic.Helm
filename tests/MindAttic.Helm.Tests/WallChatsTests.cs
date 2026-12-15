@@ -26,8 +26,16 @@ public sealed class WallChatsTests
         }
         """;
 
-    private readonly ChatsModel chats = new();
-    private readonly List<string> asked = [];
+    // NUnit runs every test of a fixture on one instance, so the chats and what was asked are made afresh for each.
+    private ChatsModel chats = new();
+    private List<string> asked = [];
+
+    [SetUp]
+    public void SetUp()
+    {
+        chats = new();
+        asked = [];
+    }
 
     private WallChats Reader(string fixture = Fixture) => new(chats, (chatId, limit, _) =>
     {

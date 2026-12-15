@@ -97,8 +97,13 @@ public sealed class UnattendedTests
     [Test]
     public void A_login_s_own_cutoff_is_reported_and_judged_by()
     {
-        var slice = UnattendedModel.Of(Read(cutoffs: [new UsageCutoff { Email = "busy@x.com", WeeklyPercent = 15, FiveHourPercent = 95 }]), Now);
-        Assert.That((Login(slice, "busy@x.com").State, Login(slice, "busy@x.com").WeeklyCutoffPercent), Is.EqualTo((UnattendedState.WeeklyCutoff, 15)));
+        // week@x.com is at 91% and cut off at the default 90; its own 95% cutoff lets it work and is the one reported.
+        var raised = UnattendedModel.Of(Read(cutoffs: [new UsageCutoff { Email = "week@x.com", WeeklyPercent = 95, FiveHourPercent = 95 }]), Now);
+        Assert.That((Login(raised, "week@x.com").State, Login(raised, "week@x.com").WeeklyCutoffPercent), Is.EqualTo((UnattendedState.Idle, 95)));
+
+        // A weekly cutoff can't go below the floor (UsageCutoffs.MinWeeklyPercent, 50): busy@x.com's 15% is held at it, and at 20% used it still works.
+        var lowered = UnattendedModel.Of(Read(cutoffs: [new UsageCutoff { Email = "busy@x.com", WeeklyPercent = 15, FiveHourPercent = 95 }]), Now);
+        Assert.That((Login(lowered, "busy@x.com").State, Login(lowered, "busy@x.com").WeeklyCutoffPercent), Is.EqualTo((UnattendedState.Working, UsageCutoffs.MinWeeklyPercent)));
     }
 
     [Test]

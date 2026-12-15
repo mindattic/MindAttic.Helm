@@ -10,8 +10,16 @@ public sealed class WallModelTests
 {
     private static readonly DateTime Start = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly List<string> reads = [];
-    private readonly Dictionary<string, string> screens = new() { ["a"] = "one", ["b"] = "two", ["c"] = "three" };
+    // NUnit runs every test of a fixture on one instance, so what a test read or changed is reset before the next.
+    private List<string> reads = [];
+    private Dictionary<string, string> screens = new();
+
+    [SetUp]
+    public void SetUp()
+    {
+        reads = [];
+        screens = new() { ["a"] = "one", ["b"] = "two", ["c"] = "three" };
+    }
 
     private WallModel Wall(int perSecond = 4) => new(new Inline(), () => perSecond, (id, _) =>
     {

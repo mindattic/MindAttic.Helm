@@ -68,11 +68,11 @@ public sealed class FlowPeersTests
     [Test]
     public void Summary_RoundTripsAsJson_WithItsAgeWhenSent()
     {
-        var sent = Peer("b", Now).Summary.Sent(Now.AddSeconds(4));
+        var sent = Peer("b", Now).Summary.Sent(Now.AddSeconds(2));
         var back = JsonSerializer.Deserialize<FlowSummary>(JsonSerializer.Serialize(sent))!;
-        Assert.That(back.AgeSeconds, Is.EqualTo(4));
+        Assert.That(back.AgeSeconds, Is.EqualTo(2));
         Assert.That(back.Edges.Select(e => e.Id), Is.EqualTo(sent.Edges.Select(e => e.Id)));
         Assert.That(back.Metrics!.Keys, Is.EquivalentTo(sent.Metrics!.Keys));
-        Assert.That(new FlowPeer("b", back, Now).Stale(Now), Is.False);
+        Assert.That(new FlowPeer("b", back, Now).Stale(Now), Is.False, "2 s old of a 1 s interval x 3 windows");
     }
 }
