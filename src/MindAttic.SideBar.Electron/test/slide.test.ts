@@ -11,6 +11,7 @@ import {
   DEFAULT_SLIDE_SETTINGS,
   edgeDisplay,
   hotkeyLabel,
+  pinnedArea,
   SLIDE_WIDTH,
   slideBounds,
   slideSettingsOf,
@@ -213,4 +214,11 @@ void test("a slide.json an older build wrote keeps neither its fadeMs nor its ol
   // A slider move records the choice, so it survives the next read.
   const change = slideSettingsChange(DEFAULT_SLIDE_SETTINGS, { slideMs: 150 });
   assert.equal(slideSettingsOf({ ...DEFAULT_SLIDE_SETTINGS, ...change }).slideMs, 150);
+});
+
+void test("pinned, the sidebar slides in on its own strip, not beside it (M.ORCH-T5270)", () => {
+  // Windows has taken the 360-wide strip out of the work area; the reveal still lands at the screen's left edge.
+  const area = pinnedArea({ x: 0, y: 0, width: 5120, height: 1440 }, { x: 360, y: 0, width: 4760, height: 1392 });
+  assert.deepEqual(area, { x: 0, y: 0, width: 5120, height: 1392 });
+  assert.equal(slideBounds(area, 1).x, 0);
 });

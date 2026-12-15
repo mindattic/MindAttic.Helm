@@ -147,6 +147,20 @@ export function edgeDisplay<D extends { readonly bounds: Rect }>(
   );
 }
 
+/**
+ * Where the pinned sidebar slides in (M.ORCH-T5270): its screen's own left edge, not the work area's. Pinned, Windows has taken
+ * the bar's strip out of the work area, so a reveal by the work area put it beside its own empty strip until the dock pulled it
+ * back, a visible jump each time it came in.
+ */
+export function pinnedArea(screenBounds: Rect, workArea: Rect): Rect {
+  return {
+    x: screenBounds.x,
+    y: workArea.y,
+    width: workArea.x + workArea.width - screenBounds.x,
+    height: workArea.height,
+  };
+}
+
 /** The sidebar's bounds on a work area, slid <paramref name="shown"/> of the way in (0 hidden, 1 in place). */
 export function slideBounds(work: Rect, shown: number): Rect {
   const width = Math.min(SLIDE_WIDTH, work.width);

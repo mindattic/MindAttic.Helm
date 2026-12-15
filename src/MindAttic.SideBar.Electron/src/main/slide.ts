@@ -15,6 +15,7 @@ import {
   hotkeyLabel,
   escapeTakenScript,
   NEXT_WAITING_EVENT,
+  pinnedArea,
   SLIDE_CLASS,
   SLIDE_IN_EVENT,
   SLIDE_WIDTH,
@@ -225,7 +226,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   };
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
-    work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
+    const on = display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    // Pinned, it comes in on its own strip (M.ORCH-T5270), where the dock keeps it, rather than beside it.
+    work = settings.pinned ? pinnedArea(on.bounds, on.workArea) : on.workArea;
     // Pinned (M.ORCH-T5246) there's nothing behind it to cover: Windows has given it its own strip.
     if (settings.cover && !settings.pinned) {
       // The whole screen, taskbar included, so it starts at the screen's exact size.
