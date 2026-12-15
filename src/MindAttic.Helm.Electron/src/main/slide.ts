@@ -1,6 +1,14 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { BrowserWindow, globalShortcut, screen, type Display, type Input, type Rectangle } from "electron";
+import {
+  BrowserWindow,
+  globalShortcut,
+  screen,
+  systemPreferences,
+  type Display,
+  type Input,
+  type Rectangle,
+} from "electron";
 import {
   edgeDisplay,
   hotkeyLabel,
@@ -120,6 +128,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       });
   };
 
+  // WCAG 2.3.3: with Windows' animations turned off the slide and the cover's fade land at once.
+  const slideMs = () => (systemPreferences.getAnimationSettings().prefersReducedMotion ? 0 : settings.slideMs);
+
   const animate = (to: number, done?: () => void) => {
     const window = getWindow();
     if (!window || window.isDestroyed()) return;
@@ -130,15 +141,16 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (moving) clearInterval(moving);
     moving = undefined;
     const area = work;
+    const ms = slideMs();
     // Instant (0, the default, M.ORCH-T5147): straight to where it ends, no steps.
-    if (settings.slideMs <= 0) {
+    if (ms <= 0) {
       window.setBounds(slideBounds(area, to));
       done?.();
       return;
     }
     const from = to === 1 ? 0 : 1;
     // As many steps as fit the setting's length, at least one (0 ms lands at once).
-    const steps = Math.max(1, Math.round(settings.slideMs / SLIDE_STEP_MS));
+    const steps = Math.max(1, Math.round(ms / SLIDE_STEP_MS));
     let step = 0;
     moving = setInterval(() => {
       if (window.isDestroyed()) {
@@ -155,7 +167,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         moving = undefined;
         done?.();
       }
-    }, settings.slideMs / steps);
+    }, ms / steps);
   };
 
   const reveal = (display?: Display) => {
@@ -178,7 +190,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   const fadeIn = (shade: BrowserWindow) => {
     if (fading) clearInterval(fading);
     fading = undefined;
-    const steps = Math.max(1, Math.round(settings.slideMs / SLIDE_STEP_MS));
+    const ms = slideMs();
+    const steps = Math.max(1, Math.round(ms / SLIDE_STEP_MS));
     if (steps <= 1) {
       shade.setOpacity(1);
       shade.showInactive();
@@ -196,7 +209,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         return;
       }
       shade.setOpacity(step / steps);
-    }, settings.slideMs / steps);
+    }, ms / steps);
   };
 
   const revealOn = (window: BrowserWindow, display?: Display) => {

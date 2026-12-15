@@ -257,13 +257,28 @@ export function SidebarTree() {
         renderNode={renderRow}
         rowHeight={prefs.dense ? 26 : 34}
         // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted
-        // CLI, through its row's own ×, so the same confirm shows.
+        // CLI, through its row's own ×, so the same confirm shows. Shift+F10 and the Menu key open the highlighted row's
+        // right-click menu (WCAG 2.1.1).
         onKeyDown={(event) => {
-          if (event.key !== "Delete") return;
           const active = event.currentTarget.getAttribute("aria-activedescendant");
-          const stop = active
-            ? document.getElementById(active)?.querySelector<HTMLButtonElement>(".orch-sidebar-leaf__stop")
-            : null;
+          const row = active ? document.getElementById(active) : null;
+          if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+            const target = row?.querySelector<HTMLElement>(".orch-sidebar-row") ?? row;
+            if (!target) return;
+            event.preventDefault();
+            const box = target.getBoundingClientRect();
+            target.dispatchEvent(
+              new MouseEvent("contextmenu", {
+                bubbles: true,
+                cancelable: true,
+                clientX: box.left + 16,
+                clientY: box.top + box.height / 2,
+              }),
+            );
+            return;
+          }
+          if (event.key !== "Delete") return;
+          const stop = row?.querySelector<HTMLButtonElement>(".orch-sidebar-leaf__stop");
           if (!stop) return;
           event.preventDefault();
           stop.click();

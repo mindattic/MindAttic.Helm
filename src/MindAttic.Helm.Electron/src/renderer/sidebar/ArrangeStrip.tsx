@@ -134,6 +134,7 @@ function GridPicker({ running, onPick }: { running: number; onPick: (size: GridS
       <div
         className="orch-arrange-grid__cells"
         role="grid"
+        aria-multiselectable="true"
         tabIndex={disabled ? -1 : 0}
         aria-disabled={disabled}
         aria-label={`Arrange CLI windows: ${label}`}
