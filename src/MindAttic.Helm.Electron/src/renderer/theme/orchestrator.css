@@ -182,6 +182,16 @@ body {
   font-weight: normal;
 }
 
+/* A Resources bar as a row of its machine's listing in the tree (M.ORCH-T5117): the same columns, filling the row. */
+.orch-resources__bar--row {
+  --ma-progress-before: 2.4em;
+  --ma-progress-after: 8.5em;
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--ma-space-2);
+  font-size: var(--ma-text-sm);
+}
+
 .orch-sidebar-row {
   display: flex;
   flex: 1;

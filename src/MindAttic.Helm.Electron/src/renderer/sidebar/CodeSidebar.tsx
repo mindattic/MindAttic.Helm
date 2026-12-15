@@ -1,9 +1,7 @@
-import { AddMachineButton } from "../dialogs/AddMachineDialog";
 import { host } from "../host";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
 import { usePanelGroup } from "./panelLayout";
-import { ResourcesPanel } from "./ResourcesPanel";
 import { SidebarPanel } from "./SidebarPanel";
 import { SidebarTree } from "./SidebarTree";
 
@@ -42,11 +40,9 @@ export function CodeSidebar() {
         {key === "orgs" ? (
           <OrgStrip />
         ) : (
-          <>
-            <SidebarTree />
-            <AddMachineButton />
-            <ResourcesPanel />
-          </>
+          // M.ORCH-T5117: Resources moved inside this machine's listing in the tree, and Add machine… is shuttered while Helm is
+          // scaled down to the slide-in tree (both components are kept for when they come back).
+          <SidebarTree />
         )}
       </SidebarPanel>
     );

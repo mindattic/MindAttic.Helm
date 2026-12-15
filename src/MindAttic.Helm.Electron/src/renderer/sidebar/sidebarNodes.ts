@@ -95,7 +95,10 @@ export type SidebarRow =
     }
   | { readonly kind: "add"; readonly machine: SidebarMachine; readonly login: SidebarLogin; readonly elbow: Elbow }
   | { readonly kind: "agents"; readonly login: SidebarLogin; readonly count: number; readonly elbow: Elbow }
-  | { readonly kind: "agent"; readonly agent: AgentEntry };
+  | { readonly kind: "agent"; readonly agent: AgentEntry }
+  // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
+  | { readonly kind: "resources"; readonly machine: SidebarMachine }
+  | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bar: ResourceBar };
 
 export type SidebarNode = TreeNode<SidebarRow>;
 
@@ -109,7 +112,26 @@ export const sidebarKeys = {
   add: (machine: SidebarMachine, login: SidebarLogin) => `a|${machine.nodeId}|${login.email}`,
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
+  resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
+  resource: (machine: SidebarMachine, bar: ResourceBar) => `rb|${machine.nodeId}|${bar.label}`,
 };
+
+/** This machine's Resources rows (M.ORCH-T5117): a heading and one row per bar, after its users; none for another machine,
+ * whose figures can't be read reliably yet. */
+function resourceNodes(machine: SidebarMachine, stats: HostStatsSlice | undefined): SidebarNode[] {
+  if (!machine.isThis) return [];
+  const bars = resourceBars(machine, stats);
+  if (bars.length === 0) return [];
+  return [
+    { key: sidebarKeys.resources(machine), label: "Resources", disabled: true, data: { kind: "resources", machine } },
+    ...bars.map((bar) => ({
+      key: sidebarKeys.resource(machine, bar),
+      label: `${bar.label} ${bar.text}`,
+      disabled: true,
+      data: { kind: "resource" as const, machine, bar },
+    })),
+  ];
+}
 
 /** The connector of spine child `index` of `count`: only the last one is the "L". */
 export function elbowOf(index: number, count: number): Elbow {
@@ -201,6 +223,7 @@ export function sidebarNodes(
   agents?: AgentsSlice,
   chats?: ChatsSlice,
   colourOf: (email: string) => string | undefined = () => undefined,
+  stats?: HostStatsSlice,
 ): SidebarNode[] {
   if (!slice) return [];
   const names = slice.machines.map((machine) => machine.name);
@@ -213,11 +236,14 @@ export function sidebarNodes(
     tint: machineTint(machine.name, names),
     data: { kind: "machine", machine },
     // Agents are this node's; another machine's logins list only what its node published.
-    children: machine.logins.map((login) =>
-      machine.isThis
-        ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email))
-        : loginNode(machine, login, [], [], colourOf(login.email)),
-    ),
+    children: [
+      ...machine.logins.map((login) =>
+        machine.isThis
+          ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email))
+          : loginNode(machine, login, [], [], colourOf(login.email)),
+      ),
+      ...resourceNodes(machine, stats),
+    ],
   }));
 }
 

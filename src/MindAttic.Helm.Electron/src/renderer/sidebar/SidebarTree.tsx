@@ -1,4 +1,4 @@
-import { TreeView, type TreeNode, type TreeRowState } from "@mindattic/electron-react";
+import { ProgressBar, TreeView, type TreeNode, type TreeRowState } from "@mindattic/electron-react";
 import { useRoute } from "@mindattic/electron-shell";
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { openRoute } from "../app/routes";
@@ -8,7 +8,7 @@ import { host } from "../host";
 import { tabDropPlan, treeDropPlan } from "../tabs/drops";
 import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
-import { cardOf } from "./loginCards";
+import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
@@ -26,6 +26,7 @@ import {
   type SidebarLogin,
   type SidebarMachine,
   type SidebarRow,
+  usedBand,
 } from "./sidebarNodes";
 
 /** A login row as a drop target for a CLI tab dragged from the tab strip: the drop moves the CLI to this login. */
@@ -81,6 +82,19 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
           <LoginCard login={row.login} />
         </TabDropZone>
       );
+    case "resources":
+      return <span className="orch-resources__heading">Resources</span>;
+    case "resource":
+      return (
+        <ProgressBar
+          className="orch-resources__bar orch-resources__bar--row"
+          value={Math.min(100, Math.max(0, row.bar.usedPercent ?? 0))}
+          tone={bandTone(usedBand(row.bar.usedPercent))}
+          label={`${row.bar.label} ${row.bar.text}`}
+          before={row.bar.label}
+          after={row.bar.text}
+        />
+      );
     default:
       return <LeafRow row={row} />;
   }
@@ -100,6 +114,7 @@ export function SidebarTree() {
   const logins = host.useHostState("logins");
   const agents = host.useHostState("agents");
   const chats = host.useHostState("chats");
+  const stats = host.useHostState("hostStats");
   const setExpanded = host.useHostCall("cmd.sidebar.setExpanded");
   const openPeerTab = host.useHostCall("cmd.mesh.openPeerTab");
   const focusWindow = host.useHostCall("cmd.cli.focus");
@@ -108,8 +123,8 @@ export function SidebarTree() {
   const runDrop = useRunDrop();
 
   const nodes = useMemo(
-    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined),
-    [slice, agents, chats, logins],
+    () => sidebarNodes(slice, agents, chats, (email) => cardOf(logins, email)?.color ?? undefined, stats),
+    [slice, agents, chats, logins, stats],
   );
   const expandedKeys = useMemo(() => expandedKeysOf(slice, localOpen), [slice, localOpen]);
   const selectedKeys = useMemo(() => {
