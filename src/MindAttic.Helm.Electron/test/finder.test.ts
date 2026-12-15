@@ -196,16 +196,19 @@ void test("one CLI starting to wait gets its own notification; several at once g
   const cli = (tabId: string, title: string) => ({ tabId, title, person: "amy", status: "asking", asking: "ok?" });
   assert.deepEqual(waitingNotices([]), []);
   const [one] = waitingNotices([cli("a", "Helm")]);
+  assert.ok(one);
   assert.equal(one.title, "Helm is waiting on you");
   assert.equal(one.tabId, "a");
   assert.equal(one.tag, "orch-waiting-a");
   const many = waitingNotices([cli("a", "Helm"), cli("b", "Docs")]);
   assert.equal(many.length, 1);
-  assert.equal(many[0].title, "2 CLIs are waiting on you");
-  assert.equal(many[0].body, "Helm (amy), Docs (amy)");
-  assert.equal(many[0].tabId, "a");
-  const lots = waitingNotices(["a", "b", "c", "d", "e"].map((id) => cli(id, id.toUpperCase())));
-  assert.equal(lots[0].body, "A (amy), B (amy), C (amy) and 2 more");
+  const [together] = many;
+  assert.ok(together);
+  assert.equal(together.title, "2 CLIs are waiting on you");
+  assert.equal(together.body, "Helm (amy), Docs (amy)");
+  assert.equal(together.tabId, "a");
+  const [lots] = waitingNotices(["a", "b", "c", "d", "e"].map((id) => cli(id, id.toUpperCase())));
+  assert.equal(lots?.body, "A (amy), B (amy), C (amy) and 2 more");
 });
 
 void test("the person and machine rows count only the CLIs asking (M.ORCH-T5130)", () => {
@@ -241,6 +244,7 @@ void test("each batch of waiting CLIs is its own notification, tagged by who is 
   const cli = (tabId: string) => ({ tabId, title: tabId, person: "amy", status: "asking", asking: null });
   const [first] = waitingNotices([cli("b"), cli("a")]);
   const [second] = waitingNotices([cli("c"), cli("d")]);
+  assert.ok(first && second);
   assert.equal(first.tag, "orch-waiting-many-a,b");
   assert.notEqual(first.tag, second.tag);
 });

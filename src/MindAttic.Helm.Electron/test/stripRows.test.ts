@@ -65,8 +65,8 @@ void test("guard tones and words, a dash for what's unread", () => {
 void test("each login's windows with its own cutoffs from charts", () => {
   const logins: LoginsSlice = {
     logins: [
-      { email: "A@x.com", displayName: "Ann", color: "#2E7D32", signedIn: true, locked: false, off: false, fiveHour: window(42, null), weekly: window(71, null), billing: null, org: null, weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false } },
-      { email: "b@x.com", displayName: "", color: null, signedIn: true, locked: false, off: false, fiveHour: window(null, null), weekly: window(5, null), billing: null, org: null, weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false } },
+      { email: "A@x.com", displayName: "Ann", color: "#2E7D32", signedIn: true, locked: false, off: false, fiveHour: window(42, null), weekly: window(71, null), billing: null, org: null, apiSpend: null, weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false } },
+      { email: "b@x.com", displayName: "", color: null, signedIn: true, locked: false, off: false, fiveHour: window(null, null), weekly: window(5, null), billing: null, org: null, apiSpend: null, weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false } },
     ],
   };
   const charts: LoginChart[] = [{ email: "a@x.com", fiveHour: null, weekly: null, fiveHourCutoffPercent: 98, weeklyCutoffPercent: 90 }];

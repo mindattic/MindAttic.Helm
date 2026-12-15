@@ -30,6 +30,7 @@ const card: LoginCardEntry = {
   billing: null,
   weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
   org: null,
+  apiSpend: null,
 };
 
 const chart: LoginChart = { email: "someone@example.com", fiveHour: null, weekly: null, fiveHourCutoffPercent: 98, weeklyCutoffPercent: 90 };

@@ -40,7 +40,7 @@ void test("the Code area's routes are under /code; a link from before the areas 
 });
 
 void test("helm:// is the scheme, and a link under the Orchestrator's orchestrator:// still opens its page (M.ORCH-T4938)", () => {
-  assert.equal(deepLinkUrl(routes[1]), "helm://code/cli/a1b2-c3");
+  assert.equal(deepLinkUrl({ kind: "cli", tabId: "a1b2-c3" }), "helm://code/cli/a1b2-c3");
   assert.deepEqual(parseRoute("orchestrator://code/cli/a1b2-c3"), routes[1]);
   assert.deepEqual(parseRoute("ORCHESTRATOR://tickets/m.orch-t3869"), routes[4]);
 });
