@@ -97,6 +97,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Room between the settings and the scrollbar (M.ORCH-T5245). */
+  padding-right: 5px;
 }
 
 .orch-settings-cog__section {
