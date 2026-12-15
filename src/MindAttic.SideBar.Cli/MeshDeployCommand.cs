@@ -227,7 +227,7 @@ internal static class MeshDeployPlan
     private static readonly Regex Space = new(@"\s+");
 
     internal static IReadOnlyList<string> Apps(string apps) =>
-        [.. apps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)];
+        [.. apps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(MeshBuildReport.CoreApp).Distinct(StringComparer.Ordinal)];
 
     internal static string? Validate(MeshDeployCommand.Settings s)
     {

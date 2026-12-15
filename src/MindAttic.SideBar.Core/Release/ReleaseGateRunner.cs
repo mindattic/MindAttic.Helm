@@ -80,7 +80,7 @@ public sealed class ReleaseGateRunner(JsonStore store)
         checkedUtc = nowUtc;
 
         if (!store.TryLoad<Dictionary<string, MainlineTests.RepoState>>(MainlineTests.StateName, out var suites)) return lines;
-        var resolution = ReleaseGate.Candidate(suites, Apps, (app, commit) => OnOrigin(Path.Combine(workspaceRoot, app), commit));
+        var resolution = ReleaseGate.Candidate(suites, Apps, (app, commit) => OnOrigin(MeshBuildReport.Checkout(workspaceRoot, app), commit));
         var loaded = store.TryLoad<ReleaseGate>(ReleaseGate.StateName, out var current);
         if (loaded && current.Settled(resolution)) return lines;
         if (Held() is { } held)
@@ -122,7 +122,7 @@ public sealed class ReleaseGateRunner(JsonStore store)
     {
         var build = new List<string?>();
         foreach (var app in Apps.Where(commits.ContainsKey).Concat(commits.Keys.Where(k => !Apps.Contains(k, StringComparer.OrdinalIgnoreCase))))
-            build.Add(BuildApp(app, commits[app], Path.Combine(workspaceRoot, app), Path.Combine(worktreeRoot, app, WorktreeName)));
+            build.Add(BuildApp(app, commits[app], MeshBuildReport.Checkout(workspaceRoot, app), Path.Combine(worktreeRoot, app, WorktreeName)));
         var schema = (SchemaChecks ?? DefaultSchemaChecks)();
         return new Outcome(commits, build, schema);
     }

@@ -82,7 +82,7 @@ internal static class NodeUpdate
     {
         if (s.Name.Length > 0 && NodeInstall.ValidateName(s.Name) is { } badName) return badName;
         if (s.User is { } u && NodeInstall.ValidateUser(u) is { } badUser) return badUser;
-        if (!CoreApps.Contains(s.App, StringComparer.Ordinal)) return $"--app '{s.App}' isn't a core app ({string.Join(", ", CoreApps)}).";
+        if (!MeshBuildReport.IsCoreApp(s.App)) return $"--app '{s.App}' isn't a core app ({string.Join(", ", CoreApps)}).";
         if (!Sha.IsMatch(s.Commit)) return $"--commit '{s.Commit}' isn't a commit hash (7 to 40 hex digits).";
         if (s.Staged is not null && !IsHere(s.Name, Environment.MachineName)) return "--staged names a folder on this machine; it doesn't go with a node's name.";
         return null;
@@ -95,7 +95,8 @@ internal static class NodeUpdate
     /// <summary>update-node-app.ps1 from where <c>node install</c>'s scp put it, for an app and commit <see cref="Validate"/> passed.</summary>
     internal static string UpdateScript(string app, string commit)
     {
-        if (!CoreApps.Contains(app, StringComparer.Ordinal)) throw new ArgumentException($"'{app}' isn't a core app.", nameof(app));
+        if (!MeshBuildReport.IsCoreApp(app)) throw new ArgumentException($"'{app}' isn't a core app.", nameof(app));
+        app = MeshBuildReport.CoreApp(app);
         if (!Sha.IsMatch(commit)) throw new ArgumentException($"'{commit}' isn't a commit hash.", nameof(commit));
         return $"& (Join-Path $env:USERPROFILE '{NodeInstall.RemoteDir}/{ScriptName}') -App {NodeInstall.Quote(app)} -Commit {NodeInstall.Quote(commit)}; exit $LASTEXITCODE";
     }

@@ -126,7 +126,7 @@ $DFolder = 'C:\MindAttic-D'
 $RFolder = 'C:\MindAttic-R'
 $Apps = if ($ReleaseFolder) { $ReleaseFolder.TrimEnd('\') } else { 'C:\MindAttic\Apps' }
 $Feed = 'C:\LocalNuGet'
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Scheduler', 'MindAttic.SideBar')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Scheduler', 'MindAttic.Orchestrator')
 $StateFile = Join-Path $LogDir 'state.json'
 $ResumeFile = Join-Path $LogDir 'resume.cmd'
 $SetupTaskPath = '\MindAttic\Setup\'
@@ -446,7 +446,7 @@ function Ensure-Apps {
     Install-App 'MindAttic.Vault'
     Install-App 'MindAttic.Tickets'
     Install-App 'MindAttic.Launcher'
-    Install-App 'MindAttic.SideBar'
+    Install-App 'MindAttic.Orchestrator'
     # After SideBar: Scheduler's Orchestrator.Daemon job starts the installed daemon at once (and at every sign-in from now on).
     Install-App 'MindAttic.Scheduler' 'install.ps1'
     Update-PathFromRegistry
@@ -463,7 +463,7 @@ function Ensure-Apps {
 # The desktop icon that runs this setup again (M.ORCH-T1489): the workspace's copy of this script, which pulls bring up to
 # date, with this run's options. Every step checks first, so a double-click repairs or updates the dev environment.
 function Ensure-DesktopIcon {
-    $script = Join-Path $Workspace 'MindAttic.SideBar\setup-host.ps1'
+    $script = Join-Path $Workspace 'MindAttic.Orchestrator\setup-host.ps1'
     if (-not (Test-Path $script)) { $script = $script:SelfPath }
     $desktop = [Environment]::GetFolderPath('Desktop')
     $link = Join-Path $desktop 'Rebuild MindAttic dev environment.lnk'
@@ -498,7 +498,7 @@ function Become-Host {
         $desktop = [Environment]::GetFolderPath('Desktop')
         $file = Join-Path $desktop 'Connect your PC to this host.txt'
         @(
-            'Run this on your PC (after pulling and deploying the newest MindAttic.SideBar there):',
+            'Run this on your PC (after pulling and deploying the newest MindAttic.Orchestrator there):',
             '',
             $line.Trim(),
             '',
@@ -583,5 +583,5 @@ Ensure-Logins
 Clear-Resume
 Step 'Done'
 Say 'This machine is the MindAttic SideBar host. The dashboard opens now; /allocate in its CLIs works the tickets.' 'Green'
-Say 'On your PC: pull, deploy MindAttic.SideBar (run.ps1), then run the connect line above. From then on `orchestrator machine pull` brings you the newest code.' 'Green'
+Say 'On your PC: pull, deploy MindAttic.Orchestrator (run.ps1), then run the connect line above. From then on `orchestrator machine pull` brings you the newest code.' 'Green'
 if (Test-Path $OrchestratorExe) { Start-Process $OrchestratorExe }

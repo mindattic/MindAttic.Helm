@@ -13,7 +13,8 @@ public static class SideBarNames
 {
     // ---- UI names: SideBar's own ----
 
-    /// <summary>The UI product's name, and the repo's: <c>MindAttic.SideBar</c>. Not a data folder's name: the data is the engine's.</summary>
+    /// <summary>The UI product's name: <c>MindAttic.SideBar</c>. Not a data folder's name (the data is the engine's), nor the repo's
+    /// (<see cref="Repo"/>).</summary>
     public const string Product = "MindAttic.SideBar";
 
     /// <summary>SideBar's Electron dashboard's exe name, without <c>.exe</c>.</summary>
@@ -24,6 +25,31 @@ public static class SideBarNames
 
     /// <summary>The deep link scheme SideBar's dashboard registers, <c>sidebar://</c>, without its <c>://</c>.</summary>
     public const string UrlScheme = "sidebar";
+
+    // ---- The repo (M.ORCH-T5276) ----
+
+    /// <summary>This repo's name, on GitHub and as its checkout's folder in the workspace: <c>MindAttic.Orchestrator</c>, the
+    /// successor of the archived MindAttic.Orchestrator.Legacy. Its projects are still <c>MindAttic.SideBar.*</c>.</summary>
+    public const string Repo = "MindAttic.Orchestrator";
+
+    /// <summary>The repo's names before <see cref="Repo"/>, newest first: a workspace not renamed yet still has its checkout under
+    /// one. Looked for after <see cref="Repo"/>, never created.</summary>
+    public static readonly IReadOnlyList<string> LegacyRepos = [Product, HelmProduct];
+
+    /// <summary><see cref="Repo"/> then <see cref="LegacyRepos"/>: every folder name this repo's checkout may have.</summary>
+    public static readonly IReadOnlyList<string> RepoFolders = [Repo, .. LegacyRepos];
+
+    /// <summary>The repo's solution file, which tells its checkout from the archived MindAttic.Orchestrator.Legacy's: a workspace not
+    /// renamed yet may hold that one as <c>MindAttic.Orchestrator</c> beside this one as <c>MindAttic.SideBar</c>.</summary>
+    public const string Solution = "MindAttic.SideBar.slnx";
+
+    /// <summary>This repo's checkout in <paramref name="workspace"/>: the first of <see cref="RepoFolders"/> holding <see cref="Solution"/>,
+    /// else the first that exists, else <see cref="Repo"/>'s folder.</summary>
+    public static string RepoCheckout(string workspace)
+    {
+        var dirs = RepoFolders.Select(n => Path.Combine(workspace, n)).ToList();
+        return dirs.FirstOrDefault(d => File.Exists(Path.Combine(d, Solution))) ?? dirs.FirstOrDefault(Directory.Exists) ?? dirs[0];
+    }
 
     // ---- The names before SideBar (M.ORCH-T5258): kept working, never built anew ----
 

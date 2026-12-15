@@ -39,10 +39,11 @@ public sealed class MeshBuilds(MeshConfig config, int connectTimeoutSeconds = 0)
         """;
 
     /// <summary>Each app's mesh target: among <paramref name="rows"/>, the non-dirty build with the newest publish time (a dirty
-    /// build is never a target, since no other node can build an uncommitted tree). An app whose every build is dirty has none.</summary>
+    /// build is never a target, since no other node can build an uncommitted tree), keyed by <see cref="MeshBuildReport.CoreApp"/>, so an older
+    /// node's row under this repo's earlier name counts as this repo's. An app whose every build is dirty has none.</summary>
     public static IReadOnlyDictionary<string, Row> Targets(IEnumerable<Row> rows) =>
         rows.Where(r => !r.Dirty && !string.IsNullOrWhiteSpace(r.Commit))
-            .GroupBy(r => r.App, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(r => MeshBuildReport.CoreApp(r.App), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.PublishedUtc ?? DateTime.MinValue).ThenByDescending(r => r.ReportedUtc).First(),
                 StringComparer.OrdinalIgnoreCase);
 
@@ -52,7 +53,7 @@ public sealed class MeshBuilds(MeshConfig config, int connectTimeoutSeconds = 0)
     {
         var all = rows.ToList();
         var targets = Targets(all);
-        return [.. all.Where(r => targets.TryGetValue(r.App, out var t) && !string.Equals(r.Commit, t.Commit, StringComparison.OrdinalIgnoreCase))];
+        return [.. all.Where(r => targets.TryGetValue(MeshBuildReport.CoreApp(r.App), out var t) && !string.Equals(r.Commit, t.Commit, StringComparison.OrdinalIgnoreCase))];
     }
 
     private SqlConnection Open()

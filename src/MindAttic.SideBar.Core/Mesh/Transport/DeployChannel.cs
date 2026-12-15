@@ -180,7 +180,7 @@ public static class DeployChannel
     {
         here ??= Platform.Os.CurrentRuntimeId;
         if (!string.Equals(RidOf(manifest), here, StringComparison.OrdinalIgnoreCase)) return $"the build is for {RidOf(manifest)} and this node runs {here}";
-        if (!MeshBuildReport.CoreApps.Contains(manifest.App, StringComparer.Ordinal)) return $"'{manifest.App}' isn't a core app";
+        if (!MeshBuildReport.IsCoreApp(manifest.App)) return $"'{manifest.App}' isn't a core app";
         if (!Sha.IsMatch(manifest.Commit)) return $"'{manifest.Commit}' isn't a commit hash";
         if (manifest.Files is not { Count: > 0 }) return "the manifest names no files";
         if (manifest.Files.Any(f => f.Size < 0) || manifest.Files.Sum(f => f.Size) > options.MaxBuildBytes) return $"the build is over this node's {options.MaxBuildBytes}-byte limit";

@@ -3,11 +3,11 @@
     One-click setup of a MindAttic SideBar mesh node: this computer, the next one, and every one after
     (docs/MESH_ARCHITECTURE.md b and g, M.ORCH-T2559). Double-click Setup-Node.cmd, or on a fresh PC run in PowerShell:
 
-        irm https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main/setup-node.ps1 | iex
+        irm https://raw.githubusercontent.com/mindattic/MindAttic.Orchestrator/main/setup-node.ps1 | iex
 
     or, to set up and join the mesh in one pasted line (the dashboard's Add machine hands out this form, M.ORCH-T5017):
 
-        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main/setup-node.ps1))) -JoinCode <code> -Via <machine>
+        & ([scriptblock]::Create((irm https://raw.githubusercontent.com/mindattic/MindAttic.Orchestrator/main/setup-node.ps1))) -JoinCode <code> -Via <machine>
 
 .DESCRIPTION
     Every step checks first and does only what is missing, so it is safe to run again, and safe on a machine that already
@@ -48,7 +48,7 @@
          reaches only the two shared databases, over the tailnet, with data rights only (never db_owner). An existing
          database.json is never overwritten: one that points at another server stops setup. The Orchestrator's own store
          stays SQLite.
-      7. MindAttic.Vault, MindAttic.Tickets, MindAttic.SideBar, MindAttic.Launcher and MindAttic.Scheduler deployed,
+      7. MindAttic.Vault, MindAttic.Tickets, MindAttic.Orchestrator, MindAttic.Launcher and MindAttic.Scheduler deployed,
          each with its own run.ps1, and the Scheduler's install.ps1 registering its jobs (every node runs them; each job's
          scope says where it does work, M.SCHD-T150); then the
          owner step: the shared mesh schema and its row-ownership triggers applied as the server's administrator through
@@ -181,7 +181,7 @@ $ProgressPreference = 'SilentlyContinue'
 # account, so Register-ScheduledTask and icacls fail (M.ORCH-T2765). Take the domain from the signed-in identity itself; the
 # app installers setup starts inherit the corrected value.
 $env:USERDOMAIN = ([Security.Principal.WindowsIdentity]::GetCurrent().Name -split '\\')[0]
-$RawBase ='https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main'
+$RawBase ='https://raw.githubusercontent.com/mindattic/MindAttic.Orchestrator/main'
 $LogDir = 'C:\MindAttic-Setup'
 $null = New-Item -ItemType Directory -Force -Path $LogDir
 
@@ -223,7 +223,7 @@ if (-not $MeshQuicPort -or -not $MeshPunchPort) {
     if (-not $MeshQuicPort) { $MeshQuicPort = $meshPorts.Quic }
     if (-not $MeshPunchPort) { $MeshPunchPort = $meshPorts.Punch }
 }
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.SideBar', 'MindAttic.Scheduler')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Orchestrator', 'MindAttic.Scheduler')
 $TicketsCli = Join-Path $env:USERPROFILE '.dotnet\tools\tickets.exe'
 $VaultExe = Join-Path $env:LOCALAPPDATA 'MindAttic\Vault.Desktop\MindAttic.Vault.Desktop.Wpf.exe'
 $Tailscale = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
@@ -859,7 +859,7 @@ function Ensure-NodeApps {
     $vaultMissing = -not (Test-Path $VaultExe)
     $schedulerMissing = -not (Test-Path (Join-Path $script:ReleaseFolder 'MindAttic.Scheduler\mindattic-scheduler.exe'))
     if ((Test-Path $OrchestratorCli) -and -not $Redeploy -and -not $vaultMissing -and -not $schedulerMissing) { Done 'Apps: installed already (-Redeploy runs their run.ps1 again).'; return }
-    $apps = if ($Redeploy -or -not (Test-Path $OrchestratorCli)) { @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.SideBar', 'MindAttic.Launcher', 'MindAttic.Scheduler') }
+    $apps = if ($Redeploy -or -not (Test-Path $OrchestratorCli)) { @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Orchestrator', 'MindAttic.Launcher', 'MindAttic.Scheduler') }
         else { @(@('MindAttic.Vault') | Where-Object { $vaultMissing }) + @(@('MindAttic.Scheduler') | Where-Object { $schedulerMissing }) }
     foreach ($repo in $apps) { Install-App $repo }
     Update-PathFromRegistry

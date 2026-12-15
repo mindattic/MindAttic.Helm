@@ -250,10 +250,9 @@ public sealed class JsonStoreTests
         var scratch = Environment.GetEnvironmentVariable(OrchestratorDb.EnvVar);
         var worktree = Path.Combine(Path.GetDirectoryName(dir)!, "MindAttic.worktrees", "MindAttic.SideBar", "M.ORCH-T1");
         Directory.CreateDirectory(Path.Combine(worktree, "data"));
-        // The SideBar checkout's, or the Orchestrator one's while SideBar's has no database (M.ORCH-T4939).
+        // The MindAttic.Orchestrator checkout's, or one under the repo's earlier names while only that one has a database (M.ORCH-T5276).
         var root = MindAttic.Tickets.Workspace.DefaultRoot;
-        var checkout = Directory.Exists(Path.Combine(root, MindAttic.SideBar.Platform.SideBarNames.Product))
-            || Directory.Exists(Path.Combine(root, MindAttic.SideBar.Platform.SideBarNames.Legacy));
+        var checkout = MindAttic.SideBar.Platform.SideBarNames.RepoFolders.Any(n => Directory.Exists(Path.Combine(root, n)));
         var before = Environment.CurrentDirectory;
         try
         {

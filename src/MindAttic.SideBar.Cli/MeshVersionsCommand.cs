@@ -51,7 +51,7 @@ internal sealed class MeshVersionsCommand : Command<MeshVersionsCommand.Settings
                 : $"[yellow]No builds: the shared database is older than schema v{MeshBuilds.SchemaVersion}. {Markup.Escape(MeshSchema.UpdateNotice)}[/]");
             return 0;
         }
-        var apps = MeshBuildReport.CoreApps.Concat(rows.Select(r => r.App)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var apps = MeshBuildReport.CoreApps.Concat(rows.Select(r => MeshBuildReport.CoreApp(r.App))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var table = new Table().Border(TableBorder.Rounded).AddColumn("Node").AddColumn("OS").AddColumn("Path");
         foreach (var app in apps) table.AddColumn(Markup.Escape(app.Replace("MindAttic.", "")));
         foreach (var machine in rows.Select(r => r.Machine).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase))
@@ -59,7 +59,7 @@ internal sealed class MeshVersionsCommand : Command<MeshVersionsCommand.Settings
             var cells = new List<string> { Markup.Escape(machine), os.GetValueOrDefault(machine) is { } rid ? Markup.Escape(rid) : "[grey]?[/]", PathCell(paths.GetValueOrDefault(machine)) };
             foreach (var app in apps)
             {
-                var row = rows.FirstOrDefault(r => string.Equals(r.Machine, machine, StringComparison.OrdinalIgnoreCase) && string.Equals(r.App, app, StringComparison.OrdinalIgnoreCase));
+                var row = rows.FirstOrDefault(r => string.Equals(r.Machine, machine, StringComparison.OrdinalIgnoreCase) && string.Equals(MeshBuildReport.CoreApp(r.App), app, StringComparison.OrdinalIgnoreCase));
                 cells.Add(row is null ? "[grey]-[/]" : Cell(row, behind.Contains(row)));
             }
             table.AddRow(cells.ToArray());

@@ -86,23 +86,34 @@ public sealed class MeshBuildReportTests
     public void Keeper_reports_the_install_folders_sidecar_over_a_checkout_head()
     {
         // M.ORCH-T2909: a node whose checkout is ahead of the commit it deployed reports the deployed one, and its dirty flag.
-        var dir = App("MindAttic.SideBar", """{ "commit": "126b6e61dad43d1a62ad6e12fee0ac7f255af4ad", "dirty": true }""");
+        var dir = App("MindAttic.Orchestrator", """{ "commit": "126b6e61dad43d1a62ad6e12fee0ac7f255af4ad", "dirty": true }""");
         Directory.CreateDirectory(Path.Combine(dir, ".git"));
         File.WriteAllText(Path.Combine(dir, ".git", "HEAD"), "6549d09c0000000000000000000000000000000\n");
         var calls = new List<(string App, string Commit, bool Dirty)>();
         new MeshBuildReport.Keeper().Pass((app, commit, _, dirty, _) => { calls.Add((app, commit, dirty)); return true; }, root);
-        Assert.That(calls, Is.EqualTo(new[] { ("MindAttic.SideBar", "126b6e61dad43d1a62ad6e12fee0ac7f255af4ad", true) }));
+        Assert.That(calls, Is.EqualTo(new[] { ("MindAttic.Orchestrator", "126b6e61dad43d1a62ad6e12fee0ac7f255af4ad", true) }));
     }
 
     [Test]
     public void Keeper_labels_the_orchestrator_with_the_sidecars_version_over_a_stale_exe()
     {
         // M.ORCH-T3035: the install folder's exe (here none at all) can still be the previous build; the sidecar's vN is the built commit's.
-        App("MindAttic.SideBar", """{ "repo": "MindAttic.SideBar", "commit": "224b0ba34e1f19da0b6d09c5b47845431a46fc06", "dirty": false, "version": "v538" }""");
+        App("MindAttic.Orchestrator", """{ "repo": "MindAttic.SideBar", "commit": "224b0ba34e1f19da0b6d09c5b47845431a46fc06", "dirty": false, "version": "v538" }""");
         App("MindAttic.Vault", """{ "commit": "abc", "version": "1.2.3" }""");
         var labels = new List<(string App, string? Label)>();
         new MeshBuildReport.Keeper().Pass((app, _, label, _, _) => { labels.Add((app, label)); return true; }, root);
-        Assert.That(labels, Is.EquivalentTo(new (string, string?)[] { ("MindAttic.Vault", null), ("MindAttic.SideBar", "v538") }));
+        Assert.That(labels, Is.EquivalentTo(new (string, string?)[] { ("MindAttic.Vault", null), ("MindAttic.Orchestrator", "v538") }));
+    }
+
+    [TestCase("MindAttic.Orchestrator")]
+    [TestCase("MindAttic.SideBar")]
+    [TestCase("MindAttic.Helm")]
+    public void The_repos_earlier_names_still_mean_its_core_app(string app)
+    {
+        // M.ORCH-T5276: --app and an older peer's manifest or mesh_builds row may still say MindAttic.SideBar or MindAttic.Helm.
+        Assert.That(MeshBuildReport.IsCoreApp(app), Is.True);
+        Assert.That(MeshBuildReport.CoreApp(app), Is.EqualTo("MindAttic.Orchestrator"));
+        Assert.That(MeshBuildReport.InstallFolder(app), Is.EqualTo("MindAttic.Orchestrator"));
     }
 
     [Test]

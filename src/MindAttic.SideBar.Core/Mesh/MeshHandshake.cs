@@ -122,7 +122,7 @@ public static class MeshHandshake
         var seen = new List<string>();
         foreach (var (app, commit) in expected)
         {
-            var row = f.Builds.FirstOrDefault(r => string.Equals(r.App, app, StringComparison.OrdinalIgnoreCase));
+            var row = f.Builds.FirstOrDefault(r => string.Equals(MeshBuildReport.CoreApp(r.App), MeshBuildReport.CoreApp(app), StringComparison.OrdinalIgnoreCase));
             if (row is null) return new(BuildsStep, false, $"{node} hasn't reported a build of {app}.");
             if (!row.Commit.StartsWith(commit, StringComparison.OrdinalIgnoreCase))
                 return new(BuildsStep, false, $"{node} runs {app} at {Short(row.Commit)}, not {Short(commit)}.");

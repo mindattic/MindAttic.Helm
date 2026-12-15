@@ -44,11 +44,8 @@ public sealed partial class MachineSetup(Action<string> say, string? workspaceRo
     /// <summary>The folder holding every project's checkout, which setup clones into and scans.</summary>
     public string WorkspaceRoot { get; } = workspaceRoot ?? OrchestratorOptions.Load().WorkspaceRoot;
 
-    /// <summary>The SideBar checkout, or the MindAttic.Orchestrator one while this machine has no SideBar checkout yet (M.ORCH-T4939).</summary>
-    private string OrchestratorRepo =>
-        Path.Combine(WorkspaceRoot, Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.SideBar.Platform.SideBarNames.Product))
-            || !Directory.Exists(Path.Combine(WorkspaceRoot, MindAttic.SideBar.Platform.SideBarNames.Engine))
-            ? MindAttic.SideBar.Platform.SideBarNames.Product : MindAttic.SideBar.Platform.SideBarNames.Engine);
+    /// <summary>This repo's checkout, MindAttic.Orchestrator, or one under an earlier name while this machine's isn't renamed yet (M.ORCH-T5276).</summary>
+    private string OrchestratorRepo => MindAttic.SideBar.Platform.SideBarNames.RepoCheckout(WorkspaceRoot);
     private string TicketsRepo => Path.Combine(WorkspaceRoot, "MindAttic.Tickets");
 
     // ---- the PC: hand off to the host, then watch it ----

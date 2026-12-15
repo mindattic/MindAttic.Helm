@@ -14,13 +14,26 @@ namespace MindAttic.SideBar.Mesh;
 public static class MeshBuildReport
 {
     /// <summary>The apps every mesh node runs the same build of (M.ORCH-T2735).</summary>
-    public static readonly string[] CoreApps = ["MindAttic.Vault", "MindAttic.Tickets", MindAttic.SideBar.Platform.SideBarNames.Product, "MindAttic.Launcher", "MindAttic.Scheduler"];
+    public static readonly string[] CoreApps = ["MindAttic.Vault", "MindAttic.Tickets", MindAttic.SideBar.Platform.SideBarNames.Repo, "MindAttic.Launcher", "MindAttic.Scheduler"];
 
-    /// <summary>The folder under the Release folder that <paramref name="app"/> is installed in: its own name, except SideBar's, which
-    /// installs the engine into the Orchestrator's folder, <c>MindAttic.Orchestrator</c> (M.ORCH-T4971). The repo, and so the app's
-    /// key here, stays <c>MindAttic.SideBar</c>.</summary>
+    /// <summary>The core app <paramref name="app"/> means: itself, or this repo's <see cref="MindAttic.SideBar.Platform.SideBarNames.Repo"/>
+    /// for one of its earlier names (<see cref="MindAttic.SideBar.Platform.SideBarNames.LegacyRepos"/>), which <c>--app</c> still takes and a
+    /// peer on an older build still sends (M.ORCH-T5276).</summary>
+    public static string CoreApp(string app) =>
+        MindAttic.SideBar.Platform.SideBarNames.LegacyRepos.Contains(app, StringComparer.Ordinal) ? MindAttic.SideBar.Platform.SideBarNames.Repo : app;
+
+    /// <summary>Whether <paramref name="app"/> names a core app, under its name or an earlier one (<see cref="CoreApp"/>).</summary>
+    public static bool IsCoreApp(string app) => CoreApps.Contains(CoreApp(app), StringComparer.Ordinal);
+
+    /// <summary>The folder under the Release folder that <paramref name="app"/> is installed in: its own name, which for this repo is
+    /// the engine's, <c>MindAttic.Orchestrator</c> (M.ORCH-T4971), under any of the repo's names.</summary>
     public static string InstallFolder(string app) =>
-        app == MindAttic.SideBar.Platform.SideBarNames.Product ? MindAttic.SideBar.Platform.SideBarNames.Engine : app;
+        CoreApp(app) == MindAttic.SideBar.Platform.SideBarNames.Repo ? MindAttic.SideBar.Platform.SideBarNames.Engine : app;
+
+    /// <summary><paramref name="app"/>'s checkout in <paramref name="workspace"/>: its own folder, or for this repo
+    /// <see cref="MindAttic.SideBar.Platform.SideBarNames.RepoCheckout"/>, which falls back to the repo's earlier folder names.</summary>
+    public static string Checkout(string workspace, string app) =>
+        CoreApp(app) == MindAttic.SideBar.Platform.SideBarNames.Repo ? MindAttic.SideBar.Platform.SideBarNames.RepoCheckout(workspace) : Path.Combine(workspace, app);
 
     public const string SidecarName = ".publish.json";
 
@@ -60,13 +73,13 @@ public static class MeshBuildReport
         if (sidecar?.Version is { } built) return built;
         try
         {
-            var main = app == MindAttic.SideBar.Platform.SideBarNames.Product ? MindAttic.SideBar.Platform.SideBarNames.Daemon : app;
+            var main = CoreApp(app) == MindAttic.SideBar.Platform.SideBarNames.Repo ? MindAttic.SideBar.Platform.SideBarNames.Daemon : app;
             var exe = Directory.EnumerateFiles(appDir, "*.exe")
                 .OrderBy(f => string.Equals(Path.GetFileNameWithoutExtension(f), main, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
                 .ThenBy(f => f, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
             if (exe is null) return null;
             var info = FileVersionInfo.GetVersionInfo(exe);
-            if (app == MindAttic.SideBar.Platform.SideBarNames.Product) return info.FileMajorPart > 0 ? $"v{info.FileMajorPart}" : null;
+            if (CoreApp(app) == MindAttic.SideBar.Platform.SideBarNames.Repo) return info.FileMajorPart > 0 ? $"v{info.FileMajorPart}" : null;
             var version = (info.ProductVersion ?? info.FileVersion)?.Split('+')[0].Trim();
             return string.IsNullOrEmpty(version) ? null : version;
         }

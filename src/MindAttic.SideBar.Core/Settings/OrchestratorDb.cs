@@ -34,27 +34,29 @@ public sealed class OrchestratorDb(string path)
     public const string EnvVar = "MINDATTIC_ORCHESTRATOR_DB";
 
     /// <summary>The database every process uses: <see cref="EnvVar"/> when set, else the main checkout's
-    /// <c>MindAttic.SideBar\data\orchestrator.db</c> under <paramref name="workspaceRoot"/> (never a worktree's), or the
-    /// <c>MindAttic.Orchestrator</c> checkout's while the SideBar one has none (M.ORCH-T4939).</summary>
+    /// <c>MindAttic.Orchestrator\data\orchestrator.db</c> under <paramref name="workspaceRoot"/> (never a worktree's), or a
+    /// checkout's under one of the repo's earlier names (<see cref="Platform.SideBarNames.LegacyRepos"/>) while only that one has
+    /// the file (M.ORCH-T5276). A folder holding the repo's solution goes first, so an archived MindAttic.Orchestrator.Legacy still
+    /// named MindAttic.Orchestrator on a machine not renamed yet loses to its MindAttic.SideBar checkout.</summary>
     public static string DefaultPath(string? workspaceRoot = null)
     {
         if (Environment.GetEnvironmentVariable(EnvVar) is { Length: > 0 } env) return env;
         var root = workspaceRoot ?? MindAttic.Tickets.Workspace.DefaultRoot;
         var relative = RelativePath.Replace('/', System.IO.Path.DirectorySeparatorChar);
-        var sidebar = System.IO.Path.Combine(root, MindAttic.SideBar.Platform.SideBarNames.Product, relative);
-        var legacy = System.IO.Path.Combine(root, MindAttic.SideBar.Platform.SideBarNames.Engine, relative);
-        return !System.IO.File.Exists(sidebar) && System.IO.File.Exists(legacy) ? legacy : sidebar;
+        return MindAttic.SideBar.Platform.SideBarNames.RepoFolders.Select(n => System.IO.Path.Combine(root, n))
+                .OrderBy(d => System.IO.File.Exists(System.IO.Path.Combine(d, MindAttic.SideBar.Platform.SideBarNames.Solution)) ? 0 : 1)
+                .Select(d => System.IO.Path.Combine(d, relative)).FirstOrDefault(System.IO.File.Exists)
+            ?? System.IO.Path.Combine(MindAttic.SideBar.Platform.SideBarNames.RepoCheckout(root), relative);
     }
 
-    /// <summary>Whether <paramref name="workspaceRoot"/> holds a SideBar checkout, or the Orchestrator's it continues.</summary>
+    /// <summary>Whether <paramref name="workspaceRoot"/> holds this repo's checkout, under its name or an earlier one.</summary>
     private static bool HasCheckout(string workspaceRoot) =>
-        System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.SideBar.Platform.SideBarNames.Product))
-        || System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, MindAttic.SideBar.Platform.SideBarNames.Engine));
+        MindAttic.SideBar.Platform.SideBarNames.RepoFolders.Any(n => System.IO.Directory.Exists(System.IO.Path.Combine(workspaceRoot, n)));
 
     /// <summary>
     /// The database <see cref="JsonStore"/> keeps the orchestrator's settings and state in (M.ORCH-T524): <see cref="DefaultPath"/>
     /// under the default workspace, found before any setting is read (the workspace root is itself a setting). On a machine
-    /// without a MindAttic.SideBar (or MindAttic.Orchestrator) checkout there, so no repo to commit it to, a machine-local <c>orchestrator.db</c> in
+    /// without a MindAttic.Orchestrator (or MindAttic.SideBar) checkout there, so no repo to commit it to, a machine-local <c>orchestrator.db</c> in
     /// <paramref name="fallbackDirectory"/> (the store's folder under <c>%APPDATA%</c>). The hooks find it the same way
     /// (<see cref="Setup.AgentGate"/>).
     /// </summary>

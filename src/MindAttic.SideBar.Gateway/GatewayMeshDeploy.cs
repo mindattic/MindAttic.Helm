@@ -60,7 +60,7 @@ internal static class GatewayMeshDeploy
     public static string? Malformed(MeshDeployRequest? request)
     {
         if (request?.Node is not { Length: > 0 and <= 64 } node || !node.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_')) return "node isn't a machine name";
-        if (request.App is not { } app || !MeshBuildReport.CoreApps.Contains(app, StringComparer.Ordinal)) return "app isn't a core app";
+        if (request.App is not { } app || !MeshBuildReport.IsCoreApp(app)) return "app isn't a core app";
         if (request.Commit is not { } commit || !Sha.IsMatch(commit)) return "commit isn't a commit hash";
         if (request.Version < 0) return "version is negative";
         if (request.Rid is { } rid && !DeployChannel.IsRid(rid)) return "rid isn't a runtime identifier";

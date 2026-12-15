@@ -382,7 +382,8 @@ function Test-StagedBuild {
     $manifestFile = "$root.manifest.json"
     $manifest = try { Get-Content -LiteralPath $manifestFile -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null }
     if (-not $manifest -or -not $manifest.files) { throw "-Staged $root has no manifest ($manifestFile); nothing was installed." }
-    if ($manifest.app -ne 'MindAttic.SideBar') { throw "$manifestFile is a build of '$($manifest.app)', not MindAttic.SideBar; nothing was installed." }
+    # The repo's app name, MindAttic.Orchestrator, or an earlier one an older peer's manifest still carries (M.ORCH-T5276).
+    if (@('MindAttic.Orchestrator', 'MindAttic.SideBar', 'MindAttic.Helm') -notcontains $manifest.app) { throw "$manifestFile is a build of '$($manifest.app)', not MindAttic.Orchestrator; nothing was installed." }
     $built = "$($manifest.commit)"
     if ($built -notmatch '^[0-9A-Fa-f]{7,40}$') { throw "$manifestFile names no commit; nothing was installed." }
     if ($Commit -and -not ($built.StartsWith($Commit, [StringComparison]::OrdinalIgnoreCase) -or $Commit.StartsWith($built, [StringComparison]::OrdinalIgnoreCase))) {

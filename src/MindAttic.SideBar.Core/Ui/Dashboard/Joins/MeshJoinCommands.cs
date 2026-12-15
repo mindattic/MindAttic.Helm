@@ -32,7 +32,7 @@ public sealed record MeshRefuseCommand(string Key)
 public static class MeshJoinCommands
 {
     /// <summary>Where a new PC's setup comes from: setup-node.ps1 on the repo's main.</summary>
-    public const string SetupUrl = "https://raw.githubusercontent.com/mindattic/MindAttic.SideBar/main/setup-node.ps1";
+    public const string SetupUrl = "https://raw.githubusercontent.com/mindattic/MindAttic.Orchestrator/main/setup-node.ps1";
 
     /// <summary>Declares and handles invite, approve and refuse on <paramref name="commands"/>.</summary>
     public static void Add(DashboardCommands commands, DashboardModel model, MeshJoinsModel joins)

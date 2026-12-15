@@ -121,12 +121,13 @@ public static class WorkspaceBootstrap
     }
 
     /// <summary>The apps in a workspace: repos with a run.ps1 at the root (the house way to install one). The
-    /// orchestrator itself (the MindAttic.SideBar checkout that builds the engine, or the MindAttic.Orchestrator one) is left out: it installs itself, and
-    /// redeploying would stop the running copy.</summary>
+    /// orchestrator itself (the MindAttic.Orchestrator checkout that builds the engine, under any of its names) is left out: it installs itself, and
+    /// redeploying would stop the running copy. So is the archived MindAttic.Orchestrator.Legacy, whose run.ps1 would install the old engine over it.</summary>
     public static IReadOnlyList<string> Apps(string folder) =>
         [.. Directory.EnumerateDirectories(folder)
-            .Where(d => File.Exists(Path.Combine(d, "run.ps1")) && !new[] { MindAttic.SideBar.Platform.SideBarNames.Product, MindAttic.SideBar.Platform.SideBarNames.Engine }
-                .Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase))
+            .Where(d => File.Exists(Path.Combine(d, "run.ps1"))
+                && !MindAttic.SideBar.Platform.SideBarNames.RepoFolders.Append(MindAttic.SideBar.Platform.SideBarNames.Repo + ".Legacy")
+                    .Contains(Path.GetFileName(d), StringComparer.OrdinalIgnoreCase))
             .Select(Path.GetFileName)
             .Order(StringComparer.OrdinalIgnoreCase)!];
 

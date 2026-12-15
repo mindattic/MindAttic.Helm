@@ -1142,22 +1142,25 @@ public static class AgentGate
     /// a Python set.</summary>
     private static string LocalTablesPython => string.Join(", ", Settings.OrchestratorDb.LocalTables.Select(n => "\"" + n + "\""));
 
+    /// <summary>The folder names this repo's checkout may have (<see cref="Platform.SideBarNames.RepoFolders"/>), as the items of a
+    /// Python tuple.</summary>
+    private static string RepoFoldersPython => string.Join(", ", Platform.SideBarNames.RepoFolders.Select(n => "\"" + n + "\"")) + ",";
+
     internal static string WorkspacePython => $$"""
         # The orchestrator's database (M.ORCH-T524), found as OrchestratorDb.StatePath finds it: MINDATTIC_ORCHESTRATOR_DB when
         # set, else the main checkout's data/orchestrator.db under the default workspace (never a worktree's copy): the
-        # MindAttic.SideBar checkout's, or the MindAttic.Orchestrator one's while SideBar's has none (M.ORCH-T4939); else the
-        # machine-local one in the store's folder under %APPDATA%, the engine's, the Orchestrator's, always (M.ORCH-T4966).
+        # MindAttic.Orchestrator checkout's, or one under the repo's earlier names (MindAttic.SideBar, MindAttic.Helm) while
+        # only that one has the file (M.ORCH-T5276), a folder holding the repo's solution first; else the machine-local one in
+        # the store's folder under %APPDATA%, the engine's, the Orchestrator's, always (M.ORCH-T4966).
         ORCH_DIR = Path(os.environ.get("APPDATA", "")) / "MindAttic" / "{{Platform.SideBarNames.Engine}}"
         def orchestrator_db():
             if os.environ.get("{{Settings.OrchestratorDb.EnvVar}}"):
                 return os.environ["{{Settings.OrchestratorDb.EnvVar}}"]
-            sidebar = Path(r"{{SetupWorkspace}}") / "MindAttic.SideBar"
-            legacy = Path(r"{{SetupWorkspace}}") / "MindAttic.Orchestrator"
-            if sidebar.is_dir() or legacy.is_dir():
-                db = sidebar / "data" / "orchestrator.db"
-                if not db.exists() and (legacy / "data" / "orchestrator.db").exists():
-                    db = legacy / "data" / "orchestrator.db"
-                return str(db)
+            checkouts = sorted((Path(r"{{SetupWorkspace}}") / name for name in ({{RepoFoldersPython}})),
+                               key=lambda c: not (c / "{{Platform.SideBarNames.Solution}}").exists())
+            if any(c.is_dir() for c in checkouts):
+                return str(next((c / "data" / "orchestrator.db" for c in checkouts if (c / "data" / "orchestrator.db").exists()),
+                                next(c for c in checkouts if c.is_dir()) / "data" / "orchestrator.db"))
             return str(ORCH_DIR / "orchestrator.db")
         ORCH_DB = orchestrator_db()
         # The untracked machine-local file beside it (OrchestratorDb.LocalPath, M.ORCH-T3037): the volatile state rows are kept

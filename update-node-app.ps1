@@ -36,7 +36,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.SideBar', 'MindAttic.Scheduler')
+$CoreRepos = @('MindAttic.Vault', 'MindAttic.Tickets', 'MindAttic.Launcher', 'MindAttic.Orchestrator', 'MindAttic.Scheduler')
+# This repo's earlier names (M.ORCH-T5276): taken as -App, and looked for as its checkout's folder after MindAttic.Orchestrator.
+$LegacyRepos = @('MindAttic.SideBar', 'MindAttic.Helm')
+if ($LegacyRepos -contains $App) { $App = 'MindAttic.Orchestrator' }
 $SetupFile = Join-Path $env:LOCALAPPDATA 'MindAttic\Setup\setup.json'
 $setup = try { if (Test-Path $SetupFile) { Get-Content $SetupFile -Raw | ConvertFrom-Json } } catch { $null }
 
@@ -64,6 +67,11 @@ if ($Commit -notmatch '^[0-9A-Fa-f]{7,40}$') { Stop-Update 1 "'$Commit' isn't a 
 $workspace = if ($env:MINDATTIC_WORKSPACE) { $env:MINDATTIC_WORKSPACE } else { $setup.Workspace }
 if (-not $workspace) { Stop-Update 1 'No workspace: MINDATTIC_WORKSPACE is unset and setup.json has no Workspace (run setup-node.ps1).' }
 $checkout = Join-Path $workspace $App
+if ($App -eq 'MindAttic.Orchestrator') {
+    # The checkout holding the solution, so an archived MindAttic.Orchestrator.Legacy still named MindAttic.Orchestrator isn't taken for it.
+    $found = @(@($App) + $LegacyRepos | ForEach-Object { Join-Path $workspace $_ } | Where-Object { Test-Path (Join-Path $_ 'MindAttic.SideBar.slnx') })
+    if ($found) { $checkout = $found[0] }
+}
 if (-not (Test-Path (Join-Path $checkout '.git'))) { Stop-Update 2 "$checkout isn't a git checkout of $App." }
 
 # Files the app writes itself (M.ORCH-T2815): its own live database, the dump of its shared tables (M.ORCH-T524) and the user
@@ -173,7 +181,7 @@ function Initialize-OrchestratorBuild([string]$checkout) {
 
 $run = Join-Path $checkout 'run.ps1'
 if (-not (Test-Path $run)) { Stop-Update 8 "$App has no run.ps1." }
-if ($App -eq 'MindAttic.SideBar' -and -not $Staged) { Initialize-OrchestratorBuild $checkout }
+if ($App -eq 'MindAttic.Orchestrator' -and -not $Staged) { Initialize-OrchestratorBuild $checkout }
 $runArgs = @('-Redeploy')
 # A run.ps1 that builds origin/main rather than its checkout (SideBar's) builds exactly -Commit (M.ORCH-T2739).
 if ((Get-Command $run).Parameters.ContainsKey('Commit')) { $runArgs += @('-Commit', $sha) }
@@ -189,7 +197,7 @@ if ($LASTEXITCODE -ne 0) { Stop-Update 9 "$App's run.ps1 -Redeploy failed (exit 
 
 # SideBar's deploy leaves a 'MindAttic.SideBar v<N>.lnk' on this user's desktop (run.ps1 Write-VersionShortcut,
 # M.ORCH-T2744), N the installed exe's version; run.ps1's own output isn't seen over ssh, so it is confirmed here (M.ORCH-T2910).
-if ($App -eq 'MindAttic.SideBar') {
+if ($App -eq 'MindAttic.Orchestrator') {
     $desktops = @([Environment]::GetFolderPath('DesktopDirectory'), [Environment]::GetFolderPath('CommonDesktopDirectory')) |
         Where-Object { $_ -and (Test-Path -LiteralPath $_) }
     $shell = New-Object -ComObject WScript.Shell
