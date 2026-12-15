@@ -1,10 +1,13 @@
 import type { MenuItemModel, TrayModel } from "@mindattic/electron-main";
+import { hotkeyLabel, type SlideSettings } from "./slide";
 
 /** The tray menu's command ids; New CLI is the renderer's own command, run there as a menu click. */
 export const TRAY_IDS = {
   show: "orchestrator.tray.show",
   newCli: "orchestrator.newCli",
   restartDaemon: "orchestrator.daemon.restart",
+  slideCover: "orchestrator.tray.slideCover",
+  slideHotkey: "orchestrator.tray.slideHotkey",
   exit: "orchestrator.tray.exit",
 } as const;
 
@@ -26,7 +29,7 @@ export const TRAY_DAEMON_LINE = "orchestrator.tray.daemon";
  * WPF's tray menu (Tray.BuildMenu): the Daemon: running or Daemon: down line, Show (its Open Dashboard), New CLI, Restart
  * Daemon, enabled only while the daemon is down, then Exit, the only way to quit. Not read yet, the line is left out.
  */
-export function trayMenu(daemonRunning: DaemonState = null): MenuItemModel[] {
+export function trayMenu(daemonRunning: DaemonState = null, slide?: SlideSettings): MenuItemModel[] {
   return [
     ...(daemonRunning === null
       ? []
@@ -37,6 +40,14 @@ export function trayMenu(daemonRunning: DaemonState = null): MenuItemModel[] {
     { id: TRAY_IDS.show, label: "Show" },
     { id: TRAY_IDS.newCli, label: "New CLI…" },
     { id: TRAY_IDS.restartDaemon, label: "Restart Daemon", enabled: daemonRunning === false },
+    // The slide-in sidebar's settings (M.ORCH-T5119, M.ORCH-T5120), only while Helm is the slide-in.
+    ...(slide
+      ? [
+          { type: "separator" as const },
+          { id: TRAY_IDS.slideCover, label: "Dim the desktop behind the sidebar", type: "checkbox" as const, checked: slide.cover },
+          { id: TRAY_IDS.slideHotkey, label: `Slide-in hotkey: ${hotkeyLabel(slide.hotkey)} (edit…)` },
+        ]
+      : []),
     { type: "separator" },
     { id: TRAY_IDS.exit, label: "Exit" },
   ];
@@ -47,10 +58,10 @@ export const trayToolTip = (daemonRunning: DaemonState = null): string =>
   daemonRunning === null ? TRAY_TOOLTIP : `${TRAY_TOOLTIP} - daemon ${daemonRunning ? "running" : "down"}`;
 
 /** The kit tray model for an icon at `icon`. */
-export const trayModel = (icon: string, daemonRunning: DaemonState = null): TrayModel => ({
+export const trayModel = (icon: string, daemonRunning: DaemonState = null, slide?: SlideSettings): TrayModel => ({
   icon,
   toolTip: trayToolTip(daemonRunning),
-  menu: trayMenu(daemonRunning),
+  menu: trayMenu(daemonRunning, slide),
 });
 
 /** What a tray click does in Main: show the window, show it and run a renderer command, or quit. */
@@ -58,6 +69,8 @@ export type TrayAction =
   | { readonly kind: "show" }
   | { readonly kind: "run"; readonly command: string }
   | { readonly kind: "exit" }
+  | { readonly kind: "slideCover" }
+  | { readonly kind: "slideHotkey" }
   | undefined;
 
 export function trayAction(id: string): TrayAction {
@@ -69,6 +82,10 @@ export function trayAction(id: string): TrayAction {
       return { kind: "run", command: id };
     case TRAY_IDS.exit:
       return { kind: "exit" };
+    case TRAY_IDS.slideCover:
+      return { kind: "slideCover" };
+    case TRAY_IDS.slideHotkey:
+      return { kind: "slideHotkey" };
     default:
       return undefined;
   }

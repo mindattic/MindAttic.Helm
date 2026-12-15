@@ -89,6 +89,34 @@ void test("each item maps to its action; New CLI runs the renderer's own command
   assert.deepEqual(trayAction(TRAY_IDS.exit), { kind: "exit" });
   assert.deepEqual(trayAction(TRAY_IDS.restartDaemon), { kind: "run", command: "orchestrator.daemon.restart" });
   assert.equal(trayAction("something.else"), undefined);
+  assert.deepEqual(trayAction(TRAY_IDS.slideCover), { kind: "slideCover" });
+  assert.deepEqual(trayAction(TRAY_IDS.slideHotkey), { kind: "slideHotkey" });
+});
+
+void test("while Helm is the slide-in, the menu carries the cover checkbox and the hotkey to edit (M.ORCH-T5119, M.ORCH-T5120)", () => {
+  const items = trayMenu(null, { cover: false, hotkey: "Control+Alt+Space" });
+  assert.deepEqual(
+    items.map((item) => item.label ?? item.type),
+    [
+      "Show",
+      "New CLI…",
+      "Restart Daemon",
+      "separator",
+      "Dim the desktop behind the sidebar",
+      "Slide-in hotkey: Ctrl+Alt+Space (edit…)",
+      "separator",
+      "Exit",
+    ],
+  );
+  const cover = items.find((item) => item.id === TRAY_IDS.slideCover);
+  assert.equal(cover?.type, "checkbox");
+  assert.equal(cover?.checked, false);
+  assert.equal(trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideCover)?.checked, true);
+  assert.equal(
+    trayMenu(null, { cover: true, hotkey: "" }).find((item) => item.id === TRAY_IDS.slideHotkey)?.label,
+    "Slide-in hotkey: off (edit…)",
+  );
+  assert.deepEqual(trayModel("C:/data/tray.png", null, { cover: true, hotkey: "" }).menu, trayMenu(null, { cover: true, hotkey: "" }));
 });
 
 void test("closing hides to the tray unless the app is quitting", () => {

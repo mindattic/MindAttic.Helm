@@ -1,19 +1,19 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { BrowserWindow, screen, type Display, type Input, type Rectangle } from "electron";
-import { SLIDE_CLASS } from "../shared/slide";
+import { BrowserWindow, globalShortcut, screen, type Display, type Input, type Rectangle } from "electron";
+import { edgeDisplay, hotkeyLabel, SLIDE_CLASS, SLIDE_WIDTH, slideBounds, type SlideSettings } from "../shared/slide";
+import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "./slideSettings";
 
 // M.ORCH-T5117: Helm as a slide-in switcher, like a VM or remote-desktop client's edge bar. It waits off screen; resting the
-// pointer on a screen's leftmost pixel column for DWELL_MS slides the sidebar in over a translucent cover that takes every
-// click behind it. Picking something (focus leaves Helm), clicking the cover or pressing Escape slides it away again.
-// MINDATTIC_HELM_FULL_WINDOW=1 keeps the old full window.
+// pointer on a screen's leftmost pixel column for DWELL_MS, or pressing the hotkey (M.ORCH-T5120), slides the sidebar in.
+// Picking something (focus leaves Helm), pressing Escape or the hotkey again slides it away. The translucent cover that takes
+// every click behind it is off by default and turned on from the tray (M.ORCH-T5119); both live in slide.json
+// (slideSettings.ts). MINDATTIC_HELM_FULL_WINDOW=1 keeps the old full window.
 
 /** How long the pointer rests on the left edge before the sidebar slides in. */
 export const DWELL_MS = 500;
 /** How often the pointer is looked at. */
 const POLL_MS = 50;
-/** The sidebar's width. */
-export const SLIDE_WIDTH = 360;
 /** How long the slide takes, and its steps. */
 const SLIDE_MS = 140;
 const SLIDE_STEPS = 7;
@@ -34,26 +34,10 @@ function say(line: string): void {
 /** Whether slide mode is on: always, unless MINDATTIC_HELM_FULL_WINDOW=1. */
 export const slideModeOn = (): boolean => process.env.MINDATTIC_HELM_FULL_WINDOW !== "1";
 
-/** The display whose left edge the point rests on: on its leftmost column, with no other display just left of it. */
-export function edgeDisplay(point: { x: number; y: number }, displays: readonly Display[]): Display | undefined {
-  return displays.find(
-    (d) =>
-      point.x <= d.bounds.x &&
-      point.y >= d.bounds.y &&
-      point.y < d.bounds.y + d.bounds.height &&
-      !displays.some((o) => o !== d && point.x - 1 >= o.bounds.x && point.x - 1 < o.bounds.x + o.bounds.width && point.y >= o.bounds.y && point.y < o.bounds.y + o.bounds.height),
-  );
-}
-
-/** The sidebar's bounds on a work area, slid <paramref name="shown"/> of the way in (0 hidden, 1 in place). */
-export function slideBounds(work: Rectangle, shown: number): Rectangle {
-  const width = Math.min(SLIDE_WIDTH, work.width);
-  return { x: Math.round(work.x - width + width * shown), y: work.y, width, height: work.height };
-}
-
 export interface Slider {
   readonly reveal: () => void;
   readonly conceal: () => void;
+  readonly toggle: () => void;
   readonly dispose: () => void;
 }
 
@@ -64,6 +48,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   let restingSince: number | undefined;
   let work: Rectangle | undefined;
   let cover: BrowserWindow | undefined;
+  ensureSlideSettingsFile();
+  let settings: SlideSettings = readSlideSettings();
 
   const coverWindow = (): BrowserWindow => {
     if (cover && !cover.isDestroyed()) return cover;
@@ -135,9 +121,11 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
     work = (display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())).workArea;
-    const shade = coverWindow();
-    shade.setBounds(work);
-    shade.showInactive();
+    if (settings.cover) {
+      const shade = coverWindow();
+      shade.setBounds(work);
+      shade.showInactive();
+    }
     if (window.isMaximized()) window.unmaximize();
     if (window.isMinimized()) window.restore();
     window.setAlwaysOnTop(true, "pop-up-menu");
@@ -185,6 +173,37 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (!window.webContents.isLoading()) mark();
     window.hide();
   };
+
+  const toggle = () => {
+    if (shown) conceal();
+    else reveal();
+  };
+
+  // The hotkey: registered now, and again whenever slide.json names another one.
+  let hotkey = "";
+  const useHotkey = (wanted: string) => {
+    if (wanted === hotkey) return;
+    if (hotkey !== "") globalShortcut.unregister(hotkey);
+    hotkey = "";
+    if (wanted === "") {
+      say("hotkey off");
+      return;
+    }
+    try {
+      if (globalShortcut.register(wanted, toggle)) {
+        hotkey = wanted;
+        say(`hotkey ${hotkeyLabel(wanted)}`);
+      } else say(`hotkey ${hotkeyLabel(wanted)} is taken by another app; pick another in slide.json`);
+    } catch (error) {
+      say(`hotkey ${JSON.stringify(wanted)} isn't a valid key combination: ${String(error)}`);
+    }
+  };
+  useHotkey(settings.hotkey);
+  const stopWatching = watchSlideSettings((next) => {
+    settings = next;
+    useHotkey(next.hotkey);
+    if (!next.cover) cover?.hide();
+  });
 
   let wired: BrowserWindow | undefined;
   let saidNoWindow = false;
@@ -238,8 +257,11 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   return {
     reveal: () => { reveal(); },
     conceal,
+    toggle,
     dispose: () => {
       clearInterval(poll);
+      stopWatching();
+      if (hotkey !== "") globalShortcut.unregister(hotkey);
       if (moving) clearInterval(moving);
       cover?.destroy();
     },

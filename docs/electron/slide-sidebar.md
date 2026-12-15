@@ -1,0 +1,83 @@
+# The slide-in sidebar
+
+Helm's everyday face (story M.ORCH-T5110). Every CLI is its own process, a TermHost, with its own Windows Terminal window.
+Helm is a separate process that only switches between them. It waits off screen. You call it in, pick a CLI, and it gets out
+of the way, so the screen stays free for the three or so CLIs you are working in. Any other CLI is under two seconds away.
+
+## Using it
+
+| To | Do |
+|---|---|
+| Bring the sidebar in | Rest the pointer on the leftmost pixel column of the leftmost screen for 0.5 s, or press the hotkey (Ctrl+Alt+Space by default) |
+| Put it away | Press Escape, press the hotkey again, or click anywhere outside it |
+| Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
+| Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
+| Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes |
+| Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3 |
+
+### The tree
+
+**Machines › SnowCrash** (this PC, always open). Under it:
+
+- each person (login) with their 5-hour and weekly use as plain bars;
+- under each person, one row per running CLI, then **+ Add**;
+- **Resources**: this PC's CPU, RAM and drives.
+
+Other machines (Omni and peers) are shuttered for now, because they can't be reached reliably yet. To bring them back, set
+`orch.peers` to `on` in the renderer's localStorage.
+
+### Arrange
+
+Each button lays this machine's CLI windows out in that many columns and rows over the screen the pointer is on. CLIs whose
+windows are already open go first, then the rest in tree order, up to as many as the grid holds. Each cell is worked out
+from the screen's work area (`left + i × width / cols`). The cells therefore fill the area exactly and differ by a pixel at
+most. Each window is grown by its invisible resize border so the visible edges meet. On a 5120×1392 work area, 3x2 gives
+cells of 1706 or 1707 by 696 pixels. Every window stays its own process; drag one away and it simply leaves the grid.
+
+## Settings
+
+Kept in `%LOCALAPPDATA%\MindAttic\Helm\slide.json`. A change is picked up within a second, with no restart.
+
+```json
+{
+  "cover": false,
+  "hotkey": "Control+Alt+Space"
+}
+```
+
+| Setting | Default | What it does | Where to change it |
+|---|---|---|---|
+| `cover` | `false` | A translucent, click-blocking cover over the desktop while the sidebar is in | Tray › **Dim the desktop behind the sidebar** |
+| `hotkey` | `Control+Alt+Space` | The global hotkey that slides the sidebar in or away, as an [Electron accelerator](https://www.electronjs.org/docs/latest/api/accelerator). `""` turns it off | Tray › **Slide-in hotkey: … (edit…)** opens the file |
+
+If another app already holds the hotkey, Helm keeps running without it and says so in the log. Pick another hotkey.
+
+## Shuttered for now
+
+These are packed away, not deleted. Each comes back with one switch:
+
+| What | Bring it back with |
+|---|---|
+| The full Helm window (tabs, title bar, status bar, Tickets, Flow) | Start Helm with `MINDATTIC_HELM_FULL_WINDOW=1` |
+| The phone (compact) layout | localStorage `orch.phoneLayout` = `on` |
+| Other machines in the tree | localStorage `orch.peers` = `on` |
+| The WPF fallback viewers ("lifeboats") | The daemon's `ShowFallbackViewers` (off) |
+
+## How it's built
+
+| Part | Where |
+|---|---|
+| Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts` |
+| `slide.json` read, write and watch | `src/main/slideSettings.ts` |
+| Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
+| Tray items | `src/shared/tray.ts`, `src/main/tray.ts` |
+| Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
+| Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts`, `SidebarTree.tsx`, `rows/LeafRow.tsx` |
+| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
+| Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
+| Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab |
+
+What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
+
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+(tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).

@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { IpcChannel } from "@mindattic/electron-bridge/main";
 import { AppTray, isTrustedSender, type MindAtticApp } from "@mindattic/electron-main";
-import { app as electronApp, ipcMain, nativeImage } from "electron";
+import { app as electronApp, ipcMain, nativeImage, shell } from "electron";
 import {
   closeHides,
   type DaemonState,
@@ -14,6 +14,9 @@ import {
   trayIconName,
   trayModel,
 } from "../shared/tray";
+import type { SlideSettings } from "../shared/slide";
+import { readSlideSettings, slideSettingsFile, watchSlideSettings, writeSlideSettings } from "./slideSettings";
+import { slideModeOn } from "./slide";
 
 const ICON_SIZE = 16;
 
@@ -49,11 +52,15 @@ export function installTray(app: MindAtticApp): void {
     return window;
   };
 
+  const slideNow = (): SlideSettings | undefined => (slideModeOn() ? readSlideSettings() : undefined);
   const make = (daemonRunning: DaemonState) =>
     new AppTray(
-      trayModel(iconFile(daemonRunning), daemonRunning),
-      (id) => {
+      trayModel(iconFile(daemonRunning), daemonRunning, slideNow()),
+      (id, checked) => {
         const action = trayAction(id);
+        // The watcher below remakes the menu once the file changes.
+        if (action?.kind === "slideCover") writeSlideSettings({ cover: checked ?? !readSlideSettings().cover });
+        if (action?.kind === "slideHotkey") void shell.openPath(slideSettingsFile());
         if (action?.kind === "show") show();
         if (action?.kind === "run")
           show()?.webContents.send(IpcChannel.menuCommand, { id: action.command, source: "tray" });
@@ -76,7 +83,16 @@ export function installTray(app: MindAtticApp): void {
     tray.destroy();
     tray = make(shown);
   });
+  // slide.json changed (the checkbox, or a hand edit of the hotkey): the menu shows what it says now.
+  const stopWatching = slideModeOn()
+    ? watchSlideSettings(() => {
+        if (quitting) return;
+        tray.destroy();
+        tray = make(shown);
+      })
+    : () => undefined;
   electronApp.on("will-quit", () => {
+    stopWatching();
     tray.destroy();
   });
 
