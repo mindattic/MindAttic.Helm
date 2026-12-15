@@ -914,12 +914,13 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  /* The size of every other row icon (M.ORCH-T5252): a login's 20px avatar, a CLI's 20px status slot. */
+  width: 20px;
+  height: 20px;
   border-radius: var(--ma-radius-xs, 3px);
   background: var(--ma-accent);
   color: var(--ma-on-accent, #fff);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
   line-height: 1;
 }
