@@ -206,7 +206,7 @@ export function loginActionItems(
           onSelect: () => { signIns.signIn(email); },
         }]
       : []),
-    ...(peer ? [] : [{ id: "login.signInAll", label: "Sign in all", enabled: true, toolTip: "Signs every roster account in to its own login, one browser sign-in at a time", onSelect: signIns.signInAll }]),
+    // No Sign in all (M.ORCH-T5257): each login has its own Login.
     { type: "separator" as const },
   ];
 }
