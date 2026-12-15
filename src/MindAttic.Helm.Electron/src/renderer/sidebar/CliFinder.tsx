@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { SLIDE_IN_EVENT } from "../../shared/slide";
 import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
-import { FIND_LIMIT, findableClis, findClis, findHeading, type FoundCli } from "./finder";
+import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
 import { useFocusMode } from "./focusMode";
 
 /**
@@ -41,19 +41,14 @@ export function CliFinder() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      setHighlight(found.length === 0 ? 0 : (at + step + found.length) % found.length);
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      const cli = found[at];
-      // Shift+Enter: focus mode, that CLI alone with every other CLI window minimised (M.ORCH-T5125).
-      if (event.shiftKey && cli) void focusMode(cli.tabId, cli.title);
-      else bring(cli);
-    } else if (query === "" && /^[1-9]$/.test(event.key)) {
-      event.preventDefault();
-      bring(found[Number(event.key) - 1]);
+    const action = finderKeyAction(event.key, event.shiftKey, query, at, found.length);
+    // Enter and the number keys are Find's own even when nothing is listed, so they never type into the box.
+    if (action || event.key === "Enter" || (query === "" && /^[1-9]$/.test(event.key))) event.preventDefault();
+    if (action?.kind === "move") setHighlight(action.to);
+    if (action?.kind === "bring") bring(found[action.index]);
+    if (action?.kind === "solo") {
+      const cli = found[action.index];
+      if (cli) void focusMode(cli.tabId, cli.title);
     }
   };
 

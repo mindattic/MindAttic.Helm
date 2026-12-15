@@ -20,7 +20,6 @@ import {
 /** Other machines' sections are shuttered unless asked for (M.ORCH-T5117); the tests of them ask. */
 const withPeers = { peers: true } as const;
 
-
 const login = (email: string, over: Partial<SidebarLogin> = {}): SidebarLogin => ({
   email,
   name: email.split("@")[0] ?? email,
@@ -256,4 +255,31 @@ void test("a peer's Stop and open name its gateway and session", () => {
   assert.deepEqual(peerCliParams(peer, cli("bare")), { gateway: "pc2", sessionId: "bare" });
   assert.equal(peerTabId(peer, cli("pc2/s1")), "pc2/s1");
   assert.equal(peerTabId(peer, cli("bare")), "pc2/bare");
+});
+
+// Resources (M.ORCH-T5117): inside this machine's listing, after its logins, a heading then one bar per drive and RAM.
+const statsHere = {
+  drives: [{ root: "C:\\", freeGb: 120, usedPercent: 60 }],
+  ramFreeGb: 9.4,
+  ramUsedPercent: 70,
+  nodes: [],
+} as unknown as Parameters<typeof sidebarNodes>[4];
+
+void test("this machine's listing ends with Resources: its heading, then a bar for each drive and RAM", () => {
+  const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
+  assert.ok(here);
+  const kinds = (here.children ?? []).map((n) => n.data?.kind);
+  assert.deepEqual(kinds.slice(-3), ["resources", "resource", "resource"]);
+  assert.ok((here.children ?? []).slice(-3).every((n) => n.disabled === true));
+  const labels = (here.children ?? []).slice(-2).map((n) => n.label.split(" ")[0]);
+  assert.deepEqual(labels, ["C:", "RAM"]);
+});
+
+void test("with no host stats there are no Resources rows, and a peer's section never has them", () => {
+  const [here] = sidebarNodes(twoNodes);
+  assert.ok(here);
+  assert.ok(!(here.children ?? []).some((n) => n.data?.kind === "resources"));
+  const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere, withPeers)[1];
+  assert.ok(peer);
+  assert.ok(!(peer.children ?? []).some((n) => n.data?.kind === "resources" || n.data?.kind === "resource"));
 });

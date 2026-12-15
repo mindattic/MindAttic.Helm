@@ -45,7 +45,10 @@ export function findableClis(machines: readonly SidebarMachine[] | undefined): F
  * person holds each word typed (any case), those waiting on you first. At most FIND_LIMIT.
  */
 export function findClis(clis: readonly FoundCli[], query: string): FoundCli[] {
-  const words = query.toLowerCase().split(/\s+/).filter((word) => word !== "");
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== "");
   const matches =
     words.length === 0
       ? clis.filter((cli) => waitingOnYou(cli.status))
@@ -53,10 +56,10 @@ export function findClis(clis: readonly FoundCli[], query: string): FoundCli[] {
           const text = `${cli.title} ${cli.person}`.toLowerCase();
           return words.every((word) => text.includes(word));
         });
-  return [...matches.filter((cli) => waitingOnYou(cli.status)), ...matches.filter((cli) => !waitingOnYou(cli.status))].slice(
-    0,
-    FIND_LIMIT,
-  );
+  return [
+    ...matches.filter((cli) => waitingOnYou(cli.status)),
+    ...matches.filter((cli) => !waitingOnYou(cli.status)),
+  ].slice(0, FIND_LIMIT);
 }
 
 /** The heading over the list: how many wait on you, or how many match. */
@@ -72,7 +75,8 @@ export function findHeading(query: string, found: readonly FoundCli[], all: read
 export type StatusSnapshot = ReadonlyMap<string, string | null>;
 
 /** A snapshot of <paramref name="clis"/>'s statuses. */
-export const snapshotOf = (clis: readonly FoundCli[]): StatusSnapshot => new Map(clis.map((cli) => [cli.tabId, cli.status]));
+export const snapshotOf = (clis: readonly FoundCli[]): StatusSnapshot =>
+  new Map(clis.map((cli) => [cli.tabId, cli.status]));
 
 /**
  * The CLIs that started waiting on you since <paramref name="before"/>: waiting now, and either not waiting then or new since
@@ -87,5 +91,40 @@ export function newlyWaiting(before: StatusSnapshot | undefined, now: readonly F
 /** A waiting notification's words: its title names the CLI, its body the person and what it asks. */
 export function waitingNotice(cli: FoundCli): { readonly title: string; readonly body: string } {
   const asks = cli.asking?.trim() ?? "";
-  return { title: `${cli.title} is waiting on you`, body: `${cli.person}: ${asks === "" ? "it's asking something." : asks}` };
+  return {
+    title: `${cli.title} is waiting on you`,
+    body: `${cli.person}: ${asks === "" ? "it's asking something." : asks}`,
+  };
+}
+
+/** What a key in Find does (M.ORCH-T5121, T5125): move the highlight, bring a CLI forward, focus mode on one, or nothing. */
+export type FinderKeyAction =
+  | { readonly kind: "move"; readonly to: number }
+  | { readonly kind: "bring"; readonly index: number }
+  | { readonly kind: "solo"; readonly index: number }
+  | undefined;
+
+/**
+ * Find's keys: the arrows move the highlight round the <paramref name="count"/> CLIs listed; Enter brings the highlighted one
+ * (<paramref name="at"/>) forward and Shift+Enter puts it in focus mode; with nothing typed, 1-9 bring the one at that
+ * place. Anything else is typing. Nothing listed, no CLI is named.
+ */
+export function finderKeyAction(
+  key: string,
+  shift: boolean,
+  query: string,
+  at: number,
+  count: number,
+): FinderKeyAction {
+  if (key === "ArrowDown" || key === "ArrowUp") {
+    if (count === 0) return { kind: "move", to: 0 };
+    return { kind: "move", to: (at + (key === "ArrowDown" ? 1 : -1) + count) % count };
+  }
+  if (key === "Enter")
+    return count === 0 ? undefined : { kind: shift ? "solo" : "bring", index: Math.min(at, count - 1) };
+  if (query === "" && /^[1-9]$/.test(key)) {
+    const index = Number(key) - 1;
+    return index < count ? { kind: "bring", index } : undefined;
+  }
+  return undefined;
 }

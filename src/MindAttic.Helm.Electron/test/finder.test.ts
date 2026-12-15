@@ -7,6 +7,7 @@ import {
   findableClis,
   findClis,
   findHeading,
+  finderKeyAction,
   newlyWaiting,
   snapshotOf,
   waitingNotice,
@@ -80,10 +81,15 @@ void test("only this machine's terminal CLIs are findable, with the person's nam
           { tabId: "t1", title: "Helm", status: "asking", kind: "terminal", askingText: "Proceed?" },
           { tabId: "c1", title: "A chat", status: "idle", kind: "chat" },
         ]),
-        login("jr@example.com", " ", [{ tabId: "t2", title: "Docs", status: "busy", kind: "terminal", askingText: "stale" }]),
+        login("jr@example.com", " ", [
+          { tabId: "t2", title: "Docs", status: "busy", kind: "terminal", askingText: "stale" },
+        ]),
       ],
     },
-    { isThis: false, logins: [login("x@example.com", "X", [{ tabId: "p1", title: "Peer", status: "idle", kind: "terminal" }])] },
+    {
+      isThis: false,
+      logins: [login("x@example.com", "X", [{ tabId: "p1", title: "Peer", status: "idle", kind: "terminal" }])],
+    },
   ] as unknown as SidebarMachine[];
   assert.deepEqual(findableClis(machines), [
     { tabId: "t1", title: "Helm", person: "Erin", status: "asking", asking: "Proceed?" },
@@ -93,7 +99,11 @@ void test("only this machine's terminal CLIs are findable, with the person's nam
 });
 
 void test("a notification goes out only for a CLI that has just started waiting, never for everything at start (M.ORCH-T5123)", () => {
-  const before = snapshotOf([found("1", "A", "Erin", "busy"), found("2", "B", "Jordan", "asking"), found("3", "C", "Amy", "idle")]);
+  const before = snapshotOf([
+    found("1", "A", "Erin", "busy"),
+    found("2", "B", "Jordan", "asking"),
+    found("3", "C", "Amy", "idle"),
+  ]);
   const now = [
     found("1", "A", "Erin", "asking"),
     found("2", "B", "Jordan", "asking"),
@@ -109,9 +119,36 @@ void test("a notification goes out only for a CLI that has just started waiting,
 });
 
 void test("a waiting notification names the CLI, its person and what it asks", () => {
-  assert.deepEqual(waitingNotice({ ...found("1", "MindAttic.Docs", "Jordan", "asking"), asking: " Run the migration? " }), {
-    title: "MindAttic.Docs is waiting on you",
-    body: "Jordan: Run the migration?",
-  });
+  assert.deepEqual(
+    waitingNotice({ ...found("1", "MindAttic.Docs", "Jordan", "asking"), asking: " Run the migration? " }),
+    {
+      title: "MindAttic.Docs is waiting on you",
+      body: "Jordan: Run the migration?",
+    },
+  );
   assert.equal(waitingNotice(found("1", "Prose", "Amy", "asking")).body, "Amy: it's asking something.");
+});
+
+void test("the arrows move the highlight round the list, and do nothing harmful when it's empty", () => {
+  assert.deepEqual(finderKeyAction("ArrowDown", false, "", 0, 3), { kind: "move", to: 1 });
+  assert.deepEqual(finderKeyAction("ArrowDown", false, "", 2, 3), { kind: "move", to: 0 });
+  assert.deepEqual(finderKeyAction("ArrowUp", false, "x", 0, 3), { kind: "move", to: 2 });
+  assert.deepEqual(finderKeyAction("ArrowUp", false, "", 0, 0), { kind: "move", to: 0 });
+});
+
+void test("Enter brings the highlighted CLI forward, Shift+Enter puts it in focus mode, and with nothing listed neither does anything", () => {
+  assert.deepEqual(finderKeyAction("Enter", false, "helm", 1, 3), { kind: "bring", index: 1 });
+  assert.deepEqual(finderKeyAction("Enter", true, "helm", 1, 3), { kind: "solo", index: 1 });
+  // A highlight left past a list that shrank lands on its last row.
+  assert.deepEqual(finderKeyAction("Enter", false, "helm", 5, 2), { kind: "bring", index: 1 });
+  assert.equal(finderKeyAction("Enter", false, "helm", 0, 0), undefined);
+});
+
+void test("with nothing typed 1-9 bring that place's CLI; once something is typed they are just typing", () => {
+  assert.deepEqual(finderKeyAction("1", false, "", 0, 3), { kind: "bring", index: 0 });
+  assert.deepEqual(finderKeyAction("3", false, "", 0, 3), { kind: "bring", index: 2 });
+  assert.equal(finderKeyAction("4", false, "", 0, 3), undefined);
+  assert.equal(finderKeyAction("0", false, "", 0, 3), undefined);
+  assert.equal(finderKeyAction("1", false, "mind", 0, 3), undefined);
+  assert.equal(finderKeyAction("a", false, "", 0, 3), undefined);
 });

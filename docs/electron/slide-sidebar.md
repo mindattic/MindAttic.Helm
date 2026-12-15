@@ -102,20 +102,22 @@ These are packed away, not deleted. Each comes back with one switch:
 | Part | Where |
 |---|---|
 | Slide, cover, hotkey, Escape, put-away on blur | `src/MindAttic.Helm.Electron/src/main/slide.ts` |
-| `slide.json` read, write and watch | `src/main/slideSettings.ts` |
+| `slide.json` read, write and watch | `src/main/slideSettings.ts` (tested in `test/slideSettings.test.ts`) |
 | Geometry (`edgeDisplay`, `slideBounds`) and the settings' shape | `src/shared/slide.ts` (tested in `test/slide.test.ts`) |
 | Tray items | `src/shared/tray.ts`, `src/main/tray.ts` |
 | Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
-| Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts`, `SidebarTree.tsx`, `rows/LeafRow.tsx` |
-| Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
+| Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
+| Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (matching and keys, `finderKeyAction`, tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
-| Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab |
+| Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
 Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5124 (saved layouts), M.ORCH-T5125 (focus mode), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).
+
+The tests are written to be run with `/test`; none runs on its own.

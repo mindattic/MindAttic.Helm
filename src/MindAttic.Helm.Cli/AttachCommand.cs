@@ -63,13 +63,15 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         return ended.ExitCode is not null || await SessionGoneAsync(session.Id, TimeSpan.FromSeconds(5)).ConfigureAwait(false) ? 0 : 2;
     }
 
-    /// <summary>Whether session <paramref name="id"/>'s record is gone within <paramref name="wait"/>: its CLI was stopped.</summary>
-    private static async Task<bool> SessionGoneAsync(string id, TimeSpan wait)
+    /// <summary>Whether session <paramref name="id"/>'s record is gone within <paramref name="wait"/>: its CLI was stopped.
+    /// <paramref name="exists"/> stands in for <see cref="TermSessions.Get"/> in tests.</summary>
+    internal static async Task<bool> SessionGoneAsync(string id, TimeSpan wait, Func<string, bool>? exists = null)
     {
+        exists ??= s => TermSessions.Get(s) is not null;
         var until = DateTime.UtcNow + wait;
         while (true)
         {
-            if (TermSessions.Get(id) is null) return true;
+            if (!exists(id)) return true;
             if (DateTime.UtcNow >= until) return false;
             await Task.Delay(250).ConfigureAwait(false);
         }
