@@ -54,7 +54,7 @@ public sealed class AuditTests
     {
         // Found writing the AuditRunner test: a repo named "A" turned "save" into "s{REPO}ve" and reported drift.
         Assert.That(ConventionAudit.Normalize("save the Prose notes; prosebook stays", "Prose", @"C:\W\Prose"), Is.EqualTo("save the {REPO} notes; prosebook stays"));
-        Assert.That(ConventionAudit.Normalize("using MindAttic.Helm.Core; MindAttic.OrchestratorX", "MindAttic.Orchestrator", @"C:\W\MindAttic.Orchestrator"),
+        Assert.That(ConventionAudit.Normalize("using MindAttic.Orchestrator.Core; MindAttic.OrchestratorX", "MindAttic.Orchestrator", @"C:\W\MindAttic.Orchestrator"),
             Is.EqualTo("using {REPO}.Core; MindAttic.OrchestratorX"), "a namespace under it counts; a longer name doesn't");
         Assert.That(ConventionAudit.Normalize("cd C:\\W\\A && echo a-b A", "A", @"C:\W\A"), Is.EqualTo("cd {PATH} && echo a-b {REPO}"));
 

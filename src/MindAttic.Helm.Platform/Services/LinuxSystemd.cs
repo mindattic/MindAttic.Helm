@@ -41,7 +41,7 @@ public sealed partial class LinuxSystemd(string? unitFolder = null, Func<string,
         text.Append("[Service]\n");
         text.Append("Type=simple\n");
         text.Append("ExecStart=").Append(ExecStart(exe, args)).Append('\n');
-        text.Append("WorkingDirectory=").Append(Quote(Path.GetDirectoryName(exe) ?? "/")).Append('\n');
+        text.Append("WorkingDirectory=").Append(Quote(exe.LastIndexOf('/') is > 0 and var slash ? exe[..slash] : "/")).Append('\n');
         text.Append("Restart=on-failure\n");
         text.Append("RestartSec=5\n");
         text.Append('\n');

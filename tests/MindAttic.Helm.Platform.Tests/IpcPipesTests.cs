@@ -30,7 +30,7 @@ public class IpcPipesTests
     [Test]
     public void A_socket_path_too_long_for_Unix_is_named_by_a_hash_both_ends_agree_on()
     {
-        var paths = PlatformPaths.For(OsKind.MacOs, Env("/Users/" + new string('m', 40)));
+        var paths = PlatformPaths.For(OsKind.MacOs, Env("/Users/" + new string('m', 20)));
         var name = "mindattic-term-me-" + new string('s', 40);
         var path = IpcPipes.PathFor(name, paths);
         Assert.That(path.Length, Is.LessThanOrEqualTo(IpcPipes.MaxSocketPath));

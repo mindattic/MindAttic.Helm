@@ -10,7 +10,7 @@ public class ProcessPlatformTests
     private static readonly Dictionary<string, (string Stat, string Cmdline)> Proc = new()
     {
         ["1"] = ("1 (systemd) S 0 1 1 0 -1 4194560", "/sbin/init\0splash\0"),
-        ["812"] = ("812 (MindAttic.Orches) S 1 812 812 0 -1", "/opt/mindattic/MindAttic.Helm.TermHost\0--pipe\0t1\0"),
+        ["812"] = ("812 (MindAttic.Orches) S 1 812 812 0 -1", "/opt/mindattic/MindAttic.Orchestrator.TermHost\0--pipe\0t1\0"),
         ["900"] = ("900 (bash) S 812 900 900 34816 900", "-bash\0"),
         ["901"] = ("901 (claude) S 900 901 900 34816 901", "claude\0--resume\0my session\0"),
         ["2"] = ("2 (kthreadd) S 0 0 0 0 -1", ""),
@@ -54,7 +54,7 @@ public class ProcessPlatformTests
     private const string Ps = """
             1     0 /sbin/launchd
           512     1 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-          700     1 /usr/local/mindattic/MindAttic.Helm.TermHost
+          700     1 /usr/local/mindattic/MindAttic.Orchestrator.TermHost
           701   700 /bin/zsh
           702   701 claude
         """;

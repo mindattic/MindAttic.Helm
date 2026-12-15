@@ -30,8 +30,8 @@ public class LinuxSystemdTests
     [TestCase("MindAttic Orchestrator", "mindattic-orchestrator.service")]
     public void Unit_names(string name, string unit) => Assert.That(LinuxSystemd.UnitName(name), Is.EqualTo(unit));
 
-    [TestCase("MindAttic.Orchestrator.Daemon", "/opt/mindattic/orchestrator/MindAttic.Helm.Daemon", "--daemon")]
-    [TestCase("MindAttic.Orchestrator.Gateway", "/opt/mindattic/orchestrator/MindAttic.Helm.Gateway", "--gateway")]
+    [TestCase("MindAttic.Orchestrator.Daemon", "/opt/mindattic/orchestrator/MindAttic.Orchestrator.Daemon", "--daemon")]
+    [TestCase("MindAttic.Orchestrator.Gateway", "/opt/mindattic/orchestrator/MindAttic.Orchestrator.Gateway", "--gateway")]
     public void The_unit_for_each_service(string name, string exe, string arg)
     {
         var text = LinuxSystemd.UnitText(name, exe, [arg]);

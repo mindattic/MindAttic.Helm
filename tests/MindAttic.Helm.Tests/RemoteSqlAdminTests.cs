@@ -200,9 +200,9 @@ public sealed class RemoteSqlAdminTests
         Assert.That(ok, Is.True, message);
         var (sql, p) = fake.Executed.Single();
         Assert.That(sql, Is.EqualTo(RemoteSqlAdmin.HostStoreSql));
-        Assert.That(p["@db"], Is.EqualTo("MindAttic.Helm.SnowCrash"));
-        Assert.That(p["@data"], Is.EqualTo("/mnt/orchestrator/MindAttic.Helm.SnowCrash.mdf"));
-        Assert.That(p["@log"], Is.EqualTo("/mnt/orchestrator/MindAttic.Helm.SnowCrash_log.ldf"));
+        Assert.That(p["@db"], Is.EqualTo("MindAttic.Orchestrator.SnowCrash"));
+        Assert.That(p["@data"], Is.EqualTo("/mnt/orchestrator/MindAttic.Orchestrator.SnowCrash.mdf"));
+        Assert.That(p["@log"], Is.EqualTo("/mnt/orchestrator/MindAttic.Orchestrator.SnowCrash_log.ldf"));
         Assert.That(p["@login"], Is.EqualTo("mesh_SnowCrash"));
         Assert.That(sql, Does.Contain("IF DB_ID(@db) IS NULL"));
         Assert.That(sql, Does.Contain("COLLATE Latin1_General_100_BIN2"));
@@ -211,7 +211,7 @@ public sealed class RemoteSqlAdminTests
         Assert.That(sql, Does.Contain("ALTER ROLE [db_owner] ADD MEMBER ' + QUOTENAME(@login)"));
         Assert.That(sql, Does.Not.Contain("SnowCrash").And.Not.Contain("master").And.Not.Contain("MindAttic."));
         Assert.That(System.Text.RegularExpressions.Regex.Matches(sql, @"USE\s").Count, Is.EqualTo(1), "only the node's database is used");
-        Assert.That(fake.Queried.SelectMany(q => q.P.Values), Is.All.EqualTo("mesh_SnowCrash").Or.EqualTo("MindAttic.Helm.SnowCrash"));
+        Assert.That(fake.Queried.SelectMany(q => q.P.Values), Is.All.EqualTo("mesh_SnowCrash").Or.EqualTo("MindAttic.Orchestrator.SnowCrash"));
         Assert.That(message, Does.Contain("mesh_SnowCrash is db_owner"));
     }
 
