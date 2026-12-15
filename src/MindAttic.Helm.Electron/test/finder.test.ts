@@ -2,7 +2,16 @@
 // Run only when the owner asks: npm test.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FIND_LIMIT, findableClis, findClis, findHeading, type FoundCli } from "../src/renderer/sidebar/finder.ts";
+import {
+  FIND_LIMIT,
+  findableClis,
+  findClis,
+  findHeading,
+  newlyWaiting,
+  snapshotOf,
+  waitingNotice,
+  type FoundCli,
+} from "../src/renderer/sidebar/finder.ts";
 import type { SidebarMachine } from "../src/renderer/sidebar/sidebarNodes.ts";
 
 const found = (tabId: string, title: string, person: string, status: string | null = "idle"): FoundCli => ({
@@ -81,4 +90,28 @@ void test("only this machine's terminal CLIs are findable, with the person's nam
     { tabId: "t2", title: "Docs", person: "jr", status: "busy", asking: null },
   ]);
   assert.deepEqual(findableClis(undefined), []);
+});
+
+void test("a notification goes out only for a CLI that has just started waiting, never for everything at start (M.ORCH-T5123)", () => {
+  const before = snapshotOf([found("1", "A", "Erin", "busy"), found("2", "B", "Jordan", "asking"), found("3", "C", "Amy", "idle")]);
+  const now = [
+    found("1", "A", "Erin", "asking"),
+    found("2", "B", "Jordan", "asking"),
+    found("3", "C", "Amy", "busy"),
+    found("4", "D", "Amy", "asking"),
+  ];
+  assert.deepEqual(
+    newlyWaiting(before, now).map((c) => c.tabId),
+    ["1", "4"],
+  );
+  assert.deepEqual(newlyWaiting(undefined, now), []);
+  assert.deepEqual(newlyWaiting(snapshotOf(now), now), []);
+});
+
+void test("a waiting notification names the CLI, its person and what it asks", () => {
+  assert.deepEqual(waitingNotice({ ...found("1", "MindAttic.Docs", "Jordan", "asking"), asking: " Run the migration? " }), {
+    title: "MindAttic.Docs is waiting on you",
+    body: "Jordan: Run the migration?",
+  });
+  assert.equal(waitingNotice(found("1", "Prose", "Amy", "asking")).body, "Amy: it's asking something.");
 });

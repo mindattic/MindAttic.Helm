@@ -67,3 +67,25 @@ export function findHeading(query: string, found: readonly FoundCli[], all: read
   }
   return found.length === 0 ? "No CLI matches" : `${String(found.length)} match${found.length === 1 ? "" : "es"}`;
 }
+
+/** Each CLI's status, by tab id: what the waiting notifications compare against (M.ORCH-T5123). */
+export type StatusSnapshot = ReadonlyMap<string, string | null>;
+
+/** A snapshot of <paramref name="clis"/>'s statuses. */
+export const snapshotOf = (clis: readonly FoundCli[]): StatusSnapshot => new Map(clis.map((cli) => [cli.tabId, cli.status]));
+
+/**
+ * The CLIs that started waiting on you since <paramref name="before"/>: waiting now, and either not waiting then or new since
+ * (a CLI that starts out asking counts). With no snapshot yet (Helm just started) none do, so a restart doesn't announce
+ * everything already waiting.
+ */
+export function newlyWaiting(before: StatusSnapshot | undefined, now: readonly FoundCli[]): FoundCli[] {
+  if (!before) return [];
+  return now.filter((cli) => waitingOnYou(cli.status) && !waitingOnYou(before.get(cli.tabId) ?? null));
+}
+
+/** A waiting notification's words: its title names the CLI, its body the person and what it asks. */
+export function waitingNotice(cli: FoundCli): { readonly title: string; readonly body: string } {
+  const asks = cli.asking?.trim() ?? "";
+  return { title: `${cli.title} is waiting on you`, body: `${cli.person}: ${asks === "" ? "it's asking something." : asks}` };
+}

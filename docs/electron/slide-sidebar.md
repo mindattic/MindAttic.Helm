@@ -30,6 +30,13 @@ pulsing.
 Find, the glow and the waiting list are the Legion panel's top three picks of twenty proposed improvements
 (docs/research/SIDEBAR_IMPROVEMENTS_VOTE.md).
 
+### Notifications
+
+When one of this PC's CLIs starts waiting on you, Windows shows a notification naming the CLI, its person and what it asks.
+Clicking it brings that CLI's window forward, with no need to slide the sidebar in. It fires once per CLI each time it
+starts waiting, and never for what was already waiting when Helm started. To turn them off, set localStorage
+`orch.waitingNotifications` to `off`.
+
 ### The tree
 
 **Machines › SnowCrash** (this PC, always open). Under it:
@@ -89,11 +96,12 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tree only (`html.orch-slide`) | `src/renderer/theme/orchestrator.css` |
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts`, `SidebarTree.tsx`, `rows/LeafRow.tsx` |
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
+| Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
 | Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
 | Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `NewCli.cs` (`OpenWindow`) |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab |
 
 What the slide-in does is logged, one line per event, to `%LOCALAPPDATA%\MindAttic\Helm\slide.log`.
 
-Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
+Tickets: M.ORCH-T5117 (slide-in), M.ORCH-T5121 (Find and the glow), M.ORCH-T5123 (notifications), M.ORCH-T5118 (Arrange), M.ORCH-T5119 (cover switch), M.ORCH-T5120 (hotkey), M.ORCH-T5115
 (tiling), M.ORCH-T5116 (× and lifeboats), M.ORCH-T5111 (click to front).

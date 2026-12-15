@@ -59,8 +59,9 @@ void createApp({
   // M.ORCH-T4636: the renderer draws its own title bar with the menus and window buttons, as in the WPF shell, MAUI and
   // Tauri; with the native frame too, Electron showed two title bars and two menu bars.
   window: { frameless: true },
-  // M.ORCH-T3729: the terminal page copies a selection and pastes with Shift+Insert.
-  permissions: ["clipboard-read", "clipboard-sanitized-write"],
+  // M.ORCH-T3729: the terminal page copies a selection and pastes with Shift+Insert. M.ORCH-T5123: the page's own
+  // notifications, so a CLI waiting on you is announced while Helm is hidden; the kit allows them from Helm's page only.
+  permissions: ["clipboard-read", "clipboard-sanitized-write", "notifications"],
   // M.ORCH-T4295: the kit makes its MenuHost, which takes the shell's setMenus, only when a model is given; the
   // menus themselves come from the renderer and the tray is installTray's.
   menus: {},

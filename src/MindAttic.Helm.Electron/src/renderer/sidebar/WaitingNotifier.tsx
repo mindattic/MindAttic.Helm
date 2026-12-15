@@ -1,0 +1,42 @@
+import { useEffect, useMemo, useRef } from "react";
+import { host } from "../host";
+import { findableClis, newlyWaiting, snapshotOf, waitingNotice, type StatusSnapshot } from "./finder";
+
+/** Whether waiting notifications are on: unless localStorage orch.waitingNotifications is "off". */
+const notificationsOn = (): boolean => {
+  try {
+    return globalThis.localStorage.getItem("orch.waitingNotifications") !== "off";
+  } catch {
+    return true;
+  }
+};
+
+/**
+ * A Windows notification each time one of this PC's CLIs starts waiting on you (M.ORCH-T5123, the Legion panel's fifth pick):
+ * it names the CLI, its person and what it asks, and a click brings that CLI's own window forward, with no need to slide the
+ * sidebar in. Helm runs hidden, so this is how a waiting CLI reaches you. Draws nothing.
+ */
+export function WaitingNotifier() {
+  const machines = host.useHostState("sidebar")?.machines;
+  const focusWindow = host.useHostCall("cmd.cli.focus");
+  const clis = useMemo(() => findableClis(machines), [machines]);
+  const before = useRef<StatusSnapshot | undefined>(undefined);
+
+  useEffect(() => {
+    // The first snapshot is taken only once the sidebar slice has arrived, so a start doesn't count as everything changing.
+    if (!machines) return;
+    const fresh = newlyWaiting(before.current, clis);
+    before.current = snapshotOf(clis);
+    if (fresh.length === 0 || !notificationsOn() || typeof Notification === "undefined") return;
+    for (const cli of fresh) {
+      const { title, body } = waitingNotice(cli);
+      const notice = new Notification(title, { body, tag: `orch-waiting-${cli.tabId}` });
+      notice.onclick = () => {
+        void focusWindow.call({ tabId: cli.tabId });
+        notice.close();
+      };
+    }
+  }, [machines, clis, focusWindow]);
+
+  return null;
+}
