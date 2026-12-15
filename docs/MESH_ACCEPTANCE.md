@@ -108,6 +108,24 @@ An agent's run from SnowCrash, no input sent to either desktop. SnowCrash on v14
 | Sidebar slice | partial | SnowCrash's pane is there with its 6 logins. Omni's pane is there with its logins, but marked offline |
 | `mesh mirror-check --both`, peer-tab read-only open | not run | Omni was unreachable |
 
+### Second pass, home LAN with Proton on (08:00Z-08:35Z)
+
+Both PCs on the home LAN. ProtonVPN is always on at SnowCrash, split-tunnelled to leave out 100.64.0.0/10. Tailscale
+reaches Omni directly on the LAN (`omni active; direct 100.72.13.174:41641`), with no DERP relay. SnowCrash stayed on v150
+(2157ec17). Omni went to ab040e27 (labelled v154), whose only change over SnowCrash's build that matters here is the run.ps1
+fix below.
+
+| Check | Result | Notes |
+| --- | --- | --- |
+| Omni deploy (`mesh deploy --app MindAttic.Helm`, over SSH) | ok after 3 fixes | (1) Omni had no MindAttic.Helm checkout: cloned with `clone-repo.ps1`. (2) The first deploy stopped at `npm ci --offline` with ENOTCACHED, because a fresh node's npm cache is empty; warmed with `npm ci --prefer-offline` from the pinned lockfiles (M.ORCH-T5214). (3) The engine installed, then the deploy died from session 0: run.ps1's new `Get-AppProcesses` replaced interactive-session.ps1's (fixed in M.ORCH-T5217, ab040e27). Omni had no CLIs throughout |
+| `mesh join --again` | ok after a fix | Omni refused with 403 "couldn't be read ... Try again": its host store's `database.json` still named mindattic-01, because `mesh repoint` doesn't rewrite it (M.ORCH-T5218). Repointed by hand, then "Paired with omni" and the omni remote is "self-renewing" |
+| `mesh handshake omni` | ok except builds | daemon, protocol, gateway (over its mesh link), dashboard and doctor are ok. builds fails because Omni's build is recorded dirty: the generated contract files differ only in line endings (M.ORCH-T5219) |
+| `mesh mirror-check omni --both` | ok | Echo 16 ms SnowCrash->Omni, 28 ms Omni->SnowCrash; live output 12 and 24 ms |
+| Read-only remote attach | ok (probe) | mirror-check's viewer B attaches to the other PC's probe session and reads its live output and replay without typing, both ways. No real CLI ran on Omni, so no peer tab of one was opened |
+| SnowCrash's sidebar lists Omni | ok | Omni is online with no problem, with its 6 logins (Ryan and Ultra signed in there) and 0 CLIs |
+| Omni's sidebar lists SnowCrash | ok | SnowCrash is online with its 6 logins and its CLIs (Amy 2, Jordan 2, Ryan 1) |
+| Tailscale adapter MTU | SnowCrash 1200, Omni 1280 | SnowCrash's `mesh doctor` mtu check still fails, and so does `handshake --here`'s doctor step. The threshold is right: QUIC sends 1200-byte datagrams, plus 28 bytes of IP and UDP headers, from SnowCrash's own Tailscale adapter whatever the path, so a direct LAN path doesn't help. The adapter was at 1280 before ProtonVPN started at 07:41Z. Links from SnowCrash fall back to the gateway's WebSocket until it is back at 1280 |
+
 ## Results
 
 | Date | Build (rig / laptop) | Step | Pass? | Notes |
