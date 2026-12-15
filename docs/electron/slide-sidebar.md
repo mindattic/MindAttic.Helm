@@ -17,6 +17,8 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes it turns warm |
 | Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off |
 | Quiet a CLI for a while | Right-click its row › **Snooze 30 minutes**. No notification, no glow, and the next-waiting hotkey skips it; **Wake** ends it early |
+| Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
+| Work the tree from the keyboard | Click into the tree (or Tab from Find); the arrows move, Home and End jump, Enter brings the highlighted CLI forward, Delete asks to stop it |
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |

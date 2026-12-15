@@ -201,6 +201,18 @@ export function SidebarTree() {
       onSelectionChange={onSelectionChange}
       renderNode={renderRow}
       rowHeight={prefs.dense ? 26 : 34}
+      // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted
+      // CLI, through its row's own ×, so the same confirm shows.
+      onKeyDown={(event) => {
+        if (event.key !== "Delete") return;
+        const active = event.currentTarget.getAttribute("aria-activedescendant");
+        const stop = active
+          ? document.getElementById(active)?.querySelector<HTMLButtonElement>(".orch-sidebar-leaf__stop")
+          : null;
+        if (!stop) return;
+        event.preventDefault();
+        stop.click();
+      }}
       indent={14}
       emptyText={slice ? "No machines" : "Connecting to the backend..."}
       draggableNodes

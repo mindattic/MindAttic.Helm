@@ -192,6 +192,22 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
   const prefs = useCliPrefs();
   const pinned = prefs.pinned.has(cli.tabId);
   const snoozed = useIsSnoozed(cli.tabId);
+  const peek = host.useHostCall("cmd.cli.peek");
+  // M.ORCH-T5129: its last screen lines to the clipboard, read once from its TermHost as the hover preview reads them.
+  const copyLines = async () => {
+    const lines = await peek.call({ tabId: cli.tabId });
+    const text = Array.isArray(lines) ? lines.join("\n") : "";
+    if (text === "") {
+      toast({ kind: "info", title: "Nothing to copy", message: `${cli.title} has nothing on its screen yet.` });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ kind: "success", title: "Copied", message: `${cli.title}'s last lines are on the clipboard.` });
+    } catch {
+      toast({ kind: "warning", title: "Not copied", message: "The clipboard couldn't be written." });
+    }
+  };
   const visible = host.useHostCall("cmd.cli.visible");
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const focusMode = useFocusMode();
@@ -243,6 +259,12 @@ function useTerminalMenu(cli: SidebarCli, shown: boolean, stop: () => Promise<vo
           },
         ]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
+    {
+      id: "cli.copyLines",
+      label: "Copy its last lines",
+      toolTip: "Put the last lines on its screen on the clipboard",
+      onSelect: () => void copyLines(),
+    },
     // M.ORCH-T5129: pinned to the top of its person; snoozed, it stays quiet for 30 minutes.
     {
       id: "cli.pin",

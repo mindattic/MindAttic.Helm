@@ -31,5 +31,9 @@ value for the effort; **S/M/L** is the rough size.
 sit at the top of their own person rather than under a separate heading), 11 (snooze), 20 (dense rows). 7's rename already
 existed; its colour tag is still to do.
 
+**Built (v111, not yet deployed):** 15 (keyboard tree: the kit already moved with the arrows and brought a CLI forward with
+Enter; Delete now asks to stop the highlighted one) and 18 (copy: on the row's right-click menu, since the preview goes away
+as soon as the pointer leaves the row, so a button on it couldn't be reached).
+
 The order to build: the small, self-contained ones first (3, 4, 5, 6, 7, 11, 15, 18, 20), then the ones that need an engine
 command (1, 2, 8, 9, 10, 12, 13, 19), then the large ones (14, 16, 17). Nothing here is deployed until the owner says so.
