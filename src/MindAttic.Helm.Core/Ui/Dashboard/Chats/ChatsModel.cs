@@ -64,7 +64,8 @@ public sealed class ChatsModel
     /// <summary>The chats of the last <see cref="Listed"/> to close now (<see cref="ChatSweep"/>), each with why: idle twins of another
     /// open chat over the same Claude session, redundant for <paramref name="grace"/> (M.ORCH-T5146), and idle chats with nothing
     /// sent or done in them for <paramref name="idleAfter"/> (M.ORCH-T5215). Call it only right after a <see cref="Listed"/>, so it
-    /// never acts on a list ChatHost didn't just give.</summary>
+    /// never acts on a list ChatHost didn't just give. The safety net behind <see cref="CliToChat"/>'s reuse of a session's open chat
+    /// (M.ORCH-T5151), which keeps twins from being made.</summary>
     public IReadOnlyList<(string ChatId, string Reason)> Stale(DateTime nowUtc, TimeSpan grace, TimeSpan idleAfter = default)
     {
         lock (gate)

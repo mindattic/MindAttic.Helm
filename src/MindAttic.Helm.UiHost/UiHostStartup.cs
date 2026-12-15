@@ -119,6 +119,7 @@ public static class UiHostStartup
             NewCli.ListChatsWith(services.GetRequiredService<DashboardModel>(), () => chatsModel.Source.Value.Chats);
             // No CLI stays a terminal on a page (M.ORCH-T4881): each local terminal tab turns into a chat once ChatHost is linked.
             var dashboardModel = services.GetRequiredService<DashboardModel>();
+            CliToChat.ReuseChatsWith(dashboardModel, new(link.ListOpenAsync, link.CloseAsync, link.ReopenAsync));
             CliToChat.KeepAsChats(dashboardModel, () => link.IsLinked);
             link.Linked += () => CliToChat.Relinked(dashboardModel);
             return link;

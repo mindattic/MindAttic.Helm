@@ -12,7 +12,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 - One click on a CLI row brings that CLI forward with the keyboard in its typing box, also when the row was already selected.
 - Every CLI row has an × (chats too), always shown; a person's card counts every CLI listed under them, chats included.
 - The always-disabled **General Prompt** stand-in row is gone.
-- Idle duplicate chat rows clean themselves up: a chat over the same Claude session as another open chat is closed (archived, reopenable) after "Stale chat clean-up (seconds)", 120 by default (M.ORCH-T5146, docs/SERVICES.md "Open chats").
+- Idle duplicate chat rows clean themselves up: a chat over the same Claude session as another open chat is closed (archived, reopenable) after "Stale chat clean-up (seconds)", 120 by default (M.ORCH-T5146, docs/SERVICES.md "Open chats"). A CLI the crash fallback turned back into a chat reuses its session's open chat, so such twins should not appear in the first place (M.ORCH-T5151).
 - An idle chat lists under "CLIs" only while it is in use: one with nothing sent or done in it for "Close an unused chat after (minutes)", 30 by default, is closed (archived, reopenable), such as one a save-state restore or the crash fallback reopened and nobody touched since. Running and waiting chats always list (M.ORCH-T5215, docs/SERVICES.md "Open chats").
 - Right-click menus on rows and person cards open at the pointer (the OS menu). Shift+F10 and the Menu key open the
   highlighted row's menu the same way, at the row. The kit's `<ContextMenu native>` reaches Main's menu host through

@@ -13,6 +13,8 @@ namespace MindAttic.Helm.Ui.Dashboard.Chats;
 /// reply) for <see cref="Settings.OrchestratorSettings.IdleChatCloseMinutes"/>, counted from no earlier than UiHost first listed it,
 /// so a chat a save-state restore or the crash fallback opened and nobody used since goes too, and nothing is closed in the first
 /// such span after UiHost starts. It is closed the same way.</para>
+/// <para>Both are the safety net, not the fix: <see cref="CliToChat"/> brings a session's open chat back instead of making a twin
+/// (M.ORCH-T5151), so a twin appears only when that couldn't happen (ChatHost refused a close, or a chat was made some other way).</para>
 /// </summary>
 public static class ChatSweep
 {
@@ -75,7 +77,7 @@ public static class ChatSweep
     private static string Minutes(TimeSpan span) => $"{(int)span.TotalMinutes} min";
 
     /// <summary>Whether ChatHost has <paramref name="chat"/> mid-turn or waiting on the person.</summary>
-    private static bool IsLive(ChatInfo chat) => ChatsModel.StatusOf(chat.State) != Contract.ChatStatus.Idle;
+    internal static bool IsLive(ChatInfo chat) => ChatsModel.StatusOf(chat.State) != Contract.ChatStatus.Idle;
 
     private static DateTime ActiveAt(IReadOnlyDictionary<string, string> lastActivity, string chatId) =>
         At(lastActivity.GetValueOrDefault(chatId));

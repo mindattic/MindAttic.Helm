@@ -32,7 +32,9 @@ public sealed record ChatHostLinkOptions(TimeSpan ReconnectMin, TimeSpan Reconne
 /// waiting <see cref="ChatHostLinkOptions.ReconnectMin"/> and doubling up to <see cref="ChatHostLinkOptions.ReconnectMax"/>;
 /// before each wait it calls <paramref name="ensureChatHost"/> (<see cref="ChatHostStarter.EnsureRunning"/>), which starts ChatHost
 /// again when none is running (M.ORCH-T4722). After each list it closes the chats <see cref="ChatsModel.Stale"/> names, logging
-/// why (M.ORCH-T5146); with ChatHost unreachable there is no list, so nothing is closed. Each <c>chat.subscribe</c> answer's newest
+/// why (M.ORCH-T5146), the safety net behind <see cref="MindAttic.Helm.Ui.Dashboard.CliToChat"/> bringing a session's open chat
+/// back through <see cref="ListOpenAsync"/>, <see cref="CloseAsync"/> and <see cref="ReopenAsync"/> instead of making a twin
+/// (M.ORCH-T5151); with ChatHost unreachable there is no list, so nothing is closed. Each <c>chat.subscribe</c> answer's newest
 /// event other than a query starting goes to <see cref="ChatsModel.Seen"/>, so a chat's last activity is known from before UiHost
 /// started (M.ORCH-T5215).
 /// </summary>
@@ -88,6 +90,32 @@ public sealed class ChatHostLink(IChatHostConnector connector, ChatsModel chats,
         var result = await connection.CallAsync("chat.create", parameters, cancel);
         connection.Relist();
         return result?["chatId"]?.GetValue<string>() ?? throw new ChatHostError("ChatHost opened no chat.");
+    }
+
+    /// <summary>ChatHost's open chats as its <c>chat.list</c> answers right now (M.ORCH-T5151).</summary>
+    /// <exception cref="InvalidOperationException">ChatHost isn't connected.</exception>
+    public async Task<IReadOnlyList<ChatInfo>> ListOpenAsync(CancellationToken cancel = default)
+    {
+        var connection = current ?? throw new InvalidOperationException("ChatHost isn't connected.");
+        return (await connection.CallAsync("chat.list", new JsonObject(), cancel)).Deserialize<List<ChatInfo>>(Json) ?? [];
+    }
+
+    /// <summary>Closes the chat as <c>chat.close</c> (its transcript kept), then lists again.</summary>
+    /// <exception cref="InvalidOperationException">ChatHost isn't connected.</exception>
+    public async Task CloseAsync(string chatId, CancellationToken cancel = default)
+    {
+        var connection = current ?? throw new InvalidOperationException("ChatHost isn't connected.");
+        await connection.CallAsync("chat.close", new JsonObject { ["chatId"] = chatId }, cancel);
+        connection.Relist();
+    }
+
+    /// <summary>Brings a closed chat back as <c>chat.reopen</c> (its next message resumes its Claude session), then lists again.</summary>
+    /// <exception cref="InvalidOperationException">ChatHost isn't connected.</exception>
+    public async Task ReopenAsync(string chatId, CancellationToken cancel = default)
+    {
+        var connection = current ?? throw new InvalidOperationException("ChatHost isn't connected.");
+        await connection.CallAsync("chat.reopen", new JsonObject { ["chatId"] = chatId }, cancel);
+        connection.Relist();
     }
 
     /// <summary>ChatHost's <c>chat.history</c> answer for the chat's newest <paramref name="limit"/> transcript records.</summary>

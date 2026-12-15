@@ -176,6 +176,13 @@ open Claude chat with a session (not elevated) is closed in ChatHost, or, with C
 `chats.json`, and its Claude session resumes in a TermHost on the same login and folder, which the same pass gives a window. Once a
 UI is back, `CliToChat.KeepAsChats` turns it into a chat again. Codex, Antigravity and Kimi chats stay as they are.
 
+That turn never makes a second chat over one Claude session (M.ORCH-T5151). Before the terminal closes, UiHost reads ChatHost's
+open chats afresh (`chat.list`). If an open chat already resumes the same session, it is closed and reopened (`chat.close`,
+`chat.reopen`), so its next message resumes the session as the terminal left it, and any other idle twin is closed. A running or
+asking twin is never closed: the terminal stays a terminal until it's idle. When the list can't be read nothing is closed or
+opened. A twin that won't reopen (its transcript unreadable) stays closed, and only then a new chat opens. The stale chat sweep
+(M.ORCH-T5146) and the idle chat close (M.ORCH-T5215) stay as the safety net for a twin made any other way.
+
 A CLI can also be shown by hand (M.ORCH-T4895): the bridge page's **Show CLI** (`cmd.cli.visible`) opens the headless CLI itself
 in its own TermViewer window on its session (`FallbackViewers.OpenOwn`, which holds the session's viewer slot), and **Hide CLI**
 closes the window it opened; the CLI runs on headless either way. Another machine's CLI has none here (its own UI shows it), and a
