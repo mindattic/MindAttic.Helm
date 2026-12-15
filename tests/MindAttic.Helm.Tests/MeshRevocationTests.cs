@@ -185,7 +185,7 @@ public sealed class MeshRevocationTests
         var (exit, json) = EnrolWire.Rotate(JsonSerializer.Serialize(KeyRotation.Create(stranger, oldCert, newKey), EnrolWire.Json),
             issuer, root, store, Life, Grace, "owner", Now);
         Assert.That(exit, Is.EqualTo(EnrolWire.Refused));
-        Assert.That(json, Does.Contain("isn't signed by the current key"));
+        Assert.That(JsonDocument.Parse(json).RootElement.GetProperty("error").GetString(), Does.Contain("isn't signed by the current key")); // the JSON encoder writes the apostrophe as \u0027
         Assert.That(store.Roster!.Version, Is.EqualTo(1));
         Assert.That(EnrolWire.Rotate("not json", issuer, root, store, Life, Grace, "owner", Now).Exit, Is.EqualTo(EnrolWire.Refused));
     }

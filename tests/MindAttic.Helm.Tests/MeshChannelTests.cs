@@ -19,8 +19,7 @@ public sealed class MeshChannelTests
     {
         using var key = NodeKeys.Create();
         var cert = NodeCertificate.Issue(root, new PublicKey(key), "NODE", MeshCa.MeshId(root), DateTimeOffset.UtcNow);
-        using var withKey = NodeCertificate.WithKey(cert, key);
-        var usable = X509CertificateLoader.LoadPkcs12(withKey.Export(X509ContentType.Pkcs12), null, X509KeyStorageFlags.EphemeralKeySet);
+        var usable = NodeCertificate.ForTls(cert, key);
         return new PeerLinkSecurity(NodeKeys.NodeId(key), SslStreamCertificateContext.Create(usable, null, offline: true), new PeerValidator(root, _ => false), _ => false);
     }
 

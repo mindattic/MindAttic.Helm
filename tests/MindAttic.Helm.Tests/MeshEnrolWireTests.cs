@@ -101,7 +101,7 @@ public sealed class MeshEnrolWireTests
         Assert.That(EnrolWire.Submit("""{"code":"a","machine":"x"}""", chainHash, "10.0.0.2", codes, enrolment, Now).Exit, Is.EqualTo(EnrolWire.Refused));
         var (exit, json) = EnrolWire.Submit(SubmitBody(code, key, seen: new byte[32]), chainHash, "10.0.0.2", codes, enrolment, Now);
         Assert.That(exit, Is.EqualTo(EnrolWire.Refused));
-        Assert.That(json, Does.Contain("doesn't match"));
+        Assert.That(JsonDocument.Parse(json).RootElement.GetProperty("error").GetString(), Does.Contain("doesn't match")); // the JSON encoder writes the apostrophe as \u0027
         Assert.That(enrolment.Waiting(Now), Is.Empty);
     }
 
