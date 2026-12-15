@@ -7,7 +7,7 @@ import { loginWindowsOf, windowsFact } from "../people/people";
 import { LoginMenu, loginMenuItems, useLockLogin, useLoginSignIns, useLoginTile, useRefreshProjects, useSetLoginColour, useSignInOnPeer } from "./LoginMenu";
 import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
-import { NoFiveHourWindow, UsageBar } from "./UsageBar";
+import { UsageBar } from "./UsageBar";
 import "./loginCard.css";
 import { waitingCountOf } from "./finder";
 import { useSnoozedIds } from "./cliPrefs";
@@ -89,9 +89,8 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
         {login.showBars && card && (
           <span className="orch-login-card__bars">
             <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} percent reset />
-            {card.weeklyPace.noFiveHourWindow ? (
-              <NoFiveHourWindow />
-            ) : (
+            {/* No 5-hour window (an Ultra login, M.ORCH-T5267): no words for it, and the weekly bar takes the whole line. */}
+            {!card.weeklyPace.noFiveHourWindow && (
               <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} percent reset />
             )}
           </span>

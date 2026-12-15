@@ -42,15 +42,3 @@ export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = f
     </Tooltip>
   );
 }
-
-/** Where a login card's 5-hour bar would be, for a login with no 5-hour window: says so instead. */
-export function NoFiveHourWindow() {
-  const tip = "No 5-hour window: only its week paces it";
-  return (
-    <Tooltip content={tip}>
-      <span className="orch-sidebar-row__muted orch-usage-bar__label orch-usage-bar__none" aria-label={tip}>
-        no 5h window
-      </span>
-    </Tooltip>
-  );
-}

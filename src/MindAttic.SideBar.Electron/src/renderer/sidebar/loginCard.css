@@ -84,10 +84,6 @@
   text-align: right;
 }
 
-.orch-usage-bar__none {
-  white-space: nowrap;
-}
-
 /* The kit's .ma-progress has min-width: 80px, more than the sidebar has: the bar takes what its line leaves. */
 .orch-usage-bar__bar {
   position: relative;
