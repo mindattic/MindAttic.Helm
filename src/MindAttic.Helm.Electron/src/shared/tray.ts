@@ -44,7 +44,12 @@ export function trayMenu(daemonRunning: DaemonState = null, slide?: SlideSetting
     ...(slide
       ? [
           { type: "separator" as const },
-          { id: TRAY_IDS.slideCover, label: "Dim the desktop behind the sidebar", type: "checkbox" as const, checked: slide.cover },
+          {
+            id: TRAY_IDS.slideCover,
+            label: "Dim the desktop behind the sidebar",
+            type: "checkbox" as const,
+            checked: slide.cover,
+          },
           { id: TRAY_IDS.slideHotkey, label: `Slide-in hotkey: ${hotkeyLabel(slide.hotkey)} (edit…)` },
         ]
       : []),
@@ -53,14 +58,28 @@ export function trayMenu(daemonRunning: DaemonState = null, slide?: SlideSetting
   ];
 }
 
-/** WPF's tray tooltip (Tray.Refresh): the app's name, then daemon running or daemon down once it has been read. */
-export const trayToolTip = (daemonRunning: DaemonState = null): string =>
-  daemonRunning === null ? TRAY_TOOLTIP : `${TRAY_TOOLTIP} - daemon ${daemonRunning ? "running" : "down"}`;
+/** The page tells the tray how many CLIs wait on you over this (M.ORCH-T5130). */
+export const TRAY_WAITING_CHANNEL = "orchestrator:tray-waiting";
+
+/** A waiting count as the tray takes it: a whole number from 0, anything else 0. */
+export const waitingCountFrom = (raw: unknown): number =>
+  typeof raw === "number" && Number.isInteger(raw) && raw > 0 ? raw : 0;
+
+/** WPF's tray tooltip (Tray.Refresh): the app's name, then daemon running or daemon down once it has been read, then how many
+ * CLIs wait on you when any do (M.ORCH-T5130). */
+export const trayToolTip = (daemonRunning: DaemonState = null, waiting = 0): string =>
+  (daemonRunning === null ? TRAY_TOOLTIP : `${TRAY_TOOLTIP} - daemon ${daemonRunning ? "running" : "down"}`) +
+  (waiting > 0 ? ` - ${String(waiting)} waiting on you` : "");
 
 /** The kit tray model for an icon at `icon`. */
-export const trayModel = (icon: string, daemonRunning: DaemonState = null, slide?: SlideSettings): TrayModel => ({
+export const trayModel = (
+  icon: string,
+  daemonRunning: DaemonState = null,
+  slide?: SlideSettings,
+  waiting = 0,
+): TrayModel => ({
   icon,
-  toolTip: trayToolTip(daemonRunning),
+  toolTip: trayToolTip(daemonRunning, waiting),
   menu: trayMenu(daemonRunning, slide),
 });
 

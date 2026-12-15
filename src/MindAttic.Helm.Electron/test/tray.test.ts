@@ -17,6 +17,7 @@ import {
   trayMenu,
   trayModel,
   trayToolTip,
+  waitingCountFrom,
 } from "../src/shared/tray.ts";
 
 void test("the tray menu is WPF's: Show, New CLI, Restart Daemon, then Exit", () => {
@@ -150,4 +151,15 @@ void test("the icon is a filled dot on a transparent square", () => {
   assert.equal(pixels[at(0, 0) + 3], 0);
   assert.equal(pixels[at(8, 8) + 3], 255);
   assert.deepEqual([...pixels.slice(at(8, 8), at(8, 8) + 3)], [TRAY_DOT[2], TRAY_DOT[1], TRAY_DOT[0]]);
+});
+
+void test("the tray's tooltip adds how many CLIs wait on you, and takes only a whole count (M.ORCH-T5130)", () => {
+  assert.equal(trayToolTip(true, 2), "MindAttic Helm - daemon running - 2 waiting on you");
+  assert.equal(trayToolTip(null, 1), `${TRAY_TOOLTIP} - 1 waiting on you`);
+  assert.equal(trayToolTip(true, 0), "MindAttic Helm - daemon running");
+  assert.equal(trayModel("C:/data/tray.png", false, undefined, 3).toolTip, trayToolTip(false, 3));
+  assert.equal(waitingCountFrom(4), 4);
+  assert.equal(waitingCountFrom(-1), 0);
+  assert.equal(waitingCountFrom(1.5), 0);
+  assert.equal(waitingCountFrom("2"), 0);
 });

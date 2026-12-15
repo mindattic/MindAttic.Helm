@@ -37,6 +37,21 @@ export function doingBySession(
 export const doneFeed = (rows: readonly NoticeRow[], limit = DONE_LIMIT): NoticeRow[] =>
   rows.filter((row) => DONE_KINDS.has(row.kind)).slice(0, limit);
 
+/** Where the done feed remembers when it was last opened (M.ORCH-T5130), so it can mark what came after. */
+export const DONE_SEEN_KEY = "orch.doneSeenAt";
+
+/** Whether <paramref name="row"/> came after the feed was last opened at <paramref name="seenAt"/> (ms; 0: never opened). */
+export const isNewSince = (row: NoticeRow, seenAt: number): boolean => {
+  const at = Date.parse(row.at);
+  return !Number.isNaN(at) && at > seenAt;
+};
+
+/** The feed's summary: "Recent (6)", or "Recent (6, 2 new)" when some came after it was last opened. */
+export function doneSummary(feed: readonly NoticeRow[], seenAt: number): string {
+  const fresh = feed.filter((row) => isNewSince(row, seenAt)).length;
+  return fresh > 0 ? `Recent (${String(feed.length)}, ${String(fresh)} new)` : `Recent (${String(feed.length)})`;
+}
+
 /** How long ago <paramref name="at"/> (ISO) was, from <paramref name="now"/>: "now", "5m", "2h", "3d". */
 export function agoLabel(at: string, now: number): string {
   const then = Date.parse(at);

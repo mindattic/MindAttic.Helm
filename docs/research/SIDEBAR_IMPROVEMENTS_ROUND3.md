@@ -39,3 +39,6 @@ lengths) and 16 (batched notifications).
 
 **Built (v125, not yet deployed):** 7 and 8 (waiting counts on the person card and this PC's row), 12 and 13 (warm and stuck
 thresholds as settings; stuck can be off), 18 (preferences of a CLI gone 10 minutes are dropped) and 19 (Reset).
+
+**Built (v126, not yet deployed):** 14 and 15 (Recent marks what's new and names the repo), 17 (the tray tooltip counts
+what waits on you) and 20 (Arrange **Waiting**). All 20 of round three are built.

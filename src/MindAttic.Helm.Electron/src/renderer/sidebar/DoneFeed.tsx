@@ -1,7 +1,17 @@
 import { useState } from "react";
 import { carryOut } from "../app/hostInstruction";
 import { host } from "../host";
-import { agoLabel, doneFeed } from "./cliActivity";
+import { agoLabel, DONE_SEEN_KEY, doneFeed, doneSummary, isNewSince } from "./cliActivity";
+
+/** When the feed was last opened, from localStorage; 0 when never. */
+function readSeen(): number {
+  try {
+    const value = Number(globalThis.localStorage.getItem(DONE_SEEN_KEY));
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * The done feed (M.ORCH-T5129) at the sidebar's foot: the newest ticket events and CLIs that went quiet after working, each with
@@ -13,22 +23,32 @@ export function DoneFeed() {
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const openTicket = host.useHostCall("cmd.tickets.open");
   const [now, setNow] = useState(() => Date.now());
+  // M.ORCH-T5130: rows newer than the last opening are marked new; the mark stays while open, and closing it clears them.
+  const [seenAt, setSeenAt] = useState(readSeen);
   const feed = doneFeed(rows ?? []);
   if (feed.length === 0) return null;
   return (
     <details
       className="orch-done"
-      onToggle={() => {
-        setNow(Date.now());
+      onToggle={(event) => {
+        const at = Date.now();
+        setNow(at);
+        if (event.currentTarget.open) return;
+        setSeenAt(at);
+        try {
+          globalThis.localStorage.setItem(DONE_SEEN_KEY, String(at));
+        } catch {
+          // No storage: the marks last only this session.
+        }
       }}
     >
-      <summary>Recent ({feed.length})</summary>
+      <summary>{doneSummary(feed, seenAt)}</summary>
       <ul className="orch-done__list">
         {feed.map((row) => (
           <li key={`${row.at}|${row.title}|${row.tab ?? ""}`}>
             <button
               type="button"
-              className="orch-done__item"
+              className={isNewSince(row, seenAt) ? "orch-done__item orch-done__item--new" : "orch-done__item"}
               title={row.text}
               onClick={() => {
                 if (row.tab) void focusWindow.call({ tabId: row.tab });
@@ -37,6 +57,7 @@ export function DoneFeed() {
               }}
             >
               <span className="orch-done__title">{row.title}</span>
+              {row.repo && <span className="orch-done__repo">{row.repo}</span>}
               <span className="orch-done__ago">{agoLabel(row.at, now)}</span>
             </button>
           </li>

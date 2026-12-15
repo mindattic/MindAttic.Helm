@@ -310,6 +310,29 @@ body {
   white-space: nowrap;
 }
 
+.orch-done__repo {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--ma-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Came after the feed was last opened (M.ORCH-T5130). */
+.orch-done__item--new .orch-done__title {
+  font-weight: 600;
+}
+
+.orch-done__item--new::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ma-accent);
+}
+
 .orch-done__ago {
   flex: none;
   color: var(--ma-muted);

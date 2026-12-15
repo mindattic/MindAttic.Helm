@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { NEXT_WAITING_EVENT } from "../../shared/slide";
 import { host } from "../host";
 import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs } from "./cliPrefs";
-import { findableClis } from "./finder";
+import { findableClis, waitingCountOf } from "./finder";
+import { orchestratorNative } from "../native";
 import { nextWaiting, noteStatuses, waitStarts } from "./waitClock";
 
 /** How long a CLI must be gone before its pin, snooze and colour are dropped (M.ORCH-T5130). */
@@ -22,9 +23,15 @@ export function NextWaiting() {
   // and colour. The grace stops a slow start or a restart, before every CLI is listed again, from wiping them.
   const lastSeen = useRef(new Map<string, number>());
 
+  const waitingNow = waitingCountOf(clis);
   useEffect(() => {
     if (machines) noteStatuses(clis);
   }, [machines, clis]);
+
+  // The tray's tooltip says how many wait on you (M.ORCH-T5130).
+  useEffect(() => {
+    void orchestratorNative()?.trayWaiting?.(waitingNow);
+  }, [waitingNow]);
 
   useEffect(() => {
     if (!machines) return;

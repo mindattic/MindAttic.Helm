@@ -26,7 +26,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | See who is working on what | Slide-in settings › **Group CLIs by repo**. Each repo gets a heading with its CLI count, and each row names its person. **+ Add** and people with no CLI are in the person view |
 | See which ticket a CLI is on | A small chip on its row (e.g. **T5129**): the newest ticket its notifications named. Click it to open the ticket |
 | See what a CLI is doing | Its row's tooltip, and the top of the hover preview, give the live activity summary when one is published for it |
-| See what finished lately | **Recent** at the sidebar's foot lists the newest ticket events and CLIs that went quiet, with how long ago. Click one to bring its CLI forward (or open its ticket) |
+| See what finished lately | **Recent** at the sidebar's foot lists the newest ticket events and CLIs that went quiet, with its repo and how long ago; what came since you last opened it is marked, and the count says how many ("Recent (6, 2 new)"). Click one to bring its CLI forward (or open its ticket) |
 | Spot a hung CLI | A busy CLI whose screen hasn't changed for 15 minutes (a setting; it can be turned off) shows **stuck?** after its name. Right-click › **Restart (looks stuck)** restarts it on the same login, resuming the same session |
 | Hand a CLI to someone else | Right-click its row › **Hand off to** › a person (or drag its row onto theirs). It moves to their login once it's idle; locked logins aren't offered |
 | Copy what a CLI last printed | Right-click its row › **Copy its last lines** |
@@ -35,7 +35,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
 | Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes. For a minute its toast offers **Reopen**, which starts it again in the same repo on the same login |
-| Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3 |
+| Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3. **Waiting** lays out just the CLIs waiting on you |
 | Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
 ### Find
@@ -141,7 +141,8 @@ These are packed away, not deleted. Each comes back with one switch:
 | Tree rows, Resources, × | `src/renderer/sidebar/sidebarNodes.ts` (tested in `test/sidebarNodes.test.ts`), `SidebarTree.tsx`, `rows/LeafRow.tsx` |
 | Find | `src/renderer/sidebar/CliFinder.tsx`, `finder.ts` (matching and keys, `finderKeyAction`, tested in `test/finder.test.ts`); Main fires `orch-slide-in` on each reveal |
 | Notifications | `src/renderer/sidebar/WaitingNotifier.tsx`, `newlyWaiting` and `waitingNotices` in `finder.ts` (tested); the `notifications` permission in `main/index.ts` |
-| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx`, `arrange.ts` (tested in `test/arrange.test.ts`) |
+| Arrange strip | `src/renderer/sidebar/ArrangeStrip.tsx` (with **Waiting**), `arrange.ts` (tested in `test/arrange.test.ts`) |
+| Tray waiting count | `NextWaiting.tsx` reports `waitingCountOf` over `trayWaiting` (`TRAY_WAITING_CHANNEL`); `main/tray.ts` changes the tooltip in place (`trayToolTip`, tested in `test/tray.test.ts`) |
 | Saved layouts | `SavedLayouts` in `ArrangeStrip.tsx`, `layouts.ts` (tested in `test/layouts.test.ts`) |
 | Hover preview | `CliPreview.tsx`, `hoverPreview.ts` (tested), `cmd.cli.peek` in `CliWindows.cs` (`PeekLines`, tested in `CliPeekTests`), reading through `WallModel.ReadHostAsync`, a one-shot that never joins the CLI's viewers |
 | Waits, next waiting, pins, snooze, waiting first, dense rows | `waitClock.ts` (tested in `test/waitClock.test.ts`), `NextWaiting.tsx`, `cliPrefs.ts` (tested in `test/cliPrefs.test.ts`), the ordering in `sidebarNodes.ts` (tested); Main's second hotkey fires `orch-next-waiting` (`main/slide.ts`) |

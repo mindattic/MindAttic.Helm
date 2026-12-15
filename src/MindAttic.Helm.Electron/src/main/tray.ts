@@ -9,6 +9,9 @@ import {
   daemonStateOf,
   dotBitmap,
   TRAY_DAEMON_CHANNEL,
+  TRAY_WAITING_CHANNEL,
+  trayToolTip,
+  waitingCountFrom,
   trayAction,
   trayDot,
   trayIconName,
@@ -55,7 +58,7 @@ export function installTray(app: MindAtticApp): void {
   const slideNow = (): SlideSettings | undefined => (slideModeOn() ? readSlideSettings() : undefined);
   const make = (daemonRunning: DaemonState) =>
     new AppTray(
-      trayModel(iconFile(daemonRunning), daemonRunning, slideNow()),
+      trayModel(iconFile(daemonRunning), daemonRunning, slideNow(), waiting),
       (id, checked) => {
         const action = trayAction(id);
         // The watcher below remakes the menu once the file changes.
@@ -74,6 +77,8 @@ export function installTray(app: MindAtticApp): void {
       },
     );
   let shown: DaemonState = null;
+  // How many CLIs wait on you (M.ORCH-T5130), in the tooltip; changed in place, so the tray doesn't flicker.
+  let waiting = 0;
   let tray = make(shown);
   ipcMain.handle(TRAY_DAEMON_CHANNEL, (event, raw: unknown) => {
     if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
@@ -82,6 +87,13 @@ export function installTray(app: MindAtticApp): void {
     shown = daemonRunning;
     tray.destroy();
     tray = make(shown);
+  });
+  ipcMain.handle(TRAY_WAITING_CHANNEL, (event, raw: unknown) => {
+    if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
+    const count = waitingCountFrom(raw);
+    if (count === waiting || quitting) return;
+    waiting = count;
+    tray.setToolTip(trayToolTip(shown, waiting));
   });
   // slide.json changed (the checkbox, or a hand edit of the hotkey): the menu shows what it says now.
   const stopWatching = slideModeOn()

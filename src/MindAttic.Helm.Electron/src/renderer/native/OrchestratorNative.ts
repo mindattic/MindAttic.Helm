@@ -21,6 +21,8 @@ export interface OrchestratorNative {
   readonly openAdminShell?: (exe: string, root: string) => Promise<string | null>;
   /** Shows hostStats.daemonRunning on the tray (M.ORCH-T4288): true running, false down, null not read yet. */
   readonly trayDaemon?: (daemonRunning: boolean | null) => Promise<void>;
+  /** M.ORCH-T5130: how many CLIs wait on you, for the tray's tooltip. */
+  readonly trayWaiting?: (count: number) => Promise<void>;
   /** The shell's own vN and build for About (M.ORCH-T4566). */
   readonly appBuild?: () => Promise<AppBuild>;
   /** Windows Terminal's colour schemes, for a CLIProxy to draw in its repo's (M.ORCH-T5028). */

@@ -7,7 +7,7 @@ import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, type SlideSetti
 import { HOST_INSTRUCTION_CHANNEL } from "../shared/hostInstruction";
 import { TERMINAL_SCHEMES_CHANNEL, type TerminalScheme } from "../shared/terminalScheme";
 import { CAPTURE_WINDOW_CHANNEL } from "../shared/timelapse";
-import { TRAY_DAEMON_CHANNEL } from "../shared/tray";
+import { TRAY_DAEMON_CHANNEL, TRAY_WAITING_CHANNEL } from "../shared/tray";
 import { WINDOW_HANDLE_CHANNEL } from "../shared/windowHandle";
 
 // M.ORCH-T4031: window.orchestrator.carryOut hands a cmd.*'s HostInstruction to Main; it resolves why it couldn't, or null.
@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld("orchestrator", {
     ipcRenderer.invoke(ADMIN_SHELL_CHANNEL, exe, root),
   // M.ORCH-T4288: hostStats.daemonRunning for the tray's dot, tooltip and Daemon line.
   trayDaemon: (daemonRunning: boolean | null): Promise<void> => ipcRenderer.invoke(TRAY_DAEMON_CHANNEL, daemonRunning),
+  // M.ORCH-T5130: how many CLIs wait on you, for the tray's tooltip.
+  trayWaiting: (count: number): Promise<void> => ipcRenderer.invoke(TRAY_WAITING_CHANNEL, count),
   // M.ORCH-T4566: this app's own vN and build for About.
   appBuild: (): Promise<AppBuild> => ipcRenderer.invoke(APP_BUILD_CHANNEL),
   // M.ORCH-T5028: Windows Terminal's colour schemes for the CLIProxy.

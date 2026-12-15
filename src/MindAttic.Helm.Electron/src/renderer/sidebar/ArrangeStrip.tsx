@@ -5,6 +5,7 @@ import { OPEN_PROJECT_PROVIDER } from "../dialogs/openProject";
 import { host } from "../host";
 import { terminalTabsOf } from "./LoginMenu";
 import { ARRANGEMENTS, arrangementName, arrangeOrder } from "./arrange";
+import { findableClis, waitingOnYou } from "./finder";
 import {
   LAST_GRID_KEY,
   LAYOUTS_KEY,
@@ -27,6 +28,15 @@ export function ArrangeStrip() {
   const tabs = host.useHostState("tabs");
   const tile = host.useHostCall("cmd.cli.tile");
   const tabIds = terminalTabsOf(machines);
+  // M.ORCH-T5130: just the CLIs waiting on you, laid out in a grid picked from how many there are.
+  const waitingIds = findableClis(machines)
+    .filter((cli) => waitingOnYou(cli.status))
+    .map((cli) => cli.tabId);
+  const arrangeWaiting = async () => {
+    const placed = await tile.call({ tabIds: waitingIds });
+    if (typeof placed !== "number" || placed === 0)
+      toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
+  };
   const arrange = async (cols: number, rows: number) => {
     const order = arrangeOrder(tabIds, (id) => windowShownOf(tabs, id)).slice(0, cols * rows);
     if (order.length === 0) {
@@ -69,6 +79,23 @@ export function ArrangeStrip() {
             </Tooltip>
           );
         })}
+        <Tooltip
+          content={
+            waitingIds.length === 0
+              ? "Nothing is waiting on you"
+              : `Lay out the ${String(waitingIds.length)} CLIs waiting on you`
+          }
+        >
+          <button
+            type="button"
+            className="orch-arrange__button orch-arrange__button--waiting"
+            aria-label="Arrange the CLIs waiting on you"
+            disabled={waitingIds.length === 0}
+            onClick={() => void arrangeWaiting()}
+          >
+            <span className="orch-arrange__name">Waiting</span>
+          </button>
+        </Tooltip>
       </div>
       <SavedLayouts />
     </>

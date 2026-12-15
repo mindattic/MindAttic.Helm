@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   agoLabel,
+  doneSummary,
+  isNewSince,
   DONE_LIMIT,
   doingBySession,
   doneFeed,
@@ -81,4 +83,17 @@ void test("a ticket chip shows the part after the last dash", () => {
   assert.equal(ticketChipText("M.ORCH-T5129"), "T5129");
   assert.equal(ticketChipText("MAT-T7"), "T7");
   assert.equal(ticketChipText("plain"), "plain");
+});
+
+void test("Recent marks what came after it was last opened, and its summary counts them (M.ORCH-T5130)", () => {
+  const row = (at: string) => ({ title: "t", text: "", kind: "tickets", at, repo: "Helm", ticket: null, tab: null });
+  const seen = Date.parse("2026-12-15T10:00:00Z");
+  assert.equal(isNewSince(row("2026-12-15T10:05:00Z"), seen), true);
+  assert.equal(isNewSince(row("2026-12-15T09:55:00Z"), seen), false);
+  assert.equal(isNewSince(row("not a time"), 0), false);
+  const feed = [row("2026-12-15T10:05:00Z"), row("2026-12-15T10:01:00Z"), row("2026-12-15T09:00:00Z")];
+  assert.equal(doneSummary(feed, seen), "Recent (3, 2 new)");
+  assert.equal(doneSummary(feed, Date.parse("2026-12-15T11:00:00Z")), "Recent (3)");
+  // Never opened: everything is new.
+  assert.equal(doneSummary(feed, 0), "Recent (3, 3 new)");
 });
