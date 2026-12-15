@@ -877,7 +877,7 @@ function Get-PackagedProcessScope([string]$Exe, [string]$To) {
 
 # Every process, main and child, with one of these exact image names whose exe is inside one of these folders. Exact names and
 # install paths only, so TermHost, claude.exe and the CLIs UiHost hosts are never matched (M.ORCH-T932).
-function Get-AppProcesses([string[]]$Names, [string[]]$Dirs) {
+function Get-PackagedProcesses([string[]]$Names, [string[]]$Dirs) {
     $roots = @($Dirs | ForEach-Object { $_.TrimEnd([char]92, [char]47) + $sep })
     @(Get-Process -Name $Names -ErrorAction SilentlyContinue | Where-Object {
             $path = $_.Path
@@ -886,15 +886,15 @@ function Get-AppProcesses([string[]]$Names, [string[]]$Dirs) {
 
 # Stops them: each window is asked to close and given -AppStopGraceSeconds, then whatever is left (Electron's children go one by
 # one) is force-stopped until none is, for up to -AppStopTimeoutSeconds. False when some are still running then.
-function Stop-AppProcesses([string]$Label, [string[]]$Names, [string[]]$Dirs) {
-    $left = @(Get-AppProcesses $Names $Dirs)
+function Stop-PackagedProcesses([string]$Label, [string[]]$Names, [string[]]$Dirs) {
+    $left = @(Get-PackagedProcesses $Names $Dirs)
     if (-not $left.Count) { return $true }
     Write-Host "Stopping the running $Label ($(($left | ForEach-Object { $_.Id }) -join ', ')) to replace it..." -ForegroundColor DarkGray
     $asked = 0
     foreach ($p in $left) { if ($p.MainWindowHandle -ne [IntPtr]::Zero) { try { if ($p.CloseMainWindow()) { $asked++ } } catch { } } }
     if ($asked) {
         $until = (Get-Date).AddSeconds($AppStopGraceSeconds)
-        do { Start-Sleep -Milliseconds 250; $left = @(Get-AppProcesses $Names $Dirs) } while ($left.Count -and (Get-Date) -lt $until)
+        do { Start-Sleep -Milliseconds 250; $left = @(Get-PackagedProcesses $Names $Dirs) } while ($left.Count -and (Get-Date) -lt $until)
     }
     if ($left.Count) {
         if ($asked) { Write-Host "$($left.Count) of its processes still running after $AppStopGraceSeconds s; stopping them." -ForegroundColor DarkGray }
@@ -902,7 +902,7 @@ function Stop-AppProcesses([string]$Label, [string[]]$Names, [string[]]$Dirs) {
         do {
             foreach ($p in $left) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
             Start-Sleep -Milliseconds 300
-            $left = @(Get-AppProcesses $Names $Dirs)
+            $left = @(Get-PackagedProcesses $Names $Dirs)
         } while ($left.Count -and (Get-Date) -lt $until)
     }
     if ($left.Count) {
@@ -948,15 +948,15 @@ function Install-Packaged([string]$Name, [string]$From, [string]$To, [string]$Ex
             $scope = Get-PackagedProcessScope $Exe $To
             $names = $scope.Names
             $dirs = $scope.Dirs
-            $wasRunning = -not $ExeOnly -and @(Get-AppProcesses $names $dirs).Count -gt 0
-            if ($wasRunning) { [void](Stop-AppProcesses $Name $names $dirs) }
+            $wasRunning = -not $ExeOnly -and @(Get-PackagedProcesses $names $dirs).Count -gt 0
+            if ($wasRunning) { [void](Stop-PackagedProcesses $Name $names $dirs) }
             try {
                 for ($attempt = 1; ; $attempt++) {
                     try { Copy-Published $From $To; break }
                     catch {
                         if (-not (Test-SharingViolation $_.Exception) -or $attempt -gt $CopyRetries) { throw }
                         Write-Host "A file in $To is still in use ($($_.Exception.Message)); retrying ($attempt of $CopyRetries)..." -ForegroundColor Yellow
-                        if (-not $ExeOnly) { [void](Stop-AppProcesses $Name $names $dirs) }
+                        if (-not $ExeOnly) { [void](Stop-PackagedProcesses $Name $names $dirs) }
                         Start-Sleep -Seconds $attempt
                     }
                 }
@@ -1631,7 +1631,7 @@ if ($DryRun -and $Redeploy -and -not $UiOnly) {
     Write-Host "  would publish UiHost self-contained -> $uiHostOut" -ForegroundColor Yellow
     Write-Host "  would install the Electron app -> $(Join-Path $electronOut $electronExe) (it finds the Orchestrator's UiHost in $uiHostOut)" -ForegroundColor Yellow
     $scope = Get-PackagedProcessScope $electronExe $electronOut
-    $running = @(Get-AppProcesses $scope.Names $scope.Dirs)
+    $running = @(Get-PackagedProcesses $scope.Names $scope.Dirs)
     $what = if ($running.Count) { "its $($running.Count) running process(es): $(($running | ForEach-Object { "$($_.Id) $($_.Path)" }) -join '; ')" }
             else { "any $($scope.Names -join ' or ') process under $($scope.Dirs -join ' or ') (none running now)" }
     Write-Host "  if it changed, would stop $what - close its windows, wait $AppStopGraceSeconds s, force-stop for up to $AppStopTimeoutSeconds s - then copy (retrying $CopyRetries times on a file in use) and start it again" -ForegroundColor Yellow
