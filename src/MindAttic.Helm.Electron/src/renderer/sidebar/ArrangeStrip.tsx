@@ -1,21 +1,8 @@
 import { toast, Tooltip } from "@mindattic/electron-react";
 import { host } from "../host";
 import { terminalTabsOf } from "./LoginMenu";
+import { ARRANGEMENTS, arrangementName, arrangeOrder } from "./arrange";
 import { windowShownOf } from "./sidebarNodes";
-
-/** The arrangements offered (M.ORCH-T5118): columns x rows. */
-export const ARRANGEMENTS: readonly { readonly cols: number; readonly rows: number }[] = [
-  { cols: 2, rows: 1 },
-  { cols: 3, rows: 1 },
-  { cols: 3, rows: 2 },
-  { cols: 6, rows: 1 },
-  { cols: 6, rows: 3 },
-];
-
-/** The CLIs an arrangement places: those whose windows are open first, then the rest, in tree order. */
-export function arrangeOrder(tabIds: readonly string[], shown: (tabId: string) => boolean): string[] {
-  return [...tabIds.filter(shown), ...tabIds.filter((id) => !shown(id))];
-}
 
 /**
  * The sidebar's Arrange strip (M.ORCH-T5118): one button per arrangement, drawn as its little grid. A press lays this machine's
@@ -41,7 +28,7 @@ export function ArrangeStrip() {
     <div className="orch-arrange" role="toolbar" aria-label="Arrange CLI windows">
       <span className="orch-arrange__label">Arrange</span>
       {ARRANGEMENTS.map(({ cols, rows }) => {
-        const name = `${String(cols)}x${String(rows)}`;
+        const name = arrangementName(cols, rows);
         return (
           <Tooltip key={name} content={`${name}: ${String(cols)} across, ${String(rows)} down`}>
             <button

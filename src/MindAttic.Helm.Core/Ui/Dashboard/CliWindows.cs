@@ -35,10 +35,14 @@ public static partial class CliWindows
         commands.Declare<CliFocusCommand, bool>(CliFocusCommand.Name, "a sidebar CLI's click: its own window comes forward (M.ORCH-T4983)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
         commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId));
-        commands.Declare<CliTileCommand, double>(CliTileCommand.Name, "Tile CLIs: their own windows in a grid beside Helm (M.ORCH-T5115)",
+        commands.Declare<CliTileCommand, double>(CliTileCommand.Name,
+            "Arrange CLIs: their own windows in a grid over the screen in use (M.ORCH-T5115, M.ORCH-T5118)",
             p => p.TabIds is not { Count: > 0 } ? ["At least one tab is needed."] : []);
-        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p => Tile(model, p.TabIds,
-            p.Cols is >= 1 and <= 12 ? (int)p.Cols : null, p.Rows is >= 1 and <= 6 ? (int)p.Rows : null));
+        commands.Handle<CliTileCommand, double>(CliTileCommand.Name, p =>
+        {
+            var (cols, rows) = GridAsked(p.Cols, p.Rows);
+            return Tile(model, p.TabIds, cols, rows);
+        });
     }
 
     /// <summary><paramref name="login"/>'s tabs with each terminal CLI of this machine's window state as of now.</summary>
@@ -185,6 +189,11 @@ public static partial class CliWindows
         return n;
     }
 
+    /// <summary>The grid a cmd.cli.tile call asks for: 1-12 columns and 1-6 rows; anything else (or none) leaves that side to
+    /// <see cref="AutoGrid"/>, and a fraction is cut to its whole number.</summary>
+    internal static (int? Cols, int? Rows) GridAsked(double? cols, double? rows) =>
+        (cols is >= 1 and <= 12 ? (int)cols : null, rows is >= 1 and <= 6 ? (int)rows : null);
+
     /// <summary>The grid picked for <paramref name="n"/> windows when none is asked for: one row up to three, two up to eight, three beyond.</summary>
     internal static (int Cols, int Rows) AutoGrid(int n)
     {
@@ -197,13 +206,22 @@ public static partial class CliWindows
     /// differ by a pixel at most.</summary>
     private static Rect Cell(Rect area, int cols, int rows, int index)
     {
-        int Edge(int start, int size, int count, int k) => start + (int)((long)k * size / count);
+        var (left, top, right, bottom) = GridCell(area.Left, area.Top, area.Right, area.Bottom, cols, rows, index);
+        return new Rect(left, top, right, bottom);
+    }
+
+    /// <summary><see cref="Cell"/>'s edges over the area from (<paramref name="areaLeft"/>, <paramref name="areaTop"/>) to
+    /// (<paramref name="areaRight"/>, <paramref name="areaBottom"/>), right and bottom exclusive.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) GridCell(int areaLeft, int areaTop, int areaRight, int areaBottom,
+        int cols, int rows, int index)
+    {
+        static int Edge(int start, int size, int count, int k) => start + (int)((long)k * size / count);
         var col = index % cols;
         var row = index / cols % rows;
-        var width = area.Right - area.Left;
-        var height = area.Bottom - area.Top;
-        return new Rect(Edge(area.Left, width, cols, col), Edge(area.Top, height, rows, row),
-            Edge(area.Left, width, cols, col + 1), Edge(area.Top, height, rows, row + 1));
+        var width = areaRight - areaLeft;
+        var height = areaBottom - areaTop;
+        return (Edge(areaLeft, width, cols, col), Edge(areaTop, height, rows, row), Edge(areaLeft, width, cols, col + 1),
+            Edge(areaTop, height, rows, row + 1));
     }
 
     /// <summary>How far <paramref name="hwnd"/>'s window rectangle reaches past its visible frame on each side (Windows 10/11's
