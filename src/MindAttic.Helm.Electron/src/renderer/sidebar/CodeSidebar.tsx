@@ -1,7 +1,7 @@
 import { host } from "../host";
 import { TooltipDelaySync } from "../tooltips/TooltipDelay";
-import { ArrangeStrip } from "./ArrangeStrip";
-import { CliFinder } from "./CliFinder";
+import { ArrangeSquare, SavedLayouts } from "./ArrangeStrip";
+import { FindButton } from "./CliFinder";
 import { CliPreview } from "./CliPreview";
 import { SettingsCog } from "./SettingsCog";
 import { SlideSettingsPanel } from "./SlideSettingsPanel";
@@ -55,7 +55,7 @@ export function CodeSidebar() {
           // M.ORCH-T5117: Resources moved inside this machine's listing in the tree, and Add machine… is shuttered while Helm is
           // scaled down to the slide-in tree (both components are kept for when they come back).
           <>
-            <ArrangeStrip />
+            <SavedLayouts />
             <SidebarTree />
           </>
         )}
@@ -71,7 +71,11 @@ export function CodeSidebar() {
       <LinkNotifier />
       <NextWaiting />
       <StuckWatcher />
-      <CliFinder />
+      {/* The top bar (M.ORCH-T5237): Find and Arrange as square buttons, with the cog at its right end. */}
+      <div className="orch-topbar" role="toolbar" aria-label="Find and arrange CLIs">
+        <FindButton />
+        <ArrangeSquare />
+      </div>
       <SettingsCog />
       <HotkeyBanner />
       {order.map((key) => panel(key))}

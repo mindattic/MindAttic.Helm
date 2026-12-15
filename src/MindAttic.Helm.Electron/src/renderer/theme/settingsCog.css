@@ -196,3 +196,60 @@
   padding-top: var(--ma-space-2);
   border-top: 1px solid var(--ma-chrome-border);
 }
+
+/* The sidebar's top bar (M.ORCH-T5237): Find and Arrange as square buttons the cog's size, right-aligned up to the cog, which
+   sits over its right end. */
+.orch-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 8px calc(var(--ma-space-2) + var(--ma-control-height) + 6px) 6px var(--ma-space-2);
+  border-bottom: 1px solid var(--ma-chrome-border);
+}
+
+.orch-topbar__button,
+.orch-topbar .orch-arrange__open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ma-control-height);
+  min-width: 0;
+  height: var(--ma-control-height);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: var(--ma-chrome);
+  color: var(--ma-muted);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.orch-topbar__button:hover:not(:disabled),
+.orch-topbar__button[aria-expanded="true"],
+.orch-topbar .orch-arrange__open:hover:not(:disabled),
+.orch-topbar .orch-arrange__open[aria-expanded="true"] {
+  border-color: var(--ma-control-border);
+  background: var(--ma-hover);
+  color: var(--ma-text);
+}
+
+.orch-topbar__button:focus-visible {
+  outline: 2px solid var(--ma-focus);
+  outline-offset: 1px;
+}
+
+/* Arrange's square inside its button: one empty cell, as the picker starts. */
+.orch-topbar .orch-arrange__square {
+  width: 14px;
+  height: 14px;
+}
+
+/* Find's modal: the box and results without the sidebar strip's own rule and padding. */
+.orch-find__modal .orch-finder {
+  padding: 0;
+  border-bottom: none;
+}

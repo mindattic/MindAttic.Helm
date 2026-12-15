@@ -9,7 +9,6 @@ import { terminalTabsOf } from "./LoginMenu";
 import { arrangeOrder, type GridSize } from "./arrange";
 import "./arrangeGrid.css";
 import { cliPrefs, withPins } from "./cliPrefs";
-import { findableClis, waitingOnYou } from "./finder";
 import {
   LAST_GRID_KEY,
   LAYOUTS_KEY,
@@ -23,25 +22,17 @@ import {
 import { windowShownOf } from "./sidebarNodes";
 
 /**
- * The sidebar's Arrange strip (M.ORCH-T5118): a table-size picker (M.ORCH-T5132, on its own layer since M.ORCH-T5216) whose
- * pick lays this machine's CLI windows out in that many columns and rows over the screen being worked on (cmd.cli.tile with cols and rows; UiHost works the cells
- * out from the screen's resolution), the open ones first; each stays its own window and process. Pinned CLIs (M.ORCH-T5144)
- * are left out and passed as pinned, so their windows stay put and the grid fills the screen they leave free.
+ * The sidebar's Arrange (M.ORCH-T5118), now just its square in the top bar beside Find and the cog (M.ORCH-T5237): a table-size
+ * picker (M.ORCH-T5132, on its own layer since M.ORCH-T5216) whose pick lays this machine's CLI windows out in that many
+ * columns and rows over the screen being worked on (cmd.cli.tile with cols and rows; UiHost works the cells out from the
+ * screen's resolution), the open ones first; each stays its own window and process. Pinned CLIs (M.ORCH-T5144) are left out
+ * and passed as pinned, so their windows stay put and the grid fills the screen they leave free.
  */
-export function ArrangeStrip() {
+export function ArrangeSquare() {
   const machines = host.useHostState("sidebar")?.machines;
   const tabs = host.useHostState("tabs");
   const tile = host.useHostCall("cmd.cli.tile");
   const tabIds = terminalTabsOf(machines);
-  // M.ORCH-T5130: just the CLIs waiting on you, laid out in a grid picked from how many there are.
-  const waitingIds = findableClis(machines)
-    .filter((cli) => waitingOnYou(cli.status) && !cliPrefs().pinned.has(cli.tabId))
-    .map((cli) => cli.tabId);
-  const arrangeWaiting = async () => {
-    const placed = await tile.call(withPins({ tabIds: waitingIds }));
-    if (typeof placed !== "number" || placed === 0)
-      toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
-  };
   const arrange = async (cols: number, rows: number) => {
     const { pinned } = cliPrefs();
     const order = arrangeOrder(
@@ -61,32 +52,7 @@ export function ArrangeStrip() {
     if (typeof placed !== "number" || placed === 0)
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
   };
-  return (
-    <>
-      <div className="orch-arrange" role="toolbar" aria-label="Arrange CLI windows">
-        <span className="orch-arrange__label">Arrange</span>
-        <ArrangeButton running={tabIds.length} onPick={(size) => void arrange(size.cols, size.rows)} />
-        <Tooltip
-          content={
-            waitingIds.length === 0
-              ? "Nothing is waiting on you"
-              : `Lay out the ${String(waitingIds.length)} CLIs waiting on you`
-          }
-        >
-          <button
-            type="button"
-            className="orch-arrange__button orch-arrange__button--waiting"
-            aria-label="Arrange the CLIs waiting on you"
-            disabled={waitingIds.length === 0}
-            onClick={() => void arrangeWaiting()}
-          >
-            <span className="orch-arrange__name">Waiting</span>
-          </button>
-        </Tooltip>
-      </div>
-      <SavedLayouts />
-    </>
-  );
+  return <ArrangeButton running={tabIds.length} onPick={(size) => void arrange(size.cols, size.rows)} />;
 }
 
 /**
@@ -147,10 +113,10 @@ function ArrangeButton({ running, onPick }: { running: number; onPick: (size: Gr
     });
   };
   return (
-    <Tooltip content={disabled ? "No CLI running" : "Press and drag to pick a grid"}>
+    <Tooltip content={disabled ? "No CLI running" : "Arrange: press and drag to pick a grid"}>
       <button
         type="button"
-        className="orch-arrange__open"
+        className="orch-arrange__open orch-topbar__button"
         aria-label="Pick a grid to arrange CLI windows"
         aria-haspopup="grid"
         aria-expanded={open}
@@ -197,7 +163,7 @@ const RESTORE_WAIT_MS = 20_000;
  * arranged with; a layout's button reuses those running, starts the missing ones as + Add would, waits for them, then arranges
  * them all in the saved order. × forgets a layout.
  */
-function SavedLayouts() {
+export function SavedLayouts() {
   const machines = host.useHostState("sidebar")?.machines;
   const tabs = host.useHostState("tabs");
   const tile = host.useHostCall("cmd.cli.tile");

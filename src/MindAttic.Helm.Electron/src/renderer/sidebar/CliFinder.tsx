@@ -1,4 +1,4 @@
-import { Badge } from "@mindattic/electron-react";
+import { Badge, Modal } from "@mindattic/electron-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { SLIDE_IN_EVENT } from "../../shared/slide";
 import { host } from "../host";
@@ -11,12 +11,67 @@ import { useFocusMode } from "./focusMode";
 import { setHoveredCli } from "./hoverPreview";
 
 /**
- * The slide-in sidebar's Find (M.ORCH-T5121): it takes the keyboard each time the sidebar slides in. With nothing typed it
- * lists the CLIs waiting on you, across every person; typing narrows every CLI here by repo or person. Enter (or a click)
- * brings the highlighted CLI's window forward (Shift+Enter: alone, every other CLI window minimised), the arrows move the
- * highlight, and with nothing typed 1-9 pick one straight away. The sidebar slides away once the CLI's window takes the focus.
+ * The slide-in sidebar's Find (M.ORCH-T5121), in a modal since M.ORCH-T5237: the square search button beside the cog opens it,
+ * as do Ctrl+F and typing a letter or digit anywhere in the sidebar outside a field (that key is its first). With nothing typed
+ * it lists the CLIs waiting on you, across every person; typing narrows every CLI here by repo or person. Enter (or a click)
+ * brings the highlighted CLI's window forward (Shift+Enter: alone, every other CLI window minimised) and closes Find, the
+ * arrows move the highlight, and with nothing typed 1-9 pick one straight away. Sliding the sidebar in again closes it.
  */
-export function CliFinder() {
+export function FindButton() {
+  const [open, setOpen] = useState(false);
+  const [seed, setSeed] = useState("");
+  useEffect(() => {
+    const slidIn = () => {
+      setOpen(false);
+    };
+    const key = (event: globalThis.KeyboardEvent) => {
+      if (open) return;
+      const ctrlF = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "f";
+      const typed = !event.ctrlKey && !event.metaKey && !event.altKey && /^[\p{L}\p{N}@]$/u.test(event.key);
+      if (!ctrlF && !typed) return;
+      const at = event.target instanceof Element ? event.target : null;
+      if (at?.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) return;
+      event.preventDefault();
+      setSeed(typed ? event.key : "");
+      setOpen(true);
+    };
+    globalThis.addEventListener(SLIDE_IN_EVENT, slidIn);
+    globalThis.addEventListener("keydown", key);
+    return () => {
+      globalThis.removeEventListener(SLIDE_IN_EVENT, slidIn);
+      globalThis.removeEventListener("keydown", key);
+    };
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className="orch-topbar__button orch-find__button"
+        aria-label="Find a CLI"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title="Find a CLI by repo, person or ticket (Ctrl+F, or just start typing)"
+        onClick={() => {
+          setSeed("");
+          setOpen(true);
+        }}
+      >
+        <span className="ma-icon" aria-hidden="true">
+          {"\uE721"}
+        </span>
+      </button>
+      <Modal open={open} onClose={close} title="Find a CLI" size="md" className="orch-find__modal">
+        {open && <CliFinder initialQuery={seed} onDone={close} />}
+      </Modal>
+    </>
+  );
+}
+
+/** Find's search box and results, inside FindButton's modal; onDone closes it once a CLI is brought forward. */
+export function CliFinder({ initialQuery = "", onDone }: { readonly initialQuery?: string; readonly onDone?: () => void }) {
   const machines = host.useHostState("sidebar")?.machines;
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const focusMode = useFocusMode();
@@ -26,7 +81,7 @@ export function CliFinder() {
   const prefs = useCliPrefs();
   const tickets = useMemo(() => ticketsByTab((notices ?? []).map((toast) => toast.row)), [notices]);
   const doing = useMemo(() => doingBySession(activity ?? []), [activity]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [highlight, setHighlight] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
@@ -47,21 +102,25 @@ export function CliFinder() {
   useEffect(() => {
     setHoveredCli(highlighted);
   }, [highlighted]);
+  useEffect(
+    () => () => {
+      setHoveredCli(undefined);
+    },
+    [],
+  );
 
+  // Opened with a key already typed: the caret goes after it.
   useEffect(() => {
-    const slidIn = () => {
-      setQuery("");
-      setHighlight(0);
-      input.current?.focus();
-    };
-    globalThis.addEventListener(SLIDE_IN_EVENT, slidIn);
-    return () => {
-      globalThis.removeEventListener(SLIDE_IN_EVENT, slidIn);
-    };
+    const box = input.current;
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
   }, []);
 
   const bring = (cli: FoundCli | undefined) => {
-    if (cli) void focusWindow.call(withPins({ tabId: cli.tabId }));
+    if (!cli) return;
+    void focusWindow.call(withPins({ tabId: cli.tabId }));
+    onDone?.();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -71,7 +130,11 @@ export function CliFinder() {
       const tree = document.querySelector<HTMLElement>(".orch-sidebar-tree");
       if (tree) {
         event.preventDefault();
-        tree.focus();
+        onDone?.();
+        // Once the modal has closed and given focus back.
+        setTimeout(() => {
+          tree.focus();
+        }, 0);
       }
       return;
     }
@@ -87,7 +150,10 @@ export function CliFinder() {
     if (action?.kind === "bring") bring(found[action.index]);
     if (action?.kind === "solo") {
       const cli = found[action.index];
-      if (cli) void focusMode(cli.tabId, cli.title);
+      if (cli) {
+        void focusMode(cli.tabId, cli.title);
+        onDone?.();
+      }
     }
   };
 
