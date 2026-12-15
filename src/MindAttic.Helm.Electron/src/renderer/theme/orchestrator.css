@@ -819,15 +819,29 @@ body {
   line-height: 1;
 }
 
-/* A Resources bar as a row of its machine's listing in the tree (M.ORCH-T5117): the same columns, filling the row. */
+/* Resources bars in its machine's listing in the tree (M.ORCH-T5117), clustered two to a row (M.ORCH-T5238): stacked with no
+   gap, small text on a tight line, the same columns so every bar starts and ends at the same x. */
+.orch-resources__cluster {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  height: 100%;
+}
+
 .orch-resources__bar--row {
   --ma-progress-before: 2.4em;
   --ma-progress-after: 8.5em;
-  flex: 1;
+  flex: none;
   min-width: 0;
+  min-height: 0;
   padding-right: var(--ma-space-2);
-  font-size: var(--ma-text-sm);
+  font-size: 10px;
+  line-height: 12px;
 }
+
 
 .orch-sidebar-row {
   display: flex;

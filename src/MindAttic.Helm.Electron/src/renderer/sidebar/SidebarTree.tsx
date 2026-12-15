@@ -104,15 +104,21 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
         </span>
       );
     case "resource":
+      // Clustered (M.ORCH-T5238): the row's bars stacked tight, together in half the space one row each took.
       return (
-        <ProgressBar
-          className="orch-resources__bar orch-resources__bar--row"
-          value={Math.min(100, Math.max(0, row.bar.usedPercent ?? 0))}
-          tone={bandTone(usedBand(row.bar.usedPercent))}
-          label={`${row.bar.label} ${row.bar.text}`}
-          before={row.bar.label}
-          after={row.bar.text}
-        />
+        <span className="orch-resources__cluster">
+          {row.bars.map((bar) => (
+            <ProgressBar
+              key={bar.label}
+              className="orch-resources__bar orch-resources__bar--row"
+              value={Math.min(100, Math.max(0, bar.usedPercent ?? 0))}
+              tone={bandTone(usedBand(bar.usedPercent))}
+              label={`${bar.label} ${bar.text}`}
+              before={bar.label}
+              after={bar.text}
+            />
+          ))}
+        </span>
       );
     default:
       return <LeafRow row={row} />;

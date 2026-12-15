@@ -108,7 +108,7 @@ export type SidebarRow =
   | { readonly kind: "resources"; readonly machine: SidebarMachine }
   // M.ORCH-T5129: grouped by repo, this machine's CLIs list under a heading per repo.
   | { readonly kind: "repoGroup"; readonly machine: SidebarMachine; readonly repo: string; readonly count: number }
-  | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bar: ResourceBar };
+  | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bars: readonly ResourceBar[] };
 
 export type SidebarNode = TreeNode<SidebarRow>;
 
@@ -124,22 +124,28 @@ export const sidebarKeys = {
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
   resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
   repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
-  resource: (machine: SidebarMachine, bar: ResourceBar) => `rb|${machine.nodeId}|${bar.label}`,
+  resource: (machine: SidebarMachine, bars: readonly ResourceBar[]) => `rb|${machine.nodeId}|${bars.map((bar) => bar.label).join("+")}`,
 };
 
-/** This machine's Resources rows (M.ORCH-T5117): a heading and one row per bar, after its users; none for another machine,
- * whose figures can't be read reliably yet. */
+/** How many Resources bars share one tree row (M.ORCH-T5238): stacked tight, so the bars take half the rows they did, closer
+ * than WCAG's target spacing by the owner's choice (they're read, never clicked). */
+export const BARS_PER_RESOURCE_ROW = 2;
+
+/** This machine's Resources rows (M.ORCH-T5117): a heading and the bars clustered BARS_PER_RESOURCE_ROW to a row, after its
+ * users; none for another machine, whose figures can't be read reliably yet. */
 function resourceNodes(machine: SidebarMachine, stats: HostStatsSlice | undefined): SidebarNode[] {
   if (!machine.isThis) return [];
   const bars = resourceBars(machine, stats);
   if (bars.length === 0) return [];
   return [
     { key: sidebarKeys.resources(machine), label: "Resources", disabled: true, data: { kind: "resources", machine } },
-    ...bars.map((bar) => ({
-      key: sidebarKeys.resource(machine, bar),
-      label: `${bar.label} ${bar.text}`,
+    ...Array.from({ length: Math.ceil(bars.length / BARS_PER_RESOURCE_ROW) }, (_, i) =>
+      bars.slice(i * BARS_PER_RESOURCE_ROW, (i + 1) * BARS_PER_RESOURCE_ROW),
+    ).map((group) => ({
+      key: sidebarKeys.resource(machine, group),
+      label: group.map((bar) => `${bar.label} ${bar.text}`).join(", "),
       disabled: true,
-      data: { kind: "resource" as const, machine, bar },
+      data: { kind: "resource" as const, machine, bars: group },
     })),
   ];
 }
