@@ -158,6 +158,15 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   };
 
   const wire = (window: BrowserWindow) => {
+    // The kit shows the window once its first paint is ready; in slide mode it starts hidden, so nothing flashes on screen.
+    window.removeAllListeners("ready-to-show");
+    // Any other show (the tray's Open, a deep link) becomes a proper slide-in rather than the window at its old size.
+    window.on("show", () => {
+      if (!shown) {
+        window.hide();
+        reveal();
+      }
+    });
     window.setSkipTaskbar(true);
     // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
     window.setMinimumSize(Math.min(300, SLIDE_WIDTH), 400);
@@ -180,6 +189,17 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   let wired: BrowserWindow | undefined;
   let saidNoWindow = false;
   say("installed");
+  // Wired at once, before the kit's first show can fire; the poll below wires any window opened later.
+  const first = getWindow();
+  if (first && !first.isDestroyed()) {
+    wired = first;
+    try {
+      wire(first);
+      say("wired the main window at start");
+    } catch (error) {
+      say(`wiring failed: ${String(error)}`);
+    }
+  }
   const poll = setInterval(() => {
     const window = getWindow();
     if (!window || window.isDestroyed()) {
