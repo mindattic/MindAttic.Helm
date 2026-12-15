@@ -11,7 +11,15 @@ import {
   useCliPrefs,
   WARM_CHOICES,
 } from "./cliPrefs";
-import { draftProblem, filterSettings, groupSettings, isDefault, shownValue, type SettingRow } from "./settingsList";
+import {
+  draftProblem,
+  filterSettings,
+  groupSettings,
+  isDefault,
+  shownValue,
+  type SettingRow,
+  placesOf,
+} from "./settingsList";
 
 /** The cog: a rounded-box gear. */
 function CogIcon() {
@@ -211,7 +219,8 @@ function SettingEditor({ row, onSave }: { readonly row: SettingRow; readonly onS
         min={row.min ?? undefined}
         max={row.max ?? undefined}
         step={row.kind === "int" ? 1 : 0.1}
-        precision={row.kind === "int" ? 0 : 6}
+        // As many places as the value or its default has (M.ORCH-T5148): 50 reads "50", not "50.000000".
+        precision={row.kind === "int" ? 0 : placesOf(number, row.defaultValue)}
         disabled={row.readOnly}
         invalid={draftProblem(row, draft) !== undefined}
         onValueChange={(value) => {

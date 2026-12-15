@@ -42,14 +42,25 @@ const login = (over: Partial<LoginCard> = {}): LoginCard => ({
   fiveHour: window5,
   weekly: window5,
   billing: null,
-  weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
+  weeklyPace: {
+    cutoffPercent: null,
+    hold: null,
+    limit: "none",
+    linePercent: null,
+    noFiveHourReading: false,
+    noFiveHourWindow: false,
+  },
   org: null,
   apiSpend: null,
   ...over,
 });
 
-void test("the filter narrows by name from 3 characters, any case", () => {
-  assert.equal(filterRepos(repos, "ti").length, 3);
+void test("the filter narrows by name from the first character, any case (M.ORCH-T5148)", () => {
+  assert.equal(filterRepos(repos, "").length, 3);
+  assert.deepEqual(
+    filterRepos(repos, "z").map((r) => r.name),
+    ["GTFO.EZ"],
+  );
   assert.deepEqual(
     filterRepos(repos, " TICK ").map((r) => r.name),
     ["MindAttic.Tickets"],
@@ -88,12 +99,17 @@ void test("the General Prompt and each project open on the login through cmd.pro
     { login: "ryan@example.com", kind: "Claude" },
     { login: "ryan@example.com", repo: "MindAttic.Orchestrator", kind: "Claude" },
   ]);
-  assert.deepEqual(openProjectCalls("ryan@example.com", [repo("A")], false, "Codex"), [{ login: "ryan@example.com", repo: "A", kind: "Codex" }]);
+  assert.deepEqual(openProjectCalls("ryan@example.com", [repo("A")], false, "Codex"), [
+    { login: "ryan@example.com", repo: "A", kind: "Codex" },
+  ]);
   assert.deepEqual(openProjectCalls("ryan@example.com", [], false), []);
 });
 
 void test("a project not cloned here says so in its tip", () => {
-  assert.equal(projectTip({ name: "GTFO.EZ", path: "D:/Projects/MindAttic/GTFO.EZ", notCloned: false }), "D:/Projects/MindAttic/GTFO.EZ");
+  assert.equal(
+    projectTip({ name: "GTFO.EZ", path: "D:/Projects/MindAttic/GTFO.EZ", notCloned: false }),
+    "D:/Projects/MindAttic/GTFO.EZ",
+  );
   assert.equal(
     projectTip({ name: "GTFO.EZ", path: "D:/Projects/MindAttic/GTFO.EZ", notCloned: true }),
     "D:/Projects/MindAttic/GTFO.EZ (not on this machine yet)",

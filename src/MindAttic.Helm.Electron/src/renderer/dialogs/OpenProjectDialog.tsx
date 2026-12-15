@@ -108,7 +108,7 @@ function shownLogin(): string {
 }
 
 /**
- * WPF's OpenProjectWindow on the kit: a filter (3+ characters narrows by name), then a check-box tree of General Prompt, a
+ * WPF's OpenProjectWindow on the kit: a filter (narrows by name from the first character), then a check-box tree of General Prompt, a
  * divider and the roster (the projects slice) grouped by "."; Add opens General Prompt and every ticked repo on this login through
  * cmd.project.open (on Settings > Provider's default), and Refresh reads the roster again through cmd.projects.refresh (M.ORCH-T4053). A right click on a
  * project cloned here offers Commit…, which shows Commit project for it without ticking it.
@@ -172,7 +172,7 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
           <Textbox
             aria-label="Filter"
             placeholder="Filter…"
-            title="3 or more characters narrows the list to repos whose name contains it (case-insensitive)"
+            title="Narrows the list to repos whose name contains what you type (case-insensitive)"
             clearable
             value={filter}
             onValueChange={(text) => {

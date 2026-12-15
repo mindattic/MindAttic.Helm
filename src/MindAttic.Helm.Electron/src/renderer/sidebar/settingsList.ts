@@ -57,3 +57,17 @@ export const isDefault = (row: SettingRow): boolean => (row.value ?? "") === (ro
 
 /** A value as the panel shows it: Empty for none. */
 export const shownValue = (value: string | null): string => (value === null || value === "" ? "Empty" : value);
+
+/**
+ * How many decimal places a number setting shows (M.ORCH-T5148): as many as its value or its default (text) has, at most 6,
+ * so 50 reads "50" and 0.25 reads "0.25".
+ */
+export function placesOf(value: number | null | undefined, defaultValue?: string | number | null): number {
+  const places = (n: string | number | null | undefined): number => {
+    const text = n === null || n === undefined ? "" : String(n).trim();
+    if (text === "" || !Number.isFinite(Number(text))) return 0;
+    const dot = text.indexOf(".");
+    return dot < 0 ? 0 : text.length - dot - 1;
+  };
+  return Math.min(6, Math.max(places(value), places(defaultValue)));
+}

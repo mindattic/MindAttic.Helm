@@ -33,7 +33,8 @@ export const DISCOVER_TIP = "Find git repos under the workspace root that aren't
 export const NOTHING_TO_DISCOVER = "No git repos under the workspace root are missing from the roster.";
 
 /** A filter narrows the list from this many characters (OpenProjectWindow.FillProjects). */
-export const FILTER_MIN = 3;
+/** Narrowing starts from the first character typed (owner, M.ORCH-T5148; it was 3). */
+export const FILTER_MIN = 1;
 
 /** The repos `filter` keeps: 3+ characters is a case-insensitive Contains on the name; fewer keeps them all. */
 export function filterRepos<T extends { readonly name: string }>(repos: readonly T[], filter: string): readonly T[] {

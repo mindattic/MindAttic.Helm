@@ -61,5 +61,5 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
 - [ ] Every section and setting shows with its value, default and help; Find a setting narrows them.
 - [ ] A switch, a choice, a number and a text setting each save; a number out of range shows the engine's reason under it;
       Reset brings the default back.
-- [ ] Slide speed and Overlay fade show their ms, save on release, and the next slide uses them.
+- [ ] Slide & fade in reads Instant at 0 (the default: slide and overlay appear at once); a higher value slows both.
 - [ ] Open in Vault app opens MindAttic.Vault.Desktop (or says it isn't installed).

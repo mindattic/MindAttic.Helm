@@ -8,6 +8,7 @@ import {
   isDefault,
   shownValue,
   type SettingRow,
+  placesOf,
 } from "../src/renderer/sidebar/settingsList.ts";
 
 const row = (over: Partial<SettingRow> & Pick<SettingRow, "name">): SettingRow => ({
@@ -118,4 +119,13 @@ void test("default and shown values", () => {
   assert.equal(shownValue(null), "Empty");
   assert.equal(shownValue(""), "Empty");
   assert.equal(shownValue("80"), "80");
+});
+
+void test("a number setting shows as many places as its value or default has, at most 6 (M.ORCH-T5148)", () => {
+  assert.equal(placesOf(50, "50"), 0);
+  assert.equal(placesOf(2, null), 0);
+  assert.equal(placesOf(0.25, "0.5"), 2);
+  assert.equal(placesOf(3, "1.125"), 3);
+  assert.equal(placesOf(null, "0.1234567"), 6);
+  assert.equal(placesOf(null, "abc"), 0);
 });
