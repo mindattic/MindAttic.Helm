@@ -54,12 +54,6 @@
   line-height: 1;
 }
 
-/* A login's CLI count, and its open windows' mark (M.ORCH-T4986). */
-.orch-login-card__clis {
-  flex: none;
-  font-size: var(--ma-text-sm);
-}
-
 /* Readable at a glance (M.ORCH-T5112): each bar's percent and the time to its reset in 11px text on a 14px line. */
 .orch-login-card__bars {
   display: flex;

@@ -74,12 +74,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
             </span>
           )}
           {login.said && <span className="orch-sidebar-row__muted orch-sidebar-row__note">{login.said}</span>}
-          {here && windows.clis > 0 && (
-            <span className="orch-sidebar-row__muted orch-login-card__clis" title={windowsFact(windows)} data-testid="login-card-clis">
-              {String(windows.clis)}
-              {windows.windows > 0 && ` \u25A3${String(windows.windows)}`}
-            </span>
-          )}
+          {/* No counters by the name (M.ORCH-T5256): its CLIs and windows are in the row's tooltip. */}
           {here && waitingCount > 0 && (
             <span className="orch-login-card__waiting" title="CLIs waiting on you">
               {`${String(waitingCount)} waiting`}
