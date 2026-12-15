@@ -15,6 +15,10 @@ public sealed record NewCliCommand(string Login, string Repo, string? Machine = 
     /// <summary>A <see cref="Sessions.LauncherProviders"/> key; null is Claude.</summary>
     public string? Provider { get; init; }
 
+    /// <summary>Open the new CLI's own window and bring it forward once it starts (the sidebar's + Add, M.ORCH-T5117); else it
+    /// starts headless until its row is clicked.</summary>
+    public bool OpenWindow { get; init; }
+
     /// <summary>The model it runs; null is the provider's own.</summary>
     public string? Model { get; init; }
 

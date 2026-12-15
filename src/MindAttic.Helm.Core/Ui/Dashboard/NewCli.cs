@@ -104,6 +104,18 @@ public static class NewCli
             : p.CommandLine is null && (!p.Elevated || ChatProviderOf(p.Provider) is null) && IsChatProvider(p.Provider)
               && ChatOpeners.TryGetValue(model, out _) ? Chat : p.Kind ?? Terminal;
 
+    /// <summary>Opens a just-started CLI's own window and brings it forward (M.ORCH-T5117); its session can take a moment to be
+    /// listed, so a few tries over about five seconds. Whether its window is shown.</summary>
+    private static bool OpenOwnWindow(DashboardModel model, string id)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            if (CliWindows.Focus(model, id)) return true;
+            Thread.Sleep(500);
+        }
+        return false;
+    }
+
     /// <summary>Starts <paramref name="p"/>'s CLI headless on this machine; false, with why logged, when it can't.</summary>
     public static bool Start(DashboardModel model, NewCliCommand p)
     {
@@ -111,11 +123,14 @@ public static class NewCli
         // Only the daemon starts a CLI (M.ORCH-T5045): it checks the start and is the TermHost's only parent.
         var started = Engine.EngineDirect.StartCli(new(p.Login, p.Repo, Engine.Contract.EngineCliMode.Terminal, p.Provider, p.Model, p.Prompt,
             p.Elevated ? true : null, p.CommandLine, p.Title), TimeSpan.FromSeconds(model.Store.LoadSettings().EngineCliStartWaitSeconds));
-        if (started is { Ok: true, Id: { } added }) CliVisibility.KeepHeadless(added);
+        if (started is { Ok: true, Id: { } added } && !p.OpenWindow) CliVisibility.KeepHeadless(added);
         if (started.Ok)
         {
             OrchestratorLog.For("Dashboard").Information("New CLI: the daemon started {Repo:l} on {Login:l} as {Id:l}", p.Repo, p.Login, started.Id);
             model.TabsFeed.PassNow();
+            // The sidebar's + Add (M.ORCH-T5117): the new CLI's own window opens and comes forward at once, as a click on its row does.
+            if (p.OpenWindow && started.Id is { } id && !OpenOwnWindow(model, id))
+                OrchestratorLog.For("Dashboard").Warning("New CLI: {Id:l} started but its window didn't open; a click on its row opens it", id);
         }
         else OrchestratorLog.For("Dashboard").Warning("New CLI: {Repo:l} on {Login:l} not started: {Why:l}", p.Repo, p.Login, started.Message);
         return started.Ok;

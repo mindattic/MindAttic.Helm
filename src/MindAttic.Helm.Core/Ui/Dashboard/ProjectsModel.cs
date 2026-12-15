@@ -64,7 +64,7 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
         {
             if (!projects.Source.Value.Loaded) await projects.RefreshAsync(ct).ConfigureAwait(false);
             return projects.Target(p, model.Aggregator.Options.WorkspaceRoot) is { } folder
-                && await Task.Run(() => NewCli.Start(model, new NewCliCommand(p.Login, folder) { Provider = p.Kind }), ct).ConfigureAwait(false);
+                && await Task.Run(() => NewCli.Start(model, new NewCliCommand(p.Login, folder) { Provider = p.Kind, OpenWindow = true }), ct).ConfigureAwait(false);
         });
     }
 
