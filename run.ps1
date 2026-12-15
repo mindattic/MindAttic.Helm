@@ -912,10 +912,11 @@ function Stop-PackagedProcesses([string]$Label, [string[]]$Names, [string[]]$Dir
     return $true
 }
 
-# A file another process holds open: ERROR_SHARING_VIOLATION (32) or ERROR_LOCK_VIOLATION (33).
+# A file another process holds open: ERROR_SHARING_VIOLATION (32), ERROR_LOCK_VIOLATION (33), or one still mapped into a
+# process that is exiting or being scanned, ERROR_USER_MAPPED_FILE (1224) (M.ORCH-T5222).
 function Test-SharingViolation([Exception]$e) {
     for (; $e; $e = $e.InnerException) {
-        if ($e -is [IO.IOException] -and ($e.HResult -band 0xFFFF) -in 32, 33) { return $true }
+        if ($e -is [IO.IOException] -and ($e.HResult -band 0xFFFF) -in 32, 33, 1224) { return $true }
     }
     return $false
 }
