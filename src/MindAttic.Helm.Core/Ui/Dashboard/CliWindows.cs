@@ -185,15 +185,13 @@ public static partial class CliWindows
         return hwnd != IntPtr.Zero && IsWindowVisible(hwnd) ? hwnd : IntPtr.Zero;
     }
 
-    /// <summary>Puts <paramref name="hwnd"/> front and center (M.ORCH-T5111): restored when minimised or maximised, laid over the
-    /// screen beside Helm's window (<see cref="BesideHelm"/>), and brought to the front; UiHost runs in the background, so when
-    /// Windows' foreground lock refuses <c>SetForegroundWindow</c>, <c>SwitchToThisWindow</c> (Alt+Tab's way) does it.</summary>
+    /// <summary>Brings <paramref name="hwnd"/> to the front where it is (M.ORCH-T5111, M.ORCH-T5117): restored when minimised, else
+    /// left on its own screen at its own place and size (a maximised one stays so), since Helm is now a sidebar that slides in
+    /// over the screens and away. UiHost runs in the background, so when Windows' foreground lock refuses
+    /// <c>SetForegroundWindow</c>, <c>SwitchToThisWindow</c> (Alt+Tab's way) does it.</summary>
     private static bool Forward(IntPtr hwnd)
     {
-        if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-        // A window already inside that space (a tile, M.ORCH-T5115, or one placed there by hand) keeps its place and size.
-        if (BesideHelm() is { } area && !(GetWindowRect(hwnd, out var at) && Inside(at, area)))
-            SetWindowPos(hwnd, IntPtr.Zero, area.Left, area.Top, area.Right - area.Left, area.Bottom - area.Top, 0x0040 /* SWP_SHOWWINDOW */);
+        if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
         if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
         SwitchToThisWindow(hwnd, true);
         Thread.Sleep(100);

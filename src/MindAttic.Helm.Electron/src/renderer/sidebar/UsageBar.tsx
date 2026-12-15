@@ -27,19 +27,13 @@ export function UsageBar({ label, what, window, cutoff, nowMs, pace, percent = f
   const usage = usageTip(what, window, cutoff, nowMs);
   const left = reset ? shortCountdown(window.resetAt, nowMs) : undefined;
   const tip = pace ? `${usage}; ${weeklyPaceText(pace)}` : usage;
-  const line = pace?.linePercent ?? null;
+  // A plain filled line (owner's ask, M.ORCH-T5117): the cutoff and pace markers are gone from the bar; both stay in the tip.
   return (
     <Tooltip content={tip}>
       <span className="orch-usage-bar" aria-label={tip}>
         <span className="orch-sidebar-row__muted orch-usage-bar__label">{label}</span>
         <span className="orch-usage-bar__bar">
           <ProgressBar className="orch-usage-bar__progress" value={barValue(window)} tone={bandTone(window.band)} label={tip} />
-          {cutoff !== undefined && (
-            <span className="orch-usage-bar__cutoff" style={{ left: `${String(Math.min(100, Math.max(0, cutoff)))}%` }} aria-hidden />
-          )}
-          {line !== null && (
-            <span className="orch-usage-bar__pace" style={{ left: `${String(Math.min(100, Math.max(0, line)))}%` }} aria-hidden />
-          )}
         </span>
         {percent && <span className="orch-sidebar-row__muted orch-usage-bar__percent">{usedText(window)}</span>}
         {left !== undefined && <span className="orch-sidebar-row__muted orch-usage-bar__reset">{left}</span>}

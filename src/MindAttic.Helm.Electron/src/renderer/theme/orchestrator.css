@@ -294,6 +294,28 @@ body {
   opacity: 1;
 }
 
+/* Slide-in sidebar (M.ORCH-T5117): only the tree shows; the title bar, menus, area tabs, page area, panels and status bar are
+   shuttered (hidden, still built), and the sidebar fills the window. */
+html.orch-slide .ma-titlebar,
+html.orch-slide .ma-statusbar,
+html.orch-slide .ma-shell-areas,
+html.orch-slide .ma-sidebar__footer,
+html.orch-slide .ma-sidebar__handle,
+html.orch-slide .ma-shell__body > .ma-splitter > :not(:first-child) {
+  display: none !important;
+}
+
+html.orch-slide .ma-shell__body > .ma-splitter > .ma-splitter__pane:first-child {
+  flex: 1 1 100% !important;
+  max-width: none !important;
+  width: 100% !important;
+}
+
+html.orch-slide .ma-sidebar {
+  width: 100% !important;
+  max-width: none !important;
+}
+
 /* A terminal CLI's × (M.ORCH-T5116): asks to stop the CLI. Faint until the row is hovered, red under the pointer. */
 .orch-sidebar-leaf__stop {
   display: inline-flex;

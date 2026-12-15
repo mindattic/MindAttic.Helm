@@ -16,7 +16,8 @@ export function ResourcesPanel() {
   const machines = slice?.machines ?? [];
   const names = machines.map((machine) => machine.name);
   const groups = machines
-    .filter((machine) => machine.expanded)
+    // This machine only for now (owner's ask, M.ORCH-T5117): a peer's figures (Omni) can't be read reliably yet.
+    .filter((machine) => machine.expanded && machine.isThis)
     .map((machine) => ({ machine, bars: resourceBars(machine, stats) }))
     .filter((group) => group.bars.length > 0);
   if (groups.length === 0) return null;
