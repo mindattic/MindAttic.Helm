@@ -27,6 +27,9 @@ import { setHoveredCli } from "../hoverPreview";
 import { snooze, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
 import { useWaitedMs, waitLabel, WARM_WAIT_MS } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
+import { providerChoices } from "../../app/providers";
+import { OPEN_PROJECT_PROVIDER } from "../../dialogs/openProject";
+import { runningClis } from "../layouts";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -145,16 +148,51 @@ function WindowMark({ shown, title }: { readonly shown: boolean; readonly title:
  * Virtual CLI here (M.ORCH-T5103); the CLI's keyboard stays its own window's.
  */
 /** Stop for this machine's CLI (cmd.tab.close after a confirm): the row's × and its menu's Stop (M.ORCH-T5116). */
+/** How long, after a CLI is stopped, its toast offers Reopen (M.ORCH-T5129). */
+const UNDO_CLOSE_MS = 60_000;
+
 function useStopCli(cli: SidebarCli): () => Promise<void> {
   const close = host.useHostCall("cmd.tab.close");
+  const open = host.useHostCall("cmd.project.open");
+  const machines = host.useHostState("sidebar")?.machines;
+  const tabs = host.useHostState("tabs");
   return async () => {
     const ok = await confirm({
       title: "Stop CLI",
       message: `Stop ${cli.title}? Its CLI ends and its window closes.`,
       confirmLabel: "Stop",
     });
-    if (ok && (await close.call({ tabId: cli.tabId })) === false)
+    if (!ok) return;
+    // Whose it was and its repo, taken before it goes, so Reopen can start it again (undo close, M.ORCH-T5129).
+    const was = runningClis(machines, tabs).find((each) => each.tabId === cli.tabId);
+    if ((await close.call({ tabId: cli.tabId })) === false) {
       toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
+      return;
+    }
+    if (!was) return;
+    toast({
+      kind: "info",
+      title: "CLI stopped",
+      message: `${cli.title} stopped.`,
+      duration: UNDO_CLOSE_MS,
+      actions: [
+        {
+          label: "Reopen",
+          onClick: () => {
+            void open
+              .call({ login: was.login, repo: was.repo, kind: providerChoices()?.default ?? OPEN_PROJECT_PROVIDER })
+              .then((started) => {
+                if (started === false)
+                  toast({
+                    kind: "warning",
+                    title: "Not reopened",
+                    message: `${was.repo} didn't start again; the log says why.`,
+                  });
+              });
+          },
+        },
+      ],
+    });
   };
 }
 

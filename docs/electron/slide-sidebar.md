@@ -26,7 +26,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Bring a CLI to the front | Click its row. Its window opens if it had none, and keeps its own screen, place and size |
 | Start a CLI for someone | Use **+ Add** under that person. The CLI starts on their login, and its window opens and comes forward |
 | Work on one CLI alone | **Shift+Enter** in Find, or right-click its row › **Focus on this alone**. It comes forward and every other CLI window is minimised |
-| Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes |
+| Stop a CLI | Click the **×** on its row and confirm. The CLI stops and its terminal tab closes. For a minute its toast offers **Reopen**, which starts it again in the same repo on the same login |
 | Lay CLI windows out | Use one of the **Arrange** buttons: 2x1, 3x1, 3x2, 6x1 or 6x3 |
 | Keep a set of CLIs for later | **Layouts › Save** keeps the CLIs whose windows are open. Its button later reopens and arranges them |
 
