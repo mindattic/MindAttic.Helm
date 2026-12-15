@@ -1,0 +1,47 @@
+# Slide-in sidebar: live check after deploy
+
+Everything from v97 to v128 was built and type-checked but never run live. Work through this list once after the next
+deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fix ticket under M.ORCH-T5110.
+
+## Getting in and out
+
+- [ ] The hotkey (Ctrl+Alt+Space) slides the sidebar in and out; a click outside puts it away.
+- [ ] Escape with nothing open puts it away.
+- [ ] Escape in the Reply box, in Stop's confirm, in a right-click menu and while capturing a hotkey only closes that. The
+      sidebar stays in.
+- [ ] Slide-in settings: change the hotkey, and it works at once. Give the next-waiting hotkey the same keys (any case): a
+      warning appears and the old keys keep working.
+- [ ] The cover toggle in the tray menu turns the dimmed backdrop on and off.
+
+## Seeing who needs you
+
+- [ ] A CLI asking a question shows **Yes**/**No**, a wait time ("asking 3m") that turns warm past the Warm after setting,
+      and counts on its person's card, on this PC's row and in the tray tooltip.
+- [ ] Ctrl+Alt+N brings the longest-waiting CLI forward, then the next. With none waiting it shows "Nothing is waiting on
+      you".
+- [ ] Two CLIs starting to wait together give one notification; another pair later gives a second one.
+- [ ] Snooze › 15 minutes: no notification, no glow, not counted, skipped by Ctrl+Alt+N; **Wake** undoes it.
+- [ ] A busy CLI with an unchanged screen past Stuck after shows **stuck?**; setting Stuck after to Off clears it.
+
+## Acting on a CLI
+
+- [ ] Hover a row: its last lines appear under a header (name, person, wait, ticket) and update every few seconds;
+      moving away or sliding the sidebar out stops it.
+- [ ] Yes/No and Reply… type into the right CLI; a reply with a pasted Escape or Ctrl+C arrives as plain text.
+- [ ] Right-click menu: Bring forward, Focus alone, Hide/Show, Rename, Restart, Pause/Resume /allocate, Copy its last
+      lines, Hand off to, Colour tag, Pin, Snooze, Stop. Stop shows a Reopen toast that brings it back.
+- [ ] Delete on a highlighted tree row stops that CLI (with its confirm).
+- [ ] Person menu › Message its CLIs… queues the text to each idle one.
+
+## Finding and arranging
+
+- [ ] Find (type in the sidebar) matches a title, person, ticket or what a CLI is doing; Ctrl+Y/Ctrl+N answer the
+      highlighted one; Tab moves to the tree.
+- [ ] Arrange 2x1 to 6x3 lay windows out; **Waiting** lays out only the CLIs waiting on you.
+- [ ] Group CLIs by repo, Dense rows and waiting first change the tree as described.
+
+## Remembering
+
+- [ ] **Recent** shows each row's repo; new rows are marked after it's closed and reopened ("Recent (6, 2 new)").
+- [ ] Pins, colours and snoozes survive a Helm restart; Reset sidebar preferences clears them and leaves the hotkeys.
+- [ ] A remote machine going offline doesn't wipe the pins of its CLIs.

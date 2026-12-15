@@ -1,5 +1,7 @@
 # The slide-in sidebar
 
+After a deploy, work through [slide-sidebar-live-check.md](slide-sidebar-live-check.md) once.
+
 Helm's everyday face (story M.ORCH-T5110). Every CLI is its own process, a TermHost, with its own Windows Terminal window.
 Helm is a separate process that only switches between them. It waits off screen. You call it in, pick a CLI, and it gets out
 of the way, so the screen stays free for the three or so CLIs you are working in. Any other CLI is under two seconds away.
