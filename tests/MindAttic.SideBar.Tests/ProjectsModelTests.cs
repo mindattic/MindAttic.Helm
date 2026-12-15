@@ -27,6 +27,24 @@ public sealed class ProjectsModelTests
     }
 
     [Test]
+    public void The_projects_are_every_git_repo_folder_in_the_workspace_whatever_its_GitHub_topics()
+    {
+        // M.ORCH-T5265: Mods.BattletechUCU.SeamlessCoop carries no wip topic and was missing; the folders are the list now.
+        var root = Path.Combine(Path.GetTempPath(), "sidebar-projects-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "Mods.BattletechUCU.SeamlessCoop", ".git"));
+            Directory.CreateDirectory(Path.Combine(root, "MindAttic.Tickets"));
+            File.WriteAllText(Path.Combine(root, "MindAttic.Tickets", ".git"), "gitdir: elsewhere");
+            Directory.CreateDirectory(Path.Combine(root, "docs"));
+            var projects = ProjectsModel.InFolders(root);
+            Assert.That(projects.Select(p => p.Name), Is.EqualTo(new[] { "MindAttic.Tickets", "Mods.BattletechUCU.SeamlessCoop" }));
+            Assert.That(projects.All(p => !p.NotCloned), Is.True);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Test]
     public async Task An_empty_roster_says_why_and_a_failed_read_keeps_the_last()
     {
         var fail = false;

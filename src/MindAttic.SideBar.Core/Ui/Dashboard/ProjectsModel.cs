@@ -6,7 +6,7 @@ namespace MindAttic.SideBar.Ui.Dashboard;
 
 /// <summary>
 /// The project roster and Open Project without WPF (M.ORCH-T4053): <see cref="Source"/> publishes the projects slice from
-/// <see cref="ProjectRoster.LoadTaggedAsync"/> (each repo's name, folder and whether it's cloned here, or why the roster is empty),
+/// the workspace's own git repo folders (<see cref="InFolders"/>, M.ORCH-T5265; it was GitHub's wip tag), or why it is empty,
 /// read once when the host starts and again by <see cref="RefreshProjectsCommand"/>, as WPF's RefreshProjectListAsync does.
 /// <see cref="OpenProjectCommand"/> starts a CLI headless in a roster repo's folder, or with no repo the General Prompt at the
 /// workspace root, through <see cref="NewCli.Start"/> with the command's provider, as WPF's OpenProjectAsync and
@@ -33,9 +33,20 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
 
     private readonly SemaphoreSlim reading = new(1, 1);
 
-    /// <summary><paramref name="model"/>'s one projects model over the tagged roster; made on first use.</summary>
+    /// <summary><paramref name="model"/>'s one projects model over the workspace's own folders; made on first use.</summary>
     public static ProjectsModel For(DashboardModel model) =>
-        Owned.GetValue(model, _ => new(ct => ProjectRoster.LoadTaggedAsync(ct), ProjectRoster.EmptyReason));
+        Owned.GetValue(model, m =>
+        {
+            var root = m.Aggregator.Options.WorkspaceRoot;
+            return new(ct => Task.Run(() => InFolders(root), ct), () => $"No git repo in {root}.");
+        });
+
+    /// <summary>
+    /// The projects (M.ORCH-T5265): every git repo folder directly under <paramref name="root"/>, read from the folders
+    /// themselves, never from GitHub's tags, so every repo cloned here can be opened whatever its topics. Sorted by name.
+    /// </summary>
+    internal static IReadOnlyList<RosterProject> InFolders(string root) =>
+        [.. ProjectDiscovery.FindUnregistered([], root).Select(r => new RosterProject(r.Name, r.Path, null))];
 
     /// <summary>The projects slice; not loaded until the first read is done.</summary>
     public UiSliceValue<ProjectsSlice> Source { get; } = new(OrchestratorStatePaths.Projects, new([], false, null));
@@ -75,7 +86,9 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
         try
         {
             var roster = await load(ct).ConfigureAwait(false);
-            Source.Set(new([.. roster.Select(r => new ProjectEntry(r.Name, r.Path, r.NotCloned))], true, roster.Count == 0 ? emptyReason() : null));
+            var next = new ProjectsSlice([.. roster.Select(r => new ProjectEntry(r.Name, r.Path, r.NotCloned))], true,
+                roster.Count == 0 ? emptyReason() : null);
+            Source.Set(next);
             OrchestratorLog.For("Dashboard").Information("Project list refreshed: {Count} projects", roster.Count);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
