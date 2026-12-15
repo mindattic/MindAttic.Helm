@@ -5,6 +5,7 @@ using MindAttic.Helm.Settings;
 using MindAttic.Helm.Ui.Dashboard;
 using MindAttic.Helm.Ui.Dashboard.People;
 using MindAttic.Helm.Ui.Dashboard.Sessions;
+using MindAttic.Helm.Ui.Dashboard.Tabs;
 using NUnit.Framework;
 
 namespace MindAttic.Helm.Tests;
@@ -85,6 +86,93 @@ public sealed class LoginCommandsTests
 
         Assert.That(logins.Add("someone@example.com", "Someone"), Is.False);
     }
+
+    [Test]
+    public void A_logins_Login_clears_its_saved_browser_session_first_so_it_starts_fresh()
+    {
+        var (model, dirs) = NewModel();
+        var ran = new List<string>();
+        var logins = new LoginCommands(model, () => dirs)
+        {
+            ForgetBrowserSession = dir => { ran.Add($"forget {dir.Email}"); return null; },
+            SignInOwn = (_, email) => { ran.Add($"own {email}"); return new(email, email, null, OwnLoginOutcome.SignedIn, "", []); },
+            RestartTab = _ => Task.FromResult(true),
+        };
+
+        Assert.That(logins.SignIn("erin@example.com"), Is.True);
+        Assert.That(ran, Has.Count.EqualTo(2));
+        Assert.That(ran[0], Does.StartWith("forget "));
+        Assert.That(ran[1], Is.EqualTo("own erin@example.com"));
+    }
+
+    [Test]
+    public void A_session_that_cant_be_cleared_still_signs_in()
+    {
+        var (model, dirs) = NewModel();
+        var logins = new LoginCommands(model, () => dirs)
+        {
+            ForgetBrowserSession = _ => "its window is open",
+            SignInOwn = (_, email) => new(email, email, null, OwnLoginOutcome.SignedIn, "", []),
+            RestartTab = _ => Task.FromResult(true),
+        };
+
+        Assert.That(logins.SignIn("erin@example.com"), Is.True);
+    }
+
+    [Test]
+    public void A_new_sign_in_restarts_that_logins_own_CLIs_and_no_one_elses()
+    {
+        var (model, dirs) = NewModel();
+        model.Tabs.Put("erin@example.com", new TabEntry("e1", TabKind.Terminal, "One", TabState.Idle, null, ""));
+        model.Tabs.Put("erin@example.com", new TabEntry("e2", TabKind.Terminal, "Two", TabState.Busy, null, ""));
+        model.Tabs.Put("amy@example.com", new TabEntry("a1", TabKind.Terminal, "Amy's", TabState.Idle, null, ""));
+        var restarted = new List<string>();
+        var both = new TaskCompletionSource();
+        var logins = new LoginCommands(model, () => dirs)
+        {
+            ForgetBrowserSession = _ => null,
+            SignInOwn = (_, email) => new(email, email, null, OwnLoginOutcome.SignedIn, "", []),
+            RestartTab = id =>
+            {
+                lock (restarted) { restarted.Add(id); if (restarted.Count == 2) both.TrySetResult(); }
+                return Task.FromResult(true);
+            },
+        };
+
+        Assert.That(logins.SignIn("erin@example.com"), Is.True);
+        Assert.That(both.Task.Wait(TimeSpan.FromSeconds(5)), Is.True, "both of Erin's CLIs restart");
+        Assert.That(restarted, Is.EquivalentTo(new[] { "e1", "e2" }));
+    }
+
+    [Test]
+    public void A_failed_sign_in_restarts_nothing()
+    {
+        var (model, dirs) = NewModel();
+        model.Tabs.Put("erin@example.com", new TabEntry("e1", TabKind.Terminal, "One", TabState.Idle, null, ""));
+        var restarted = 0;
+        var logins = new LoginCommands(model, () => dirs)
+        {
+            ForgetBrowserSession = _ => null,
+            SignInOwn = (_, email) => new(email, email, null, OwnLoginOutcome.Failed, "the browser was closed", []),
+            RestartTab = _ => { Interlocked.Increment(ref restarted); return Task.FromResult(true); },
+        };
+
+        Assert.That(logins.SignIn("erin@example.com"), Is.False);
+        Thread.Sleep(200);
+        Assert.That(restarted, Is.Zero);
+    }
+
+    [Test]
+    public void Renaming_a_tab_with_no_live_CLI_renames_its_node_and_types_nothing()
+    {
+        var (model, _) = NewModel();
+        model.Tabs.Put("erin@example.com", new TabEntry("no-such-session", TabKind.Terminal, "Old", TabState.Idle, null, ""));
+
+        Assert.That(CliTitles.Rename(model, "no-such-session", "  New name "), Is.True);
+        Assert.That(model.Tabs.Get("no-such-session")?.Title, Is.EqualTo("New name"));
+        Assert.That(CliTitles.Rename(model, "missing", "x"), Is.False);
+    }
+
     [Test]
     public void Lock_and_unlock_write_the_lock_book_never_for_the_api_key()
     {

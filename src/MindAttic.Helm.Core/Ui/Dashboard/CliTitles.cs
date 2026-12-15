@@ -120,6 +120,6 @@ public static partial class CliTitles
     }
 
     /// <summary>A leading run of marks that aren't letters or digits (spinner frames, ✳), then the space after it.</summary>
-    [GeneratedRegex(@"^[^\p{L}\p{N}]+\s+")]
+    [GeneratedRegex(@"^[^\p{L}\p{N}]+(\s+|$)")]
     private static partial Regex StatusMark();
 }

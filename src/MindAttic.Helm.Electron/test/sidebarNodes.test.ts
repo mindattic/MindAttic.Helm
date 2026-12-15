@@ -267,14 +267,19 @@ const statsHere = {
   nodes: [],
 } as unknown as Parameters<typeof sidebarNodes>[4];
 
-void test("this machine's listing ends with Resources: its heading, then a bar for each drive and RAM", () => {
+void test("this machine's listing ends with Resources: its heading, then one block of a bar for each drive and RAM", () => {
   const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
   assert.ok(here);
   const kinds = (here.children ?? []).map((n) => n.data?.kind);
-  assert.deepEqual(kinds.slice(-3), ["resources", "resource", "resource"]);
-  assert.ok((here.children ?? []).slice(-3).every((n) => n.disabled === true));
-  const labels = (here.children ?? []).slice(-2).map((n) => n.label.split(" ")[0]);
-  assert.deepEqual(labels, ["C:", "RAM"]);
+  // Two bars fit one row since they're clustered (M.ORCH-T5242).
+  assert.deepEqual(kinds.slice(-2), ["resources", "resource"]);
+  assert.ok((here.children ?? []).slice(-2).every((n) => n.disabled === true));
+  const last = (here.children ?? []).at(-1);
+  assert.ok(last?.data?.kind === "resource");
+  assert.deepEqual(
+    last.data.bars.map((bar) => bar.label),
+    ["C:", "RAM"],
+  );
 });
 
 void test("with no host stats there are no Resources rows, and a peer's section never has them", () => {
