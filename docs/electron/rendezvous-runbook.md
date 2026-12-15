@@ -79,6 +79,40 @@ MindAttic.Orchestrator.Rendezvous --root C:\ProgramData\MindAttic\Rendezvous\roo
    and the same for `-Protocol UDP`. Forward both on the router if the box is behind NAT.
 5. It runs beside the MindAttic.Mesh coordinator on its own ports; neither depends on the other.
 
+### mindattic-01 (Linux, M.ORCH-T5157)
+
+mindattic-01 is Ubuntu 24.04 with the .NET 10 runtime from Ubuntu's packages, so the rendezvous goes there
+framework-dependent for linux-x64 and runs under systemd. There is no DPAPI on Linux: `keygen` writes the key as an unsealed
+PKCS#8 PEM with mode 0600, owned by the account that ran it, which is the service's own (a `.pem` key path picks this form on
+Windows too; `RendezvousKeyFile` in Core). `--key-scope` does not apply to it.
+
+`scripts/deploy-rendezvous.ps1` does all of it from an issuer machine and is safe to run again:
+
+```
+powershell -NoProfile -File scripts\deploy-rendezvous.ps1 -Certify   # first install: keygen on the box, issue here, start
+powershell -NoProfile -File scripts\deploy-rendezvous.ps1            # later: publish, copy, restart
+```
+
+| What | Where |
+|---|---|
+| Binaries | `/mnt/HC_Volume_107837455/rendezvous/app` (root-owned, read-only to the service; the previous build stays in `app.old`) |
+| State | `/mnt/HC_Volume_107837455/rendezvous/state` (owner `rendezvous`, 0700): `rendezvous.key` (0600), `rendezvous.csr`, `rendezvous.cer`, `root.cer`, `rosters/`, `presence.json` |
+| Account | `rendezvous`, a system user with no shell and no login |
+| Unit | `/etc/systemd/system/mindattic-rendezvous.service`: `Restart=always`, `NoNewPrivileges`, `ProtectSystem=strict` with `ReadWritePaths` only to the state folder, no capabilities, IPv4/IPv6/Unix sockets only |
+| Ports | TCP 7446 (HTTPS) and UDP 7446 (echo). Caddy holds 80 and 443 |
+
+With `-Certify` and no certificate on the box yet, the script runs keygen there as `rendezvous`, copies back only the CSR, runs
+`orchestrator mesh rendezvous issue <csr> --name mindattic-01 --out <cer>` here and copies `root.cer` and the issued
+certificate to the state folder. The private key never leaves the box.
+
+Firewalls: the host has no filtering of its own (ufw inactive, nftables `INPUT` accepts; only Tailscale's chains are there).
+The Hetzner Cloud firewall in front of it needs two inbound rules, TCP 7446 and UDP 7446 from `0.0.0.0/0` and `::/0`. Add
+them in the Hetzner console (Firewalls, the server's firewall, Rules, Add rule) or with the API's `set_rules` action, which
+replaces every rule, so send the existing ones with the new two. Until then the rendezvous answers only on the Tailscale address.
+
+Day to day: `systemctl status mindattic-rendezvous`, `journalctl -u mindattic-rendezvous -f`. Never touch `mssql-server` or
+`caddy` from here.
+
 ### Azure
 
 A small Windows VM set up exactly as for mindattic-01 (the project targets `net10.0-windows` because Core does). App Service
@@ -90,5 +124,7 @@ restart, so the VM is the supported route until keys can come from a vault. Make
 ## Checking it
 
 - The log line `rendezvous serving N mesh(es) on <bind>:<port>, echo on UDP <port>` at start.
-- A node without a mesh certificate, or one from a mesh not in `--root`, fails the TLS handshake.
+- A certificate from a mesh not in `--root` fails the TLS handshake. A caller with no certificate completes it (so a joiner
+  reaches the join mailbox, M.ORCH-T4493) and gets 401 on every other route: `curl -k https://<host>:7446/peers` answers 401.
+- The UDP echo answers a `ReflexiveEcho.Request` with the caller's address, signed by the rendezvous certificate's key.
 - Logs name NodeIds and counts, never keys, certificates' private halves or candidate payloads beyond their count.

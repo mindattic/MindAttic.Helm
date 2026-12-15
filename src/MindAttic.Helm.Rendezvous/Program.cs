@@ -20,10 +20,12 @@ if (args is ["keygen", .. var keygenArgs])
     }
     if (File.Exists(keygen.Key)) { Console.Error.WriteLine($"{keygen.Key} already exists; it is left as it is."); return 1; }
     using var made = NodeKeys.Create();
-    NodeKeys.Save(made, keygen.Key!, keygen.KeyScope);
+    RendezvousKeyFile.Save(made, keygen.Key!, keygen.KeyScope);
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(keygen.Csr!))!);
     File.WriteAllText(keygen.Csr!, PemEncoding.WriteString("CERTIFICATE REQUEST", Enrolment.CreateRequest(made, Environment.MachineName)));
-    Console.WriteLine($"Key {NodeKeys.NodeId(made)[..8]} sealed in {keygen.Key} ({(keygen.KeyScope == SecretScope.Machine ? "machine" : "user")} scope); "
+    var kept = RendezvousKeyFile.UsesPem(keygen.Key!, OperatingSystem.IsWindows())
+        ? "written as PEM (owner only)" : $"sealed ({(keygen.KeyScope == SecretScope.Machine ? "machine" : "user")} scope)";
+    Console.WriteLine($"Key {NodeKeys.NodeId(made)[..8]} {kept} in {keygen.Key}; "
         + $"its certificate request is {keygen.Csr}. On an issuer: orchestrator mesh rendezvous issue <csr> --name <host> --out <cer>.");
     return 0;
 }
@@ -39,7 +41,7 @@ if (options is null)
 var roots = options.Roots.Select(X509CertificateLoader.LoadCertificateFromFile).ToList();
 var rosters = new RendezvousRosters(options.Rosters ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(options.Key!))!, "rosters"), roots);
 var gate = new RendezvousGate(roots, rosters.Refuses);
-using var key = NodeKeys.Load(options.Key!, options.KeyScope)
+using var key = RendezvousKeyFile.Load(options.Key!, options.KeyScope)
     ?? throw new InvalidOperationException($"no key in {options.Key}");
 // The certificate file is the DER certificate alone, or PEM with its issuer's after it (as orchestrator mesh rendezvous issue
 // writes it), which is sent with it so nodes can chain it to the root.

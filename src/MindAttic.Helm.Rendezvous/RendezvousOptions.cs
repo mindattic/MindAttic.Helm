@@ -4,19 +4,20 @@ using MindAttic.Helm.Platform.Secrets;
 
 namespace MindAttic.Helm.Rendezvous;
 
-/// <summary>The rendezvous's command line (M.ORCH-T3697). It is never given a secret: its key is a DPAPI-sealed file.</summary>
+/// <summary>The rendezvous's command line (M.ORCH-T3697). It is never given a secret: its key is a DPAPI-sealed file, or on Linux an owner-only PEM file (M.ORCH-T5157).</summary>
 internal sealed record RendezvousOptions
 {
     public const string Usage = """
         MindAttic.Orchestrator.Rendezvous [options]   run the mesh rendezvous
         MindAttic.Orchestrator.Rendezvous keygen --key <file> --csr <file> [--key-scope user|machine]
-                                                      make its sealed key and a certificate request for an issuer's
+                                                      make its key (sealed on Windows, an owner-only PEM
+                                                      on Linux or for a .pem path) and a certificate request for an issuer's
                                                       orchestrator mesh rendezvous issue
 
         Options:
           --root <file.cer>           a mesh root certificate it serves (repeatable; required)
           --cert <file.cer>           its own mesh certificate, then its issuer's when the file holds both (required)
-          --key <file>                that certificate's DPAPI-sealed private key (required)
+          --key <file>                that certificate's private key: DPAPI-sealed, or PEM (required)
           --key-scope user|machine    the DPAPI scope the key was sealed with (default machine, for a service)
           --bind <address>            listen address (default 0.0.0.0)
           --port <n>                  HTTPS port, mutual TLS (default 7446)
