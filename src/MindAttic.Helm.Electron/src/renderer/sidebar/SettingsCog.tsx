@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { FADE_MS_SLIDER, SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
+import { setCliPrefs, STUCK_CHOICES, useCliPrefs, WARM_CHOICES } from "./cliPrefs";
 import { draftProblem, filterSettings, groupSettings, isDefault, shownValue, type SettingRow } from "./settingsList";
 
 /** The cog: a rounded-box gear. */
@@ -91,6 +92,62 @@ function SlideSection() {
         value={settings.fadeMs}
         limits={FADE_MS_SLIDER}
         onSave={(fadeMs) => void save({ fadeMs })}
+      />
+    </section>
+  );
+}
+
+/** One minutes choice of the sidebar's own preferences. */
+function MinutesRow({
+  label,
+  value,
+  choices,
+  name,
+  onChange,
+}: {
+  readonly label: string;
+  readonly value: number;
+  readonly choices: readonly number[];
+  readonly name: (minutes: number) => string;
+  readonly onChange: (minutes: number) => void;
+}) {
+  return (
+    <div className="orch-settings-cog__row">
+      <span className="orch-settings-cog__label">{label}</span>
+      <Select
+        aria-label={label}
+        options={choices.map((minutes) => ({ value: minutes, label: name(minutes) }))}
+        value={value}
+        onValueChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** The Sidebar section: this window's own tunables (cliPrefs, localStorage), not Vault settings. */
+function SidebarSection() {
+  const prefs = useCliPrefs();
+  return (
+    <section className="orch-settings-cog__section">
+      <h3 className="orch-settings-cog__heading">Sidebar</h3>
+      {/* TODO(M.ORCH-T5131): a "Drag starts after" Range (2 to 30 px, step 1) on cliPrefs dragThreshold once cliPrefs.ts has it. */}
+      <MinutesRow
+        label="Warm after"
+        value={prefs.warmMinutes}
+        choices={WARM_CHOICES}
+        name={(minutes) => `${String(minutes)} minutes waiting`}
+        onChange={(warmMinutes) => {
+          setCliPrefs({ warmMinutes });
+        }}
+      />
+      <MinutesRow
+        label="Stuck after"
+        value={prefs.stuckMinutes}
+        choices={STUCK_CHOICES}
+        name={(minutes) => (minutes === 0 ? "Off (don't watch)" : `${String(minutes)} minutes unchanged`)}
+        onChange={(stuckMinutes) => {
+          setCliPrefs({ stuckMinutes });
+        }}
       />
     </section>
   );
@@ -240,7 +297,12 @@ export function SettingsCog() {
           </header>
           <Textbox ref={search} type="search" placeholder="Find a setting" value={query} onValueChange={setQuery} />
           <div className="orch-settings-cog__body">
-            {query.trim() === "" && <SlideSection />}
+            {query.trim() === "" && (
+              <>
+                <SlideSection />
+                <SidebarSection />
+              </>
+            )}
             {list.error && (
               <p className="orch-settings-cog__error">{`The settings couldn't be read: ${list.error.message}`}</p>
             )}
