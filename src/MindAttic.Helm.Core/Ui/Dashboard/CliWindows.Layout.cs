@@ -99,6 +99,87 @@ public static partial class CliWindows
     private static long Size((int Left, int Top, int Right, int Bottom) box) =>
         Math.Max(0L, box.Right - box.Left) * Math.Max(0L, box.Bottom - box.Top);
 
+    /// <summary>A slot of the last arrangement: its cell, the CLI in it, and when it was last given to one (0: by the arrangement).</summary>
+    private sealed record Slot(string Tab, Rect Cell, long Given);
+
+    private static readonly object ArrangementGate = new();
+    private static List<Slot> arrangement = [];
+    private static long slotClock;
+
+    /// <summary>Keeps the arrangement just laid out (M.ORCH-T5143): which CLI sits in which cell.</summary>
+    private static void Remember(IReadOnlyList<(string Tab, Rect Cell)> placed)
+    {
+        lock (ArrangementGate) arrangement = [.. placed.Select(p => new Slot(p.Tab, p.Cell, 0))];
+    }
+
+    /// <summary>Whether tab <paramref name="tabId"/>'s window is open and not minimised.</summary>
+    private static bool OnScreen(string tabId)
+    {
+        var (shown, window) = CliVisibility.WindowOf(tabId);
+        return shown && OpenWindowOf(tabId, window) is var hwnd && hwnd != IntPtr.Zero && !IsIconic(hwnd);
+    }
+
+    /// <summary>
+    /// "If the CLI isn't on the screen it takes an unpinned slot" (M.ORCH-T5143): when tab <paramref name="tabId"/> isn't pinned,
+    /// isn't on screen and has no slot of the last arrangement, its window opens (or comes back) in the slot <see cref="PickSlot"/>
+    /// picks, and the window that held it is minimised. Whether it did; false leaves <see cref="Focus"/> to bring it forward
+    /// where it is, as when no arrangement is known.
+    /// </summary>
+    private static bool TakeSlot(DashboardModel model, string tabId, IReadOnlyCollection<string> pinned)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        var pins = new HashSet<string>(pinned, StringComparer.OrdinalIgnoreCase);
+        if (pins.Contains(tabId) || OnScreen(tabId)) return false;
+        Slot slot;
+        lock (ArrangementGate)
+        {
+            if (arrangement.Count == 0 || arrangement.Any(s => string.Equals(s.Tab, tabId, StringComparison.OrdinalIgnoreCase))) return false;
+            var index = PickSlot([.. arrangement.Select(s => (s.Tab, s.Given))], pins, OnScreen);
+            if (index < 0) return false;
+            slot = arrangement[index];
+        }
+        var opened = false;
+        if (!CliVisibility.WindowOf(tabId).Shown)
+        {
+            if (!CliVisibility.Set(model, tabId, true)) return false;
+            opened = true;
+        }
+        if (WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened) is var hwnd && hwnd == IntPtr.Zero) return false;
+        var (occupantShown, occupantWindow) = CliVisibility.WindowOf(slot.Tab);
+        if (occupantShown && OpenWindowOf(slot.Tab, occupantWindow) is var held && held != IntPtr.Zero && !IsIconic(held))
+            ShowWindow(held, 6 /* SW_MINIMIZE */);
+        Place(hwnd, slot.Cell);
+        Forward(hwnd);
+        lock (ArrangementGate)
+        {
+            var at = arrangement.IndexOf(slot);
+            if (at >= 0) arrangement[at] = slot with { Tab = tabId, Given = ++slotClock };
+        }
+        Publish(model, slot.Tab);
+        OrchestratorLog.For("Dashboard").Information("Focus CLI {Tab:l}: took {Held:l}'s slot of the arrangement", tabId, slot.Tab);
+        return true;
+    }
+
+    /// <summary>
+    /// The slot of <paramref name="slots"/> (each its CLI and when it was last given) a CLI coming on screen takes (M.ORCH-T5143):
+    /// never one whose CLI is <paramref name="pinned"/>; first one whose CLI's window is no longer <paramref name="onScreen"/>, else
+    /// the one given longest ago, the last of equals (so a fresh arrangement gives up its last cell first); -1 when every slot is
+    /// pinned.
+    /// </summary>
+    internal static int PickSlot(IReadOnlyList<(string Tab, long Given)> slots, IReadOnlySet<string> pinned, Func<string, bool> onScreen)
+    {
+        var best = -1;
+        (bool Shown, long Given) bestKey = default;
+        for (var i = 0; i < slots.Count; i++)
+        {
+            if (pinned.Contains(slots[i].Tab)) continue;
+            var key = (Shown: onScreen(slots[i].Tab), slots[i].Given);
+            if (best >= 0 && (key.Shown && !bestKey.Shown || key.Shown == bestKey.Shown && key.Given > bestKey.Given)) continue;
+            (best, bestKey) = (i, key);
+        }
+        return best;
+    }
+
     /// <summary>Every display monitor's handle.</summary>
     private static unsafe List<IntPtr> Monitors()
     {

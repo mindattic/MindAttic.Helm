@@ -4,7 +4,7 @@ using CoreCliWindows = MindAttic.Helm.Ui.Dashboard.CliWindows;
 namespace MindAttic.Helm.Tests;
 
 /// <summary>Pinned CLIs and Arrange (M.ORCH-T5144): the grid fills the largest part of the screen the pinned windows leave free,
-/// or another screen when they cover the one in use.</summary>
+/// or another screen when they cover the one in use; a CLI brought on screen takes an unpinned slot (M.ORCH-T5143).</summary>
 [TestFixture]
 public sealed class CliWindowsPinTests
 {
@@ -83,5 +83,47 @@ public sealed class CliWindowsPinTests
         var cells = Enumerable.Range(0, 3).Select(i => CoreCliWindows.GridCell(free.Left, free.Top, free.Right, free.Bottom, 3, 1, i)).ToList();
 
         Assert.That(cells, Is.EqualTo(new[] { (1920, 0, 2560, 2160), (2560, 0, 3200, 2160), (3200, 0, 3840, 2160) }));
+    }
+
+    private static readonly HashSet<string> NonePinned = [];
+
+    [Test]
+    public void A_fresh_arrangement_gives_up_its_last_cell_first()
+    {
+        var slots = new[] { ("a", 0L), ("b", 0L), ("c", 0L) };
+
+        Assert.That(CoreCliWindows.PickSlot(slots, NonePinned, _ => true), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void A_pinned_cli_never_gives_up_its_slot()
+    {
+        var slots = new[] { ("a", 0L), ("b", 0L), ("c", 0L) };
+
+        Assert.That(CoreCliWindows.PickSlot(slots, new HashSet<string> { "c" }, _ => true), Is.EqualTo(1));
+        Assert.That(CoreCliWindows.PickSlot(slots, new HashSet<string> { "a", "b", "c" }, _ => true), Is.EqualTo(-1));
+    }
+
+    [Test]
+    public void A_slot_whose_window_has_gone_is_taken_first()
+    {
+        var slots = new[] { ("a", 0L), ("b", 5L), ("c", 0L) };
+
+        Assert.That(CoreCliWindows.PickSlot(slots, NonePinned, tab => tab != "b"), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Slots_are_taken_in_turn_the_one_given_longest_ago_first()
+    {
+        var slots = new[] { ("a", 0L), ("b", 2L), ("c", 1L) };
+
+        Assert.That(CoreCliWindows.PickSlot(slots, NonePinned, _ => true), Is.EqualTo(0));
+        Assert.That(CoreCliWindows.PickSlot([("a", 3L), ("b", 2L), ("c", 1L)], NonePinned, _ => true), Is.EqualTo(2));
+    }
+
+    [Test]
+    public void No_arrangement_has_no_slot()
+    {
+        Assert.That(CoreCliWindows.PickSlot([], NonePinned, _ => true), Is.EqualTo(-1));
     }
 }

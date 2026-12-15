@@ -1660,6 +1660,13 @@
         "properties": {
           "tabId": {
             "type": "string"
+          },
+          "pinned": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sidebar's pinned CLIs (M.ORCH-T5143): a window not on screen takes the place of an unpinned one in the last arrangement, never a pinned one's."
           }
         },
         "required": [

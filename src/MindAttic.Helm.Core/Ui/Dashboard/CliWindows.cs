@@ -6,9 +6,10 @@ using MindAttic.Helm.Ui.Dashboard.Tabs;
 
 namespace MindAttic.Helm.Ui.Dashboard;
 
-/// <summary>Brings CLI tab <paramref name="TabId"/>'s own window forward, opening it when none is (M.ORCH-T4983); whether it is
+/// <summary>Brings CLI tab <paramref name="TabId"/>'s own window forward, opening it when none is (M.ORCH-T4983), into a slot of
+/// the last arrangement held by a window not in <paramref name="Pinned"/> when it isn't on screen (M.ORCH-T5143); whether it is
 /// shown now.</summary>
-public sealed record CliFocusCommand(string TabId)
+public sealed record CliFocusCommand(string TabId, IReadOnlyList<string>? Pinned = null)
 {
     public const string Name = "cmd.cli.focus";
 }
@@ -49,7 +50,7 @@ public static partial class CliWindows
     {
         commands.Declare<CliFocusCommand, bool>(CliFocusCommand.Name, "a sidebar CLI's click: its own window comes forward (M.ORCH-T4983)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
-        commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId));
+        commands.Handle<CliFocusCommand, bool>(CliFocusCommand.Name, p => Focus(model, p.TabId, p.Pinned ?? []));
         commands.Declare<CliSoloCommand, bool>(CliSoloCommand.Name, "Focus mode: one CLI forward, the others minimised (M.ORCH-T5125)",
             p => string.IsNullOrWhiteSpace(p.TabId) ? ["A tab is needed."] : []);
         commands.Handle<CliSoloCommand, bool>(CliSoloCommand.Name, p => Solo(model, p.TabId, p.Others ?? []));
@@ -100,9 +101,12 @@ public static partial class CliWindows
     }
 
     /// <summary>Brings tab <paramref name="tabId"/>'s window forward, opening it first when none is shown; whether it is shown
-    /// now. False, with why logged, for a tab that has none here (another machine's, a chat, no running session).</summary>
-    public static bool Focus(DashboardModel model, string tabId)
+    /// now. False, with why logged, for a tab that has none here (another machine's, a chat, no running session). Given the
+    /// sidebar's <paramref name="pinned"/> CLIs, a window that isn't on screen takes a slot of the last arrangement from an
+    /// unpinned window (<see cref="TakeSlot"/>, M.ORCH-T5143).</summary>
+    public static bool Focus(DashboardModel model, string tabId, IReadOnlyCollection<string>? pinned = null)
     {
+        if (pinned is not null && TakeSlot(model, tabId, pinned)) return Publish(model, tabId);
         var log = OrchestratorLog.For("Dashboard");
         var opened = false;
         if (!CliVisibility.WindowOf(tabId).Shown)
@@ -248,21 +252,24 @@ public static partial class CliWindows
         if (AreaFor(monitor, PinnedFrames(pins)) is not { } area) return 0;
         var n = windows.Count;
         var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
-        for (var i = 0; i < n; i++)
-        {
-            var hwnd = windows[i].Hwnd;
-            if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
-            var cell = Cell(area, c, r, i);
-            var (left, top, right, bottom) = Border(hwnd);
-            SetWindowPos(hwnd, IntPtr.Zero, cell.Left - left, cell.Top - top, cell.Right - cell.Left + left + right,
-                cell.Bottom - cell.Top + top + bottom, 0x0040 /* SWP_SHOWWINDOW */);
-        }
+        for (var i = 0; i < n; i++) Place(windows[i].Hwnd, Cell(area, c, r, i));
+        Remember([.. windows.Select((w, i) => (w.Tab, Cell(area, c, r, i)))]);
         // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
         if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
         foreach (var (tab, _) in windows) Publish(model, tab);
         OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}", n, c, r,
             area.Right - area.Left, area.Bottom - area.Top);
         return n;
+    }
+
+    /// <summary>Puts <paramref name="hwnd"/> in <paramref name="cell"/>, restored first, grown by its invisible resize border so
+    /// its visible edges meet the cell's.</summary>
+    private static void Place(IntPtr hwnd, Rect cell)
+    {
+        if (IsIconic(hwnd) || IsZoomed(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
+        var (left, top, right, bottom) = Border(hwnd);
+        SetWindowPos(hwnd, IntPtr.Zero, cell.Left - left, cell.Top - top, cell.Right - cell.Left + left + right,
+            cell.Bottom - cell.Top + top + bottom, 0x0040 /* SWP_SHOWWINDOW */);
     }
 
     /// <summary>How many lines the hover preview shows.</summary>

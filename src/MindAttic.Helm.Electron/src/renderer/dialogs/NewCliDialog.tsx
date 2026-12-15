@@ -4,6 +4,7 @@ import { openRoute } from "../app/routes";
 import "./dialogs.css";
 import { host } from "../host";
 import { listedShells } from "../hostInfo";
+import { withPins } from "../sidebar/cliPrefs";
 import {
   chatIdsOn,
   formProblem,
@@ -129,7 +130,7 @@ function TerminalWindowsOpener({ pending, onDone }: { readonly pending: PendingT
     for (const tabId of fresh ? fresh.split("\n") : []) {
       if (opened.current.has(tabId)) continue;
       opened.current.add(tabId);
-      void focus.call({ tabId });
+      void focus.call(withPins({ tabId }));
     }
     if (opened.current.size >= pending.count) onDone();
     // The ids as one string: a new array comes with every tabs slice, and focus is the same call each render.

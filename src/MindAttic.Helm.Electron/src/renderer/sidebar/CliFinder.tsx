@@ -5,7 +5,7 @@ import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
 import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
-import { useCliPrefs } from "./cliPrefs";
+import { useCliPrefs, withPins } from "./cliPrefs";
 import { useWaitedMs, waitLabel } from "./waitClock";
 import { useFocusMode } from "./focusMode";
 import { setHoveredCli } from "./hoverPreview";
@@ -61,7 +61,7 @@ export function CliFinder() {
   }, []);
 
   const bring = (cli: FoundCli | undefined) => {
-    if (cli) void focusWindow.call({ tabId: cli.tabId });
+    if (cli) void focusWindow.call(withPins({ tabId: cli.tabId }));
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

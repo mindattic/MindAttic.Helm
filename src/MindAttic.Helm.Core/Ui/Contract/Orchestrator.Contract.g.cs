@@ -334,7 +334,8 @@ public sealed record CmdCliVisibleParams(
     [property: JsonPropertyName("visible"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Visible = null);
 
 public sealed record CmdCliFocusParams(
-    [property: JsonPropertyName("tabId")] string TabId);
+    [property: JsonPropertyName("tabId")] string TabId,
+    [property: JsonPropertyName("pinned"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Pinned = null);
 
 public sealed record CmdCliPeekParams(
     [property: JsonPropertyName("tabId")] string TabId);

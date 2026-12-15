@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { host } from "../host";
-import { cliPrefs, isSnoozed } from "./cliPrefs";
+import { cliPrefs, isSnoozed, withPins } from "./cliPrefs";
 import { findableClis, newlyWaiting, snapshotOf, waitingNotices, type StatusSnapshot } from "./finder";
 
 /** Whether waiting notifications are on: unless localStorage orch.waitingNotifications is "off". */
@@ -36,7 +36,7 @@ export function WaitingNotifier() {
     for (const { title, body, tabId, tag } of waitingNotices(loud)) {
       const notice = new Notification(title, { body, tag });
       notice.onclick = () => {
-        void focusWindow.call({ tabId });
+        void focusWindow.call(withPins({ tabId }));
         notice.close();
       };
     }

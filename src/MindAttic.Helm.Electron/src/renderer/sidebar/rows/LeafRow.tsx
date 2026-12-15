@@ -25,7 +25,7 @@ import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
 import { useFocusMode } from "../focusMode";
 import { hoveredCli, setHoveredCli } from "../hoverPreview";
-import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed } from "../cliPrefs";
+import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed, withPins } from "../cliPrefs";
 import { cardOf, LOGIN_SWATCHES } from "../loginCards";
 import { useWaitedMs, waitLabel } from "../waitClock";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
@@ -390,7 +390,7 @@ function useTerminalMenu(
   const focusWindow = host.useHostCall("cmd.cli.focus");
   const focusMode = useFocusMode();
   const focus = async () => {
-    if ((await focusWindow.call({ tabId: cli.tabId })) !== true)
+    if ((await focusWindow.call(withPins({ tabId: cli.tabId }))) !== true)
       toast({
         kind: "warning",
         title: "Window not shown",

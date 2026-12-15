@@ -45,6 +45,8 @@ deploy, then run `/test`. Each line is one thing to see happen; a miss gets a fi
       the CLIs waiting on you.
 - [ ] With two CLIs pinned and their windows side by side on the left half, Arrange 3x1 leaves them untouched and lays three
       narrow windows over the right half.
+- [ ] After an arrangement, bringing forward a CLI whose window is closed puts it in the last cell and minimises the window
+      that was there; the pinned windows don't move.
 - [ ] Group CLIs by repo, Dense rows and waiting first change the tree as described.
 
 ## Remembering

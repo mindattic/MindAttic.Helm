@@ -10,7 +10,7 @@ import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
-import { showOnly, useCliPrefs } from "./cliPrefs";
+import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import {
@@ -218,7 +218,7 @@ export function SidebarTree() {
     if (row?.kind === "cli") {
       // This machine's terminal CLI is a real window of its own (owner's choice B, M.ORCH-T5111): a click brings it front and
       // center, opening it when none is; Helm draws no copy of it. A chat has no window and still opens here.
-      if (row.machine.isThis && row.cli.kind !== "chat") void focusWindow.call({ tabId: row.cli.tabId });
+      if (row.machine.isThis && row.cli.kind !== "chat") void focusWindow.call(withPins({ tabId: row.cli.tabId }));
       else if (row.machine.isThis) openRoute({ kind: "cli", tabId: row.cli.tabId });
       // Another machine's chat opens through UiHost's peer-chat relay (M.ORCH-T4785), a terminal as a peer tab.
       else if (row.cli.kind === "chat") openPeerChatRoute(row.machine, row.cli);

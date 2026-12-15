@@ -365,7 +365,16 @@ export default defineContract({
       "A CLI page's Show CLI toggle (M.ORCH-T4895): visible true opens the headless CLI in its own window, false closes it, none only asks; whether it is shown now.",
     ),
     'cmd.cli.focus': command(
-      t.object({ tabId: t.string() }),
+      t.object({
+        tabId: t.string(),
+        pinned: t.optional(
+          t
+            .array(t.string())
+            .describe(
+              "The sidebar's pinned CLIs (M.ORCH-T5143): a window not on screen takes the place of an unpinned one in the last arrangement, never a pinned one's.",
+            ),
+        ),
+      }),
       t.boolean(),
       "A sidebar CLI's click (M.ORCH-T4983): its own window comes forward, opened first when none is shown; whether it is shown now.",
     ),

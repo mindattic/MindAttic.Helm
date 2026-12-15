@@ -2,6 +2,7 @@ import { useState } from "react";
 import { carryOut } from "../app/hostInstruction";
 import { host } from "../host";
 import { agoLabel, DONE_SEEN_KEY, doneFeed, doneSummary, isNewSince } from "./cliActivity";
+import { withPins } from "./cliPrefs";
 
 /** When the feed was last opened, from localStorage; 0 when never. */
 function readSeen(): number {
@@ -58,7 +59,7 @@ export function DoneFeed() {
               className={isNewSince(row, seenAt) ? "orch-done__item orch-done__item--new" : "orch-done__item"}
               title={row.text}
               onClick={() => {
-                if (row.tab) void focusWindow.call({ tabId: row.tab });
+                if (row.tab) void focusWindow.call(withPins({ tabId: row.tab }));
                 else if (row.ticket)
                   void openTicket.call({ id: row.ticket }).then((instruction) => carryOut(instruction));
               }}

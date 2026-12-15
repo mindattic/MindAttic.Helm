@@ -29,7 +29,7 @@ of the way, so the screen stays free for the three or so CLIs you are working in
 | Glance at what a CLI is doing | Rest the pointer on its row (or highlight it in Find). Its last eight screen lines show at the sidebar's foot under its name, person, wait and ticket, and read again every 3 s while you stay |
 | Go to whoever has waited longest | Press the next-waiting hotkey (Ctrl+Alt+N by default), with or without the sidebar in. Each press brings the next CLI waiting on you forward, longest wait first, round again. With nothing waiting it says so in a quiet notification |
 | See how long a CLI has waited | Its row shows the wait ("12m"); from 10 minutes (a setting) it turns warm. Each person's card and this PC's row say how many wait on you |
-| Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off. A pinned CLI's window also stays where it is when you Arrange |
+| Keep a CLI at the top | Right-click its row › **Pin to the top**. A pin shows before its name; **Unpin** takes it off. A pinned CLI's window also stays where it is when you Arrange, and a CLI brought forward never takes its place |
 | Mark a CLI with a colour | Right-click its row › **Colour tag** › a colour; a dot shows before its name. **None** takes it off |
 | Filter in Find | Type `is:idle`, `is:busy`, `is:waiting` or `is:pinned` for a state and `@amy` for a person, with or without other words (`@bo is:idle helm`). A misspelt `is:` matches nothing |
 | Look at one person's work | Right-click their card › **Show only this person**. A strip at the top says whose CLIs show; **Show everyone** brings the rest back. It's remembered (`orch.onlyLogin`) |
@@ -101,6 +101,12 @@ rectangle of the screen's work area that no open pinned window overlaps. Every s
 or a pinned window's edges, so those are all that are tried. With two pinned windows side by side over the left half of a
 3840-wide screen, 3x1 lays three windows 640 wide over the right half. When the pinned windows leave less than a tenth of that
 screen free, the largest free rectangle of another screen is used. When every screen is covered, the grid goes over them.
+
+Helm remembers the last arrangement: which CLI sits in which cell (M.ORCH-T5143). Bringing forward a CLI whose window isn't
+on screen (closed or minimised, and not in a cell already) puts it in a cell held by an unpinned window, and that window is
+minimised. A cell whose window has gone is taken first; otherwise the cell given away longest ago, so a fresh arrangement
+gives up its last cell first and later ones go round in turn. A pinned CLI keeps its own place, and with no arrangement yet
+the CLI comes forward where it is, as before.
 
 ### Saved layouts
 
@@ -178,7 +184,7 @@ These are packed away, not deleted. Each comes back with one switch:
 | Group by repo | `repoGroupNodes`, `repoGroupKeys` in `sidebarNodes.ts` (tested); `SidebarTree.tsx` keeps the groups open unless closed |
 | Message its CLIs | `useMessageClis` in `LoginMenu.tsx`, through the prompt queue (`cmd.prompts.queue`) |
 | Focus mode | `focusMode.ts` (renderer), `cmd.cli.solo` in `CliWindows.cs` (`Solo`, tested in `CliSoloCommandTests`) |
-| Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `CliWindows.Layout.cs` (the free area beside pinned windows, tested in `CliWindowsPinTests`; the renderer sends its pins with `withPins` in `cliPrefs.ts`), `NewCli.cs` (`OpenWindow`) |
+| Focus, + Add's window, Arrange in UiHost | `src/MindAttic.Helm.Core/Ui/Dashboard/CliWindows.cs` (`cmd.cli.focus`, `cmd.cli.tile`; grid maths tested in `CliWindowsGridTests`), `CliWindows.Layout.cs` (the free area beside pinned windows and the slot a CLI brought forward takes, tested in `CliWindowsPinTests`; the renderer sends its pins with `withPins` in `cliPrefs.ts`, on every `cmd.cli.focus` and `cmd.cli.tile`), `NewCli.cs` (`OpenWindow`) |
 | Settings cog | `src/renderer/sidebar/SettingsCog.tsx` (the cog, the panel, the Slide-in sliders through the native bridge's `slideSettings`/`setSlideSettings`), `settingsList.ts` (grouping, search and the value check, tested in `test/settingsList.test.ts`), `theme/settingsCog.css`; `cmd.settings.list` is `SettingChange.List` in `Core/Ui/Dashboard/WorkCommands.cs` (tested in `DashboardWorkCommandsTests`), saved through `cmd.settings.set` |
 | Stop | `cmd.tab.close`, which the daemon carries out (`engine.cli.stop`); `orchestrator attach` exits 0 once the session is gone, so Windows Terminal closes the tab (`SessionGoneAsync`; it and the engine defaults, lifeboats off and new CLIs headless unless + Add asks, are tested in `SlideSwitcherDefaultsTests`) |
 
