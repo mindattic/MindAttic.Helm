@@ -11,7 +11,7 @@ import {
   DEFAULT_SLIDE_SETTINGS,
   edgeDisplay,
   hotkeyLabel,
-  pinnedArea,
+  edgeArea,
   SLIDE_WIDTH,
   slideBounds,
   slideSettingsOf,
@@ -216,9 +216,12 @@ void test("a slide.json an older build wrote keeps neither its fadeMs nor its ol
   assert.equal(slideSettingsOf({ ...DEFAULT_SLIDE_SETTINGS, ...change }).slideMs, 150);
 });
 
-void test("pinned, the sidebar slides in on its own strip, not beside it (M.ORCH-T5270)", () => {
-  // Windows has taken the 360-wide strip out of the work area; the reveal still lands at the screen's left edge.
-  const area = pinnedArea({ x: 0, y: 0, width: 5120, height: 1440 }, { x: 360, y: 0, width: 4760, height: 1392 });
+void test("the sidebar slides in from the screen's left edge, never beside a bar's strip (M.ORCH-T5270, M.ORCH-T5273)", () => {
+  // Windows has taken a 360-wide strip out of the work area; the reveal still lands at the screen's left edge.
+  const area = edgeArea({ x: 0, y: 0, width: 5120, height: 1440 }, { x: 360, y: 0, width: 4760, height: 1392 });
   assert.deepEqual(area, { x: 0, y: 0, width: 5120, height: 1392 });
   assert.equal(slideBounds(area, 1).x, 0);
+  // Out by exactly its width, in by exactly its width.
+  assert.equal(slideBounds(area, 0).x, -SLIDE_WIDTH);
+  assert.equal(slideBounds(area, 1).width, SLIDE_WIDTH);
 });

@@ -148,11 +148,11 @@ export function edgeDisplay<D extends { readonly bounds: Rect }>(
 }
 
 /**
- * Where the pinned sidebar slides in (M.ORCH-T5270): its screen's own left edge, not the work area's. Pinned, Windows has taken
- * the bar's strip out of the work area, so a reveal by the work area put it beside its own empty strip until the dock pulled it
- * back, a visible jump each time it came in.
+ * Where the sidebar slides in: its screen's own left edge, never the work area's (M.ORCH-T5270, M.ORCH-T5273), so its left edge is
+ * never right of the screen's, pinned or not. Pinned, Windows has taken the bar's strip out of the work area, so a reveal by the
+ * work area put it beside its own empty strip until the dock pulled it back; any other bar on that edge did the same.
  */
-export function pinnedArea(screenBounds: Rect, workArea: Rect): Rect {
+export function edgeArea(screenBounds: Rect, workArea: Rect): Rect {
   return {
     x: screenBounds.x,
     y: workArea.y,
