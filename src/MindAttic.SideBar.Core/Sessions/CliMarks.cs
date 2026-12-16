@@ -19,8 +19,11 @@ public static class CliMarks
     public const string NoAllocate = "noallocate";
     /// <summary>The /crossrepo mark: the CLI may work other repos too.</summary>
     public const string Crossrepo = "crossrepo";
+    /// <summary>The split mark (M.ORCH-T5332): the repos <c>orchestrator split</c> handed from this CLI to a new one, as a JSON
+    /// object of repo to the new CLI's hosted session id. The prompt-submit gate routes a typed message naming one of them there.</summary>
+    public const string Split = "split";
     /// <summary>Every mark kind, as the <c>cli_marks</c> rows and the fallback files name them.</summary>
-    public static readonly string[] Kinds = [Allocate, NoAllocate, Crossrepo];
+    public static readonly string[] Kinds = [Allocate, NoAllocate, Crossrepo, Split];
 
     /// <summary>What a hook appends to a fallback mark file's name to record the mark's removal.</summary>
     public const string ClearedSuffix = ".cleared";
@@ -257,6 +260,52 @@ public static class CliMarks
                 File.WriteAllText(noAllocate + ClearedSuffix, "");
                 File.Delete(noAllocate);
             }
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>The repos CLI <paramref name="pid"/> split off (repo to the new CLI's session id), from its <see cref="Split"/>
+    /// mark; empty when it has none or the mark doesn't parse.</summary>
+    public static IReadOnlyDictionary<string, string> Splits(string directory, int pid) =>
+        Read(directory, Split).TryGetValue(pid, out var text) ? ParseSplits(text) : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A <see cref="Split"/> mark's text as repo to session; empty when it doesn't parse.</summary>
+    public static Dictionary<string, string> ParseSplits(string? text)
+    {
+        var splits = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(text)) return splits;
+        try
+        {
+            if (System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(text) is { } parsed)
+                foreach (var (repo, session) in parsed)
+                    if (!string.IsNullOrWhiteSpace(repo) && !string.IsNullOrWhiteSpace(session)) splits[repo.Trim()] = session.Trim();
+        }
+        catch (System.Text.Json.JsonException) { }
+        return splits;
+    }
+
+    /// <summary>Records that CLI <paramref name="pid"/> split <paramref name="repo"/> off to the new CLI's
+    /// <paramref name="session"/> (M.ORCH-T5332), beside any repo it split off before (a repo split again points at the newer
+    /// session). A mark a file holds is rewritten too, since every reader takes the file over the row. False when the database or
+    /// such a file couldn't be written.</summary>
+    public static bool AddSplit(string directory, int pid, string repo, string session)
+    {
+        if (pid <= 0 || string.IsNullOrWhiteSpace(repo) || string.IsNullOrWhiteSpace(session)) return false;
+        var splits = new Dictionary<string, string>(Splits(directory, pid), StringComparer.OrdinalIgnoreCase) { [repo.Trim()] = session.Trim() };
+        var text = System.Text.Json.JsonSerializer.Serialize(splits);
+        try
+        {
+            var db = Db();
+            if (db.Server is null && !File.Exists(db.Path)) return false;
+            db.WriteMachine((connection, tx) => Upsert(connection, tx, Split, pid, text));
+        }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return false; }
+        var file = Path.Combine(directory, $"{Split}-{pid}");
+        try
+        {
+            File.Delete(file + ClearedSuffix);
+            if (File.Exists(file)) File.WriteAllText(file, text);
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }

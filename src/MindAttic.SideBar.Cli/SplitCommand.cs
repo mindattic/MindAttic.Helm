@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using MindAttic.SideBar;
+using MindAttic.SideBar.Billing;
+using MindAttic.SideBar.Sessions;
+using MindAttic.SideBar.Term;
 using MindAttic.Tickets.Data;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -10,7 +13,8 @@ using Spectre.Console.Cli;
 /// <c>orchestrator start --window</c> does (<see cref="StartCommand"/>, its own CliHost and window, the brief's text as its first
 /// prompt), prints the new session id, carries the prompts queued for &lt;repo&gt; in the --from CLI's queue (else this CLI's own,
 /// <c>MINDATTIC_TERM_ID</c>) to the end of the new CLI's queue (<see cref="PromptQueueCli.Transfer"/>, as <c>clis queue move
-/// --to --repo</c> does), and notes each --ticket with the new session. Exit 0 started (a queue move or note that failed is said in
+/// --to --repo</c> does), notes each --ticket with the new session, and marks the --from CLI (else this one) as having split &lt;repo&gt;
+/// off to it (<see cref="CliMarks.Split"/>, M.ORCH-T5332), so its prompt-submit gate sends a message naming &lt;repo&gt; there. Exit 0 started (a queue move or note that failed is said in
 /// yellow), 1 the brief, a ticket or the start was refused, as <c>start</c>'s own exit.
 /// </summary>
 internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
@@ -92,6 +96,7 @@ internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
         Console.Out.WriteLine($"Session: {started.Id}");
 
         await MoveQueueAsync(settings, started.Id).ConfigureAwait(false);
+        MarkSplit(settings, started.Id);
         if (tickets.Count > 0) NoteTickets(tickets, settings.Repo, started.Id, started.AgentId, settings.Account!.Trim());
         return 0;
     }
@@ -133,6 +138,45 @@ internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
         }
         if (!PromptQueueCli.Publish(replica, state, outcome, out _)) return;
         AnsiConsole.MarkupLine($"[green]{Markup.Escape(outcome.Message)}[/]");
+    }
+
+    /// <summary>Records on the --from CLI (else this one) that &lt;repo&gt; went to <paramref name="toSession"/>, so its gate routes the
+    /// owner's messages about it there (M.ORCH-T5332). Never fails the split: a problem is said in yellow.</summary>
+    private static void MarkSplit(Settings settings, string toSession)
+    {
+        if (FromPid(settings.From) is not { } pid)
+        {
+            AnsiConsole.MarkupLine("[grey]Couldn't tell which CLI the work came from: no redirect to the new CLI recorded.[/]");
+            return;
+        }
+        if (CliMarks.AddSplit(new ContextCycler().Directory, pid, settings.Repo.Trim(), toSession))
+            AnsiConsole.MarkupLine($"[grey]CLI {pid} now sends messages about {Markup.Escape(settings.Repo.Trim())} to session {Markup.Escape(toSession)}.[/]");
+        else
+            AnsiConsole.MarkupLine($"[yellow]The redirect from CLI {pid} to session {Markup.Escape(toSession)} couldn't be recorded (the orchestrator database is held or missing).[/]");
+    }
+
+    /// <summary>The process id of the CLI the work came from: --from as a pid, a hosted session id (the CLI under that session's
+    /// host) or a repo with one open CLI; without --from, the calling CLI (MINDATTIC_CLI_PID, else the claude.exe this runs under).</summary>
+    private static int? FromPid(string? from)
+    {
+        if (string.IsNullOrWhiteSpace(from)) return Ctx.CallingCli();
+        var target = from.Trim();
+        if (int.TryParse(target, out var pid)) return pid > 0 ? pid : null;
+        try
+        {
+            var cycler = new ContextCycler();
+            var now = DateTime.UtcNow;
+            var clis = CliRoster.Read(Ctx.Store().Db) is { } r && now - r.WrittenUtc <= CliRoster.FreshFor
+                ? r.Clis
+                : CliRoster.Build(cycler, new BillingSwitch(cycler.Directory), new HostSessionScanner(OrchestratorOptions.Load()).Scan(), now);
+            if (TermSessions.Enumerate().FirstOrDefault(s => s.Id.Equals(target, StringComparison.OrdinalIgnoreCase)) is { } session)
+            {
+                var map = ProcessTree.ParentMap();
+                return clis.Where(c => ProcessTree.IsAncestor(session.HostPid, c.Pid, map)).Select(c => (int?)c.Pid).FirstOrDefault();
+            }
+            return SendKeysTarget.ResolveCli(clis, target).Row?.Pid;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { return null; }
     }
 
     /// <summary>Notes each ticket with the session (and agent) now working it.</summary>

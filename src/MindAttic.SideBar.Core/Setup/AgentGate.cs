@@ -5208,6 +5208,44 @@ public static class AgentGate
             # /crossrepo <A,B|all> lets this CLI work other repos too (the explicit exception to M.ORCH-T95); /crossrepo off ends it.
             if prompt.startswith("/crossrepo"):
                 set_crossrepo(my_pid(), typed[len("/crossrepo"):].strip())
+            # A repo `orchestrator split` handed from this CLI to a new one (its split mark, repo -> session: M.ORCH-T5332): work on
+            # it belongs to that CLI. A typed message (not a command or a notification) that names one such repo is sent there with
+            # `orchestrator clis send-keys` (typed in when it's idle, else queued) and not worked here; one that can't be sent, or
+            # names several, is worked here with a note. Every other prompt is told which repos went where.
+            split_note = None
+            try:
+                splits = json.loads(cli_mark("split", my_pid()) or "{}")
+                splits = {str(r): str(v) for r, v in splits.items() if r and v} if isinstance(splits, dict) else {}
+            except Exception:
+                splits = {}
+            if splits:
+                gone = ", ".join(r + " -> session " + v for r, v in sorted(splits.items()))
+                split_note = ("Split off from this CLI to their own (orchestrator split): " + gone + ". Work on those repos belongs to "
+                              "that CLI, not this one: hand anything for it over with orchestrator clis send-keys <session> \"...\".")
+                named = [(r, v) for r, v in splits.items() if re.search(r"(?<![\w.])" + re.escape(r) + r"(?!\w|\.\w)", typed, re.I)]
+                if typed and not typed.startswith(("/", "<")) and len(named) == 1:
+                    repo, target = named[0]
+                    import shutil, subprocess
+                    exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or "{{{OrchestratorCliPython}}}"
+                    sent, why = False, "orchestrator isn't installed"
+                    try:
+                        wait = min(20, time_left() - 9)
+                        if Path(exe).exists() and wait >= 3:
+                            r = subprocess.run([exe, "clis", "send-keys", target, typed], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                               stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="ignore", timeout=wait)
+                            sent = r.returncode == 0
+                            why = (r.stdout or "").strip().splitlines()[-1] if (r.stdout or "").strip() else "exit " + str(r.returncode)
+                        elif Path(exe).exists():
+                            why = "no time left in the hook"
+                    except Exception as e:
+                        why = str(e) or type(e).__name__
+                    if sent:
+                        activity_record("claude", data, "Stop")  # answered unsent (M.ORCH-T961)
+                        print(json.dumps({"decision": "block", "reason": "This message names " + repo + ", which was split off to its own "
+                            "CLI (session " + target + ", orchestrator split), so it was sent there instead of worked here."}))
+                        sys.exit(0)
+                    split_note = ("This message names " + repo + ", split off to session " + target + " (orchestrator split), but it "
+                                  "couldn't be sent there (" + why + "), so it's here. " + split_note)
             # /pacing off runs THIS CLI (its process, so subagents and /clear included) without pace holds until it closes or
             # /pacing on; on is every new CLI's default. A bare /pacing says which, answered here unsent (M.ORCH-T483).
             # The stop at the window's target and the weekly stop hold either way.
@@ -5244,6 +5282,8 @@ public static class AgentGate
                 notes.append(CROSSREPO_NOTE[0])
             if ALLOCATE_NOTE[0]:
                 notes.append(ALLOCATE_NOTE[0])
+            if split_note:
+                notes.append(split_note)
             notes.extend(take_nudges(paced))
             # Safety net for the ticket-per-request rule (MAT-T58, M.ORCH-T843): a genuinely typed prompt (not a slash command, not
             # a system or task notification, which Claude Code delivers as <tag>...) in a MindAttic repo says to file its ticket first.
