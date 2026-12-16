@@ -8,6 +8,7 @@ import {
   type DaemonState,
   daemonStateOf,
   dotBitmap,
+  REDEPLOY_EVENT,
   TRAY_DAEMON_CHANNEL,
   TRAY_WAITING_CHANNEL,
   trayToolTip,
@@ -67,6 +68,11 @@ export function installTray(app: MindAtticApp): void {
         if (action?.kind === "show") show();
         if (action?.kind === "run")
           show()?.webContents.send(IpcChannel.menuCommand, { id: action.command, source: "tray" });
+        // M.ORCH-T5308: the page runs it (it holds the UiHost connection), without sliding the sidebar in.
+        if (action?.kind === "redeploy")
+          void app.mainWindow?.webContents
+            .executeJavaScript(`globalThis.dispatchEvent(new Event(${JSON.stringify(REDEPLOY_EVENT)}))`)
+            .catch(() => undefined);
         if (action?.kind === "exit") {
           quitting = true;
           electronApp.quit();

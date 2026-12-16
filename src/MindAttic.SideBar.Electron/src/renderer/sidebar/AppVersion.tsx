@@ -1,5 +1,6 @@
 import { ContextMenu, toast, type MenuItem } from "@mindattic/electron-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { REDEPLOY_EVENT } from "../../shared/tray";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
 import { appVersionLabel } from "./versionLabel";
@@ -24,16 +25,36 @@ export function AppVersion() {
       live = false;
     };
   }, []);
+  const run = (fromTray: boolean) => {
+    void redeploy({}).then((why) => {
+      const title = why ? "Couldn't redeploy" : "Redeploying";
+      const message = why ?? "The newest build replaces this one; SideBar restarts when it's in.";
+      toast({ kind: why ? "warning" : "info", title, message });
+      // From the tray the sidebar is usually out of sight: Windows says it too.
+      if (fromTray && typeof Notification !== "undefined") new Notification(title, { body: message });
+    });
+  };
+  // M.ORCH-T5308: the tray's Redeploy, fired here by Main.
+  const latest = useRef(run);
+  useEffect(() => {
+    latest.current = run;
+  });
+  useEffect(() => {
+    const fromTray = () => {
+      latest.current(true);
+    };
+    globalThis.addEventListener(REDEPLOY_EVENT, fromTray);
+    return () => {
+      globalThis.removeEventListener(REDEPLOY_EVENT, fromTray);
+    };
+  }, []);
   if (!label) return null;
   const items: MenuItem[] = [
     {
       id: "app.redeploy",
       label: "Redeploy",
       onSelect: () => {
-        void redeploy({}).then((why) => {
-          if (why) toast({ kind: "warning", title: "Couldn't redeploy", message: why });
-          else toast({ kind: "info", title: "Redeploying", message: "The newest build replaces this one; SideBar restarts when it's in." });
-        });
+        run(false);
       },
     },
     {
@@ -45,7 +66,13 @@ export function AppVersion() {
     },
   ];
   return (
-    <ContextMenu native className="orch-topbar__version" items={items} label="SideBar" title="Right-click: Redeploy or Exit">
+    <ContextMenu
+      native
+      className="orch-topbar__version"
+      items={items}
+      label="SideBar"
+      title="Right-click: Redeploy or Exit"
+    >
       <span data-testid="app-version">{label}</span>
     </ContextMenu>
   );

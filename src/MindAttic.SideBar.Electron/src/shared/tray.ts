@@ -8,8 +8,13 @@ export const TRAY_IDS = {
   restartDaemon: "orchestrator.daemon.restart",
   slideCover: "orchestrator.tray.slideCover",
   slideHotkey: "orchestrator.tray.slideHotkey",
+  redeploy: "orchestrator.tray.redeploy",
   exit: "orchestrator.tray.exit",
 } as const;
+
+/** The tray's Redeploy (M.ORCH-T5308) is fired on the page as this event; the version label (AppVersion) runs it there, as
+ * its own Redeploy, since only the page holds the UiHost connection. */
+export const REDEPLOY_EVENT = "orch-redeploy";
 
 export const TRAY_TOOLTIP = "MindAttic SideBar";
 
@@ -54,6 +59,8 @@ export function trayMenu(daemonRunning: DaemonState = null, slide?: SlideSetting
         ]
       : []),
     { type: "separator" },
+    // M.ORCH-T5308: the version label's Redeploy, from the tray too; Exit quits SideBar.
+    { id: TRAY_IDS.redeploy, label: "Redeploy" },
     { id: TRAY_IDS.exit, label: "Exit" },
   ];
 }
@@ -88,6 +95,7 @@ export type TrayAction =
   | { readonly kind: "show" }
   | { readonly kind: "run"; readonly command: string }
   | { readonly kind: "exit" }
+  | { readonly kind: "redeploy" }
   | { readonly kind: "slideCover" }
   | { readonly kind: "slideHotkey" }
   | undefined;
@@ -101,6 +109,8 @@ export function trayAction(id: string): TrayAction {
       return { kind: "run", command: id };
     case TRAY_IDS.exit:
       return { kind: "exit" };
+    case TRAY_IDS.redeploy:
+      return { kind: "redeploy" };
     case TRAY_IDS.slideCover:
       return { kind: "slideCover" };
     case TRAY_IDS.slideHotkey:
