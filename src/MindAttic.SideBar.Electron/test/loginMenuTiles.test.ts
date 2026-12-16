@@ -47,7 +47,7 @@ void test("the Lite chats among the tabs get their windows, in the tabs' order",
       opened.push(ids);
       return Promise.resolve([]);
     },
-  } as never);
+  });
   await openChatWindowsOf(["lite2", "t1", "claude1", "lite1", "gone"], chats);
   assert.deepEqual(opened, [["lite2", "lite1"]]);
 });
@@ -59,11 +59,11 @@ void test("no window is opened with no Lite chat among the tabs, or where the sh
       calls++;
       return Promise.resolve([]);
     },
-  } as never);
+  });
   await openChatWindowsOf(["t1", "claude1"], chats);
   await openChatWindowsOf(["lite1"], undefined);
   assert.equal(calls, 0);
-  setOrchestratorNative({} as never);
+  setOrchestratorNative({});
   await openChatWindowsOf(["lite1"], chats);
   setOrchestratorNative(undefined);
 });
