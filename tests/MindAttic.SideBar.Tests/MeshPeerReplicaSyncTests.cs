@@ -23,6 +23,13 @@ public sealed class MeshPeerReplicaSyncTests
 {
     private readonly TempDirs temps = new();
 
+    /// <summary>A store in a folder of its own with its own database: a node's, which shares nothing with another node's.</summary>
+    private JsonStore OwnStore()
+    {
+        var dir = temps.New();
+        return new JsonStore(dir, new OrchestratorDb(Path.Combine(dir, "orchestrator.db")));
+    }
+
     [TearDown]
     public void TearDown() => temps.DeleteAll();
 
@@ -371,7 +378,9 @@ public sealed class MeshPeerReplicaSyncTests
     {
         var root = MeshChannelTests.Root();
         var (selfOne, selfTwo) = (MeshChannelTests.Node(root), MeshChannelTests.Node(root));
-        var (storeOne, storeTwo) = (new JsonStore(temps.New()), new JsonStore(temps.New()));
+        // Each node keeps its own database (M.ORCH-T5321): JsonStore(dir) alone opens the test's one scratch database, which would
+        // let node two read node one's kept copy with no sync at all.
+        var (storeOne, storeTwo) = (OwnStore(), OwnStore());
         var options = new UiSyncOptions(500, TimeSpan.FromMilliseconds(100));
         var (hostedOne, hostedTwo) = (new MeshUiReplica(storeOne), new MeshUiReplica(storeTwo));
         await using var one = new PeerConnectionManager(selfOne, PeerLinkOptions.Default);
