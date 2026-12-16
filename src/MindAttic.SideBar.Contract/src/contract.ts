@@ -1187,6 +1187,9 @@ export default defineContract({
             apiSpend: t.nullable(
               t.string().describe("The API key's today's spend, \"$1.20 (2%)\" with a starting credit set; null on every other login."),
             ),
+            teamCredit: t.nullable(
+              t.string().describe("The Team plan's monthly API credit on the API key's card (M.ORCH-T5356): \"$260 credit · $12 spent · $248 left · next Jan 1\", or \"not linked / no Admin key\"; null on every other login."),
+            ),
           }).named('LoginCard'),
         ),
       })

@@ -5331,6 +5331,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "teamCredit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The Team plan's monthly API credit on the API key's card (M.ORCH-T5356): \"$260 credit · $12 spent · $248 left · next Jan 1\", or \"not linked / no Admin key\"; null on every other login."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -5345,7 +5356,8 @@
               "billing",
               "org",
               "weeklyPace",
-              "apiSpend"
+              "apiSpend",
+              "teamCredit"
             ],
             "additionalProperties": false
           }

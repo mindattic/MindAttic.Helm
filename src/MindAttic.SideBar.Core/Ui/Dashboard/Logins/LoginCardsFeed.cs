@@ -202,6 +202,7 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
             {
                 WeeklyPace = tab.IsApiKey ? WeeklyPaceLine.None : WeeklyPaceLine.Of(scoped.Pace, scoped.WeeklyUtilization, !hasFiveHour, !hasFiveHour),
                 ApiSpend = tab.IsApiKey && tab.SignedIn ? all.ApiSpend?.Face : null,
+                TeamCredit = tab.IsApiKey ? all.TeamCredit?.Face : null,
             });
             var utilization = IsLoginIdle(scoped) ? IdleUtilization(scoped, row, read.Settings.PaceTargetPercent, nowUtc) : scoped.Utilization;
             charts.Add(LoginCardsModel.Chart(email, utilization, tab.IsApiKey ? null : scoped.WeeklyUtilization, hasFiveHour, read.Cutoffs,

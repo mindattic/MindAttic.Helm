@@ -75,6 +75,30 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 1440)]
     public double ApiCostReadMinutes { get; set; } = OrchestratorSettings.DefaultApiCostReadMinutes;
 
+    /// <summary>What each Standard Team seat adds to the month's API credit (M.ORCH-T5356).</summary>
+    [Setting("Team API credit per Standard seat ($)", Group = "Budget", Order = 7,
+        Help = "Each active Standard seat earns this much Team API credit a month (Anthropic: $20). The API key isn't a seat and never counts.")]
+    [SettingRange(0, 10000)]
+    public double TeamCreditStandardSeatUsd { get; set; } = OrchestratorSettings.DefaultTeamCreditStandardSeatUsd;
+
+    /// <summary>What each Premium Team seat adds to the month's API credit (M.ORCH-T5356).</summary>
+    [Setting("Team API credit per Premium seat ($)", Group = "Budget", Order = 8,
+        Help = "Each active Premium seat earns this much Team API credit a month (Anthropic: $100).")]
+    [SettingRange(0, 10000)]
+    public double TeamCreditPremiumSeatUsd { get; set; } = OrchestratorSettings.DefaultTeamCreditPremiumSeatUsd;
+
+    /// <summary>The most the month's pooled Team API credit comes to (M.ORCH-T5356).</summary>
+    [Setting("Team API credit cap ($ a month)", Group = "Budget", Order = 9,
+        Help = "The pooled Team API credit never comes to more than this a month (Anthropic: $500).")]
+    [SettingRange(0, 100000)]
+    public double TeamCreditCapUsd { get; set; } = OrchestratorSettings.DefaultTeamCreditCapUsd;
+
+    /// <summary>The day of the month the Team API credit is deposited (M.ORCH-T5356).</summary>
+    [Setting("Team API credit deposit day", Group = "Budget", Order = 10,
+        Help = "The day of the month (1 to 28) the Team API credit lands in the linked Console org; its spend is counted from then.")]
+    [SettingRange(1, 28)]
+    public int TeamCreditDepositDay { get; set; } = OrchestratorSettings.DefaultTeamCreditDepositDay;
+
     // ── Pacing ─────────────────────────────────────────────────────────────
 
     /// <summary>Caps new sessions so spend lands on the pace target as the 5-hour window resets, instead of hitting the wall.</summary>
@@ -3259,6 +3283,10 @@ public sealed class OrchestratorVaultSettings
         FeatureGateCheckSeconds = s.FeatureGateCheckSeconds,
         FeatureGateTimeoutMinutes = s.FeatureGateTimeoutMinutes,
         ApiCostReadMinutes = s.ApiCostReadMinutes,
+        TeamCreditStandardSeatUsd = s.TeamCreditStandardSeatUsd,
+        TeamCreditPremiumSeatUsd = s.TeamCreditPremiumSeatUsd,
+        TeamCreditCapUsd = s.TeamCreditCapUsd,
+        TeamCreditDepositDay = s.TeamCreditDepositDay,
         UtilizationMinSpacingSeconds = s.UtilizationMinSpacingSeconds,
         SnapshotPartKeepSeconds = s.SnapshotPartKeepSeconds,
         SyncTimeoutSeconds = s.SyncTimeoutSeconds,
@@ -3771,6 +3799,10 @@ public sealed class OrchestratorVaultSettings
         FeatureGateCheckSeconds = FeatureGateCheckSeconds,
         FeatureGateTimeoutMinutes = FeatureGateTimeoutMinutes,
         ApiCostReadMinutes = ApiCostReadMinutes,
+        TeamCreditStandardSeatUsd = TeamCreditStandardSeatUsd,
+        TeamCreditPremiumSeatUsd = TeamCreditPremiumSeatUsd,
+        TeamCreditCapUsd = TeamCreditCapUsd,
+        TeamCreditDepositDay = TeamCreditDepositDay,
         UtilizationMinSpacingSeconds = UtilizationMinSpacingSeconds,
         SnapshotPartKeepSeconds = SnapshotPartKeepSeconds,
         SyncTimeoutSeconds = SyncTimeoutSeconds,

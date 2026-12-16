@@ -141,6 +141,14 @@
   white-space: nowrap;
 }
 
+/* The Team plan's monthly API credit under the API key's name (M.ORCH-T5356). */
+.orch-login-card__credit {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .orch-org-strip {
   display: flex;
   flex-wrap: wrap;

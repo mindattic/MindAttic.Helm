@@ -1160,6 +1160,34 @@ public sealed record OrchestratorSettings
     /// <summary>The default <see cref="ApiCostReadMinutes"/>.</summary>
     public const double DefaultApiCostReadMinutes = 15;
 
+    /// <summary>What each Standard Team seat adds to the month's API credit, in US dollars (M.ORCH-T5356, <see cref="Billing.TeamApiCredit"/>).</summary>
+    [MeshShared]
+    public double TeamCreditStandardSeatUsd { get; init; } = DefaultTeamCreditStandardSeatUsd;
+
+    /// <summary>The default <see cref="TeamCreditStandardSeatUsd"/>.</summary>
+    public const double DefaultTeamCreditStandardSeatUsd = 20;
+
+    /// <summary>What each Premium Team seat adds to the month's API credit, in US dollars (M.ORCH-T5356).</summary>
+    [MeshShared]
+    public double TeamCreditPremiumSeatUsd { get; init; } = DefaultTeamCreditPremiumSeatUsd;
+
+    /// <summary>The default <see cref="TeamCreditPremiumSeatUsd"/>.</summary>
+    public const double DefaultTeamCreditPremiumSeatUsd = 100;
+
+    /// <summary>The most the month's pooled Team API credit comes to, in US dollars (M.ORCH-T5356).</summary>
+    [MeshShared]
+    public double TeamCreditCapUsd { get; init; } = DefaultTeamCreditCapUsd;
+
+    /// <summary>The default <see cref="TeamCreditCapUsd"/>.</summary>
+    public const double DefaultTeamCreditCapUsd = 500;
+
+    /// <summary>The day of the month (1 to 28) the Team API credit is deposited, starting a new cycle (M.ORCH-T5356).</summary>
+    [MeshShared]
+    public int TeamCreditDepositDay { get; init; } = DefaultTeamCreditDepositDay;
+
+    /// <summary>The default <see cref="TeamCreditDepositDay"/>.</summary>
+    public const int DefaultTeamCreditDepositDay = 1;
+
     /// <summary>The dashboard's theme (M.ORCH-T678): "Light" or "Dark", as its sun/moon switch saved it. Null (never switched),
     /// or anything else, is dark, the default; the dashboard reads it at start and writes it at each switch.</summary>
     [MeshShared]

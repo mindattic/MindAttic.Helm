@@ -95,6 +95,15 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
             )}
           </span>
         )}
+        {/* The Team plan's monthly API credit (M.ORCH-T5356): credit, spent, left, next deposit, on the API key's card. */}
+        {card?.teamCredit && (
+          <span
+            className="orch-sidebar-row__muted orch-login-card__credit"
+            title={`Team API credit this cycle, spent before purchased credit: ${card.teamCredit}`}
+          >
+            {card.teamCredit}
+          </span>
+        )}
       </span>
       <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>

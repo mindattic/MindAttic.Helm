@@ -367,6 +367,9 @@ public sealed record Snapshot(DateTime TakenUtc, IReadOnlyList<RepoStatus> Repos
     /// <summary>The API key person's money (M.ORCH-T906): its credit, what its CLIs spent and the burndown; null when unread.</summary>
     public Billing.ApiSpend? ApiSpend { get; init; }
 
+    /// <summary>The Team plan's monthly API credit (M.ORCH-T5356): this cycle's credit, spend, what's left and the next deposit; null when unread.</summary>
+    public Billing.TeamApiCredit? TeamCredit { get; init; }
+
     /// <summary>Today's token usage across every repo.</summary>
     public TokenUsage UsageToday => Repos.Aggregate(default(TokenUsage), (sum, r) => sum + r.UsageToday);
     /// <summary>How many repos are <see cref="RepoState.Working"/>.</summary>

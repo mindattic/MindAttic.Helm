@@ -1170,7 +1170,8 @@ public sealed record LoginCard(
     [property: JsonPropertyName("billing")] string? Billing,
     [property: JsonPropertyName("org")] string? Org,
     [property: JsonPropertyName("weeklyPace")] WeeklyPaceLine WeeklyPace,
-    [property: JsonPropertyName("apiSpend")] string? ApiSpend);
+    [property: JsonPropertyName("apiSpend")] string? ApiSpend,
+    [property: JsonPropertyName("teamCredit")] string? TeamCredit);
 
 /// <summary>Every login's card: its 5-hour and weekly bars, lock and off state, billing and org (Core's LoginCardsModel).</summary>
 public sealed record LoginsSlice(

@@ -231,7 +231,9 @@ public sealed class ApiCostWatch(string directory, Action<LogEventLevel, string>
         }
         if (nowUtc - lastStartUtc < OrchestratorSettings.SecondsSpan(settings.ApiCostReadMinutes * 60)) return;
         lastStartUtc = nowUtc;
-        var from = AnthropicCostReport.From(settings.ApiCreditSinceUtc, nowUtc);
+        // From the Team credit's cycle start too (M.ORCH-T5356), so its spend this cycle is Anthropic's whole bill.
+        var cycle = TeamApiCredit.CycleStart(settings.TeamCreditDepositDay, nowUtc);
+        var from = AnthropicCostReport.From(settings.ApiCreditSinceUtc is { } since && since > cycle ? cycle : settings.ApiCreditSinceUtc, nowUtc);
         running = Task.Run(() => ReadAsync(key, from, nowUtc, cancel), CancellationToken.None);
     }
 

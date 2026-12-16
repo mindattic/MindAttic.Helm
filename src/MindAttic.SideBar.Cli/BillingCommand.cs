@@ -1,25 +1,43 @@
 using System.ComponentModel;
 using MindAttic.SideBar;
 using MindAttic.SideBar.Billing;
+using MindAttic.SideBar.Budget;
 using MindAttic.SideBar.Sessions;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
 /// <summary>
 /// <c>orchestrator billing [team|api]</c> (M.ORCH-T436): with no mode, who every CLI bills and each open CLI's own billing;
-/// with one, switches every CLI to it, as the dashboard's toggle does.
+/// with one, switches every CLI to it, as the dashboard's toggle does. <c>orchestrator billing team-credit</c> (M.ORCH-T5356)
+/// prints, or with its options sets, the Team plan's monthly API credit.
 /// </summary>
 internal sealed class BillingCommand : Command<BillingCommand.Settings>
 {
     public sealed class Settings : CommandSettings
     {
         [CommandArgument(0, "[MODE]")]
-        [Description("team (the Claude Team login, for everyday tokens) or api (the MindAttic Vault's Claude key, for emergencies only); or credit, the API key person's starting credit (M.ORCH-T906).")]
+        [Description("team (the Claude Team login, for everyday tokens) or api (the MindAttic Vault's Claude key, for emergencies only); or credit, the API key person's starting credit (M.ORCH-T906); or team-credit, the Team plan's monthly API credit (M.ORCH-T5356).")]
         public string? Mode { get; init; }
 
         [CommandArgument(1, "[USD]")]
         [Description("With credit: the API key person's starting credit in US dollars (spend counts against it from now); 0 clears it. Without, prints its spend.")]
         public string? Amount { get; init; }
+
+        [CommandOption("--standard-seat-usd <USD>")]
+        [Description("With team-credit: what each Standard seat adds to the month's Team API credit (default 20).")]
+        public double? StandardSeatUsd { get; init; }
+
+        [CommandOption("--premium-seat-usd <USD>")]
+        [Description("With team-credit: what each Premium seat adds to the month's Team API credit (default 100).")]
+        public double? PremiumSeatUsd { get; init; }
+
+        [CommandOption("--cap-usd <USD>")]
+        [Description("With team-credit: the most the month's pooled Team API credit comes to (default 500).")]
+        public double? CapUsd { get; init; }
+
+        [CommandOption("--deposit-day <DAY>")]
+        [Description("With team-credit: the day of the month, 1 to 28, the Team API credit is deposited (default 1).")]
+        public int? DepositDay { get; init; }
     }
 
     /// <summary>The billing switch and the Launcher tabs it sees; tests point both elsewhere (never the real ~/.claude.json).</summary>
@@ -33,9 +51,11 @@ internal sealed class BillingCommand : Command<BillingCommand.Settings>
         {
             Write(billing.Status(hosts, now), now);
             WriteApiKeyPerson(now);
+            WriteTeamCredit(now);
             return 0;
         }
         if (settings.Mode.Trim().Equals("credit", StringComparison.OrdinalIgnoreCase)) return Credit(settings.Amount, now);
+        if (settings.Mode.Trim().Equals("team-credit", StringComparison.OrdinalIgnoreCase)) return TeamCredit(settings, now);
         if (BillingModes.Parse(settings.Mode) is not { } mode)
         {
             AnsiConsole.MarkupLine($"[red]\"{Markup.Escape(settings.Mode)}\" isn't a billing mode: use team (Claude Team) or api (the Vault's API key).[/]");
@@ -76,6 +96,47 @@ internal sealed class BillingCommand : Command<BillingCommand.Settings>
         }
         WriteApiKeyPerson(nowUtc);
         return 0;
+    }
+
+    /// <summary><c>orchestrator billing team-credit</c> (M.ORCH-T5356): sets any Team API credit setting given, then prints the credit.</summary>
+    private static int TeamCredit(Settings options, DateTime nowUtc)
+    {
+        if (options.StandardSeatUsd is < 0 || options.PremiumSeatUsd is < 0 || options.CapUsd is < 0)
+        {
+            AnsiConsole.MarkupLine("[red]A Team API credit amount is a non-negative number of US dollars.[/]");
+            return 1;
+        }
+        if (options.DepositDay is < 1 or > 28)
+        {
+            AnsiConsole.MarkupLine("[red]--deposit-day is a day of the month from 1 to 28.[/]");
+            return 1;
+        }
+        if (options.StandardSeatUsd is not null || options.PremiumSeatUsd is not null || options.CapUsd is not null || options.DepositDay is not null)
+            Ctx.Store().UpdateSettings(s => s with
+            {
+                TeamCreditStandardSeatUsd = options.StandardSeatUsd ?? s.TeamCreditStandardSeatUsd,
+                TeamCreditPremiumSeatUsd = options.PremiumSeatUsd ?? s.TeamCreditPremiumSeatUsd,
+                TeamCreditCapUsd = options.CapUsd ?? s.TeamCreditCapUsd,
+                TeamCreditDepositDay = options.DepositDay ?? s.TeamCreditDepositDay,
+            });
+        WriteTeamCredit(nowUtc);
+        return 0;
+    }
+
+    /// <summary>The Team plan's monthly API credit (M.ORCH-T5356): the roster's seats, less this cycle's billed spend; never throws.</summary>
+    private static void WriteTeamCredit(DateTime nowUtc)
+    {
+        try
+        {
+            var store = Ctx.Store();
+            var ledger = new ApiSpendLedger(Path.Combine(store.Directory, ApiSpendLedger.FileName));
+            var credit = TeamApiCredit.Of(MemberRoster.Load(MembersCommand.Db()), store.LoadSettings(), ledger, nowUtc);
+            AnsiConsole.MarkupLine(credit.Linked ? Markup.Escape(credit.Line) : $"[yellow]{Markup.Escape(credit.Line)}[/]");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AnsiConsole.MarkupLine($"[yellow]Couldn't read the Team API credit: {Markup.Escape(ex.Message)}[/]");
+        }
     }
 
     /// <summary>The API key person's spend line (M.ORCH-T906), from the ledger the daemon keeps; never throws.</summary>
