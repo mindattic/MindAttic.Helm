@@ -2,12 +2,19 @@
 
 This is the runbook for the person who owns the mesh. The user guide is [The Orchestrator mesh](MESH.md); the design
 record is [Mesh architecture](MESH_ARCHITECTURE.md). This repo is public: this page names no address, password, key
-or connection string. The shared server is `mindattic-01`, found by its tailnet name.
+or connection string. The shared databases are on the local SQL Server of the machine the owner chose (today the rig,
+`localhost`), not on `mindattic-01` (M.ORCH-T5370; see "Where the shared databases live is a choice" in
+[Mesh architecture](MESH_ARCHITECTURE.md)).
 
 ## The shared server
 
-`mindattic-01` is the Hetzner Cloud Linux box in Falkenstein that Gadfly already runs on. The owner chose to share it
-rather than rent a second one (2026-12-02: "pick the same location that gadfly is running off; share a server").
+The shared databases used to live on `mindattic-01`, the Hetzner Cloud Linux box in Falkenstein that Gadfly runs on (the
+owner chose to share it rather than rent a second one, 2026-12-02). They now live on the machine's own local SQL Server
+(M.ORCH-T5370): the mesh `database.json` connects to `localhost`, and the owner step is `orchestrator mesh schema
+--apply` on that machine. `mindattic-01` still hosts Gadfly and the other apps' databases. Where this page says
+"on `mindattic-01`" for the mesh databases below, read the machine that serves them; the Linux-box details (tailnet-only
+port 1433, the Hetzner firewall, `mesh-sql-tls`) apply only if the owner moves them back there. A down SQL Server fails
+loudly: nothing falls back to a local store.
 
 - It runs SQL Server with two databases for the mesh: `MindAttic.Tickets` (every ticket) and `MindAttic.Mesh` (claims,
   members, published burn, logins).
@@ -77,7 +84,7 @@ character other than a to z and 0 to 9 turned into an underscore.
 
 ## The server's certificate
 
-SQL Server on `mindattic-01` presents a self-signed certificate of its own, made once by
+SQL Server on a Linux host (`mindattic-01` when the databases are there) presents a self-signed certificate of its own, made once by
 [`tools/server/mesh-sql-tls`](../tools/server/mesh-sql-tls) (installed as `/usr/local/sbin/mesh-sql-tls`, root, 0700).
 The key and certificate are in `/var/opt/mssql/tls` (`mssql.key` 0600, `mssql.pem`), owned by `mssql`, so the
 drop-in's `chown` before every start keeps them readable. The certificate names the server's short tailnet name, its
@@ -730,9 +737,9 @@ granted (its `meshdb_<peer>_<name>` logins). `orchestrator mesh db revoke Prose 
 login; omni's sealed password then opens nothing. Grant again to reset a password. While the shared database's schema is
 older than version 5, `host`, `grant`, `revoke`, `list` and the receiving side stop and say so.
 
-## App logins on mindattic-01
+## App logins on the shared SQL Server
 
-Each app gets one SQL login on mindattic-01, `app_<app>`, made with `orchestrator db provision <app> --database <db>...
+Each app gets one SQL login on the shared server, `app_<app>`, made with `orchestrator db provision <app> --database <db>...
 [--entry <Name>=<db>...] [--create-databases <prefix>]` (M.ORCH-T3225). On a mesh node every other node needs the same
 credential, so provision hands it to all of them (M.ORCH-T3226):
 
@@ -741,33 +748,33 @@ credential, so provision hands it to all of them (M.ORCH-T3226):
    peer is online.
 2. **The login is made here** as before: a new password made on this machine and sent to the server only as a parameter,
    sealed in `%APPDATA%\MindAttic\Mesh\db-app-<app>.json`, one Vault Databases entry per ConnectionStrings name.
-3. **Each entry is recorded in `mesh_databases`** with host `mindattic-01` and kind `remote`. The owner trigger lets only
+3. **Each entry is recorded in `mesh_databases`** with the server's host name and kind `remote`. The owner trigger lets only
    a machine write its own rows, so this row has to be written by the shared database's admin (its owner or a
    sysadmin); for any other login the record is refused and the provision undone.
 4. **Each peer is handed every entry** over its gateway, on this machine's peer key and pinned TLS. A peer's
    `orchestrator mesh db receive` keeps a credential for a `remote` row from any paired node, but only when the login is an
    app's `app_<app>` and the database is the row's; it seals the password in the same `db-app-<app>.json` file and writes
    the entry with no password, as for a shared node database.
-5. **If any peer doesn't keep it**, or the record is refused, the login is dropped on mindattic-01 and this machine's
+5. **If any peer doesn't keep it**, or the record is refused, the login is dropped on the shared server and this machine's
    entries and sealed file are removed. Peers that already kept it hold a password that opens nothing; provision again to
    reset it everywhere.
 
 Neither the password nor a connection string with it is printed, logged or put on a command line at any step.
 
-## A node's store on mindattic-01
+## A node's store on the shared SQL Server
 
-Each mesh node's own Orchestrator store (claims, pacing, settings, assignments) can live on mindattic-01 as its own
+Each mesh node's own Orchestrator store (claims, pacing, settings, assignments) can live on the shared server as its own
 database `MindAttic.Orchestrator.<machine>`, opened with the node's existing sealed mesh login, instead of a local SQL
 Server (M.ORCH-T3215, M.ORCH-T3223). Run every step below on the node itself.
 
 **Prerequisites.** `orchestrator mesh seal-password` has sealed this node's mesh login (`sql-login.json`), and
-`mindattic_provisioner` is bootstrapped on mindattic-01 (`orchestrator db admin bootstrap`, once per mesh). `database.json`
+`mindattic_provisioner` is bootstrapped on the shared server (`orchestrator db admin bootstrap`, once per mesh). `database.json`
 keeps the connection string for `MindAttic.Orchestrator.<machine>` without a password; `OrchestratorCosts.ServerConnection`
 in MindAttic.Tickets fills it back in from the same sealed login (`MeshSqlLogin.Fill`, M.TIX-T816), so
 `EstimateSeed` can still open it read-only.
 
 **1. Make the node's database.** `orchestrator db host-store [--machine <name>]` makes `MindAttic.Orchestrator.<machine>`
-on mindattic-01 as `mindattic_provisioner` (collation `Latin1_General_100_BIN2`, files under `OrchestratorRemoteDataPath`)
+on the shared server as `mindattic_provisioner` (collation `Latin1_General_100_BIN2`, files under `OrchestratorRemoteDataPath`)
 and makes the node's `mesh_<machine>` login `db_owner` of it, only. Idempotent: safe to run again.
 
 **2. Back up the node's current store.** If this node currently keeps its data in a local SQL Server database
@@ -787,12 +794,12 @@ CLI's CliHost is unaffected and keeps running.
 **4. Bring the data back into the file, if it isn't there.** `orchestrator db migrate --mesh` always reads from
 `data/orchestrator.db` (`OrchestratorDb.LivePath`), never from whatever this node currently has configured. A node already
 on a local SQL Server keeps that file cleared of everything but its mirrored tables (`settings`, `assignments`, `state`),
-so migrating straight from there would push a near-empty file over mindattic-01 and, with `--replace`, lose the node's
+so migrating straight from there would push a near-empty file over the shared server and, with `--replace`, lose the node's
 real history. Run `orchestrator db back` first: it copies the local SQL Server's data into `data/orchestrator.db` and
 turns off local SQL Server use for this machine. A node starting from SQLite alone already has its data in the file, so
 this step is a no-op (`db back` says so and does nothing).
 
-**5. Move it to mindattic-01.** `orchestrator db migrate --mesh --replace` targets `MindAttic.Orchestrator.<machine>`
+**5. Move it to the shared server.** `orchestrator db migrate --mesh --replace` targets `MindAttic.Orchestrator.<machine>`
 with the node's mesh login, checks every table's row count copied matches what was read, then switches this machine to
 it; `database.json` keeps the connection string without the password. `--replace` is needed because `host-store` already
 made the database (step 1), even though it holds no data yet.
@@ -800,7 +807,7 @@ made the database (step 1), even though it holds no data yet.
 **6. Check it.** `orchestrator db` (no arguments) prints where the data is and a row count per table; compare it against
 what `db back` printed in step 4 (or the backup's row counts) to confirm nothing was lost in the move.
 
-**7. Restart what was stopped**, then do one of each to check the node actually works against mindattic-01: `orchestrator
+**7. Restart what was stopped**, then do one of each to check the node actually works against the shared server: `orchestrator
 status` (reads assignments and live sessions), `orchestrator settings --max-delay <n>` (a round-trip write), and
 `orchestrator budget` (the pace gate's own read). The first query against the new connection is slower than usual (a cold
 TLS handshake over the tailnet); that alone isn't a problem.
@@ -860,7 +867,7 @@ get`), checked with `orchestrator mesh tls --cert <file> --apply` exactly as the
 **The move.** Run `tools\mesh-move.ps1` on the Windows side (it reaches a Windows SQL Server as this Windows user, a
 Linux one through `tailscale ssh root@<box>`). Always dry run first:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File tools\mesh-move.ps1 -From mindattic-01 -To <node> -ToKind Windows -WhatIf
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\mesh-move.ps1 -From <current host> -To <node> -ToKind Windows -WhatIf
 
 `-WhatIf` runs the read-only preflight and prints every other step. Then the same without `-WhatIf`. In order: preflight
 (both answer; the target's major version is at least the source's; an Express target has room under its 10 GB a database;
@@ -879,13 +886,13 @@ files, as `tcp:<tailnet IP>,1433`; the password stays sealed; the old certificat
 its writes fail against the old server's `READ_ONLY` copy, so nothing is lost.
 
 **Moving them down to the rig**, the owner's case: on the rig, (1) `setup-node.ps1 -ServerKind Windows -Server <rig>` and
-its administrator command, then restart SQL Server; (2) `tools\mesh-move.ps1 -From mindattic-01 -To <rig> -ToKind Windows
+its administrator command, then restart SQL Server; (2) `tools\mesh-move.ps1 -From <current host> -To <rig> -ToKind Windows
 -ReplaceExisting -WhatIf`, read it, then without `-WhatIf` (`-ReplaceExisting` because the legacy copy is there; it is kept
 as `MindAttic.Tickets.before-move-<stamp>`); (3) `tailscale file cp` the printed certificate to each node; (4) on each
 node, `orchestrator mesh repoint <rig>` and `setup-node.ps1 -ServerKind Windows -Server <rig>`. Caveats: the backup and
 restore-test tooling still assumes the Linux box (plan Wave 4), and a host node must never sleep.
 
-**Moving them back to the Linux box** is the mirror image: `tools\mesh-move.ps1 -From <rig> -FromKind Windows -To mindattic-01`
+**Moving them back to the Linux box** is the mirror image: `tools\mesh-move.ps1 -From <rig> -FromKind Windows -To <linux host>`
 on the rig, then each node repoints with `-ServerKind Linux`.
 
 **Rollback.** The source keeps both databases `READ_ONLY`, exactly as moved. Set them `READ_WRITE` there, run `orchestrator
@@ -954,8 +961,8 @@ allows the close with a warning in `mesh-close.log`.
 | Symptom | Check |
 | --- | --- |
 | Setup stops at Tailscale | Install Tailscale and sign it in on the owner's account, then run setup again. |
-| "`mindattic-01` isn't on this tailnet" | The PC is on another tailnet, or the server is offline in the Tailscale admin console. `tailscale ip -4 mindattic-01` must answer. |
-| "Couldn't make the SQL login" | `tailscale ssh root@mindattic-01` must work from the PC and the browser check must be approved. Run setup again. |
+| "The shared server isn't on this tailnet" (only when it is a remote machine such as `mindattic-01`) | The PC is on another tailnet, or the server is offline in the Tailscale admin console. `tailscale ip -4 <server>` must answer. |
+| "Couldn't make the SQL login" | `tailscale ssh root@<server>` must work (remote Linux server only) from the PC and the browser check must be approved. Run setup again. |
 | `mesh serve` exits 2: gateway isn't serving | The dashboard or daemon is not running. Start it and run the command again. |
 | `mesh serve` or `mesh join` exits 1 | No mesh config on this PC, or Tailscale is down, or the gateway is not on the Tailscale address. Run `orchestrator mesh serve` first. |
 | `mesh join` exits 3 or "shared database didn't answer" | The server or the link is down, or this PC's login is wrong. Check "Outage behaviour". |

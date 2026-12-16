@@ -1,5 +1,9 @@
 # Databases on mindattic-01
 
+Note (M.ORCH-T5370, M.ORCH-T5372): `MindAttic.Tickets`, `MindAttic.Mesh` and the nodes' `MindAttic.Orchestrator.<machine>`
+stores are no longer on mindattic-01; they are on each machine's own local SQL Server (`localhost`), and their rows
+below are the 2026-12-05 state. The other databases are still inventoried as found.
+
 The inventory of every database on the SQL Server on mindattic-01, taken 2026-12-05 for the move off
 SnowCrash (M.ORCH-T3203) and the story that points every app at it (M.ORCH-T3217). Nothing here holds a
 password, connection string or token; secrets are named by variable or Vault entry only.

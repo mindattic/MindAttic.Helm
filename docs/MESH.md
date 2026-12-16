@@ -5,8 +5,9 @@ them share one ticket database. This page says what you see, how to add a PC, ho
 something breaks. The operator side (backups, restore, settings) is in [Mesh operations](MESH_OPERATIONS.md). The design
 record is [Mesh architecture](MESH_ARCHITECTURE.md).
 
-The shared server is the machine named `mindattic-01` on your tailnet. Nothing in the mesh is reached over the public
-internet: every connection goes through Tailscale.
+The shared databases (`MindAttic.Tickets`, `MindAttic.Mesh`) are on the SQL Server of the machine the owner chose, today
+the rig's own local SQL Server (`localhost`), not `mindattic-01` (M.ORCH-T5370). Nothing in the mesh is reached over the
+public internet: every connection goes through Tailscale.
 
 ## What the mesh is
 
@@ -235,7 +236,7 @@ Options (pass them after the script or `Setup-Node.cmd`):
 | `-AllRepos` | Clone every repo tagged with the topic now. Without it setup clones only the four core repos (Vault, Tickets, Launcher, Orchestrator), the library repos when it has to pack packages, and the Launcher clones the rest when first needed. |
 | `-CoreOnly` | The default now; still accepted. |
 | `-Redeploy` | Run the four apps' `run.ps1` again even when they are installed. Use it to update a node. |
-| `-Server <name>` | The shared server's Tailscale name. Default `mindattic-01`. |
+| `-Server <name>` | The Tailscale name of a remote shared server. Default `mindattic-01`, ignored when `database.json` connects to this machine's own SQL Server. |
 | `-Workspace <path>` | The workspace folder, a full path, so setup doesn't ask. Use it for unattended runs. |
 | `-TempFolder <path>` | The Temp and Cache folder, a full path, so setup doesn't ask. |
 | `-FormatBlankDisk` | Format a spare disk with no partitions as D: (and a second as R:). Without it D: and R: are folders mapped at every boot, because a disk holding a filesystem Windows can't read also looks blank. |
