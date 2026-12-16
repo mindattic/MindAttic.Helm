@@ -284,6 +284,19 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       cover?.hide();
     });
     window.setSkipTaskbar(true);
+    // M.ORCH-T5307: the sidebar is a strip on its edge, never a full window: a double-click on its title strip, Win+Up or Snap
+    // maximized it, and pinned it then filled the work area beside its own empty app-bar strip. It can't be maximized or made
+    // full screen; a maximize that still gets through puts it back on its edge, where the page docks it again when pinned.
+    window.setMaximizable(false);
+    window.setFullScreenable(false);
+    window.on("maximize", () => {
+      window.unmaximize();
+      say("maximized: put back on its edge");
+      if (shown) {
+        shown = false;
+        reveal();
+      }
+    });
     // The kit's window keeps 640 wide at least; the sidebar is narrower by design.
     window.setMinimumSize(Math.min(300, SLIDE_WIDTH), 400);
     window.webContents.on("before-input-event", pageEscape(window));
