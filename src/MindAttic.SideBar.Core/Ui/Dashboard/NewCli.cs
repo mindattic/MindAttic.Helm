@@ -358,7 +358,7 @@ public static class NewCli
     /// <summary>A roster repo's checkout, cloned when its folder is missing and fast-forwarded when clean, as orchestrator start and the
     /// WPF pane did (M.ORCH-T3524, M.ORCH-T5013); a dirty or diverged one is left as it is and the CLI starts in it all the same. A
     /// folder given by its full path is used as it is. Null when the folder is usable, else why it isn't.</summary>
-    private static async Task<string?> EnsureCheckoutAsync(string repo, (string Title, string Path) target, CancellationToken ct)
+    internal static async Task<string?> EnsureCheckoutAsync(string repo, (string Title, string Path) target, CancellationToken ct)
     {
         if (System.IO.Path.IsPathFullyQualified(repo.Trim())) return null;
         var result = await MindAttic.SideBar.Sessions.RepoCheckout.EnsureLatestAsync(target.Title, target.Path, MindAttic.SideBar.Sessions.RepoCheckout.RemoteFor(target.Title), ct: ct).ConfigureAwait(false);

@@ -1,4 +1,7 @@
 using System.Globalization;
+using MindAttic.SideBar.Activity;
+using MindAttic.SideBar.Billing;
+using MindAttic.SideBar.Budget;
 using MindAttic.SideBar.Chats;
 using MindAttic.SideBar.Engine.Contract;
 using MindAttic.SideBar.Sessions;
@@ -42,9 +45,22 @@ public sealed class EngineCliOwner(JsonStore store, SessionControl control)
     }
 
     /// <summary>A chat in ChatHost on <paramref name="p"/>'s login and project; ChatHost sets the login's environment itself.</summary>
-    private static async Task<EngineCliStarted> OpenChatAsync(NewCliCommand p, CancellationToken ct)
+    private async Task<EngineCliStarted> OpenChatAsync(NewCliCommand p, CancellationToken ct)
     {
-        if (NewCli.Directory(p.Repo) is not { } target) return new(false, null, $"{p.Repo} is neither a roster repo nor a folder");
+        var log = OrchestratorLog.For("Engine");
+        EngineCliStarted No(string why)
+        {
+            log.Warning("engine.cli.start: chat in {Repo:l} on {Login:l} not opened: {Why:l}", p.Repo, p.Login, why);
+            return new(false, null, why);
+        }
+        if (NewCli.Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
+        // As NewCli.OpenChatAsync does (M.ORCH-T5327): clone a missing checkout, fast-forward a clean one, then the login lock and
+        // the node and disk start guards.
+        if (await NewCli.EnsureCheckoutAsync(p.Repo, target, ct).ConfigureAwait(false) is { } unusable) return No(unusable);
+        if (!ApiKeyPerson.Is(p.Login) && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(store), email))
+            return No($"{p.Login} is locked");
+        var settings = store.LoadSettings();
+        if ((NodeAdmission.StartHeld(settings) ?? DiskGuard.StartHeld(settings)) is { } held) return No(held);
         try
         {
             var chatId = await ChatHostDirect.OpenAsync(new ChatOpenRequest(p.Login, target.Path)
