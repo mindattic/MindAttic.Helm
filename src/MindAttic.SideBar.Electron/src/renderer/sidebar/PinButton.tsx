@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
 import { SLIDE_IN_EVENT, SLIDE_WIDTH } from "../../shared/slide";
+import { REARRANGE_EVENT } from "./ArrangeStrip";
 
 /** How long after the slide-in lands the dock is asked for, so Windows' app bar has the window where the slide put it. */
 const DOCK_AFTER_MS = 120;
@@ -55,7 +56,10 @@ export function PinButton() {
     const next = !pinned;
     setPinned(next);
     await native?.setSlideSettings?.({ pinned: next });
-    setTimeout(() => void dockAs(next), DOCK_AFTER_MS);
+    // Once docked (or undocked) the work area has moved: the last arrangement is laid out again from the new edge (M.ORCH-T5304).
+    setTimeout(() => {
+      void dockAs(next).then(() => globalThis.dispatchEvent(new Event(REARRANGE_EVENT)));
+    }, DOCK_AFTER_MS);
   };
 
   const label = pinned

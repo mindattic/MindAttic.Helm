@@ -33,13 +33,15 @@ export function ArrangeSquare() {
   const tabs = host.useHostState("tabs");
   const tile = host.useHostCall("cmd.cli.tile");
   const tabIds = terminalTabsOf(machines);
-  const arrange = async (cols: number, rows: number) => {
+  /** `quiet`: a re-arrange SideBar does itself (the pin, M.ORCH-T5304) says nothing when there's nothing to place. */
+  const arrange = async (cols: number, rows: number, quiet = false) => {
     const { pinned } = cliPrefs();
     const order = arrangeOrder(
       tabIds.filter((id) => !pinned.has(id)),
       (id) => windowShownOf(tabs, id),
     ).slice(0, cols * rows);
     if (order.length === 0) {
+      if (quiet) return;
       toast({
         kind: "info",
         title: "Arrange",
@@ -49,9 +51,24 @@ export function ArrangeSquare() {
     }
     remember(LAST_GRID_KEY, JSON.stringify({ cols, rows }));
     const placed = await tile.call(withPins({ tabIds: order, cols, rows }, pinned));
-    if (typeof placed !== "number" || placed === 0)
+    if (!quiet && (typeof placed !== "number" || placed === 0))
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });
   };
+  // M.ORCH-T5304: pinning or unpinning moves where arrangements start; the last grid picked is laid out again from there.
+  const latest = useRef(arrange);
+  useEffect(() => {
+    latest.current = arrange;
+  });
+  useEffect(() => {
+    const again = () => {
+      const grid = lastGrid();
+      if (grid) void latest.current(grid.cols, grid.rows, true);
+    };
+    globalThis.addEventListener(REARRANGE_EVENT, again);
+    return () => {
+      globalThis.removeEventListener(REARRANGE_EVENT, again);
+    };
+  }, []);
   return <ArrangeButton running={tabIds.length} onPick={(size) => void arrange(size.cols, size.rows)} />;
 }
 
@@ -137,6 +154,20 @@ function ArrangeButton({ running, onPick }: { running: number; onPick: (size: Gr
   );
 }
 
+/** Fired on the window to lay the last grid picked out again (the pin moved where arrangements start, M.ORCH-T5304). */
+export const REARRANGE_EVENT = "orch-rearrange";
+
+/** The grid last arranged with, or undefined before any pick. */
+function lastGrid(): { cols: number; rows: number } | undefined {
+  try {
+    const raw: unknown = JSON.parse(recall(LAST_GRID_KEY) ?? "null");
+    const o = raw as { cols?: unknown; rows?: unknown } | null;
+    return typeof o?.cols === "number" && typeof o.rows === "number" ? { cols: o.cols, rows: o.rows } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Reads localStorage, or null where there is none. */
 function recall(key: string): string | null {
   try {
@@ -182,15 +213,7 @@ export function SavedLayouts() {
   };
 
   const save = () => {
-    const grid = ((): { cols: number; rows: number } | undefined => {
-      try {
-        const raw: unknown = JSON.parse(recall(LAST_GRID_KEY) ?? "null");
-        const o = raw as { cols?: unknown; rows?: unknown } | null;
-        return typeof o?.cols === "number" && typeof o.rows === "number" ? { cols: o.cols, rows: o.rows } : undefined;
-      } catch {
-        return undefined;
-      }
-    })();
+    const grid = lastGrid();
     const layout = layoutFrom(running, grid);
     if (!layout) {
       toast({
