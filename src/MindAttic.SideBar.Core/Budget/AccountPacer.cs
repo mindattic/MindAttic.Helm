@@ -59,6 +59,10 @@ public sealed class AccountPacer
     /// locked.</summary>
     public Func<IReadOnlyList<LoginLock>>? Locks { get; init; }
 
+    /// <summary>Where the logins the owner let run into the Team's usage credits are kept (M.ORCH-T5368, <see cref="UsageCreditOptIns"/>),
+    /// and their credit spend counted; null: every login stays within its plan.</summary>
+    public JsonStore? UsageCreditStore { get; init; }
+
     /// <summary>Whether a live Claude CLI runs on the login (by email) right now (M.ORCH-T1119); null counts every login as having one.</summary>
     public Func<string, bool>? CliOnLogin { get; init; }
 
@@ -179,6 +183,13 @@ public sealed class AccountPacer
                 Note = "No 5-hour window on this plan (Ultra): only the week is paced.", AgentNote = "" }
             : pace;
 
+    /// <summary>A window's stop lifted for a login let run into the usage credits (M.ORCH-T5368); a lock or a borrowed sign-in stands.</summary>
+    internal static Pace LiftForUsageCredits(Pace pace, UsageCreditOptIn credit) =>
+        pace is { Stop: true, StopKind: null }
+            ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldUsedPercent = null, AgentDelaySeconds = 0,
+                Note = UsageCreditOptIns.Note(credit), AgentNote = "" }
+            : pace with { Note = $"{pace.Note} {UsageCreditOptIns.Note(credit)}" };
+
     private readonly Dictionary<string, State> states = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -216,6 +227,8 @@ public sealed class AccountPacer
         IReadOnlyList<LoginLock>? locks = null;
         try { locks = Locks?.Invoke(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
+        // The logins let run into the usage credits (M.ORCH-T5368), read once a tick.
+        var credits = UsageCreditOptIns.Load(UsageCreditStore);
         foreach (var (dir, account) in accounts)
         {
             if (!states.TryGetValue(dir.Email, out var state)) states[dir.Email] = state = new State(dir, this);
@@ -247,7 +260,12 @@ public sealed class AccountPacer
             var mine = sessions.Where(s => ids.Contains(s.SessionId)).ToList();
             // Let past its weekly target by the user (M.ORCH-T694): its week stops at the wall until the allowance ends.
             var (own, allowedWhy) = WeeklyAllowances.Apply(allowed, dir.Email, UsageCutoffs.Apply(cutoffs, dir.Email, settings), nowUtc);
-            result.Add(Pace(dir, state, mine, own, nowUtc, startOfTodayUtc, write, allowedWhy, LoginLocks.For(locks, dir.Email), global));
+            // Let run into the usage credits by the owner (M.ORCH-T5368): past both cutoffs to the walls, and past them while it may.
+            var optIn = UsageCreditOptIns.For(credits, dir.Email);
+            var mayCredit = UsageCreditOptIns.May(optIn, credits, settings);
+            if (mayCredit) own = UsageCreditOptIns.Apply(own);
+            result.Add(Pace(dir, state, mine, own, nowUtc, startOfTodayUtc, write, allowedWhy, LoginLocks.For(locks, dir.Email), global,
+                mayCredit ? optIn : null));
         }
         if (write) Mesh?.Tick(settings);
         return result;
@@ -255,7 +273,7 @@ public sealed class AccountPacer
 
     private AccountPace Pace(AccountDir dir, State state, List<TranscriptSession> sessions, OrchestratorSettings settings,
         DateTime now, DateTime startOfTodayUtc, bool write, string? why = null, LoginLock? locked = null,
-        (string Account, ReportedUsage Reading)? global = null)
+        (string Account, ReportedUsage Reading)? global = null, UsageCreditOptIn? credit = null)
     {
         // Since the folder's last sign-in change (M.ORCH-T1976), read back from its limits file after a restart: a transcript
         // mapped to this folder may hold a previous account's spend and walls, which must never stop the one signed in now.
@@ -389,6 +407,18 @@ public sealed class AccountPacer
         pace = Pacer.HoldForDisk(pace, Activity.DiskGuard.Shared.Observe(settings, now), settings);
         // Let past its weekly target by the user (M.ORCH-T694): said in its pace note, which its tab shows.
         if (why is not null) pace = pace with { Note = $"{pace.Note} {why}" };
+        // Let run into the usage credits (M.ORCH-T5368): what it spends past 100% of either window is counted against them, and
+        // no window's stop holds it while it's under its own dollar stop.
+        if (credit is not null)
+        {
+            if (write && UsageCreditStore is { } creditStore && events.Count > 0 && events[^1].AtUtc > credit.CountedThroughUtc)
+            {
+                var pastPlan = ReportedUsage.Usable(reported?.FiveHour, now)?.Percent >= 100 || ReportedUsage.Usable(reported?.Week, now)?.Percent >= 100;
+                try { credit = UsageCreditOptIns.Count(creditStore, dir.Email, events, pastPlan, settings) ?? credit; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { }
+            }
+            if (credit.StopUsd is not { } stop || credit.SpentUsd < stop) pace = LiftForUsageCredits(pace, credit);
+        }
         // Signed in as another member (M.ORCH-T1896): every token its CLIs spend is that member's, so it gets no room at all.
         if (state.BorrowedFrom is { } other) pace = Borrowed(pace, dir.Email, other);
         // A locked login (M.ORCH-T2117): nothing new on it at all, until it's unlocked.

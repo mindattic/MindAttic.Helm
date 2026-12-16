@@ -98,6 +98,6 @@ public sealed class PeopleFeed(DashboardModel model, Func<LoginCardsRead, DateTi
             return (OrgScope.Summary(read.Orgs, o.Id, inOrg.Count),
                 inOrg.Sum(t => LoginScope.For(snapshot, t.Email, workingWindow, waitingWindow).Waiting));
         }, StringComparer.Ordinal);
-        orgs.Publish(o => pills.TryGetValue(o.Id, out var pill) ? pill : ("", 0), Billing.UsageCredits.Of(cards.Settings).Face);
+        orgs.Publish(o => pills.TryGetValue(o.Id, out var pill) ? pill : ("", 0), Billing.UsageCredits.Of(cards.Settings, cards.Credits).Face);
     }
 }

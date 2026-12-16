@@ -105,6 +105,7 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
     public AccountPacer Accounts
     {
         get => accountPacer ??= new AccountPacer { ProjectsDir = options.ClaudeProjectsDir, Probe = ReportedUsagePath is null, Allowances = Allowances, Cutoffs = Cutoffs, Locks = Locks, CliOnLogin = CliOnOwnLogin, Db = ReportedUsagePath is null ? Db : null,
+            UsageCreditStore = ReportedUsagePath is null ? Store : null,
             Mesh = ReportedUsagePath is null ? new Mesh.MeshBurn.Keeper() : null };
         init => accountPacer = value;
     }

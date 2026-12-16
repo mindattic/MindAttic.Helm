@@ -13,7 +13,11 @@ namespace MindAttic.SideBar.Ui.Dashboard.Logins;
 /// login's cutoffs and allowance past its weekly one, the locks, each per-CLI login's plan and the API key's tail.</summary>
 public sealed record LoginCardsRead(Snapshot Snapshot, IReadOnlyList<LoginTab> Tabs, IReadOnlyList<AccountRow> Rows,
     OrchestratorSettings Settings, IReadOnlyList<UsageCutoff> Cutoffs, IReadOnlyList<WeeklyAllowance> Allowances,
-    IReadOnlyList<LoginLock> Locks, IReadOnlyDictionary<string, string> Plans, string? KeyTail);
+    IReadOnlyList<LoginLock> Locks, IReadOnlyDictionary<string, string> Plans, string? KeyTail)
+{
+    /// <summary>The logins let run into the usage credits and the estimate of credit spent (M.ORCH-T5368); null: none read.</summary>
+    public UsageCreditBook? Credits { get; init; }
+}
 
 /// <summary>
 /// The login cards and charts worked out in Core (M.ORCH-T4020), so UiHost publishes the logins and charts slices with no WPF: each
@@ -155,7 +159,7 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return new(snapshot, tabs, rows, settings, UsageCutoffs.Load(store), WeeklyAllowances.Active(store, nowUtc),
-            LoginLocks.Load(store), plans, keyTail);
+            LoginLocks.Load(store), plans, keyTail) { Credits = UsageCreditOptIns.Load(store) };
     }
 
     /// <summary>Every tab's card and charts in <paramref name="read"/>, in its order, as of <paramref name="nowUtc"/>; each login's

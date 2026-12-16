@@ -416,6 +416,14 @@ internal sealed class OrgLimitCommand : Command<OrgLimitCommand.Settings>
         [CommandOption("--reset")]
         [Description("Put the member's cutoffs back to the defaults, 90 (week) and 98 (5-hour).")]
         public bool Reset { get; init; }
+
+        [CommandOption("--usage-credits <ON>")]
+        [Description("on or off (off by default): let the member's login past its cutoffs and its plan limit, into the Team's claude.ai usage credits (M.ORCH-T5368).")]
+        public string? UsageCredits { get; init; }
+
+        [CommandOption("--credit-stop <USD>")]
+        [Description("The most the member's login may spend of the usage credits, in dollars; 0 lifts the stop (up to the balance).")]
+        public double? CreditStop { get; init; }
     }
 
     public override int Execute(CommandContext context, Settings settings)
@@ -424,13 +432,14 @@ internal sealed class OrgLimitCommand : Command<OrgLimitCommand.Settings>
         if (OrgChoice.Resolve(settings.Org) is not { } scope) return 1;
         if (settings.Who.Length == 0)
         {
-            if (settings.Weekly is not null || settings.FiveHour is not null || settings.Reset)
+            if (settings.Weekly is not null || settings.FiveHour is not null || settings.Reset || settings.UsageCredits is not null || settings.CreditStop is not null)
             {
                 AnsiConsole.MarkupLine("[red]Name the member: org limit <who> --weekly <pct> --5h <pct>, or --reset.[/]");
                 return 1;
             }
             var cutoffs = UsageCutoffs.Load(store);
             var locks = LoginLocks.Load(store);
+            var credits = UsageCreditOptIns.Load(store);
             var people = scope.Keep(OrgHelpCommand.People(), p => p.Email);
             if (scope.Scoped) AnsiConsole.MarkupLine($"[bold]{Markup.Escape(scope.Org.Name)}[/]");
             foreach (var p in people)
@@ -440,7 +449,8 @@ internal sealed class OrgLimitCommand : Command<OrgLimitCommand.Settings>
                 AnsiConsole.MarkupLine($"  {Markup.Escape(OrgDisallowCommand.NameOf(p))} ({Markup.Escape(p.Email)}): " +
                     Markup.Escape(UsageCutoffs.Text(UsageCutoffs.WeeklyFor(cutoffs, p.Email, Ctx.Settings.WeeklyStopPercent),
                         UsageCutoffs.FiveHourFor(cutoffs, p.Email, Ctx.Settings.PaceTargetPercent))) + (custom ? " (set)" : " (default)") +
-                    (locked is not null ? $" (locked: {Markup.Escape(locked.Reason)} since {Markup.Escape(WeeklyAllowances.When(locked.SinceUtc))})" : ""));
+                    (locked is not null ? $" (locked: {Markup.Escape(locked.Reason)} since {Markup.Escape(WeeklyAllowances.When(locked.SinceUtc))})" : "") +
+                    (UsageCreditOptIns.For(credits, p.Email) is { } credit ? $"; {Markup.Escape(UsageCreditOptIns.Text(credit))}" : ""));
             }
             AnsiConsole.MarkupLine("[grey]Below a cutoff nothing throttles; at it, access is cut off and you are asked. org limit <who> --weekly <pct> --5h <pct> changes one; --reset puts back 90 and 98.[/]");
             return 0;
@@ -450,9 +460,48 @@ internal sealed class OrgLimitCommand : Command<OrgLimitCommand.Settings>
             AnsiConsole.MarkupLine("[red]--reset takes no percents.[/]");
             return 1;
         }
+        bool? creditsOn = settings.UsageCredits?.Trim().ToLowerInvariant() switch
+        {
+            null => null,
+            "on" or "yes" or "true" or "1" => true,
+            "off" or "no" or "false" or "0" => false,
+            _ => null,
+        };
+        if (settings.UsageCredits is not null && creditsOn is null)
+        {
+            AnsiConsole.MarkupLine($"[red]\"{Markup.Escape(settings.UsageCredits)}\" isn't a --usage-credits: on or off.[/]");
+            return 1;
+        }
+        if (settings.CreditStop is < 0)
+        {
+            AnsiConsole.MarkupLine("[red]--credit-stop is 0 or more dollars.[/]");
+            return 1;
+        }
+        if (creditsOn is not null || settings.CreditStop is not null)
+        {
+            if (settings.Weekly is not null || settings.FiveHour is not null || settings.Reset)
+            {
+                AnsiConsole.MarkupLine("[red]--usage-credits and --credit-stop go without --weekly, --5h or --reset.[/]");
+                return 1;
+            }
+            if (OrgHelpCommand.Resolve(string.Join(' ', settings.Who), scope) is not { } member) return 1;
+            var memberName = OrgDisallowCommand.NameOf(member);
+            var on = creditsOn ?? UsageCreditOptIns.For(UsageCreditOptIns.Load(store), member.Email) is not null;
+            if (!on && settings.CreditStop is not null)
+            {
+                AnsiConsole.MarkupLine("[red]--credit-stop needs --usage-credits on.[/]");
+                return 1;
+            }
+            var optIn = UsageCreditOptIns.Set(store, member.Email, memberName, on, settings.CreditStop, OrgAllowCommand.Now);
+            var creditLine = $"{memberName} ({member.Email}) {UsageCreditOptIns.Text(optIn)}.";
+            AnsiConsole.MarkupLine(Markup.Escape(creditLine));
+            try { MindAttic.SideBar.OrchestratorLog.For("Org").Information("{Credits:l}", creditLine); }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException) { }
+            return 0;
+        }
         if (!settings.Reset && settings.Weekly is null && settings.FiveHour is null)
         {
-            AnsiConsole.MarkupLine("[red]Give --weekly <pct>, --5h <pct> or --reset.[/]");
+            AnsiConsole.MarkupLine("[red]Give --weekly <pct>, --5h <pct>, --reset or --usage-credits on|off.[/]");
             return 1;
         }
         if (settings.Weekly is { } w && w is < UsageCutoffs.MinWeeklyPercent or > 100)
