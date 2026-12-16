@@ -149,7 +149,10 @@ public sealed class DashboardTwoNodeTests
     {
         var mesh = TwoNodes(DateTime.UtcNow);
         var dir = temps.New();
-        var b = new DashboardModel(new ThreadPoolUiScheduler(), new JsonStore(Path.Combine(dir, "store")), new OrchestratorOptions { WorkspaceRoot = dir })
+        // Its own database (M.ORCH-T5324, as M.ORCH-T5321): JsonStore(folder) alone opens the test's shared one, whose settings and kept
+        // mesh-ui copy other tests leave, so the model and the gateway would read what isn't this test's.
+        var store = new JsonStore(Path.Combine(dir, "store"), new OrchestratorDb(Path.Combine(dir, "orchestrator.db")));
+        var b = new DashboardModel(new ThreadPoolUiScheduler(), store, new OrchestratorOptions { WorkspaceRoot = dir })
             { ReadMesh = _ => mesh, SyncMeshUi = static _ => null };
         b.Store.SaveSettings(new OrchestratorSettings { MeshUiReplicaSync = ReplicaSyncChoice.Peer });
         using var sidebar = new SidebarFeed(b);

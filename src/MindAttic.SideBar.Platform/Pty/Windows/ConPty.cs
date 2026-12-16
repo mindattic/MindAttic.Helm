@@ -130,6 +130,10 @@ public sealed class ConPty : IPseudoTerminal
                 }
                 var si = new STARTUPINFOEX { lpAttributeList = list };
                 si.StartupInfo.cb = Marshal.SizeOf<STARTUPINFOEX>();
+                // M.ORCH-T5324: with no standard handles of its own the CLI takes this process's, when it has any, ahead of the
+                // pseudoconsole's: a parent started with redirected output (a service, a test host) saw cmd write its prompt to its own
+                // stdout while the pseudoconsole carried only the typed echo. USESTDHANDLES with no handles leaves them to the pseudoconsole.
+                si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
                 var cwd = string.IsNullOrWhiteSpace(info.WorkingDirectory) ? null : info.WorkingDirectory;
                 if (!CreateProcessW(null, (info.CommandLine + "\0").ToCharArray(), IntPtr.Zero, IntPtr.Zero, false,
                         EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT, environment, cwd, ref si, out var pi))
@@ -222,6 +226,7 @@ public sealed class ConPty : IPseudoTerminal
     }
 
     private const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000, CREATE_UNICODE_ENVIRONMENT = 0x00000400;
+    private const int STARTF_USESTDHANDLES = 0x00000100;
     private const uint INFINITE = 0xFFFFFFFF;
     private static readonly IntPtr PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE = 0x00020016;
 
