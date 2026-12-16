@@ -409,7 +409,10 @@ public sealed class HookScriptTests
         code = 1;
         Fake();
         File.WriteAllText(output, "");
-        Assert.That(Asked("k3"), Does.Contain("\"block\""), "next couldn't be asked: the hook's own count stands");
+        Assert.That(Asked("k3"), Is.Empty, "next was asked and failed: no answer, and the hook's own count doesn't stand in for it (M.ORCH-T3563)");
+
+        env["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "missing-orchestrator.cmd");
+        Assert.That(Asked("k4"), Does.Contain("\"block\""), "next couldn't be asked (not installed): the hook's own count stands");
     }
 
     [Test]
