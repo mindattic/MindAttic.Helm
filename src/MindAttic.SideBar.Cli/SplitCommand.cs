@@ -14,7 +14,10 @@ using Spectre.Console.Cli;
 /// prompt), prints the new session id, carries the prompts queued for &lt;repo&gt; in the --from CLI's queue (else this CLI's own,
 /// <c>MINDATTIC_TERM_ID</c>) to the end of the new CLI's queue (<see cref="PromptQueueCli.Transfer"/>, as <c>clis queue move
 /// --to --repo</c> does), notes each --ticket with the new session, and marks the --from CLI (else this one) as having split &lt;repo&gt;
-/// off to it (<see cref="CliMarks.Split"/>, M.ORCH-T5332), so its prompt-submit gate sends a message naming &lt;repo&gt; there. Exit 0 started (a queue move or note that failed is said in
+/// off to it (<see cref="CliMarks.Split"/>, M.ORCH-T5332), so its prompt-submit gate sends a message naming &lt;repo&gt; there. Each
+/// <c>--forward-from &lt;agent&gt;</c> (or <c>all</c>, every subagent that CLI is running now) is a subagent still working in that CLI:
+/// the harness can't move it to the new one, so it is recorded on the CLI (<see cref="CliMarks.Forward"/>, M.ORCH-T5333) and the gate's
+/// SubagentStop sends its hand-back report to the new CLI's queue. Exit 0 started (a queue move, note or mark that failed is said in
 /// yellow), 1 the brief, a ticket or the start was refused, as <c>start</c>'s own exit.
 /// </summary>
 internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
@@ -42,6 +45,10 @@ internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
         [CommandOption("--from <SESSION>")]
         [Description("The CLI whose queued prompts for <REPO> move to the new one (a session id, pid or repo, as clis queue takes); without it, this CLI's own session (MINDATTIC_TERM_ID).")]
         public string? From { get; init; }
+
+        [CommandOption("--forward-from <AGENT>")]
+        [Description("A subagent (its agent id) still running in the --from CLI (else this one) whose hand-back report goes to the new CLI when it arrives; all for every subagent that CLI is running now. Repeat for more.")]
+        public string[] ForwardFrom { get; init; } = [];
     }
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings)
@@ -97,6 +104,7 @@ internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
 
         await MoveQueueAsync(settings, started.Id).ConfigureAwait(false);
         MarkSplit(settings, started.Id);
+        if (settings.ForwardFrom.Any(a => !string.IsNullOrWhiteSpace(a))) MarkForwards(settings, started.Id);
         if (tickets.Count > 0) NoteTickets(tickets, settings.Repo, started.Id, started.AgentId, settings.Account!.Trim());
         return 0;
     }
@@ -153,6 +161,48 @@ internal sealed class SplitCommand : AsyncCommand<SplitCommand.Settings>
             AnsiConsole.MarkupLine($"[grey]CLI {pid} now sends messages about {Markup.Escape(settings.Repo.Trim())} to session {Markup.Escape(toSession)}.[/]");
         else
             AnsiConsole.MarkupLine($"[yellow]The redirect from CLI {pid} to session {Markup.Escape(toSession)} couldn't be recorded (the orchestrator database is held or missing).[/]");
+    }
+
+    /// <summary>Records the --forward-from subagents on the --from CLI (else this one), so each one's hand-back goes to
+    /// <paramref name="toSession"/> when it arrives (M.ORCH-T5333). <c>all</c> is every subagent that CLI is running now, by the
+    /// gate's subagent marks of every login. Never fails the split: a problem is said in yellow.</summary>
+    private static void MarkForwards(Settings settings, string toSession)
+    {
+        if (FromPid(settings.From) is not { } pid)
+        {
+            AnsiConsole.MarkupLine("[yellow]Couldn't tell which CLI the work came from: no subagent hand-backs will be forwarded.[/]");
+            return;
+        }
+        var agents = new List<string>();
+        foreach (var a in settings.ForwardFrom.Select(a => a.Trim()).Where(a => a.Length > 0))
+            if (a.Equals("all", StringComparison.OrdinalIgnoreCase)) agents.AddRange(RunningSubagents(pid));
+            else agents.Add(a);
+        agents = [.. agents.Distinct(StringComparer.OrdinalIgnoreCase)];
+        if (agents.Count == 0)
+        {
+            AnsiConsole.MarkupLine($"[grey]CLI {pid} has no subagent running now: no hand-backs to forward.[/]");
+            return;
+        }
+        if (CliMarks.AddForwards(new ContextCycler().Directory, pid, agents, toSession))
+            AnsiConsole.MarkupLine($"[grey]The hand-back of {Markup.Escape(string.Join(", ", agents))} in CLI {pid} goes to session {Markup.Escape(toSession)} when it arrives.[/]");
+        else
+            AnsiConsole.MarkupLine($"[yellow]The hand-backs of CLI {pid}'s subagents couldn't be recorded for forwarding (the orchestrator database is held or missing).[/]");
+    }
+
+    /// <summary>The agent ids of the subagents CLI <paramref name="pid"/> is running now, by the gate's marks (the global login's
+    /// and every per-CLI login's, as <see cref="BusyClis"/> reads them).</summary>
+    private static List<string> RunningSubagents(int pid)
+    {
+        var cycler = new ContextCycler();
+        var dirs = new List<string> { cycler.Directory };
+        try { dirs.AddRange(new AccountDirs().All().Select(a => a.MarksDirectory)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var now = DateTime.UtcNow;
+        var agents = new List<string>();
+        foreach (var dir in dirs.Distinct(StringComparer.OrdinalIgnoreCase))
+            try { agents.AddRange(new ContextCycler(dir) { ProjectsDir = cycler.ProjectsDir }.AliveSubagents(now).Where(a => a.Cli == pid).Select(a => a.Agent)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return agents;
     }
 
     /// <summary>The process id of the CLI the work came from: --from as a pid, a hosted session id (the CLI under that session's

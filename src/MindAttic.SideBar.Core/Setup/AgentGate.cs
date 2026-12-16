@@ -4730,6 +4730,79 @@ public static class AgentGate
             except Exception:
                 pass
         disk_check()
+        # A subagent hand-over (M.ORCH-T5333): `orchestrator split --forward-from` names subagents still running in this CLI when
+        # their repo went to a new CLI (this CLI's forward mark, agent id -> the new CLI's session). The harness can't reparent
+        # them, so when one stops its hand-back report (its SubagentHandback message, else its last words) is saved beside the
+        # marks and the new CLI is sent a line naming it with `orchestrator clis send-keys` (typed in when idle, else queued),
+        # and the agent leaves the mark. Never fails the hook.
+        def handback_text():
+            said = data.get("last_assistant_message")
+            if isinstance(said, str) and said.strip():
+                return said.strip()
+            path = data.get("agent_transcript_path")
+            if not path or not os.path.isfile(path):
+                return ""
+            try:
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    lines = fh.readlines()[-200:]
+            except Exception:
+                return ""
+            for line in reversed(lines):
+                try:
+                    entry = json.loads(line)
+                except Exception:
+                    continue
+                message = entry.get("message") if isinstance(entry, dict) else None
+                if not isinstance(message, dict) or message.get("role") != "assistant":
+                    continue
+                content = message.get("content")
+                if isinstance(content, str) and content.strip():
+                    return content.strip()
+                if not isinstance(content, list):
+                    continue
+                for block in content:
+                    if (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "SubagentHandback"
+                            and isinstance(block.get("input"), dict) and str(block["input"].get("message") or "").strip()):
+                        return str(block["input"]["message"]).strip()
+                text = "\n".join(str(b.get("text") or "") for b in content if isinstance(b, dict) and b.get("type") == "text").strip()
+                if text:
+                    return text
+            return ""
+        def forward_handback(agent, name):
+            try:
+                pid = my_pid()
+                raw = cli_mark("forward", pid)
+                if not raw:
+                    return
+                forwards = json.loads(raw)
+                forwards = {str(a): str(v) for a, v in forwards.items() if a and v} if isinstance(forwards, dict) else {}
+                key = next((a for a in forwards if a == agent or re.sub(r"[^A-Za-z0-9_.-]", "_", a) == name), None)
+                if key is None:
+                    return
+                target = forwards.pop(key)
+                set_cli_mark("forward", pid, json.dumps(forwards) if forwards else None)
+                report = handback_text() or "(the subagent stopped without a report)"
+                saved = CLI_MARKS_DIR / "handbacks" / (name + ".md")
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                kind = str(data.get("agent_type") or "subagent")
+                saved.write_text("# Hand-back from " + kind + " " + agent + " (CLI " + str(pid) + ", forwarded by orchestrator split)\n\n"
+                                 + report + "\n", encoding="utf-8")
+                gist = re.sub(r"\s+", " ", report)[:200]
+                typed = ("Hand-back from subagent " + agent + " (" + kind + "), which was still running in CLI " + str(pid) + " when its "
+                         "work was split off to this CLI (orchestrator split --forward-from). Its full report is in " + str(saved)
+                         + "; read it and carry on from it. It begins: " + gist)
+                import shutil, subprocess
+                exe = os.environ.get("MINDATTIC_ORCHESTRATOR") or shutil.which("orchestrator") or "{{{OrchestratorCliPython}}}"
+                wait = min(20, time_left() - 5)
+                if Path(exe).exists() and wait >= 3:
+                    r = subprocess.run([exe, "clis", "send-keys", target, typed], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL, timeout=wait)
+                    if r.returncode == 0:
+                        return
+                # Not sent: the report stays in its file, and the line saying so is kept beside it for whoever looks.
+                saved.with_suffix(".unsent").write_text(target + "\n" + typed + "\n", encoding="utf-8")
+            except Exception:
+                pass
         # Every running subagent has a mark, so the pace gate can hold new ones past the allowance.
         if event in ("SubagentStart", "SubagentStop"):
             if event == "SubagentStop":
@@ -4760,6 +4833,7 @@ public static class AgentGate
                 if event == "SubagentStop":
                     # A finished subagent's edit claims go with it (M.ORCH-T1193).
                     edit_claims_release(lambda h, c: h.get("agent") != str(data["agent_id"]))
+                    forward_handback(str(data["agent_id"]), name)
             sys.exit(0)
         # A background shell (M.ORCH-T1528): a Bash or PowerShell call run in the background goes on after the turn ends, so it is marked
         # (its task id, this CLI, when) and the dashboard counts the CLI busy while that CLI has a shell started about then still running.

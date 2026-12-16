@@ -22,8 +22,12 @@ public static class CliMarks
     /// <summary>The split mark (M.ORCH-T5332): the repos <c>orchestrator split</c> handed from this CLI to a new one, as a JSON
     /// object of repo to the new CLI's hosted session id. The prompt-submit gate routes a typed message naming one of them there.</summary>
     public const string Split = "split";
+    /// <summary>The forward mark (M.ORCH-T5333): subagents still running in this CLI when <c>orchestrator split --forward-from</c>
+    /// handed their repo to a new CLI, as a JSON object of agent id to the new CLI's hosted session id. The harness can't reparent a
+    /// subagent, so the gate's SubagentStop sends that one's hand-back report to the new CLI and drops it from the mark.</summary>
+    public const string Forward = "forward";
     /// <summary>Every mark kind, as the <c>cli_marks</c> rows and the fallback files name them.</summary>
-    public static readonly string[] Kinds = [Allocate, NoAllocate, Crossrepo, Split];
+    public static readonly string[] Kinds = [Allocate, NoAllocate, Crossrepo, Split, Forward];
 
     /// <summary>What a hook appends to a fallback mark file's name to record the mark's removal.</summary>
     public const string ClearedSuffix = ".cleared";
@@ -302,6 +306,43 @@ public static class CliMarks
         }
         catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return false; }
         var file = Path.Combine(directory, $"{Split}-{pid}");
+        try
+        {
+            File.Delete(file + ClearedSuffix);
+            if (File.Exists(file)) File.WriteAllText(file, text);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>The subagents of CLI <paramref name="pid"/> whose hand-backs go to another CLI (agent id to that CLI's session id),
+    /// from its <see cref="Forward"/> mark; empty when it has none or the mark doesn't parse.</summary>
+    public static IReadOnlyDictionary<string, string> Forwards(string directory, int pid) =>
+        Read(directory, Forward).TryGetValue(pid, out var text) ? ParseSplits(text) : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Records that the hand-backs of CLI <paramref name="pid"/>'s subagents <paramref name="agents"/> go to the new CLI's
+    /// <paramref name="session"/> when they arrive (M.ORCH-T5333), beside any it forwards already (an agent named again points at
+    /// the newer session). A mark a file holds is rewritten too. False when the database or such a file couldn't be written.</summary>
+    public static bool AddForwards(string directory, int pid, IEnumerable<string> agents, string session)
+    {
+        var names = agents.Select(a => a.Trim()).Where(a => a.Length > 0).ToList();
+        if (pid <= 0 || names.Count == 0 || string.IsNullOrWhiteSpace(session)) return false;
+        var forwards = new Dictionary<string, string>(Forwards(directory, pid), StringComparer.OrdinalIgnoreCase);
+        foreach (var agent in names) forwards[agent] = session.Trim();
+        return WriteJsonMark(directory, Forward, pid, System.Text.Json.JsonSerializer.Serialize(forwards));
+    }
+
+    /// <summary>Writes a JSON mark's row and, when a file holds the mark, the file (its <c>.cleared</c> gone).</summary>
+    private static bool WriteJsonMark(string directory, string kind, int pid, string text)
+    {
+        try
+        {
+            var db = Db();
+            if (db.Server is null && !File.Exists(db.Path)) return false;
+            db.WriteMachine((connection, tx) => Upsert(connection, tx, kind, pid, text));
+        }
+        catch (Exception ex) when (ex is DbException or IOException or AggregateException) { return false; }
+        var file = Path.Combine(directory, $"{kind}-{pid}");
         try
         {
             File.Delete(file + ClearedSuffix);
