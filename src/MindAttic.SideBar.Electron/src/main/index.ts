@@ -18,6 +18,7 @@ import { WINDOW_HANDLE_CHANNEL, windowHandleText } from "../shared/windowHandle"
 import { chatHostEndpoint } from "./chatHost";
 import { dataFolder, discoveryAppName, engineProduct, orchestratorExe } from "./dataFolder";
 import { installArrangePicker } from "./arrangePicker";
+import { installChatWindows } from "./chatWindow";
 import { installSlide, slideModeOn } from "./slide";
 import { installTray } from "./tray";
 import { helmStateMoves, moveHelmState } from "./migrateHelm";
@@ -128,6 +129,8 @@ void createApp({
   const slider = slideModeOn() ? installSlide(() => app.mainWindow) : undefined;
   // M.ORCH-T5216: the Arrange picker's own window over everything; a click elsewhere that leaves SideBar slides the sidebar away.
   installArrangePicker(app, () => slider?.focusLeft());
+  // M.ORCH-T5351: a CliLite chat in its own window, the chat id in its title.
+  installChatWindows(app);
   // M.ORCH-T4031: the HostInstruction a cmd.* returns, handed over by the renderer's carryOut.
   const actions: HostActions = {
     openPath: (path) => shell.openPath(path),

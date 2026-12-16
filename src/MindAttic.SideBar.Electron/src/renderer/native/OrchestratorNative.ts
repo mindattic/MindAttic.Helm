@@ -2,6 +2,7 @@ import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
 import type { AppBuild } from "../../shared/appBuild";
 import type { GridSize, PickerInput, PickerOpen } from "../../shared/arrangePicker";
+import type { ChatWindowHandle } from "../../shared/chatWindow";
 import type { SlideSettings } from "../../shared/slide";
 import type { TerminalScheme } from "../../shared/terminalScheme";
 
@@ -48,6 +49,8 @@ export interface OrchestratorNative {
   readonly resizeArrangePicker?: (size: { width: number; height: number }) => Promise<void>;
   readonly arrangePickerDone?: (size: GridSize | null) => Promise<void>;
   readonly onArrangePickerInput?: (listener: (input: PickerInput) => void) => () => void;
+  /** M.ORCH-T5351: opens each chat in its own window, or brings forward the one it has; resolves each window's handle. */
+  readonly openChatWindow?: (chatIds: readonly string[]) => Promise<readonly ChatWindowHandle[]>;
   /**
    * The local paths of dropped files where the shell gives them only through a round trip (M.ORCH-T4607: WebView2 hands a
    * dropped File's path to its host alone); undefined for a file without one. Electron answers through ShellApi.pathForFile.

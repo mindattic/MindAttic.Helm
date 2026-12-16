@@ -39,6 +39,7 @@ import { useIsStuck } from "../stuckWatch";
 import { handOffTargets, rankedHandOffs, tabDropPlan } from "../../tabs/drops";
 import { useRunDrop } from "../../tabs/useDrops";
 import { isLite } from "../../dialogs/newCli";
+import { orchestratorNative } from "../../native";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -649,10 +650,23 @@ function TerminalCliRow({
 /** A CliLite's mark (M.ORCH-T5344): it runs ChatHost's Lite loop on the API key, not a Claude Code CLI. */
 function LiteMark() {
   return (
-    <span className="orch-lite" title="CliLite: ChatHost's own loop on the API key, not a Claude Code CLI" aria-label="CliLite">
+    <span
+      className="orch-lite"
+      title="CliLite: ChatHost's own loop on the API key, not a Claude Code CLI"
+      aria-label="CliLite"
+    >
       lite
     </span>
   );
+}
+
+/** A CliLite's "Open in its own window" (M.ORCH-T5351), where the shell can open one. */
+function ownWindowItems(chatId: string): readonly MenuItem[] {
+  const native = orchestratorNative();
+  if (!native?.openChatWindow) return [];
+  return [
+    { id: "cli.ownWindow", label: "Open in its own window", onSelect: () => void native.openChatWindow?.([chatId]) },
+  ];
 }
 
 /** Whether this machine's chat `chatId` runs on provider Lite, from the chats slice. */
@@ -662,13 +676,7 @@ function useIsLiteChat(chatId: string): boolean {
 }
 
 /** This machine's chat CLI row: a click opens its chat page; its menu renames or pins it, and a CliLite is marked lite. */
-function ChatCliRow({
-  row,
-  icon,
-}: {
-  readonly row: Extract<SidebarRow, { kind: "cli" }>;
-  readonly icon: ReactNode;
-}) {
+function ChatCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "cli" }>; readonly icon: ReactNode }) {
   const lite = useIsLiteChat(row.cli.tabId);
   const pinned = useCliPrefs().pinned.has(row.cli.tabId);
   return (
@@ -705,6 +713,7 @@ function ChatCliRow({
             togglePin(row.cli.tabId);
           },
         },
+        ...(lite ? ownWindowItems(row.cli.tabId) : []),
       ]}
       menuLabel={`${row.cli.title}'s menu`}
     />
@@ -788,6 +797,12 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           }
           className={row.chat.status === "unavailable" ? "orch-sidebar-row--dim" : undefined}
           title={row.chat.cwd}
+          menu={
+            row.machine.isThis && isLite(row.chat.provider) && orchestratorNative()?.openChatWindow
+              ? ownWindowItems(row.chat.chatId)
+              : undefined
+          }
+          menuLabel={`${row.chat.title}'s menu`}
           trailing={
             <>
               {status && chatMark}

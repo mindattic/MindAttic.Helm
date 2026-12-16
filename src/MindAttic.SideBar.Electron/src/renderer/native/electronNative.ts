@@ -32,6 +32,7 @@ export function electronNative(
     resizeArrangePicker,
     arrangePickerDone,
     onArrangePickerInput,
+    openChatWindow,
   } = preload;
   return {
     ...(carryOut && { carryOut: (instruction) => carryOut(instruction) }),
@@ -53,5 +54,6 @@ export function electronNative(
     ...(resizeArrangePicker && { resizeArrangePicker: (size) => resizeArrangePicker(size) }),
     ...(arrangePickerDone && { arrangePickerDone: (size) => arrangePickerDone(size) }),
     ...(onArrangePickerInput && { onArrangePickerInput: (listener) => onArrangePickerInput(listener) }),
+    ...(openChatWindow && { openChatWindow: (chatIds) => openChatWindow(chatIds) }),
   };
 }
