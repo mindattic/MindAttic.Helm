@@ -29,6 +29,10 @@ public enum CliActivity
     /// <summary>Running in its own console window, its parent chain reaching Explorer or Windows Terminal through no Orchestrator
     /// process (M.ORCH-T4632): a redeploy restarts only Orchestrator processes, so it never blocks one.</summary>
     OwnWindow,
+
+    /// <summary>A claude.exe running an <c>auth</c> subcommand (login, logout, status), not a CLI session (M.ORCH-T5355): it keeps no
+    /// session state, so it is reported as a stale login process and never blocks a redeploy. It is not killed.</summary>
+    AuthCommand,
 }
 
 /// <summary>What a busy check counts (M.ORCH-T1827). The default is the redeploy gate's: hosted CLIs never count, and a claim, a
@@ -72,7 +76,7 @@ public static class BusyClis
 {
     /// <summary>A Claude process found running: its id, when it started (null when unreadable), the Claude CLI above it, if any, and
     /// the live CliHost it runs under, if any (M.ORCH-T928).</summary>
-    public sealed record Proc(int Pid, DateTime? StartedUtc, int? ClaudeParent, int? HostPid = null, string? OwnWindowRoot = null);
+    public sealed record Proc(int Pid, DateTime? StartedUtc, int? ClaudeParent, int? HostPid = null, string? OwnWindowRoot = null, bool AuthCommand = false);
 
     /// <summary>The processes a CLI in its own window runs under (M.ORCH-T4632): the desktop shell, or Windows Terminal.</summary>
     private static readonly string[] WindowRoots = ["explorer.exe", "WindowsTerminal.exe"];
@@ -184,6 +188,11 @@ public static class BusyClis
             if (p.Pid == self)
             {
                 clis.Add(new BusyCli(p.Pid, repo, login, state?.SessionId, CliActivity.Self, ["the CLI running this check"]));
+                continue;
+            }
+            if (p.AuthCommand)
+            {
+                clis.Add(new BusyCli(p.Pid, repo, login, null, CliActivity.AuthCommand, ["stale login process (claude auth), left out and not killed"]));
                 continue;
             }
             // On a /goal it keeps itself going, so a caller waiting for "everyone is done" leaves it out (M.ORCH-T1827).
@@ -322,12 +331,13 @@ public static class BusyClis
                 if (IsDesktopSdkSession(commandLines.GetValueOrDefault(p.Id))) continue;
                 // Claude Code's own background `claude.exe daemon run` is no terminal either: no session state, no host (M.ORCH-T2093).
                 if (IsDaemon(commandLines.GetValueOrDefault(p.Id))) continue;
+                var authCommand = IsAuthCommand(commandLines.GetValueOrDefault(p.Id));
                 DateTime? started = null;
                 try { started = p.StartTime.ToUniversalTime(); }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
                 if (started is not null) starts[p.Id] = started;
                 found.Add(new Proc(p.Id, started, ProcessTree.ClaudeAncestor(p.Id, tree), HostAncestor(p.Id, tree, hostPids, StartOf),
-                    OwnWindowRoot(p.Id, tree, StartOf)));
+                    OwnWindowRoot(p.Id, tree, StartOf), authCommand));
             }
         return found;
     }
@@ -431,6 +441,12 @@ public static class BusyClis
     /// (M.ORCH-T2093, M.ORCH-T2094). An unreadable command line doesn't match.</summary>
     internal static bool IsDaemon(string? commandLine) => commandLine is not null &&
         System.Text.RegularExpressions.Regex.IsMatch(commandLine, @"(\sdaemon\s+run|\s--bg-pty-host)(\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>Whether a claude.exe's command line is an <c>auth</c> subcommand (<c>auth login</c>, <c>auth logout</c>,
+    /// <c>auth status</c>): no terminal session and no session state, so it never counts toward the busy gate (M.ORCH-T5355). An
+    /// unreadable command line doesn't match.</summary>
+    internal static bool IsAuthCommand(string? commandLine) => commandLine is not null &&
+        System.Text.RegularExpressions.Regex.IsMatch(commandLine, @"^\s*(""[^""]*""|\S+)\s+auth(\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>Every running claude.exe's command line, by pid (WMI); empty when it can't be read, so nothing is ever excused by
     /// a command line that wasn't actually seen.</summary>
