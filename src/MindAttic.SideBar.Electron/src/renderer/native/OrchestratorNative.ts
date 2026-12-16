@@ -26,6 +26,8 @@ export interface OrchestratorNative {
   readonly trayWaiting?: (count: number) => Promise<void>;
   /** The shell's own vN and build for About (M.ORCH-T4566). */
   readonly appBuild?: () => Promise<AppBuild>;
+  /** Quits SideBar entirely, as the tray's Exit (M.ORCH-T5300). */
+  readonly exitApp?: () => Promise<void>;
   /** Windows Terminal's colour schemes, for a CLIProxy to draw in its repo's (M.ORCH-T5028). */
   readonly terminalSchemes?: () => Promise<readonly TerminalScheme[]>;
   /** Docks the window to its screen's left edge, full height, so the CLIs' own windows take the rest (M.ORCH-T5113). */

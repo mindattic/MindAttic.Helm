@@ -1,7 +1,7 @@
 import "@mindattic/electron-bridge/preload";
 import { contextBridge, ipcRenderer } from "electron";
 import { ADMIN_SHELL_CHANNEL } from "../shared/adminShell";
-import { APP_BUILD_CHANNEL, type AppBuild } from "../shared/appBuild";
+import { APP_BUILD_CHANNEL, APP_EXIT_CHANNEL, type AppBuild } from "../shared/appBuild";
 import {
   ARRANGE_CLOSE_CHANNEL,
   ARRANGE_DONE_CHANNEL,
@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld("orchestrator", {
   trayWaiting: (count: number): Promise<void> => ipcRenderer.invoke(TRAY_WAITING_CHANNEL, count),
   // M.ORCH-T4566: this app's own vN and build for About.
   appBuild: (): Promise<AppBuild> => ipcRenderer.invoke(APP_BUILD_CHANNEL),
+  exitApp: (): Promise<void> => ipcRenderer.invoke(APP_EXIT_CHANNEL),
   // M.ORCH-T5028: Windows Terminal's colour schemes for the CLIProxy.
   terminalSchemes: (): Promise<TerminalScheme[]> => ipcRenderer.invoke(TERMINAL_SCHEMES_CHANNEL),
   // M.ORCH-T5113: the window docked to its screen's left edge, full height.

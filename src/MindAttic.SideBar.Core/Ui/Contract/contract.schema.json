@@ -2103,6 +2103,25 @@
         ]
       }
     },
+    "cmd.sidebar.redeploy": {
+      "description": "The version label's Redeploy (M.ORCH-T5300): runs the repo's run.ps1 -Redeploy -RunRelease in its own window, outside UiHost's job, so the newest build replaces this one and starts. null when started, else why not.",
+      "params": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
     "cmd.projects.refresh": {
       "description": "Refresh projects.",
       "params": {

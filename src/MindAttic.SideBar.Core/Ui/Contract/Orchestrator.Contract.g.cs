@@ -412,6 +412,8 @@ public sealed record CmdSidebarDockParams(
     [property: JsonPropertyName("pinned")] bool Pinned,
     [property: JsonPropertyName("width")] double Width);
 
+public sealed record CmdSidebarRedeployParams();
+
 public sealed record CmdProjectsRefreshParams(
     [property: JsonPropertyName("login"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Login = null);
 
@@ -1863,6 +1865,7 @@ public static class OrchestratorMethodNames
     public const string CmdProjectOpen = "cmd.project.open";
     public const string CmdProjectCreate = "cmd.project.create";
     public const string CmdSidebarDock = "cmd.sidebar.dock";
+    public const string CmdSidebarRedeploy = "cmd.sidebar.redeploy";
     public const string CmdProjectsRefresh = "cmd.projects.refresh";
     public const string CmdProvidersList = "cmd.providers.list";
     public const string CmdProvidersSetModel = "cmd.providers.setModel";

@@ -336,6 +336,7 @@ public sealed class DashboardCommands
         ProjectsModel.Add(commands, model);
         ProjectCreate.Add(commands, model);
         SidebarDock.Add(commands);
+        SidebarRedeploy.Add(commands);
         AuditRunModel.Add(commands, model);
         LayoutModel.Add(commands, model);
         PreferencesModel.Add(commands, model);

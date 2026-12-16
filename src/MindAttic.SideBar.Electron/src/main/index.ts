@@ -4,7 +4,7 @@ import { dirname, join, sep } from "node:path";
 import { createApp, discoveryFolder, isTrustedSender } from "@mindattic/electron-main";
 import { app as electronApp, ipcMain, screen, shell } from "electron";
 import { ADMIN_SHELL_CHANNEL, adminShellCommand } from "../shared/adminShell";
-import { APP_BUILD_CHANNEL, appBuildOf } from "../shared/appBuild";
+import { APP_BUILD_CHANNEL, APP_EXIT_CHANNEL, appBuildOf } from "../shared/appBuild";
 import { DEEP_LINK_SCHEME, DEFAULT_UI_ENV, isElectronDefaultUi } from "../shared/deeplink";
 import { DOCK_LEFT_CHANNEL, dockLeftBounds } from "../shared/dock";
 import { SLIDE_SETTINGS_GET_CHANNEL, SLIDE_SETTINGS_SET_CHANNEL, slideSettingsChange } from "../shared/slide";
@@ -173,6 +173,11 @@ void createApp({
   ipcMain.handle(APP_BUILD_CHANNEL, (event) => {
     if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
     return appBuildOf(electronApp.getVersion(), electronApp.isPackaged);
+  });
+  // M.ORCH-T5300: the version label's Exit quits SideBar entirely; the tray's before-quit lets the window close instead of hiding.
+  ipcMain.handle(APP_EXIT_CHANNEL, (event) => {
+    if (!isTrustedSender(event, app.origin)) throw new Error("This IPC call is not allowed from this frame.");
+    electronApp.quit();
   });
   // M.ORCH-T5113: docked to its screen's left edge, full height; the kit saves the bounds, so it opens there next time, and a
   // CLI's window brought forward from the sidebar takes the rest of the screen (CliWindows.BesideSideBar).

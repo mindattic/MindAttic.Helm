@@ -303,6 +303,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdSidebarDock)]
     Task<string?> CmdSidebarDockAsync(CmdSidebarDockParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>The version label's Redeploy (M.ORCH-T5300): runs the repo's run.ps1 -Redeploy -RunRelease in its own window, outside UiHost's job, so the newest build replaces this one and starts. null when started, else why not.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdSidebarRedeploy)]
+    Task<string?> CmdSidebarRedeployAsync(CmdSidebarRedeployParams parameters, CancellationToken cancellationToken);
+
     /// <summary>Refresh projects.</summary>
     [HostMethod(OrchestratorMethodNames.CmdProjectsRefresh)]
     Task<bool> CmdProjectsRefreshAsync(CmdProjectsRefreshParams parameters, CancellationToken cancellationToken);

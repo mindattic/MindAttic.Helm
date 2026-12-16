@@ -473,6 +473,11 @@ export default defineContract({
       t.nullable(t.string()),
       "The sidebar's pin (M.ORCH-T5246): pinned, its window becomes a left-edge app bar `width` DIPs wide, which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.",
     ),
+    'cmd.sidebar.redeploy': command(
+      none(),
+      t.nullable(t.string()),
+      "The version label's Redeploy (M.ORCH-T5300): runs the repo's run.ps1 -Redeploy -RunRelease in its own window, outside UiHost's job, so the newest build replaces this one and starts. null when started, else why not.",
+    ),
     'cmd.projects.refresh': command(t.object({ login: t.optional(t.string()) }), done, 'Refresh projects.'),
     'cmd.providers.list': command(
       none(),

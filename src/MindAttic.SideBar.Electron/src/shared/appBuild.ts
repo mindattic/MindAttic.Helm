@@ -1,6 +1,9 @@
 /** This Electron app's own version and build for Dashboard > About (M.ORCH-T4566): Main answers it over this channel. */
 export const APP_BUILD_CHANNEL = "orchestrator:app-build";
 
+/** The version label's Exit (M.ORCH-T5300): Main quits SideBar entirely, as the tray's Exit does. */
+export const APP_EXIT_CHANNEL = "orchestrator:app-exit";
+
 export interface AppBuild {
   /** "v1191": the packaged app's vN; undefined unpackaged, where app.getVersion() is package.json's 1.0.0. */
   readonly version?: string;
