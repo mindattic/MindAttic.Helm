@@ -672,6 +672,8 @@ public sealed class StatusAggregatorTests
 
         Config("""{"oauthAccount":{"accountUuid":"a","organizationUuid":"max"}}""");
         SignedInSince("a/max", TimeSpan.FromHours(1));
+        // A login is stopped on a 5-hour window only when Claude's meter shows one (M.ORCH-T4556): this one is at its cutoff.
+        Usage(99, DateTime.UtcNow.AddHours(2), 10, DateTime.UtcNow.AddDays(3));
         var paced = Daemon(SignIn(), rlPath).Refresh();
         Assert.That((paced.Pace!.Stop, File.ReadAllText(rlPath).Contains("\"stop\": true")), Is.EqualTo((true, true)), "the login is past its budget: stopped");
 

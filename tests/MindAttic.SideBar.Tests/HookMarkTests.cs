@@ -55,6 +55,9 @@ public sealed class HookMarkTests
     private static JsonObject? Row(string name) =>
         Db.LoadState(name) is { } s ? JsonNode.Parse(s.Value)!.AsObject() : null;
 
+    // A 5-hour latch holds only for a login whose Claude meter shows a 5-hour window (M.ORCH-T4556).
+    private void FiveHourWindow() => File.WriteAllText(UsageFile, Usage(10, DateTime.UtcNow, DateTime.UtcNow.AddHours(3)));
+
     private const string LatchClaude = """latch("claude", time.time() + 600, percent=99.0)""";
     private const string PrintLatched = """print(json.dumps(latched("claude")))""";
     private static string Add(string name, string file, string key) =>
@@ -141,6 +144,7 @@ public sealed class HookMarkTests
     {
         Db.Open().Dispose();
         Db.LocalStore.Open().Dispose();
+        FiveHourWindow();
         Hook(LatchClaude);
         using (var connection = Db.LocalStore.Open())
         {
@@ -199,6 +203,7 @@ public sealed class HookMarkTests
     [Test]
     public void Without_a_database_or_with_one_from_before_the_state_table_the_marks_stay_files()
     {
+        FiveHourWindow();
         Hook(LatchClaude);
         Assert.That(File.Exists(Latch), Is.True, "no database: the file, as before");
         Assert.That(File.Exists(OrchestratorDb.DefaultPath()), Is.False, "a hook never creates the database");

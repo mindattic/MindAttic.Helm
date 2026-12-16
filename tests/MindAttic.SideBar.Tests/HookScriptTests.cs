@@ -69,6 +69,9 @@ public sealed class HookScriptTests
         psi.Environment["MINDATTIC_ORCHESTRATOR"] = Path.Combine(dir, "no-orchestrator.exe");
         // Inside claude.exe on its /login, whatever the machine running the tests is signed in with.
         foreach (var auth in AuthVariables) psi.Environment.Remove(auth);
+        // Nor what the orchestrator set on the CLI that runs the tests (M.ORCH-T5314): its billing (a "token" start bills the
+        // long-lived token whatever the test signs in with), its agent, hold, disk and temp settings, its SQL Server store.
+        foreach (var name in RunnerVariables) psi.Environment.Remove(name);
         // On the global login unless a test puts the CLI on one of its own (M.ORCH-T559), whatever runs the tests.
         psi.Environment.Remove("CLAUDE_CONFIG_DIR");
         psi.Environment["CLAUDECODE"] = "1";
@@ -95,6 +98,12 @@ public sealed class HookScriptTests
     [
         "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_MANTLE",
         "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_PROFILE", "ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID",
+    ];
+
+    private static readonly string[] RunnerVariables =
+    [
+        "MINDATTIC_CLAUDE_BILLING", "MINDATTIC_AGENT_ID", "MINDATTIC_MAX_HOLD", "MINDATTIC_FAKE_FREE_DISK_GB", "CLAUDE_CODE_TMPDIR",
+        OrchestratorServer.EnvVar,
     ];
 
     private (string Output, TimeSpan Took) Gate(object input, string script = AgentGate.ScriptName, params string[] args) => Gate(input, (IDictionary<string, string>?)null, script, args);
@@ -186,6 +195,9 @@ public sealed class HookScriptTests
         body["source"] = source;
         body["timestamp"] = (at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ssZ");
         File.WriteAllText(Path.Combine(Claude, "rl-status.json"), body.ToJsonString());
+        // The hooks hold a 5-hour stop only for a login whose Claude meter shows a 5-hour window (M.ORCH-T4556): the status
+        // stands for one that does, unless the test has written its own reading.
+        if (!File.Exists(Path.Combine(Claude, "claude-usage.json"))) ClaudeReports(0);
     }
 
     [Test]
