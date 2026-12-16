@@ -16,8 +16,7 @@ public static partial class CliWindows
         var frames = new List<Rect>();
         foreach (var tabId in pinned)
         {
-            var (shown, window) = CliVisibility.WindowOf(tabId);
-            if (!shown || OpenWindowOf(tabId, window) is var hwnd && (hwnd == IntPtr.Zero || IsIconic(hwnd))) continue;
+            if (OpenWindowIn(tabId) is var hwnd && (hwnd == IntPtr.Zero || IsIconic(hwnd))) continue;
             if (DwmGetWindowAttribute(hwnd, 9 /* DWMWA_EXTENDED_FRAME_BOUNDS */, out var frame, Marshal.SizeOf<Rect>()) == 0) frames.Add(frame);
             else if (GetWindowRect(hwnd, out var outer)) frames.Add(outer);
         }
@@ -215,8 +214,7 @@ public static partial class CliWindows
         }
         hwnd = WindowFor(tabId, CliVisibility.WindowOf(tabId).Window, opened);
         if (hwnd == IntPtr.Zero) return false;
-        var (occupantShown, occupantWindow) = CliVisibility.WindowOf(slot.Tab);
-        if (occupantShown && OpenWindowOf(slot.Tab, occupantWindow) is var held && held != IntPtr.Zero && !IsIconic(held))
+        if (OpenWindowIn(slot.Tab) is var held && held != IntPtr.Zero && !IsIconic(held))
             ShowWindow(held, 6 /* SW_MINIMIZE */);
         Place(hwnd, slot.Cell);
         Forward(hwnd);

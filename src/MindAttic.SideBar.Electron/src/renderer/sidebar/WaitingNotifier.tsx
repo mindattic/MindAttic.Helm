@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { host } from "../host";
-import { cliPrefs, isSnoozed, withPins } from "./cliPrefs";
+import { cliPrefs, isSnoozed } from "./cliPrefs";
+import { useFocusTab } from "./useFocusTab";
 import { findableClis, newlyWaiting, snapshotOf, waitingNotices, type StatusSnapshot } from "./finder";
 
 /** Whether waiting notifications are on: unless localStorage orch.waitingNotifications is "off". */
@@ -19,7 +20,7 @@ const notificationsOn = (): boolean => {
  */
 export function WaitingNotifier() {
   const machines = host.useHostState("sidebar")?.machines;
-  const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusTab = useFocusTab();
   const clis = useMemo(() => findableClis(machines), [machines]);
   const before = useRef<StatusSnapshot | undefined>(undefined);
 
@@ -36,11 +37,11 @@ export function WaitingNotifier() {
     for (const { title, body, tabId, tag } of waitingNotices(loud)) {
       const notice = new Notification(title, { body, tag });
       notice.onclick = () => {
-        void focusWindow.call(withPins({ tabId }));
+        void focusTab(tabId);
         notice.close();
       };
     }
-  }, [machines, clis, focusWindow]);
+  }, [machines, clis, focusTab]);
 
   return null;
 }

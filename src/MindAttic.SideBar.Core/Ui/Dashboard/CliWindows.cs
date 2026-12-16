@@ -142,8 +142,7 @@ public static partial class CliWindows
         if (OperatingSystem.IsWindows())
             foreach (var other in others.Where(o => !string.Equals(o, tabId, StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                var (shown, window) = CliVisibility.WindowOf(other);
-                if (shown && OpenWindowOf(other, window) is var hwnd && hwnd != IntPtr.Zero && !IsIconic(hwnd))
+                if (OpenWindowIn(other) is var hwnd && hwnd != IntPtr.Zero && !IsIconic(hwnd))
                 {
                     ShowWindow(hwnd, 6 /* SW_MINIMIZE */);
                     minimised++;
@@ -151,6 +150,15 @@ public static partial class CliWindows
             }
         OrchestratorLog.For("Dashboard").Information("Focus mode on {Tab:l}: {Count} other CLI window(s) minimised", tabId, minimised);
         return Focus(model, tabId);
+    }
+
+    /// <summary>Tab <paramref name="tabId"/>'s window when it is shown (a CliLite chat's own window, else its CLI's), never
+    /// summoned; none when it isn't open.</summary>
+    private static IntPtr OpenWindowIn(string tabId)
+    {
+        if (ChatWindow(tabId) is var chat && chat != IntPtr.Zero) return chat;
+        var (shown, window) = CliVisibility.WindowOf(tabId);
+        return shown ? OpenWindowOf(tabId, window) : IntPtr.Zero;
     }
 
     /// <summary>Tab <paramref name="tabId"/>'s window as it is now (a TermViewer's own, else its Windows Terminal window by

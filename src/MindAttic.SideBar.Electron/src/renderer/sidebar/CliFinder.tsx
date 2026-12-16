@@ -5,7 +5,8 @@ import { host } from "../host";
 import { tabStatusKind, tabStatusOf } from "../theme/variants";
 import { FIND_LIMIT, findableClis, findClis, findHeading, finderKeyAction, type FoundCli } from "./finder";
 import { doingBySession, ticketChipText, ticketsByTab } from "./cliActivity";
-import { useCliPrefs, withPins } from "./cliPrefs";
+import { useCliPrefs } from "./cliPrefs";
+import { useFocusTab } from "./useFocusTab";
 import { useWaitedMs, waitLabel } from "./waitClock";
 import { useFocusMode } from "./focusMode";
 import { setHoveredCli } from "./hoverPreview";
@@ -73,7 +74,7 @@ export function FindButton() {
 /** Find's search box and results, inside FindButton's modal; onDone closes it once a CLI is brought forward. */
 export function CliFinder({ initialQuery = "", onDone }: { readonly initialQuery?: string; readonly onDone?: () => void }) {
   const machines = host.useHostState("sidebar")?.machines;
-  const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusTab = useFocusTab();
   const focusMode = useFocusMode();
   const answer = host.useHostCall("cmd.cli.answer");
   const notices = host.useHostState("notifications")?.toasts;
@@ -119,7 +120,7 @@ export function CliFinder({ initialQuery = "", onDone }: { readonly initialQuery
 
   const bring = (cli: FoundCli | undefined) => {
     if (!cli) return;
-    void focusWindow.call(withPins({ tabId: cli.tabId }));
+    void focusTab(cli.tabId);
     onDone?.();
   };
 

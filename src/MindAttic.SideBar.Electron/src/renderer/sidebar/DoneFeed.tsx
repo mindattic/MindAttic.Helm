@@ -2,7 +2,7 @@ import { useState } from "react";
 import { carryOut } from "../app/hostInstruction";
 import { host } from "../host";
 import { agoLabel, DONE_SEEN_KEY, doneFeed, doneSummary, isNewSince } from "./cliActivity";
-import { withPins } from "./cliPrefs";
+import { useFocusTab } from "./useFocusTab";
 
 /** When the feed was last opened, from localStorage; 0 when never. */
 function readSeen(): number {
@@ -28,7 +28,7 @@ function readSeen(): number {
  */
 export function DoneFeed() {
   const rows = host.useHostState("notifications")?.toasts.map((toast) => toast.row);
-  const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusTab = useFocusTab();
   const openTicket = host.useHostCall("cmd.tickets.open");
   const [now, setNow] = useState(() => Date.now());
   // M.ORCH-T5130: rows newer than the last opening are marked new; the mark stays while open, and closing it clears them.
@@ -59,7 +59,7 @@ export function DoneFeed() {
               className={isNewSince(row, seenAt) ? "orch-done__item orch-done__item--new" : "orch-done__item"}
               title={row.text}
               onClick={() => {
-                if (row.tab) void focusWindow.call(withPins({ tabId: row.tab }));
+                if (row.tab) void focusTab(row.tab);
                 else if (row.ticket)
                   void openTicket.call({ id: row.ticket }).then((instruction) => carryOut(instruction));
               }}

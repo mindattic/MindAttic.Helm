@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { NEXT_WAITING_EVENT } from "../../shared/slide";
 import { host } from "../host";
-import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs, useSnoozedIds, withPins } from "./cliPrefs";
+import { cliPrefs, isSnoozed, prunedPrefs, setCliPrefs, useSnoozedIds } from "./cliPrefs";
+import { useFocusTab } from "./useFocusTab";
 import { findableClis, machinesSettled, waitingCountOf } from "./finder";
 import { orchestratorNative } from "../native";
 import { nextWaiting, noteStatuses, waitStarts } from "./waitClock";
@@ -16,7 +17,7 @@ export const PRUNE_AFTER_MS = 60 * 60_000;
  */
 export function NextWaiting() {
   const machines = host.useHostState("sidebar")?.machines;
-  const focusWindow = host.useHostCall("cmd.cli.focus");
+  const focusTab = useFocusTab();
   const clis = useMemo(() => findableClis(machines), [machines]);
   const last = useRef<string | undefined>(undefined);
   // When each CLI with a preference was last seen running (M.ORCH-T5130): one gone for PRUNE_AFTER_MS loses its pin, snooze
@@ -72,13 +73,13 @@ export function NextWaiting() {
         return;
       }
       last.current = tabId;
-      void focusWindow.call(withPins({ tabId }));
+      void focusTab(tabId);
     };
     globalThis.addEventListener(NEXT_WAITING_EVENT, onNext);
     return () => {
       globalThis.removeEventListener(NEXT_WAITING_EVENT, onNext);
     };
-  }, [focusWindow]);
+  }, [focusTab]);
 
   return null;
 }
