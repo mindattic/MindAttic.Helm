@@ -299,7 +299,7 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdProjectCreate)]
     Task<string?> CmdProjectCreateAsync(CmdProjectCreateParams parameters, CancellationToken cancellationToken);
 
-    /// <summary>The sidebar's pin (M.ORCH-T5246): pinned, its window becomes a left-edge app bar `width` DIPs wide, which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.</summary>
+    /// <summary>The sidebar's pin (M.ORCH-T5246): pinned, its window becomes an app bar `width` DIPs wide on the `side` edge (left, the default, or right, M.ORCH-T5301), which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.</summary>
     [HostMethod(OrchestratorMethodNames.CmdSidebarDock)]
     Task<string?> CmdSidebarDockAsync(CmdSidebarDockParams parameters, CancellationToken cancellationToken);
 

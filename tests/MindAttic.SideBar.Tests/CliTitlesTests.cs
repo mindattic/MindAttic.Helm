@@ -54,6 +54,15 @@ public sealed class CliTitlesTests
 public sealed class SidebarDockTests
 {
     [Test]
+    public void Docked_right_the_strip_is_the_screens_right_edge()
+    {
+        // M.ORCH-T5301.
+        Assert.That(SidebarDock.RightStrip((0, 0, 3600, 1440), 360), Is.EqualTo((3240, 0, 3600, 1440)));
+        Assert.That(SidebarDock.IsRight("right"), Is.True);
+        Assert.That(SidebarDock.IsRight(null), Is.False);
+    }
+
+    [Test]
     public void The_window_grows_by_the_invisible_border_so_what_shows_fills_the_strip()
     {
         // Windows' invisible resize border: 7px left, right and bottom, none on top (M.ORCH-T5259).

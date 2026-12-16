@@ -266,14 +266,16 @@ public static partial class CliWindows
             ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
             : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
         if (AreaFor(monitor, PinnedFrames(pins)) is not { } work) return 0;
-        // The grid starts at the sidebar's right edge, pinned or not (M.ORCH-T5294): 6x1 is six equal full-height columns right of it.
-        var right = RightOfSideBar(Box(work), sidebar is { } frame ? Box(frame) : null);
-        var area = new Rect(right.Left, right.Top, right.Right, right.Bottom);
+        // The grid starts at the sidebar's inner edge, pinned or not (M.ORCH-T5294), on whichever side it is docked (M.ORCH-T5301):
+        // 6x1 is six equal full-height columns beside it, the first next to it.
+        var (beside, fromRight) = BesideTheSideBar(Box(work), sidebar is { } frame ? Box(frame) : null);
+        var area = new Rect(beside.Left, beside.Top, beside.Right, beside.Bottom);
         var n = windows.Count;
         var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
         // M.ORCH-T5262: every cell is worked out before any window moves, then each window is put in its own; none is placed
         // from where another one ended up.
-        var cells = Enumerable.Range(0, n).Select(i => Cell(area, c, r, i)).ToArray();
+        var cells = Enumerable.Range(0, n).Select(i => Cell(area, c, r, i))
+            .Select(cell => fromRight ? Unbox(Mirrored(Box(area), Box(cell))) : cell).ToArray();
         for (var i = 0; i < n; i++) Place(windows[i].Hwnd, cells[i]);
         Settle([.. windows.Select(w => w.Hwnd)], cells);
         Remember([.. windows.Select((w, i) => (w.Tab, cells[i]))]);
@@ -408,6 +410,14 @@ public static partial class CliWindows
                 var work = info.Work;
                 // The visible frame's own edges (M.ORCH-T5262), not the window rectangle's guessed 8px of invisible border.
                 var atLeft = Math.Abs(bounds.Left - work.Left) <= 16;
+                // Docked at the right edge (M.ORCH-T5301): the part left of it.
+                var atRight = Math.Abs(bounds.Right - work.Right) <= 16;
+                if (atRight && !atLeft)
+                {
+                    var left = Math.Min(bounds.Left, work.Right);
+                    if (left - work.Left < (work.Right - work.Left) / 2) continue;
+                    return new Rect(work.Left, work.Top, left, work.Bottom);
+                }
                 var right = Math.Max(bounds.Right, work.Left);
                 if (!atLeft || work.Right - right < (work.Right - work.Left) / 2) continue;
                 return new Rect(right, work.Top, work.Right, work.Bottom);

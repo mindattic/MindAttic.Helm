@@ -171,6 +171,15 @@ export function SlideSettingsPanel({ ask }: { readonly ask?: HotkeyName } = {}) 
         />
         Dim the desktop behind the sidebar
       </label>
+      {/* M.ORCH-T5301: the edge it slides in from and pins to; arrangements start beside it. */}
+      <label className="orch-slide-settings__row">
+        <input
+          type="checkbox"
+          checked={settings.side === "right"}
+          onChange={(event) => void save({ side: event.target.checked ? "right" : "left" })}
+        />
+        Dock on the right edge of the screen
+      </label>
       <label className="orch-slide-settings__row">
         <input
           type="checkbox"

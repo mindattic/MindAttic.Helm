@@ -234,3 +234,15 @@ void test("the unpinned sidebar slides out once the pointer is off it, past its 
   assert.equal(pointerOff({ x: SLIDE_WIDTH, y: 500 }, bar), true);
   assert.equal(pointerOff({ x: 100, y: 1392 }, bar), true);
 });
+
+void test("docked right, it rests on the screen's rightmost column and slides in and out by its width from there (M.ORCH-T5301)", () => {
+  const wide = screenAt(0, 0, 3600, 1440);
+  assert.equal(edgeDisplay({ x: 3599, y: 700 }, [wide], "right"), wide);
+  assert.equal(edgeDisplay({ x: 0, y: 700 }, [wide], "right"), undefined);
+  const area = edgeArea(wide.bounds, { x: 0, y: 0, width: 3240, height: 1392 }, "right");
+  assert.deepEqual(area, { x: 0, y: 0, width: 3600, height: 1392 });
+  assert.equal(slideBounds(area, 1, "right").x, 3600 - SLIDE_WIDTH);
+  assert.equal(slideBounds(area, 0, "right").x, 3600);
+  assert.equal(slideSettingsOf({ side: "right" }).side, "right");
+  assert.equal(slideSettingsOf({ side: "up" }).side, undefined);
+});

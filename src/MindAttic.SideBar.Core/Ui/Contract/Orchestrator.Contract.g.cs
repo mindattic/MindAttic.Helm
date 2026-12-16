@@ -410,7 +410,8 @@ public sealed record CmdProjectCreateParams(
 public sealed record CmdSidebarDockParams(
     [property: JsonPropertyName("handle")] string Handle,
     [property: JsonPropertyName("pinned")] bool Pinned,
-    [property: JsonPropertyName("width")] double Width);
+    [property: JsonPropertyName("width")] double Width,
+    [property: JsonPropertyName("side"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Side = null);
 
 public sealed record CmdSidebarRedeployParams();
 

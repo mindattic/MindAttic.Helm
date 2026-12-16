@@ -24,7 +24,9 @@ export function PinButton() {
     async (pin: boolean) => {
       const handle = await native?.windowHandle?.();
       if (!handle) return;
-      await dock({ handle, pinned: pin, width: SLIDE_WIDTH });
+      // On the edge the settings name (M.ORCH-T5301), read now so a change of side docks there.
+      const side = (await native?.slideSettings?.())?.side ?? "left";
+      await dock({ handle, pinned: pin, width: SLIDE_WIDTH, side });
     },
     [native, dock],
   );

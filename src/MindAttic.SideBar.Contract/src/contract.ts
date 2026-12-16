@@ -469,9 +469,9 @@ export default defineContract({
       "Open Project's New Repo (M.ORCH-T5239): makes the repo on GitHub (private, with a README), clones it into the workspace through clone-repo.ps1, adds it to the roster and opens a CLI in it; null when done, else what stopped it.",
     ),
     'cmd.sidebar.dock': command(
-      t.object({ handle: t.string(), pinned: t.boolean(), width: t.number() }),
+      t.object({ handle: t.string(), pinned: t.boolean(), width: t.number(), side: t.optional(t.string()) }),
       t.nullable(t.string()),
-      "The sidebar's pin (M.ORCH-T5246): pinned, its window becomes a left-edge app bar `width` DIPs wide, which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.",
+      "The sidebar's pin (M.ORCH-T5246): pinned, its window becomes an app bar `width` DIPs wide on the `side` edge (left, the default, or right, M.ORCH-T5301), which Windows takes out of the screen's work area; unpinned, the strip is given back. null when done, else why not.",
     ),
     'cmd.sidebar.redeploy': command(
       none(),

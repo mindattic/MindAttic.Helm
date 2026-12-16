@@ -90,4 +90,28 @@ public sealed class CliWindowsGridTests
         Assert.That(CoreCliWindows.RightOfSideBar(work, (2000, 0, 2320, 1392)), Is.EqualTo(work), "not at the left edge");
         Assert.That(CoreCliWindows.RightOfSideBar(work, (-5440, 0, -5120, 1392)), Is.EqualTo(work), "on another screen");
     }
+
+    [Test]
+    public void Docked_right_a_3x1_runs_right_to_left_from_the_sidebars_left_edge_in_equal_columns()
+    {
+        // M.ORCH-T5301: slid in at the right edge, the sidebar's left edge is the arrangement's last pixel, the first cell next to it.
+        var work = (Left: 0, Top: 0, Right: 3600, Bottom: 1392);
+        var (area, fromRight) = CoreCliWindows.BesideTheSideBar(work, (3240, 0, 3600, 1392));
+
+        Assert.That(area, Is.EqualTo((0, 0, 3240, 1392)));
+        Assert.That(fromRight, Is.True);
+        var cells = Enumerable.Range(0, 3)
+            .Select(i => CoreCliWindows.Mirrored(area, CoreCliWindows.GridCell(area.Left, area.Top, area.Right, area.Bottom, 3, 1, i))).ToList();
+        Assert.That(cells[0], Is.EqualTo((2160, 0, 3240, 1392)));
+        Assert.That(cells[2], Is.EqualTo((0, 0, 1080, 1392)));
+    }
+
+    [Test]
+    public void Pinned_right_the_area_is_kept_and_the_order_starts_at_the_right()
+    {
+        var work = (Left: 0, Top: 0, Right: 3240, Bottom: 1392);
+
+        Assert.That(CoreCliWindows.BesideTheSideBar(work, (3240, 0, 3600, 1392)), Is.EqualTo((work, true)));
+        Assert.That(CoreCliWindows.BesideTheSideBar((360, 0, 3600, 1392), (0, 0, 360, 1392)), Is.EqualTo(((360, 0, 3600, 1392), false)), "pinned left");
+    }
 }

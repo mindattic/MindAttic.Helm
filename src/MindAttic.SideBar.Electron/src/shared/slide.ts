@@ -7,6 +7,9 @@ export const SLIDE_IN_EVENT = "orch-slide-in";
 /** The window event Main fires in the page when the next-waiting hotkey is pressed (M.ORCH-T5129). */
 export const NEXT_WAITING_EVENT = "orch-next-waiting";
 
+/** The screen edge the sidebar lives on (M.ORCH-T5301): it slides in from there, pins there, and arrangements start beside it. */
+export type SlideSide = "left" | "right";
+
 /** The slide-in sidebar's settings (M.ORCH-T5119, M.ORCH-T5120). */
 export interface SlideSettings {
   /** Whether the translucent, click-taking cover sits behind the sidebar while it's in. */
@@ -27,6 +30,8 @@ export interface SlideSettings {
    * so every other window (maximized ones, Snap, Arrange) takes its right edge as the screen's left.
    */
   readonly pinned?: boolean;
+  /** The edge it lives on (M.ORCH-T5301); left when absent. */
+  readonly side?: SlideSide;
 }
 
 /** The slide lengths offered, in ms; 0 (instant) by default (owner, M.ORCH-T5147). */
@@ -70,6 +75,7 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
         : slideMs,
     ...(chosen && { slideMsChosen: true as const }),
     ...(o.pinned === true && { pinned: true }),
+    ...(o.side === "right" && { side: "right" as const }),
   };
 }
 
@@ -93,8 +99,17 @@ export const sameAccelerator = (a: string, b: string): boolean =>
  */
 export function slideSettingsChange(current: SlideSettings, raw: unknown): Partial<SlideSettings> {
   const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
-  const change: { cover?: boolean; hotkey?: string; nextHotkey?: string; slideMs?: number; slideMsChosen?: true; pinned?: boolean } = {};
+  const change: {
+    cover?: boolean;
+    hotkey?: string;
+    nextHotkey?: string;
+    slideMs?: number;
+    slideMsChosen?: true;
+    pinned?: boolean;
+    side?: SlideSide;
+  } = {};
   if (typeof asked.cover === "boolean") change.cover = asked.cover;
+  if (asked.side === "left" || asked.side === "right") change.side = asked.side;
   if (typeof asked.pinned === "boolean") change.pinned = asked.pinned;
   const slideMs = slideMsOf(asked.slideMs);
   if (slideMs !== undefined) {
@@ -126,21 +141,24 @@ export interface Rect {
 /** The sidebar's width. */
 export const SLIDE_WIDTH = 360;
 
-/** The display whose left edge the point rests on: on its leftmost column, with no other display just left of it. */
+/** The display whose <paramref name="side"/> edge the point rests on (M.ORCH-T5301): on its outermost column that side, with no
+ * other display just beyond it. */
 export function edgeDisplay<D extends { readonly bounds: Rect }>(
   point: { x: number; y: number },
   displays: readonly D[],
+  side: SlideSide = "left",
 ): D | undefined {
+  const step = side === "right" ? 1 : -1;
   return displays.find(
     (d) =>
-      point.x === d.bounds.x &&
+      point.x === (side === "right" ? d.bounds.x + d.bounds.width - 1 : d.bounds.x) &&
       point.y >= d.bounds.y &&
       point.y < d.bounds.y + d.bounds.height &&
       !displays.some(
         (o) =>
           o !== d &&
-          point.x - 1 >= o.bounds.x &&
-          point.x - 1 < o.bounds.x + o.bounds.width &&
+          point.x + step >= o.bounds.x &&
+          point.x + step < o.bounds.x + o.bounds.width &&
           point.y >= o.bounds.y &&
           point.y < o.bounds.y + o.bounds.height,
       ),
@@ -152,7 +170,15 @@ export function edgeDisplay<D extends { readonly bounds: Rect }>(
  * never right of the screen's, pinned or not. Pinned, Windows has taken the bar's strip out of the work area, so a reveal by the
  * work area put it beside its own empty strip until the dock pulled it back; any other bar on that edge did the same.
  */
-export function edgeArea(screenBounds: Rect, workArea: Rect): Rect {
+export function edgeArea(screenBounds: Rect, workArea: Rect, side: SlideSide = "left"): Rect {
+  // At the right edge (M.ORCH-T5301) the same from the screen's own right edge.
+  if (side === "right")
+    return {
+      x: workArea.x,
+      y: workArea.y,
+      width: screenBounds.x + screenBounds.width - workArea.x,
+      height: workArea.height,
+    };
   return {
     x: screenBounds.x,
     y: workArea.y,
@@ -166,10 +192,12 @@ export function pointerOff(point: { x: number; y: number }, bounds: Rect): boole
   return point.x < bounds.x || point.x >= bounds.x + bounds.width || point.y < bounds.y || point.y >= bounds.y + bounds.height;
 }
 
-/** The sidebar's bounds on a work area, slid <paramref name="shown"/> of the way in (0 hidden, 1 in place). */
-export function slideBounds(work: Rect, shown: number): Rect {
+/** The sidebar's bounds on a work area, slid <paramref name="shown"/> of the way in (0 hidden, 1 in place), from its
+ * <paramref name="side"/> edge (M.ORCH-T5301): out by exactly its width either way. */
+export function slideBounds(work: Rect, shown: number, side: SlideSide = "left"): Rect {
   const width = Math.min(SLIDE_WIDTH, work.width);
-  return { x: Math.round(work.x - width + width * shown), y: work.y, width, height: work.height };
+  const x = side === "right" ? work.x + work.width - width * shown : work.x - width + width * shown;
+  return { x: Math.round(x), y: work.y, width, height: work.height };
 }
 
 /** The page reads and writes the slide-in settings through Main over these (M.ORCH-T5128). */

@@ -2,9 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace MindAttic.SideBar.Ui.Dashboard;
 
-/// <summary>Pins or unpins the sidebar (M.ORCH-T5246): window <paramref name="Handle"/> (its HWND, decimal) as a left-edge app bar
-/// <paramref name="Width"/> device-independent pixels wide, or no longer one; null when done, else why not.</summary>
-public sealed record DockSidebarCommand(string Handle, bool Pinned, int Width)
+/// <summary>Pins or unpins the sidebar (M.ORCH-T5246): window <paramref name="Handle"/> (its HWND, decimal) as an app bar
+/// <paramref name="Width"/> device-independent pixels wide on its screen's <paramref name="Side"/> edge ("left", the default, or
+/// "right", M.ORCH-T5301), or no longer one; null when done, else why not.</summary>
+public sealed record DockSidebarCommand(string Handle, bool Pinned, int Width, string? Side = null)
 {
     public const string CommandName = "cmd.sidebar.dock";
 }
@@ -18,12 +19,13 @@ public sealed record DockSidebarCommand(string Handle, bool Pinned, int Width)
 public static partial class SidebarDock
 {
     private const uint AbmNew = 0, AbmRemove = 1, AbmQueryPos = 2, AbmSetPos = 3;
-    private const uint AbeLeft = 0;
+    private const uint AbeLeft = 0, AbeRight = 2;
     /// <summary>The message Windows sends the bar about the shell's changes; the sidebar's window ignores it.</summary>
     private const uint CallbackMessage = 0x8000 /* WM_APP */ + 0x246;
 
     private static readonly Lock Gate = new();
     private static IntPtr docked;
+    private static bool dockedRight;
 
     internal static void Add(DashboardCommands commands)
     {
@@ -48,7 +50,7 @@ public static partial class SidebarDock
         var thread = new Thread(() =>
         {
             SetThreadDpiAwarenessContext((IntPtr)(-4) /* DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 */);
-            lock (Gate) result = p.Pinned ? Pin(hwnd, p.Width) : Unpin(hwnd);
+            lock (Gate) result = p.Pinned ? Pin(hwnd, p.Width, IsRight(p.Side)) : Unpin(hwnd);
         }) { IsBackground = true, Name = "Sidebar dock" };
         thread.Start();
         thread.Join();
@@ -56,8 +58,18 @@ public static partial class SidebarDock
         return result;
     }
 
-    private static string? Pin(IntPtr hwnd, int width)
+    /// <summary>Whether <paramref name="side"/> names the right edge (M.ORCH-T5301); anything else is the left.</summary>
+    internal static bool IsRight(string? side) => string.Equals(side, "right", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The bar's strip on the right of a screen whose bounds are <paramref name="work"/> (M.ORCH-T5301): its right
+    /// <paramref name="width"/> physical pixels, full height, never wider than the screen.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) RightStrip((int Left, int Top, int Right, int Bottom) work, int width) =>
+        (work.Right - Math.Clamp(width, 1, Math.Max(1, work.Right - work.Left)), work.Top, work.Right, work.Bottom);
+
+    private static string? Pin(IntPtr hwnd, int width, bool right)
     {
+        // Moved to the other edge: the old bar goes first, so Windows gives its strip back before taking the new one.
+        if (docked == hwnd && dockedRight != right) Unpin(hwnd);
         if (docked != IntPtr.Zero && docked != hwnd) Unpin(docked);
         var data = Data(hwnd);
         if (docked != hwnd)
@@ -70,11 +82,15 @@ public static partial class SidebarDock
         if (!GetMonitorInfoW(monitor, ref info)) return "The sidebar's screen couldn't be read.";
         var pixels = (int)Math.Round(Math.Max(1, width) * GetDpiForWindow(hwnd) / 96.0);
         // The whole screen's left edge, not the work area's: the work area already leaves out this bar's own strip once it's set.
-        var strip = Strip((info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom), pixels);
-        data.Edge = AbeLeft;
+        var screen = (info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom);
+        var strip = right ? RightStrip(screen, pixels) : Strip(screen, pixels);
+        dockedRight = right;
+        data.Edge = right ? AbeRight : AbeLeft;
         data.Rect = new Rect { Left = strip.Left, Top = strip.Top, Right = strip.Right, Bottom = strip.Bottom };
         SHAppBarMessage(AbmQueryPos, ref data);
-        data.Rect.Right = data.Rect.Left + (strip.Right - strip.Left);
+        // Windows may move the edge it shares with the work area; the bar keeps its own width from the screen's edge.
+        if (right) data.Rect.Left = data.Rect.Right - (strip.Right - strip.Left);
+        else data.Rect.Right = data.Rect.Left + (strip.Right - strip.Left);
         SHAppBarMessage(AbmSetPos, ref data);
         MoveWindow(hwnd, data.Rect.Left, data.Rect.Top, data.Rect.Right - data.Rect.Left, data.Rect.Bottom - data.Rect.Top, true);
         // M.ORCH-T5259: the window's rectangle takes in Windows' invisible resize border (on the left, right and bottom, none on

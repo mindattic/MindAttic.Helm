@@ -43,6 +43,7 @@ public static partial class CliWindows
     }
 
     private static (int Left, int Top, int Right, int Bottom) Box(Rect r) => (r.Left, r.Top, r.Right, r.Bottom);
+    private static Rect Unbox((int Left, int Top, int Right, int Bottom) b) => new(b.Left, b.Top, b.Right, b.Bottom);
 
     /// <summary>
     /// The part of <paramref name="area"/> right of the sidebar (M.ORCH-T5294), when <paramref name="sidebar"/> (its visible frame)
@@ -57,6 +58,29 @@ public static partial class CliWindows
         if (s.Right <= area.Left || s.Right >= area.Right || s.Left > area.Left + 16 || s.Bottom <= area.Top || s.Top >= area.Bottom) return area;
         return (s.Right, area.Top, area.Right, area.Bottom);
     }
+
+    /// <summary>
+    /// The part of <paramref name="area"/> beside the sidebar, on whichever edge it is docked (M.ORCH-T5301), and whether the
+    /// arrangement runs right to left from it. At the right edge, slid in over the area, its left edge is the arrangement's last
+    /// pixel; pinned there, Windows has already left its strip out and the area is kept, but the order still starts at the right.
+    /// At the left edge it is <see cref="RightOfSideBar"/>, left to right.
+    /// </summary>
+    internal static ((int Left, int Top, int Right, int Bottom) Area, bool FromRight) BesideTheSideBar(
+        (int Left, int Top, int Right, int Bottom) area, (int Left, int Top, int Right, int Bottom)? sidebar)
+    {
+        if (sidebar is { } s && s.Bottom > area.Top && s.Top < area.Bottom)
+        {
+            if (Math.Abs(s.Left - area.Right) <= 16) return (area, true);
+            if (s.Right >= area.Right - 16 && s.Left > area.Left && s.Left < area.Right) return ((area.Left, area.Top, s.Left, area.Bottom), true);
+        }
+        return (RightOfSideBar(area, sidebar), false);
+    }
+
+    /// <summary>The cell <paramref name="cell"/> mirrored left to right within <paramref name="area"/> (M.ORCH-T5301): the first
+    /// cell of an arrangement running from a right-docked sidebar is the rightmost.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) Mirrored((int Left, int Top, int Right, int Bottom) area,
+        (int Left, int Top, int Right, int Bottom) cell) =>
+        (area.Left + area.Right - cell.Right, cell.Top, area.Left + area.Right - cell.Left, cell.Bottom);
 
     /// <summary>The sidebar's visible frame (M.ORCH-T5294): the tallest shown window of SideBar's Electron process, at least half
     /// its screen's height, so the Arrange picker and menus never count; none when the sidebar isn't on screen.</summary>

@@ -160,7 +160,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     const ms = slideMs();
     // Instant (0, the default, M.ORCH-T5147): straight to where it ends, no steps.
     if (ms <= 0) {
-      window.setBounds(slideBounds(area, to));
+      window.setBounds(slideBounds(area, to, settings.side));
       done?.();
       return;
     }
@@ -177,7 +177,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       step += 1;
       const t = step / steps;
       const eased = 1 - (1 - t) * (1 - t);
-      window.setBounds(slideBounds(area, from + (to - from) * eased));
+      window.setBounds(slideBounds(area, from + (to - from) * eased, settings.side));
       if (step >= steps) {
         clearInterval(moving);
         moving = undefined;
@@ -231,8 +231,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
     const on = display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    // From the screen's own left edge, pinned or not (M.ORCH-T5270, M.ORCH-T5273): never beside its own strip or another bar's.
-    work = edgeArea(on.bounds, on.workArea);
+    // From the screen's own edge, pinned or not (M.ORCH-T5270, M.ORCH-T5273), its chosen side (M.ORCH-T5301): never beside its
+    // own strip or another bar's.
+    work = edgeArea(on.bounds, on.workArea, settings.side);
     // Pinned (M.ORCH-T5246) there's nothing behind it to cover: Windows has given it its own strip.
     if (settings.cover && !settings.pinned) {
       // The whole screen, taskbar included, so it starts at the screen's exact size.
@@ -244,7 +245,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (window.isMaximized()) window.unmaximize();
     if (window.isMinimized()) window.restore();
     window.setAlwaysOnTop(true, "pop-up-menu");
-    window.setBounds(slideBounds(work, 0));
+    window.setBounds(slideBounds(work, 0, settings.side));
     window.show();
     window.focus();
     // Find takes the keyboard (M.ORCH-T5121).
@@ -428,6 +429,11 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (!next.cover || next.pinned) cover?.hide();
     // Pinned (M.ORCH-T5246): it comes in and stays; the page then docks it as an app bar.
     if (next.pinned && !before.pinned) reveal();
+    // Moved to the other edge (M.ORCH-T5301) while in: it comes in again there, and the page docks it there when pinned.
+    else if ((next.side ?? "left") !== (before.side ?? "left") && shown) {
+      shown = false;
+      reveal();
+    }
   });
 
   let wired: BrowserWindow | undefined;
@@ -473,7 +479,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       return;
     }
     const point = screen.getCursorScreenPoint();
-    const display = edgeDisplay(point, screen.getAllDisplays());
+    const display = edgeDisplay(point, screen.getAllDisplays(), settings.side);
     if (!display) {
       restingSince = undefined;
       armed = true;
