@@ -1,12 +1,12 @@
 -- MindAttic.Orchestrator shared tables dump (a mesh's organization tables and membership; each machine's own tables aren't committed in a mesh).
 
 -- members
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('api-key@mindattic.vault', 'API key', 'member', 'standard', 'active', 1794878226.8228636, 1794878226.8228636, NULL);
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('ohleo199@mindattic.com', 'Erin', 'member', 'premium', 'active', 1792771886.302, 1795632599.6453776, 'Erin');
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('pdftransferjr@mindattic.com', 'Jordan', 'admin', 'premium', 'active', 1792771887.249, 1795632597.5988386, 'Jordan');
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('ryandebraal@gmail.com', 'Ryan', 'admin', 'premium', 'active', 1795633340.487, 1795662472.8669937, 'Ultra');
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('ryandebraal@mindattic.com', 'Ryan', 'primary-owner', 'premium', 'active', 1792771885.463, 1797130252.2524247, 'Ryan');
-INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias) VALUES ('shampoo1232@mindattic.com', 'Amy', 'member', 'standard', 'active', 1792771885.882, 1797457190.8930025, 'Amy');
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('api-key@mindattic.vault', 'API key', 'member', 'standard', 'active', 1794878226.8228636, 1794878226.8228636, NULL, 1);
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('ohleo199@mindattic.com', 'Erin', 'member', 'premium', 'active', 1792771886.302, 1795632599.6453776, 'Erin', 1);
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('pdftransferjr@mindattic.com', 'Jordan', 'admin', 'premium', 'active', 1792771887.249, 1795632597.5988386, 'Jordan', 1);
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('ryandebraal@gmail.com', 'Ryan', 'admin', 'premium', 'active', 1795633340.487, 1797457875.8682399, 'Ultra', 0);
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('ryandebraal@mindattic.com', 'Ryan', 'primary-owner', 'premium', 'active', 1792771885.463, 1797130252.2524247, 'Ryan', 1);
+INSERT INTO members (email, name, role, tier, status, joined_at, updated_at, alias, seat) VALUES ('shampoo1232@mindattic.com', 'Amy', 'member', 'standard', 'active', 1792771885.882, 1797457190.8930025, 'Amy', 1);
 
 -- organizations
 
