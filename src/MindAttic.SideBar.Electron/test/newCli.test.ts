@@ -30,6 +30,7 @@ const login = (email: string, more: Partial<LoginCard> = {}): LoginCard => ({
   weeklyPace: { cutoffPercent: null, hold: null, limit: "none", linePercent: null, noFiveHourReading: false, noFiveHourWindow: false },
   org: null,
   apiSpend: null,
+  teamCredit: null,
   ...more,
 });
 

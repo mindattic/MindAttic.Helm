@@ -52,6 +52,7 @@ const login = (over: Partial<LoginCard> = {}): LoginCard => ({
   },
   org: null,
   apiSpend: null,
+  teamCredit: null,
   ...over,
 });
 
