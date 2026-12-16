@@ -161,6 +161,11 @@ export function edgeArea(screenBounds: Rect, workArea: Rect): Rect {
   };
 }
 
+/** Whether <paramref name="point"/> is off <paramref name="bounds"/> (M.ORCH-T5298): the unpinned sidebar slides back out then. */
+export function pointerOff(point: { x: number; y: number }, bounds: Rect): boolean {
+  return point.x < bounds.x || point.x >= bounds.x + bounds.width || point.y < bounds.y || point.y >= bounds.y + bounds.height;
+}
+
 /** The sidebar's bounds on a work area, slid <paramref name="shown"/> of the way in (0 hidden, 1 in place). */
 export function slideBounds(work: Rect, shown: number): Rect {
   const width = Math.min(SLIDE_WIDTH, work.width);

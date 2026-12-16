@@ -15,6 +15,7 @@ import {
   hotkeyLabel,
   escapeTakenScript,
   NEXT_WAITING_EVENT,
+  pointerOff,
   edgeArea,
   SLIDE_CLASS,
   SLIDE_IN_EVENT,
@@ -78,6 +79,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   let restingSince: number | undefined;
   /** Whether a rest on the edge may slide it in: false from a reveal until the pointer has left the edge. */
   let armed = true;
+  /** Whether the pointer has been over the sidebar since it came in (M.ORCH-T5298): only then does leaving it slide it out. */
+  let entered = false;
   let work: Rectangle | undefined;
   let cover: BrowserWindow | undefined;
   ensureSlideSettingsFile();
@@ -187,6 +190,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     const window = getWindow();
     if (!window || shown) return;
     shown = true;
+    entered = false;
     // The pointer must leave the edge before a rest there slides it in again, so closing it with the pointer still on the
     // edge doesn't bring it straight back.
     armed = false;
@@ -460,6 +464,12 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     }
     if (shown) {
       restingSince = undefined;
+      // M.ORCH-T5298: unpinned, it slides back out as soon as the pointer leaves it (past its right edge or any other), once
+      // the pointer has been over it; a window it owns that is open (the Arrange picker) keeps it in.
+      if (!settings.pinned && !moving) {
+        if (!pointerOff(screen.getCursorScreenPoint(), window.getBounds())) entered = true;
+        else if (entered && !window.getChildWindows().some((child) => child.isVisible())) conceal();
+      }
       return;
     }
     const point = screen.getCursorScreenPoint();

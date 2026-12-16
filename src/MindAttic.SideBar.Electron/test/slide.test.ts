@@ -12,6 +12,7 @@ import {
   edgeDisplay,
   hotkeyLabel,
   edgeArea,
+  pointerOff,
   SLIDE_WIDTH,
   slideBounds,
   slideSettingsOf,
@@ -224,4 +225,12 @@ void test("the sidebar slides in from the screen's left edge, never beside a bar
   // Out by exactly its width, in by exactly its width.
   assert.equal(slideBounds(area, 0).x, -SLIDE_WIDTH);
   assert.equal(slideBounds(area, 1).width, SLIDE_WIDTH);
+});
+
+void test("the unpinned sidebar slides out once the pointer is off it, past its right edge or any other (M.ORCH-T5298)", () => {
+  const bar = { x: 0, y: 0, width: SLIDE_WIDTH, height: 1392 };
+  assert.equal(pointerOff({ x: 0, y: 500 }, bar), false);
+  assert.equal(pointerOff({ x: SLIDE_WIDTH - 1, y: 500 }, bar), false);
+  assert.equal(pointerOff({ x: SLIDE_WIDTH, y: 500 }, bar), true);
+  assert.equal(pointerOff({ x: 100, y: 1392 }, bar), true);
 });
