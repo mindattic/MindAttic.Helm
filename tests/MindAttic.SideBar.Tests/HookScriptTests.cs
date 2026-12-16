@@ -1805,7 +1805,8 @@ public sealed class HookScriptTests
     public void A_stop_that_comes_on_while_a_subagent_waits_for_a_slot_refuses_it_and_gives_the_slot_back()
     {
         var agent = new { tool_name = "Agent", tool_input = new { prompt = "x" } };
-        Status(new { subagent_allowance = 0, subagents_running = 0 });
+        // An allowance of 0 holds only while a live check agrees (M.ORCH-T3561): the cool-off is that check here (M.ORCH-T5325).
+        Status(new { subagent_allowance = 0, subagents_running = 0, cool_off_percent = 90 });
         var (output, _) = GateWhile(agent, TimeSpan.FromSeconds(2),
             () => Status(new { stop = true, subagent_allowance = 0, subagents_running = 0 }), maxHold: 5);
         Assert.That(output, Does.Contain("\"deny\""), "past its wait at the stop: refused, never started over the line");
@@ -2770,6 +2771,15 @@ public sealed class HookScriptTests
         body["source"] = "MindAttic.SideBar";
         body["timestamp"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
         File.WriteAllText(Path.Combine(folder, "rl-status.json"), body.ToJsonString());
+        // As Status() does for the global login (M.ORCH-T4556): the account's stop counts only when its meter shows a 5-hour
+        // window, so a 0% reading stands unless the test wrote its own (M.ORCH-T5325).
+        var usage = Path.Combine(folder, "claude-usage.json");
+        if (!File.Exists(usage))
+            File.WriteAllText(usage, JsonSerializer.Serialize(new
+            {
+                rate_limits = new { five_hour = new { used_percentage = 0, resets_at = new DateTimeOffset(DateTime.UtcNow.AddHours(1)).ToUnixTimeSeconds() } },
+                at = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            }));
     }
 
     // ---- the API key person's credit (M.ORCH-T955): spent, its CLIs are stopped as a Claude login's are at its stop ----
@@ -2783,7 +2793,9 @@ public sealed class HookScriptTests
         return new() { ["CLAUDE_CONFIG_DIR"] = folder };
     }
 
-    private string Store => Path.Combine(dir, "MindAttic", "MindAttic.SideBar");
+    // The engine's store folder under %APPDATA%, where the hooks read the settings and the spend ledger: the Orchestrator's name,
+    // always (M.ORCH-T4966); a SideBar-named folder here was never read, so the credit stop saw no credit (M.ORCH-T5325).
+    private string Store => Path.Combine(dir, "MindAttic", Platform.SideBarNames.Engine);
 
     private string ApiLedger => Path.Combine(Store, Billing.ApiSpendLedger.FileName);
 
