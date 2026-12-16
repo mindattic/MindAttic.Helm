@@ -264,6 +264,7 @@ export function OpenProjectDialog({ email, onClose }: { readonly email: string; 
           label="Projects"
           nodes={nodes}
           checkboxes
+          groupCheckboxes={false}
           checkedKeys={checked}
           onCheckedChange={(keys) => {
             setChecked(new Set(keys));
