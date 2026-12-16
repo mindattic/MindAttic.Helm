@@ -204,7 +204,7 @@ public sealed class SliceAdapterTests
             Assert.That(state.Get<LoginsSlice>(OrchestratorStatePaths.Logins)!.Logins.Single().FiveHour.Band, Is.EqualTo(UsageBand.Low));
             Assert.That(state.Get<ChartsSlice>(OrchestratorStatePaths.Charts)!.Charts.Single().WeeklyCutoffPercent, Is.EqualTo(90));
             Assert.That(state.Get<SidebarSlice>(OrchestratorStatePaths.Sidebar)!.Machines.Single().Logins.Single().Clis.Single().Status,
-                Is.EqualTo(TabState.Busy));
+                Is.EqualTo(MindAttic.SideBar.Ui.Contract.TabState2.Busy));
             var person = state.Get<AssignedSlice>(OrchestratorStatePaths.Assigned)!.People.Single();
             Assert.That(person.Room, Is.EqualTo(PersonRoom.OutOfRoom));
             Assert.That(person.RoomLabel, Is.EqualTo(CoreWork.AssignedWork.RoomLabel(CoreWork.PersonRoom.OutOfRoom)));
