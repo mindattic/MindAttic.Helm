@@ -154,7 +154,7 @@ describe("lite tools", () => {
     expect(fs.realpathSync(where.text.trim())).toBe(fs.realpathSync(cwd));
     const quiet = await one("Bash", { command: 'node -e ""' }, { cwd });
     expect(quiet).toMatchObject({ text: "(no output)", isError: false });
-    const failing = await one("Bash", { command: 'node -e "console.log(\'before\'); process.exit(3)"' }, { cwd });
+    const failing = await one("Bash", { command: 'node -e "console.log(\'before\'); process.exitCode=3"' }, { cwd });
     expect(failing.isError).toBe(true);
     expect(failing.text).toContain("before");
     expect(failing.text).toContain("Exit code 3");
@@ -414,19 +414,28 @@ describe("lite interrupt", () => {
   });
 
   it("stops a running Bash and answers it", async () => {
-    let query: { interrupt(): Promise<unknown> } | undefined;
-    setTimeout(() => {
-      void query?.interrupt();
-    }, 1500);
-    const ran = await run([toolCalls({ id: "slow", name: "Bash", input: { command: 'node -e "setTimeout(()=>{},30000)"' } }), saying("never")], {
-      mode: "bypassPermissions",
-      onQuery: (q) => {
-        query = q;
-      },
-    });
-    expect(ran.results.get("slow")?.isError).toBe(true);
-    expect(ran.results.get("slow")?.text).toContain("Interrupted.");
-    expect(ran.result).toMatchObject({ is_error: true, errors: ["Interrupted."] });
+    const cwd = tempDir();
+    const marker = path.join(cwd, "started");
+    let poll: NodeJS.Timeout | undefined;
+    const command = `node -e "require('fs').writeFileSync('started','');setTimeout(()=>{},30000)"`;
+    try {
+      const ran = await run([toolCalls({ id: "slow", name: "Bash", input: { command } }), saying("never")], {
+        mode: "bypassPermissions",
+        cwd,
+        onQuery: (q) => {
+          poll = setInterval(() => {
+            if (!fs.existsSync(marker)) return;
+            clearInterval(poll);
+            void q.interrupt();
+          }, 50);
+        },
+      });
+      expect(ran.results.get("slow")?.isError).toBe(true);
+      expect(ran.results.get("slow")?.text).toContain("Interrupted.");
+      expect(ran.result).toMatchObject({ is_error: true, errors: ["Interrupted."] });
+    } finally {
+      clearInterval(poll);
+    }
   }, 15_000);
 });
 
