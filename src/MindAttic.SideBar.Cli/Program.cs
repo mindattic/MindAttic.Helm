@@ -118,6 +118,7 @@ internal static class CliApp
             config.AddCommand<StatusCommand>("status").WithDescription("Every repo: state, live sessions, open tickets, tokens today.");
             config.AddCommand<DoctorCommand>("doctor").WithDescription("Check this machine's own setup (M.ORCH-T4756): where secrets are kept (DPAPI, the macOS Keychain, the Linux Secret Service, or a warning for Linux's user-only key file with no keyring), proven by sealing and unsealing a throwaway value; never prints a secret. Exit 0 ok or warn, 2 fail; --json. Mesh links: orchestrator mesh doctor.");
             config.AddCommand<StartCommand>("start").WithDescription("Start a CLI for a repo; --account <email> runs its Claude CLI on that per-CLI login's token pool; --resume <session> reopens a Claude conversation (e.g. one cut off by a crash); --window runs it under its own CliHost and opens its window (a tab in the login's Windows Terminal window, M.ORCH-T4982).");
+            config.AddCommand<SplitCommand>("split").WithDescription("Split work off to a new CLI (M.ORCH-T5331): split <repo> --account <email> --brief <file> [[--ticket ID]]... [[--from <session>]] starts a Claude CLI in <repo> on that login in its own window with the brief as its first prompt, prints its session id, moves the prompts queued for <repo> in the --from CLI's queue (else this CLI's own) to the new one, and notes each --ticket with the new session.");
             config.AddCommand<DockCommand>("dock").WithDescription("Give a hosted CLI (its id, else this CLI's own) its dashboard tab back now, never restarting it (M.ORCH-T1448).");
             config.AddCommand<AttachCommand>("attach").WithDescription("Make this console window a hosted CLI's own terminal (M.ORCH-T4980): attach <session> joins its CliHost session as a viewer, shows its output, sends keys and the window's size, and holds its viewer slot so no other window opens for it; ends when the CLI does, and closing the window leaves the CLI running.");
             config.AddCommand<QuickLoadAllCommand>("quickload-all").WithDescription("Ask the running dashboard to run Quick Load All (every CLI resumes its repo's latest quicksave) and print what it resumed (M.ORCH-T2070, /quickload all).");
@@ -543,6 +544,10 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
     /// <summary>Seam: whether API billing is on; null reads the billing mode in force.</summary>
     internal static Func<bool>? BillingOverride { get; set; }
 
+    /// <summary>The CliHost session this run started, when it started one as a terminal (never a chat); orchestrator split reads it
+    /// (M.ORCH-T5331).</summary>
+    internal TermSessionRecord? Started { get; private set; }
+
     public override int Execute(CommandContext context, Settings settings)
     {
         var options = OrchestratorOptions.Load();
@@ -642,6 +647,7 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         {
             var sessionId = MindAttic.SideBar.Ui.Dashboard.NewCli.StartPaneThroughEngine(Ctx.Store(), request);
             started = TermSessions.Get(sessionId) ?? throw new InvalidOperationException($"The daemon started {sessionId}, but its CliHost isn't registered.");
+            Started = started;
         }
         catch (InvalidOperationException ex)
         {

@@ -160,6 +160,24 @@ internal static class PromptQueueCli
         };
     }
 
+    /// <summary>Flushes the rows <paramref name="outcome"/> wrote to the shared database and pokes the peers; false (exit 3, said in
+    /// red) when the database didn't take them. Shared by every <c>clis queue</c> verb and <c>orchestrator split</c> (M.ORCH-T5331).</summary>
+    internal static bool Publish(MeshUiReplica replica, MeshUiState? state, Outcome outcome, out int exit)
+    {
+        exit = 0;
+        var written = outcome.Written.ToList();
+        if (written.Count == 0 || MindAttic.SideBar.Mesh.Transport.SqlReplicaSync.For(replica, Ctx.Settings, state) is not { } store) return true;
+        if (!UiCli.Guard(() => store.Flush(), out exit)) return false;
+        if (written.Any(k => replica.Pending(k) is not null))
+        {
+            AnsiConsole.MarkupLine($"[red]The shared database didn't take the edit yet; it waits in this machine's outbox and goes with the next flush.[/]");
+            exit = 3;
+            return false;
+        }
+        UiCli.PokePeers(written.Max(k => replica.Get(k)?.Rev ?? 0), replica.Epoch);
+        return true;
+    }
+
     private static string OneLine(string text) => text.ReplaceLineEndings(" ");
 }
 
@@ -290,17 +308,7 @@ internal abstract class PromptQueueVerb<TSettings> : AsyncCommand<TSettings> whe
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(outcome.Message)}[/]");
             return outcome.Exit;
         }
-        var written = outcome.Written.ToList();
-        if (written.Count > 0 && MindAttic.SideBar.Mesh.Transport.SqlReplicaSync.For(replica, Ctx.Settings, state) is { } store)
-        {
-            if (!UiCli.Guard(() => store.Flush(), out exit)) return exit;
-            if (written.Any(k => replica.Pending(k) is not null))
-            {
-                AnsiConsole.MarkupLine($"[red]The shared database didn't take the edit yet; it waits in this machine's outbox and goes with the next flush.[/]");
-                return 3;
-            }
-            UiCli.PokePeers(written.Max(k => replica.Get(k)?.Rev ?? 0), replica.Epoch);
-        }
+        if (!PromptQueueCli.Publish(replica, state, outcome, out exit)) return exit;
         if (settings.Json && outcome.Items is { } changed)
             Console.WriteLine(JsonSerializer.Serialize(new { Session = sessionId, outcome.Message, Items = changed }, UiCli.Indented));
         else if (settings.Json)
