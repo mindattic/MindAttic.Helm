@@ -1432,7 +1432,8 @@ public sealed record OrgRow(
 public sealed record OrgsSlice(
     [property: JsonPropertyName("orgs")] IReadOnlyList<OrgRow> Orgs,
     [property: JsonPropertyName("selectedId")] string SelectedId,
-    [property: JsonPropertyName("hasOrgs")] bool HasOrgs);
+    [property: JsonPropertyName("hasOrgs")] bool HasOrgs,
+    [property: JsonPropertyName("usageCredits")] string? UsageCredits);
 
 /// <param name="Progress">0 to 1.</param>
 public sealed record TicketTreeRepo(

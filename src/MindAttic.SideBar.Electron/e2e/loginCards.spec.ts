@@ -63,6 +63,7 @@ const orgs = {
   ],
   selectedId: "default",
   hasOrgs: true,
+  usageCredits: null,
 };
 
 test.use({

@@ -60,13 +60,14 @@ public sealed class OrgsModel(JsonStore store)
         return true;
     }
 
-    /// <summary>The orgs slice, each pill's summary and waiting count from <paramref name="pill"/>.</summary>
-    public OrgsSlice Slice(Func<Organization, (string Summary, int Waiting)> pill) =>
-        new([.. Directory.Orgs.Select(o => { var (summary, waiting) = pill(o); return OrgRow.Of(o, summary, waiting); })], SelectedId, HasOrgs);
+    /// <summary>The orgs slice, each pill's summary and waiting count from <paramref name="pill"/>, and the header's
+    /// <paramref name="usageCredits"/> line (M.ORCH-T5367).</summary>
+    public OrgsSlice Slice(Func<Organization, (string Summary, int Waiting)> pill, string? usageCredits = null) =>
+        new([.. Directory.Orgs.Select(o => { var (summary, waiting) = pill(o); return OrgRow.Of(o, summary, waiting); })], SelectedId, HasOrgs, usageCredits);
 
     /// <summary>The orgs slice as last published (M.ORCH-T3772).</summary>
     public UiSliceValue<OrgsSlice> Source { get; } = new(Contract.OrchestratorStatePaths.Orgs, OrgsSlice.Empty);
 
-    /// <summary>Publishes <see cref="Slice"/> with <paramref name="pill"/>'s pills.</summary>
-    public void Publish(Func<Organization, (string Summary, int Waiting)> pill) => Source.Set(Slice(pill));
+    /// <summary>Publishes <see cref="Slice"/> with <paramref name="pill"/>'s pills and the <paramref name="usageCredits"/> line.</summary>
+    public void Publish(Func<Organization, (string Summary, int Waiting)> pill, string? usageCredits = null) => Source.Set(Slice(pill, usageCredits));
 }

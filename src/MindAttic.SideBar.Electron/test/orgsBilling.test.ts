@@ -19,6 +19,7 @@ const orgs: OrgsSlice = {
   ],
   selectedId: "default",
   hasOrgs: true,
+  usageCredits: null,
 };
 
 void test("Show sends cmd.orgs.switch for another org only", () => {

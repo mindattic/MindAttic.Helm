@@ -156,6 +156,14 @@
   padding: var(--ma-space-1) var(--ma-space-2);
 }
 
+/* The Team's usage credits, a line of its own above the org pills (M.ORCH-T5367). */
+.orch-org-strip__credits {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A login signed out here (M.ORCH-T5244): its broken link, on the name's own line so nothing shifts. */
 .orch-login-card__disconnected {
   display: inline-flex;

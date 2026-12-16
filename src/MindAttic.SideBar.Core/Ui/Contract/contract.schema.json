@@ -7019,12 +7019,24 @@
         },
         "hasOrgs": {
           "type": "boolean"
+        },
+        "usageCredits": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "The Team's claude.ai usage credits on the Organizations header (M.ORCH-T5367): \"Usage credits $49.66 · expires Oct 23, 2027\", from Settings; null until the first publish."
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "orgs",
         "selectedId",
-        "hasOrgs"
+        "hasOrgs",
+        "usageCredits"
       ],
       "additionalProperties": false,
       "description": "Every org's pill, the default first, and the org shown (Core's OrgsModel)."

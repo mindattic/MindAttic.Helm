@@ -1384,6 +1384,9 @@ export default defineContract({
         ),
         selectedId: t.string(),
         hasOrgs: t.boolean(),
+        usageCredits: t.nullable(
+          t.string().describe("The Team's claude.ai usage credits on the Organizations header (M.ORCH-T5367): \"Usage credits $49.66 · expires Oct 23, 2027\", from Settings; null until the first publish."),
+        ),
       })
       .describe("Every org's pill, the default first, and the org shown (Core's OrgsModel).")
       .named('OrgsSlice'),

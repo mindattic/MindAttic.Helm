@@ -99,6 +99,17 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 28)]
     public int TeamCreditDepositDay { get; set; } = OrchestratorSettings.DefaultTeamCreditDepositDay;
 
+    /// <summary>The Team's claude.ai usage credits balance (M.ORCH-T5367).</summary>
+    [Setting("Usage credits balance ($)", Group = "Budget", Order = 11,
+        Help = "The usage credits claude.ai's Team Billing page shows: extra usage Team seats spend past their plan limit (not API credit). No API reads it, so copy it here; it's shown on the Organizations header.")]
+    [SettingRange(0, 100000)]
+    public double UsageCreditsUsd { get; set; } = OrchestratorSettings.DefaultUsageCreditsUsd;
+
+    /// <summary>When the purchased usage credits expire (M.ORCH-T5367).</summary>
+    [Setting("Usage credits expire on", Group = "Budget", Order = 12,
+        Help = "The date the purchased usage credits expire, as yyyy-MM-dd (claude.ai's Billing page). Blank shows no expiry.")]
+    public string UsageCreditsExpires { get; set; } = OrchestratorSettings.DefaultUsageCreditsExpires;
+
     // ── Pacing ─────────────────────────────────────────────────────────────
 
     /// <summary>Caps new sessions so spend lands on the pace target as the 5-hour window resets, instead of hitting the wall.</summary>
@@ -3287,6 +3298,8 @@ public sealed class OrchestratorVaultSettings
         TeamCreditPremiumSeatUsd = s.TeamCreditPremiumSeatUsd,
         TeamCreditCapUsd = s.TeamCreditCapUsd,
         TeamCreditDepositDay = s.TeamCreditDepositDay,
+        UsageCreditsUsd = s.UsageCreditsUsd,
+        UsageCreditsExpires = s.UsageCreditsExpires ?? "",
         UtilizationMinSpacingSeconds = s.UtilizationMinSpacingSeconds,
         SnapshotPartKeepSeconds = s.SnapshotPartKeepSeconds,
         SyncTimeoutSeconds = s.SyncTimeoutSeconds,
@@ -3803,6 +3816,8 @@ public sealed class OrchestratorVaultSettings
         TeamCreditPremiumSeatUsd = TeamCreditPremiumSeatUsd,
         TeamCreditCapUsd = TeamCreditCapUsd,
         TeamCreditDepositDay = TeamCreditDepositDay,
+        UsageCreditsUsd = UsageCreditsUsd,
+        UsageCreditsExpires = UsageCreditsExpires,
         UtilizationMinSpacingSeconds = UtilizationMinSpacingSeconds,
         SnapshotPartKeepSeconds = SnapshotPartKeepSeconds,
         SyncTimeoutSeconds = SyncTimeoutSeconds,

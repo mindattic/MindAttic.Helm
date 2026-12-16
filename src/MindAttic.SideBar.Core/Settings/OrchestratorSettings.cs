@@ -1188,6 +1188,21 @@ public sealed record OrchestratorSettings
     /// <summary>The default <see cref="TeamCreditDepositDay"/>.</summary>
     public const int DefaultTeamCreditDepositDay = 1;
 
+    /// <summary>The Team's claude.ai usage credits balance, in US dollars (M.ORCH-T5367, <see cref="Billing.UsageCredits"/>): the
+    /// extra usage Team seats spend past their plan limit, as claude.ai's Billing page shows it. No API reads it, so it's typed in.</summary>
+    [MeshShared]
+    public double UsageCreditsUsd { get; init; } = DefaultUsageCreditsUsd;
+
+    /// <summary>The default <see cref="UsageCreditsUsd"/>.</summary>
+    public const double DefaultUsageCreditsUsd = 49.66;
+
+    /// <summary>When the purchased usage credits expire, as yyyy-MM-dd (M.ORCH-T5367); blank or unreadable shows no expiry.</summary>
+    [MeshShared]
+    public string? UsageCreditsExpires { get; init; } = DefaultUsageCreditsExpires;
+
+    /// <summary>The default <see cref="UsageCreditsExpires"/>.</summary>
+    public const string DefaultUsageCreditsExpires = "2027-10-23";
+
     /// <summary>The dashboard's theme (M.ORCH-T678): "Light" or "Dark", as its sun/moon switch saved it. Null (never switched),
     /// or anything else, is dark, the default; the dashboard reads it at start and writes it at each switch.</summary>
     [MeshShared]

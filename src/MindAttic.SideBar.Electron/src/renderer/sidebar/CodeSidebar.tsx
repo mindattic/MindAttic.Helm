@@ -32,7 +32,7 @@ export function CodeSidebar() {
   const orgs = host.useHostState("orgs");
   const { order, isCollapsed, toggleCollapsed, dragPropsFor } = usePanelGroup(PANELS.map((panel) => panel.key));
 
-  const shown = (key: string) => key !== "orgs" || orgs?.hasOrgs === true;
+  const shown = (key: string) => key !== "orgs" || orgs?.hasOrgs === true || !!orgs?.usageCredits;
   // The machines have no panel header of their own (M.ORCH-T5249): each machine folds by its own
   // chevron, so only Organizations is a panel, and with one panel there's nothing to reorder.
   const reorderable = false;

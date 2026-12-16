@@ -17,8 +17,9 @@ public sealed record UsersSlice(IReadOnlyList<UserRow> Users, IReadOnlyList<User
 /// and what the last Save or Delete did. The password is never in it; only the modal holding the <see cref="UserCredential"/> shows it.</summary>
 public sealed record UserCredentialRow(string Email, string Name, bool HasCredential, string Message);
 
-/// <summary>The orgs slice (M.ORCH-T3689): every org's pill, the default first, and the org shown.</summary>
-public sealed record OrgsSlice(IReadOnlyList<OrgRow> Orgs, string SelectedId, bool HasOrgs)
+/// <summary>The orgs slice (M.ORCH-T3689): every org's pill, the default first, and the org shown; with the Team's usage credits
+/// line (<see cref="UsageCredits.Face"/>, M.ORCH-T5367) for the Organizations header, null until the first publish.</summary>
+public sealed record OrgsSlice(IReadOnlyList<OrgRow> Orgs, string SelectedId, bool HasOrgs, string? UsageCredits = null)
 {
     public static OrgsSlice Empty { get; } = new([], Organization.DefaultId, false);
 }
