@@ -14,7 +14,8 @@ public sealed record RepoTileEntry(
     string TokensText,
     string StateLabel,
     string Subtitle,
-    string Headline);
+    string Headline,
+    int? Uncommitted = null);
 
 /// <summary>One ticket of the cross-repo queue as the repos slice publishes it: its id, repo, rank, whether a CLI claimed it,
 /// whether the scheduler proposes it next (and why) and its status line.</summary>
@@ -81,7 +82,9 @@ public static class RepoTiles
     {
         var tokens = status.UsageToday.Total;
         return new(status.Name, status.Path, status.State, status.OpenTickets.Count, tokens, tokens == 0 ? "" : Formatting.Tokens(tokens),
-            StateLabel(status.State, status.OpenTickets.Count), Subtitle(status, nowUtc), Headline(status, nowUtc));
+            StateLabel(status.State, status.OpenTickets.Count), Subtitle(status, nowUtc), Headline(status, nowUtc),
+            // Its changed files, uncommitted (git status, M.ORCH-T5309); null before the first read or when git couldn't.
+            status.LocalWork is { Error: null } work ? work.Uncommitted : null);
     }
 
     /// <summary>Whether <paramref name="a"/> has a worktree of its own: only one made before M.ORCH-T1122, in a folder named after its

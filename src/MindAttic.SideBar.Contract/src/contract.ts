@@ -861,6 +861,7 @@ export default defineContract({
                 windowPid: t.optional(t.nullable(t.integer().describe("That window's process id; null when it wasn't opened here or isn't shown."))),
                 askingText: t.optional(t.nullable(t.string().describe('What the CLI asks while its status is asking: one line, untrusted, plain text only (M.ORCH-T5008).'))),
                 heldText: t.optional(t.nullable(t.string().describe('While its CLI is held by the pace gate: "Held by pace until 3:40 PM" (Core WallSession.PacedWord, M.ORCH-T5009); its status stays busy.'))),
+                goal: t.optional(t.nullable(t.string().describe('The /goal its CLI works toward (M.ORCH-T5309); untrusted plain text, null when none.'))),
               }).named('TabEntry'),
             ),
           }).named('LoginTabs'),
@@ -1326,6 +1327,7 @@ export default defineContract({
             stateLabel: t.string(),
             subtitle: t.string(),
             headline: t.string(),
+            uncommitted: t.optional(t.nullable(t.integer().describe('Its changed files not committed yet (git status, M.ORCH-T5309); null before the first read.'))),
           }).named('RepoTileEntry'),
         ),
         queue: t.array(

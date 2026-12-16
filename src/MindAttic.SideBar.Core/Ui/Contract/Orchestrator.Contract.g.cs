@@ -802,7 +802,8 @@ public sealed record TabEntry(
     [property: JsonPropertyName("windowShown"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? WindowShown = null,
     [property: JsonPropertyName("windowPid"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? WindowPid = null,
     [property: JsonPropertyName("askingText"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AskingText = null,
-    [property: JsonPropertyName("heldText"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? HeldText = null);
+    [property: JsonPropertyName("heldText"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? HeldText = null,
+    [property: JsonPropertyName("goal"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Goal = null);
 
 public sealed record LoginTabs(
     [property: JsonPropertyName("login")] string Login,
@@ -1380,7 +1381,8 @@ public sealed record RepoTileEntry(
     [property: JsonPropertyName("tokensText")] string TokensText,
     [property: JsonPropertyName("stateLabel")] string StateLabel,
     [property: JsonPropertyName("subtitle")] string Subtitle,
-    [property: JsonPropertyName("headline")] string Headline);
+    [property: JsonPropertyName("headline")] string Headline,
+    [property: JsonPropertyName("uncommitted"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Uncommitted = null);
 
 public sealed record QueueRowEntry(
     [property: JsonPropertyName("id")] string Id,

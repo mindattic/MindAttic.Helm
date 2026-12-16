@@ -3841,6 +3841,17 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "goal": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The /goal its CLI works toward (M.ORCH-T5309); untrusted plain text, null when none."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -6794,6 +6805,17 @@
               },
               "headline": {
                 "type": "string"
+              },
+              "uncommitted": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "description": "Its changed files not committed yet (git status, M.ORCH-T5309); null before the first read."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [

@@ -1,0 +1,88 @@
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import { host } from "../../host";
+import { openCommitProjectDialog } from "../../dialogs/CommitProjectsDialog";
+import { allocateAction, allocateOf } from "../../pacing/pacing";
+import { allocateMark, goalMark, paceMark, uncommittedMark, type Mark } from "../cliMarks";
+
+/** Keeps a press on a mark from reaching the row (which would bring the CLI's window forward). */
+const hold = (event: MouseEvent | PointerEvent | KeyboardEvent) => {
+  event.stopPropagation();
+};
+
+function MarkChip({ mark, onClick }: { readonly mark: Mark; readonly onClick?: () => void }) {
+  const className = `orch-state-chip orch-state-chip--${mark.tone}`;
+  if (!onClick)
+    return (
+      <span className={className} title={mark.tip}>
+        {mark.text}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      className={className}
+      title={mark.tip}
+      aria-label={mark.tip}
+      onMouseDown={hold}
+      onPointerDown={hold}
+      onKeyDown={hold}
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+    >
+      {mark.text}
+    </button>
+  );
+}
+
+/**
+ * A CLI row's state marks (M.ORCH-T5309): pacing (on, held and why, or off), /allocate (a click turns it on or off for this CLI),
+ * its /goal, and how many files its repo has uncommitted (a click opens Commit for that repo). Each says itself in its tip.
+ */
+export function CliStateMarks({
+  tabId,
+  email,
+  heldText,
+}: {
+  readonly tabId: string;
+  readonly email: string;
+  readonly heldText?: string | null;
+}) {
+  const unattended = host.useHostState("unattended");
+  const tabs = host.useHostState("tabs");
+  const repos = host.useHostState("repos");
+  const setAllocate = host.useHostCall("cmd.allocate.set");
+  const tab = tabs?.logins.flatMap((login) => login.tabs).find((entry) => entry.id === tabId);
+  const login = unattended?.logins.find((l) => l.email.toLowerCase() === email.toLowerCase());
+  const allocation = allocateOf(unattended, tabId);
+  const pace = paceMark(unattended, login, heldText);
+  const alloc = allocation
+    ? allocateMark(allocation.allocate, allocation.allocateRepos, unattended?.allocateOn ?? false)
+    : undefined;
+  const goal = goalMark(tab?.goal);
+  const repo = tab?.repo;
+  const uncommitted = uncommittedMark(repo, repos?.repos.find((r) => r.name === repo)?.uncommitted);
+  return (
+    <>
+      {pace && <MarkChip mark={pace} />}
+      {alloc && allocation && (
+        <MarkChip
+          mark={alloc}
+          onClick={() => {
+            void setAllocate.call(allocateAction(allocation).params);
+          }}
+        />
+      )}
+      {goal && <MarkChip mark={goal} />}
+      {uncommitted && repo && (
+        <MarkChip
+          mark={uncommitted}
+          onClick={() => {
+            openCommitProjectDialog(repo);
+          }}
+        />
+      )}
+    </>
+  );
+}

@@ -23,6 +23,7 @@ import {
 } from "../sidebarNodes";
 import { withAsking, withHeld } from "../../tabs/tabStrip";
 import { PresenceMarks } from "./PresenceMarks";
+import { CliStateMarks } from "./CliStateMarks";
 import { useFocusMode } from "../focusMode";
 import { hoveredCli, setHoveredCli } from "../hoverPreview";
 import { setCliColour, snooze, SNOOZE_LENGTHS, togglePin, useCliPrefs, useIsSnoozed, withPins } from "../cliPrefs";
@@ -632,6 +633,7 @@ function TerminalCliRow({
           {row.cli.status === "asking" && <AnswerButtons cli={row.cli} />}
           <TicketChip tabId={row.cli.tabId} />
           <WaitMark tabId={row.cli.tabId} />
+          <CliStateMarks tabId={row.cli.tabId} email={row.login.email} heldText={row.cli.heldText} />
           <CliMarks tabId={row.cli.tabId} />
           <WindowMark shown={shown} title={row.cli.title} />
           <StopButton cli={row.cli} stop={stop} />
@@ -737,7 +739,11 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
       return (
         <Leaf
           elbow={row.elbow}
-          icon={<span className="orch-sidebar-leaf__add" aria-hidden="true">+</span>}
+          icon={
+            <span className="orch-sidebar-leaf__add" aria-hidden="true">
+              +
+            </span>
+          }
           label="Add"
           className={row.login.addDimmed ? "orch-sidebar-row--dim" : undefined}
           title={

@@ -279,6 +279,39 @@ body {
   background: var(--ma-hover);
 }
 
+/* A CLI row's state marks (M.ORCH-T5309): pacing, /allocate, goal and uncommitted files. */
+.orch-state-chip {
+  flex: none;
+  height: var(--ma-control-height-sm);
+  line-height: calc(var(--ma-control-height-sm) - 2px);
+  padding: 0 4px;
+  border: 1px solid var(--ma-control-border);
+  border-radius: var(--ma-radius-sm);
+  background: transparent;
+  color: var(--ma-text);
+  font: inherit;
+  font-size: var(--ma-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+button.orch-state-chip {
+  cursor: pointer;
+}
+
+button.orch-state-chip:hover {
+  background: var(--ma-hover);
+}
+
+.orch-state-chip--off {
+  color: var(--ma-muted);
+  border-style: dashed;
+}
+
+.orch-state-chip--held {
+  color: var(--ma-warn);
+  border-color: currentColor;
+}
+
 /* The done feed (M.ORCH-T5129) at the sidebar's foot. */
 .orch-done {
   flex: none;
