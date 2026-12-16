@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.TestHost;
 using MindAttic.SideBar.Gateway;
 using MindAttic.SideBar.Mesh.Transport;
@@ -94,10 +95,20 @@ public sealed partial class GatewayTests
             c.Request.ContentType = "application/json";
             c.Request.ContentLength = bytes.Length;
             c.Request.Body = new MemoryStream(bytes);
+            c.Features.Set<IHttpRequestBodyDetectionFeature>(HasBody.Instance);
             if (subject is not null) c.Request.Headers.Authorization = "Bearer " + gateway.Services.Tokens.Issue(subject, scope, TimeSpan.FromMinutes(5), peer).Token;
         });
         using var reader = new StreamReader(context.Response.Body);
         return (context.Response.StatusCode, await reader.ReadToEndAsync());
+    }
+
+    /// <summary>TestServer's SendAsync says a request it didn't build from an HttpContent can't have a body, and minimal APIs then
+    /// bind the body as null; the body set above is a real one.</summary>
+    private sealed class HasBody : IHttpRequestBodyDetectionFeature
+    {
+        public static readonly HasBody Instance = new();
+
+        public bool CanHaveBody => true;
     }
 
     private static async Task<MirrorCheckGateway> StartDeployGateway(Func<MeshDeployRequest, CancellationToken, Task<DeployResult>>? deploy)
