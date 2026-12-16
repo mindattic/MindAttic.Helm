@@ -271,13 +271,17 @@ void test("this machine's listing ends with Resources: its heading, then one blo
   const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
   assert.ok(here);
   const kinds = (here.children ?? []).map((n) => n.data?.kind);
-  // Two bars fit one row since they're clustered (M.ORCH-T5242).
-  assert.deepEqual(kinds.slice(-2), ["resources", "resource"]);
-  assert.ok((here.children ?? []).slice(-2).every((n) => n.disabled === true));
-  const last = (here.children ?? []).at(-1);
-  assert.ok(last?.data?.kind === "resource");
+  // Two bars fit one row since they're clustered (M.ORCH-T5242); capacity lines follow the bars (M.ORCH-T4992, M.ORCH-T5329).
+  const at = kinds.indexOf("resources");
+  assert.ok(at >= 0);
+  const block = (here.children ?? []).slice(at);
+  assert.deepEqual(kinds.slice(at, at + 2), ["resources", "resource"]);
+  assert.ok(block.length > 2 && kinds.slice(at + 2).every((k) => k === "capacity"));
+  assert.ok(block.every((n) => n.disabled === true));
+  const barsRow = block[1];
+  assert.ok(barsRow?.data?.kind === "resource");
   assert.deepEqual(
-    last.data.bars.map((bar) => bar.label),
+    barsRow.data.bars.map((bar) => bar.label),
     ["C:", "RAM"],
   );
 });
