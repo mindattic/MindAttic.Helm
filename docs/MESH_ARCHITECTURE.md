@@ -869,7 +869,11 @@ a peer, on purpose and by name: `orchestrator mesh start <machine> <repo> --logi
    its hooks, `/allocate` claims and ticket gates (M.ORCH-T3512, traced in M.ORCH-T3514), the trust prompt answered
    (M.ORCH-T3534) and the subscription, not the API key, billed (M.ORCH-T3550). A start naming its login runs no pace
    check (only the Auto login's pick weighs headroom) and a peer's skips the CLIs-per-login limit (M.ORCH-T3525): the pace
-   gate holds the CLI afterwards, listed `paced` (M.ORCH-T3515);
+   gate holds the CLI afterwards, listed `paced` (M.ORCH-T3515). Past the gates it doesn't start the CliHost itself: it
+   asks the peer's daemon to (`engine.cli.start` with the tab request, M.ORCH-T5105), waiting up to
+   `EngineCliStartWaitSeconds`. The daemon carries the start on alone, so a start cut off after that ask (the wait run
+   out, the `orchestrator` process or the gateway request ended) still starts the CLI: the answer may say it didn't, and
+   the CLI lists on the next mesh read anyway (found in M.ORCH-T5328);
 4. the answer, `PeerStart`, names the session and agent started or the peer's refusal, masked before it is shown
    (M.ORCH-T3536), and a mesh read follows so the CLI lists.
 Opening it here is `cmd.mesh.openPeerTab` (M.ORCH-T4077, the SideBar form of M.ORCH-T3488): a tab with id `gateway/session`
@@ -894,8 +898,10 @@ An older gateway lists neither and nothing breaks: `GatewayClient` and `WallSess
 **4. What uses them.** Core's `NoticesFeed` (M.ORCH-T4055) counts this machine's asking badges and every online peer's
 asking sessions (`gateway/id`) into the waiting slice, longest wait first (`WaitingClis`, M.ORCH-T3500), which drives
 SideBar's waiting notices and Ctrl+J. `TabsFeed` and `SidebarRules` turn `asking` into a tab's Waiting on you and read
-`paced` as busy. `WallSession` keeps `AskingText` and `PacedWord` ("Held by pace until <local time>"); no SideBar view
-draws those two yet.
+`paced` as busy. `WallSession` keeps `AskingText` and `PacedWord` ("Held by pace until <local time>"), which reach the
+renderer as a CLI's `askingText` and `heldText` (M.ORCH-T5008, M.ORCH-T5009): the sidebar's `LeafRow` shows the asking
+text as its Reply label and both in its tooltip, with a held mark (`CliStateMarks`); `LoginTabs` adds both to a tab's
+tooltip; a `WallTile` that needs you shows what it asks; and `toastBridge` puts the asking text in the waiting toast.
 
 **5. What stays machine-local.** Which CLI a window shows, its open modal, and which peer tabs it opened or closed
 (`PeerTabSet`) are that window's own (section j). The CLI's process, CliHost, scrollback, hooks, session state file and
@@ -1249,8 +1255,8 @@ and migration come first. There is no authority machine and no failover to build
   CLI as a tab (`cmd.mesh.openPeerTab`, M.ORCH-T4077; mirrored unasked, M.ORCH-T4181), leaves a peer's login "+ Add" off
   (a CLI starts from its machine's own UI, M.ORCH-T5010), lists waiting CLIs here and on every peer longest first
   (M.ORCH-T4055, M.ORCH-T3500) for its notices and Ctrl+J, and tiles every node's CLIs on the Team Wall (M.ORCH-T3738,
-  M.ORCH-T4072). New CLI starts on this machine only (M.ORCH-T4891). Not drawn in SideBar yet: the asking text and Held by
-  pace. The WPF status strip and WPF wall (M.ORCH-T3497, M.ORCH-T3503 to M.ORCH-T3510) were won't do.
+  M.ORCH-T4072). New CLI starts on this machine only (M.ORCH-T4891). The sidebar, tabs, wall and toasts draw the asking text,
+  and the sidebar and tabs Held by pace (M.ORCH-T5008, M.ORCH-T5009). The WPF status strip and WPF wall (M.ORCH-T3497, M.ORCH-T3503 to M.ORCH-T3510) were won't do.
 
 ## Owner decisions (2026-12-02)
 
