@@ -174,6 +174,10 @@ internal sealed record LaunchResult(bool Ok, string Output, bool NotSupported = 
     public string? Session { get; init; }
     public string? Agent { get; init; }
     public int? Pid { get; init; }
+
+    /// <summary>A start whose wait ended (the caller went away, or the host's limit passed) before the CLI answered: the daemon's
+    /// start goes on, so it may still open a CLI nobody was told of; neither started nor failed (M.ORCH-T5338).</summary>
+    public bool Unconfirmed { get; init; }
 }
 
 /// <summary>Starts and stops CLIs on this host for <c>POST /sessions</c> and <c>DELETE /sessions/{id}</c> (hub phase 2).</summary>
@@ -236,6 +240,8 @@ internal sealed class OrchestratorLauncher(MemberSessionLauncher? members = null
         }
         if (plan.Kind != TermLaunchKind.HostUser) return new LaunchResult(false, plan.Why ?? "Not started.");
         var (code, output) = await TicketsRunner.RunStartAsync(repo, login, ct, plan.Peer, prompt).ConfigureAwait(false);
+        if (code is 124 or 130)
+            return new LaunchResult(false, output + " The start may still finish on this host; check its sessions before starting again.") { Unconfirmed = true };
         var started = TermStartedLine.Parse(output);
         return new LaunchResult(code == 0, output) { Session = started?.Session, Agent = started?.Agent, Pid = started?.Pid };
     }

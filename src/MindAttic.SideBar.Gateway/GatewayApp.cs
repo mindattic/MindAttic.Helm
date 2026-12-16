@@ -1138,7 +1138,7 @@ internal static partial class GatewayApp
                 g.Log.Write($"start {repo} on {login}{said} for {who.Subject} {by}from {from} ({plan.Kind})");
                 var result = await g.Launcher.StartAsync(repo!, login, plan, prompt, http.RequestAborted).ConfigureAwait(false);
                 g.Audit.Write(Record(g, TermGatewayAudit.Start, who.Subject, result.Session ?? "", GatewayScopes.Interact, from,
-                    detail: $"{by}{repo} on {login}{said}: {(result.Ok ? "started" : result.NotSupported ? "not supported" : "failed")}"));
+                    detail: $"{by}{repo} on {login}{said}: {(result.Ok ? "started" : result.NotSupported ? "not supported" : result.Unconfirmed ? "unconfirmed (the wait ended; the start may still finish)" : "failed")}"));
                 return Results.Json(new StartResponse(result.Ok ? 0 : 1, g.Secrets.MaskText(result.Output), result.Session, result.Agent, result.Pid, result.Ok && prompt is not null),
                     statusCode: result.Ok ? StatusCodes.Status200OK : result.NotSupported ? StatusCodes.Status501NotImplemented : StatusCodes.Status502BadGateway);
             }
