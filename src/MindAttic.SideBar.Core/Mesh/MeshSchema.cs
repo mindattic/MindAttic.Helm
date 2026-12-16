@@ -18,7 +18,7 @@ namespace MindAttic.SideBar.Mesh;
 public static class MeshSchema
 {
     /// <summary>The schema this build needs; one more with every change to <see cref="Script"/>.</summary>
-    public const int Version = 17;
+    public const int Version = 18;
 
     /// <summary>The oldest schema this build still runs on: version 2 (M.ORCH-T2615) only adds <c>mesh_members.display_name</c>
     /// and <c>mesh_machine_stats</c>, version 3 (M.ORCH-T2624) <c>mesh_pins</c>, which a node on an older database goes
@@ -45,7 +45,9 @@ public static class MeshSchema
     /// with the <c>mesh_members</c> owner trigger made again to cover it, which an older build neither writes nor reads and this build
     /// on an older database goes without (a node's OS reads as unknown), and version 17 (<see cref="MeshLogins.PlanSchemaVersion"/>,
     /// M.ORCH-T5329) a nullable <c>plan_name</c> column on <c>mesh_logins</c>, which an older build neither writes nor reads and this
-    /// build on an older database goes without (a peer's account kinds read as unknown).</summary>
+    /// build on an older database goes without (a peer's account kinds read as unknown), and version 18 (M.ORCH-T5366) the <c>seat</c> column
+    /// on the shared <c>members</c> table, which an older build neither writes nor reads and this build on an older database goes without
+    /// (every member reads as a Team seat, and none can be set to not be one).</summary>
     public const int Required = 1;
 
     /// <summary>The one line a node whose shared database is behind this build shows and logs.</summary>
@@ -85,6 +87,7 @@ public static class MeshSchema
         yield return Exec(MeshRepoPushes.Schema);
         foreach (var t in OrchestratorServer.Tables.Where(t => MeshOrgTables.Tables.Contains(t.Table) && t.Table != Sessions.AgentBook.Table))
             yield return OrgTable(t);
+        yield return Exec("IF COL_LENGTH(N'dbo.members', N'seat') IS NULL ALTER TABLE dbo.members ADD seat BIGINT NOT NULL DEFAULT 1;");
         yield return Exec(MeshOwners.Schema);
         yield return Exec(MeshUiState.Schema);
         yield return OrgTable(OrchestratorServer.Tables.Single(t => t.Table == Sessions.AgentBook.Table));

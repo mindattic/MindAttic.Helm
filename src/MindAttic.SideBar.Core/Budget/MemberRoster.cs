@@ -275,8 +275,13 @@ public static class MemberRoster
     private static string Key(string email) =>
         AccountDirs.Normalize(email) ?? throw new ArgumentException($"\"{email}\" isn't an email address.");
 
+    /// <summary>Whether <c>members</c> has its <c>seat</c> column (M.ORCH-T5366): always on SQLite, and on a SQL Server once the
+    /// shared schema is at <see cref="Mesh.MeshSchema.Version"/> 18; a database behind that reads every member as a seat.</summary>
+    private static bool HasSeat(DbConnection connection, DbTransaction? tx) =>
+        !Sql.IsServer(connection) || Sql.Scalar(connection, tx, "SELECT COL_LENGTH(N'members', N'seat');") is not (null or DBNull);
+
     private static List<Member> Rows(DbConnection connection, DbTransaction? tx) =>
-        Sql.Read(connection, tx, "SELECT email, name, role, tier, status, joined_at, updated_at, alias, seat FROM members ORDER BY email;", r => new Member
+        Sql.Read(connection, tx, $"SELECT email, name, role, tier, status, joined_at, updated_at, alias, {(HasSeat(connection, tx) ? "seat" : "1")} FROM members ORDER BY email;", r => new Member
         {
             Email = r.GetString(0),
             Name = Sql.OptionalText(r, 1),
@@ -289,10 +294,18 @@ public static class MemberRoster
             Seat = Sql.Int(r, 8) != 0,
         });
 
-    private static void Upsert(DbConnection connection, DbTransaction tx, Member m) =>
-        Sql.Upsert(connection, tx, "members", ["email"],
+    private static void Upsert(DbConnection connection, DbTransaction tx, Member m)
+    {
+        (string, object?)[] columns =
+        [
             ("email", m.Email), ("name", m.Name), ("role", m.Role), ("tier", m.Tier), ("status", m.Status),
-            ("joined_at", Epoch(m.JoinedUtc)), ("updated_at", Epoch(m.UpdatedUtc)), ("alias", m.Alias), ("seat", m.Seat ? 1 : 0));
+            ("joined_at", Epoch(m.JoinedUtc)), ("updated_at", Epoch(m.UpdatedUtc)), ("alias", m.Alias),
+        ];
+        if (HasSeat(connection, tx)) columns = [.. columns, ("seat", m.Seat ? 1 : 0)];
+        else if (!m.Seat)
+            throw new InvalidOperationException($"The shared database is behind this build (no members.seat): {Mesh.MeshSchema.UpdateNotice}, then set {m.Email}'s seat again.");
+        Sql.Upsert(connection, tx, "members", ["email"], columns);
+    }
 
     private static double Epoch(DateTime utc) => (utc - DateTime.UnixEpoch).TotalSeconds;
 
