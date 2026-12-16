@@ -191,6 +191,15 @@ body {
   font-weight: var(--ma-font-weight-semibold);
 }
 
+/* M.ORCH-T4992: a capacity line under the bars (RAM total and free, CLIs against fits, an account's kind). */
+.orch-resources__capacity {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .orch-resources__where {
   font-weight: normal;
 }

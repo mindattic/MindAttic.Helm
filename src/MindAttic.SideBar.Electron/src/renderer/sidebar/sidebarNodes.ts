@@ -1,7 +1,7 @@
 import type { StateOf } from "@mindattic/electron-bridge/contract";
 import type { TreeNode } from "@mindattic/electron-react";
 import type contract from "@mindattic/orchestrator-contract";
-import { chatsOn, type ChatRow } from "../dialogs/newCli";
+import { chatsOn, isApiKey, type ChatRow } from "../dialogs/newCli";
 import type { TabsSlice } from "../tabs/tabStrip";
 import { orderClis } from "./cliPrefs";
 
@@ -65,6 +65,42 @@ export function resourceBars(machine: SidebarMachine, stats: HostStatsSlice | un
     : [];
 }
 
+/** An account's kind from the plan its sign-in names (M.ORCH-T4992): "Team · Max" is a Team seat, then Ultra, Max or Pro; the
+ * API key is "API key"; null when no plan is named. */
+export function accountKind(email: string, plan: string | null | undefined): string | null {
+  if (isApiKey(email)) return "API key";
+  if (!plan) return null;
+  if (/team/i.test(plan)) return "Team seat";
+  if (/ultra/i.test(plan)) return "Ultra";
+  if (/max/i.test(plan)) return "Max";
+  return plan;
+}
+
+/** A machine's capacity at a glance (M.ORCH-T4992): its RAM total and free, the CLIs running there against what its admission
+ * still fits (its mesh_resources row's fits; left out outside a mesh), and each account signed in there with its kind. */
+export function capacityLines(
+  machine: SidebarMachine,
+  stats: HostStatsSlice | undefined,
+  planOf: (email: string) => string | null | undefined = () => undefined,
+): string[] {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const node = stats?.nodes.find((n) => same(n.machine, machine.name) || same(n.machine, machine.nodeId));
+  const lines: string[] = [];
+  const free = machine.isThis ? (stats?.ramFreeGb ?? null) : (node?.ramFreeGb ?? null);
+  const used = machine.isThis ? (stats?.ramUsedPercent ?? null) : (node?.ramUsedPercent ?? null);
+  const total =
+    node && node.ramTotalGb > 0 ? node.ramTotalGb : free !== null && used !== null && used < 100 ? (free * 100) / (100 - used) : null;
+  if (free !== null) lines.push(`RAM ${total === null ? "" : `${total.toFixed(1)} GB total · `}${free.toFixed(1)} GB free`);
+  const running = machine.logins.reduce((n, login) => n + login.clis.filter((cli) => cli.kind === "terminal").length, 0);
+  const fits = node?.admissionFits ?? null;
+  lines.push(`${String(running)} CLI${running === 1 ? "" : "s"} running${fits === null ? "" : ` · room for ${String(Math.max(0, fits))} more`}`);
+  for (const login of machine.logins.filter((l) => l.signedInThere)) {
+    const kind = accountKind(login.email, planOf(login.email));
+    lines.push(kind ? `${login.name} · ${kind}` : login.name);
+  }
+  return lines;
+}
+
 /** A bar's band, as Core's LoginCardsModel.BandOf: high from 67% used, mid from 34%. */
 export const usedBand = (usedPercent: number | null): "high" | "mid" | "low" =>
   usedPercent !== null && usedPercent >= 67 ? "high" : usedPercent !== null && usedPercent >= 34 ? "mid" : "low";
@@ -108,7 +144,9 @@ export type SidebarRow =
   | { readonly kind: "resources"; readonly machine: SidebarMachine }
   // M.ORCH-T5129: grouped by repo, this machine's CLIs list under a heading per repo.
   | { readonly kind: "repoGroup"; readonly machine: SidebarMachine; readonly repo: string; readonly count: number }
-  | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bars: readonly ResourceBar[] };
+  | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bars: readonly ResourceBar[] }
+  // M.ORCH-T4992: one capacity line under the bars: RAM total and free, CLIs against admission fits, or a signed-in account's kind.
+  | { readonly kind: "capacity"; readonly machine: SidebarMachine; readonly text: string };
 
 export type SidebarNode = TreeNode<SidebarRow>;
 
@@ -134,10 +172,20 @@ export const BARS_PER_RESOURCE_ROW = 2;
 /** This machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
  * (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room (one row for every
  * BARS_PER_RESOURCE_ROW bars), after its users; none for another machine, whose figures can't be read reliably yet. */
-function resourceNodes(machine: SidebarMachine, stats: HostStatsSlice | undefined): SidebarNode[] {
+function resourceNodes(
+  machine: SidebarMachine,
+  stats: HostStatsSlice | undefined,
+  planOf?: (email: string) => string | null | undefined,
+): SidebarNode[] {
   if (!machine.isThis) return [];
   const bars = resourceBars(machine, stats);
   if (bars.length === 0) return [];
+  const capacity = capacityLines(machine, stats, planOf).map((text, i) => ({
+    key: `${sidebarKeys.resources(machine)}|cap|${String(i)}`,
+    label: text,
+    disabled: true,
+    data: { kind: "capacity" as const, machine, text },
+  }));
   return [
     { key: sidebarKeys.resources(machine), label: "Resources", disabled: true, data: { kind: "resources", machine } },
     ...Array.from({ length: Math.ceil(bars.length / BARS_PER_RESOURCE_ROW) }, (_, i) => {
@@ -149,6 +197,7 @@ function resourceNodes(machine: SidebarMachine, stats: HostStatsSlice | undefine
         data: { kind: "resource" as const, machine, bars: group },
       };
     }),
+    ...capacity,
   ];
 }
 
@@ -250,6 +299,8 @@ export interface SidebarOptions {
   readonly byRepo?: boolean;
   /** Only this person's CLIs on this machine (lower-case email); everyone when null or when they aren't listed. */
   readonly onlyLogin?: string | null;
+  /** A login's plan as its sign-in names it (the logins slice's billing), for the Resources' account kinds (M.ORCH-T4992). */
+  readonly planOf?: (email: string) => string | null | undefined;
 }
 
 /**
@@ -331,7 +382,7 @@ export function sidebarNodes(
             ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
             : loginNode(machine, login, [], [], colourOf(login.email), options),
         ),
-        ...resourceNodes(machine, stats),
+        ...resourceNodes(machine, stats, options.planOf),
       ],
     }));
 }

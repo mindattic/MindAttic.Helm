@@ -125,6 +125,8 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
           ))}
         </span>
       );
+    case "capacity":
+      return <span className="orch-resources__capacity">{row.text}</span>;
     default:
       return <LeafRow row={row} />;
   }
@@ -163,6 +165,7 @@ export function SidebarTree() {
         waitingFirst: prefs.waitingFirst,
         byRepo: prefs.byRepo,
         onlyLogin: prefs.onlyLogin,
+        planOf: (email) => cardOf(logins, email)?.billing,
       }),
     [slice, agents, chats, logins, stats, prefs.pinned, prefs.waitingFirst, prefs.byRepo, prefs.onlyLogin],
   );
