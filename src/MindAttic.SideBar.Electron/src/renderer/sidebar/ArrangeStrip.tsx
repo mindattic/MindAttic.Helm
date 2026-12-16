@@ -20,6 +20,7 @@ import {
   type SavedLayout,
 } from "./layouts";
 import { windowShownOf } from "./sidebarNodes";
+import { useNewCliLite } from "./useNewCliLite";
 
 /**
  * The sidebar's Arrange (M.ORCH-T5118), now just its square in the top bar beside Find and the cog (M.ORCH-T5237): a table-size
@@ -203,12 +204,16 @@ export function SavedLayouts() {
   const tabs = host.useHostState("tabs");
   const tile = host.useHostCall("cmd.cli.tile");
   const open = host.useHostCall("cmd.project.open");
+  const newCliLite = useNewCliLite();
+  const chats = host.useHostState("chats")?.chats;
   const [layouts, setLayouts] = useState<SavedLayout[]>(() => layoutsOf(recall(LAYOUTS_KEY)));
   const [busy, setBusy] = useState<string | undefined>(undefined);
-  const running = runningClis(machines, tabs);
+  const running = runningClis(machines, tabs, chats);
   const latest = useRef(running);
+  const latestChats = useRef(chats);
   useEffect(() => {
     latest.current = running;
+    latestChats.current = chats;
   });
 
   const keep = (next: SavedLayout[]) => {
@@ -241,7 +246,8 @@ export function SavedLayouts() {
     try {
       const kind = providerChoices()?.default ?? OPEN_PROJECT_PROVIDER;
       for (const cli of planRestore(layout, latest.current).start) {
-        if ((await open.call({ login: cli.login, repo: cli.repo, kind })) === false)
+        if (cli.lite === true) await newCliLite(cli.login, cli.repo);
+        else if ((await open.call({ login: cli.login, repo: cli.repo, kind })) === false)
           toast({
             kind: "warning",
             title: "Layouts",
@@ -260,6 +266,7 @@ export function SavedLayouts() {
         toast({ kind: "warning", title: "Layouts", message: "None of its CLIs is running; the log says why." });
         return;
       }
+      await openChatWindowsOf(tabIds, latestChats.current);
       await tile.call({ tabIds, cols: layout.cols, rows: layout.rows });
     } finally {
       setBusy(undefined);

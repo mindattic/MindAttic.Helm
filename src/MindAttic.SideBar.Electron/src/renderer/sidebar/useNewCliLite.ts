@@ -16,9 +16,10 @@ interface PendingLite {
 /**
  * The API key's New CliLite (M.ORCH-T5344): asks for a repo or folder, opens a chat there on provider Lite (ChatHost's
  * in-process Messages loop, billed to the Vault API key) through cmd.cli.new, then shows its chat page once the chats slice
- * lists it, or says it didn't show within newChatWaitMs.
+ * lists it, or says it didn't show within newChatWaitMs. Given `repo` (a saved layout's restore, M.ORCH-T5353) it starts
+ * there without asking and leaves the page where it is. Answers whether it started.
  */
-export function useNewCliLite(): (login: string) => Promise<void> {
+export function useNewCliLite(): (login: string, repo?: string) => Promise<boolean> {
   const start = host.useHostCall("cmd.cli.new");
   const chats = host.useHostState("chats")?.chats;
   const [pending, setPending] = useState<PendingLite>();
@@ -41,19 +42,22 @@ export function useNewCliLite(): (login: string) => Promise<void> {
     };
   }, [pending]);
 
-  return async (login: string) => {
-    const typed = await prompt({
-      title: "New CliLite",
-      label: "Repo or folder",
-      defaultValue: localStorage.getItem(LAST_REPO_KEY) ?? "",
-      confirmLabel: "Start",
-    });
+  return async (login: string, given?: string) => {
+    const typed =
+      given ??
+      (await prompt({
+        title: "New CliLite",
+        label: "Repo or folder",
+        defaultValue: localStorage.getItem(LAST_REPO_KEY) ?? "",
+        confirmLabel: "Start",
+      }));
     const repo = typed?.trim();
-    if (!repo) return;
-    localStorage.setItem(LAST_REPO_KEY, repo);
+    if (!repo) return false;
+    if (given === undefined) localStorage.setItem(LAST_REPO_KEY, repo);
     const before = chatIdsOn(chats ?? [], login);
-    const ok = await start.call({ login, repo, provider: liteProvider, kind: "chat" });
-    if (ok) setPending({ login, before });
-    else toast({ kind: "warning", title: "CliLite not started", message: `${repo} didn't open as a CliLite; the log says why.` });
+    const ok = (await start.call({ login, repo, provider: liteProvider, kind: "chat" })) === true;
+    if (!ok) toast({ kind: "warning", title: "CliLite not started", message: `${repo} didn't open as a CliLite; the log says why.` });
+    else if (given === undefined) setPending({ login, before });
+    return ok;
   };
 }
