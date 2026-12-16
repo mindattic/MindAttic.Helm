@@ -22,7 +22,12 @@ namespace MindAttic.SideBar.Tests;
 public sealed class UiHostTermSocketTests
 {
     private readonly TempDirs temps = new();
-    private readonly FlowRegistry flow = new(FlowOptions.Default);
+    private FlowRegistry flow = null!;
+
+    // Each test its own registry: an earlier test's attach drops its edges only after its socket closed, so one shared across the
+    // fixture could still hold them.
+    [SetUp]
+    public void SetUp() => flow = new(FlowOptions.Default);
 
     [Test]
     public async Task Attach_replays_input_echoes_and_resize_is_forwarded()

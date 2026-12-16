@@ -137,7 +137,8 @@ public sealed class SliceAdapterTests
             Assert.That(state.Get<LoginsSlice>(OrchestratorStatePaths.Logins)!.Logins, Is.Empty);
             Assert.That(state.Get<ChartsSlice>(OrchestratorStatePaths.Charts)!.Charts, Is.Empty);
             Assert.That(state.Get<PresenceSlice>(OrchestratorStatePaths.Presence)!.Viewers, Is.Empty);
-            Assert.That(state.Get<SidebarSlice>(OrchestratorStatePaths.Sidebar)!.Machines, Is.Empty);
+            Assert.That(state.Get<SidebarSlice>(OrchestratorStatePaths.Sidebar)!.Machines.Select(m => (m.IsThis, m.Logins.Count)),
+                Is.EqualTo(new[] { (true, 0) }));
             Assert.That(state.Get<AssignedSlice>(OrchestratorStatePaths.Assigned)!.Logins, Is.Empty);
             Assert.That(state.Get<AgentsSlice>(OrchestratorStatePaths.Agents)!.Logins, Is.Empty);
             Assert.That(state.Get<ReposSlice>(OrchestratorStatePaths.Repos)!.Repos, Is.Empty);
@@ -166,6 +167,8 @@ public sealed class SliceAdapterTests
         model.Billing.Say("Switched", DateTime.UtcNow);
         model.Logins.Update([CoreLogins.LoginCardsModel.Card("a@example.com", "A", "#123456", null, DateTime.UtcNow, true, false, false, "Team")],
             [new CoreLogins.LoginChart("a@example.com", null, null, 98, 90)]);
+        // The sidebar feed rebuilds this machine's section from the logins change on the scheduler; the fixture's goes in after it.
+        await Task.Delay(300);
         model.Sidebar.Update(new CoreSidebar.SidebarMachine("Here", "n1", true, true,
             [new("a@example.com", "A", true, true, true, false, false, false, true,
                 [new("t1", "Repo", CoreTabs.TabState.Busy, CoreTabs.TabKind.Terminal)])]), []);
@@ -292,8 +295,11 @@ public sealed class SliceAdapterTests
         var dir = temps.New();
         builder.Services.AddSingleton(new DashboardModel(new ThreadPoolUiScheduler(), new JsonStore(Path.Combine(dir, "store")), new OrchestratorOptions { WorkspaceRoot = dir })
         {
-            // The logins feed UiHost starts would otherwise read this machine's real logins over the ones a test puts in.
-            ReadLoginCards = _ => null,
+            // The feeds UiHost starts would otherwise read this machine's real logins, mesh, notices and status over the ones a test
+            // puts in: on a machine in a mesh the sidebar gained its peers' sections.
+            ReadLoginCards = _ => null, ReadMesh = static _ => null, ReadTabs = static (_, _) => null, ReadHostStatus = static (_, _) => null,
+            ReadNotices = static (_, _) => null, ReadInbox = static (_, _) => null, ReadConsents = static _ => [], ReadPresence = static _ => null,
+            FollowStatus = static (_, _) => Task.CompletedTask,
         });
         var app = builder.Build();
         app.MapElectronHost();
