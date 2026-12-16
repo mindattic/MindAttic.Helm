@@ -5,7 +5,7 @@ import { providerChoices } from "../app/providers";
 import { OPEN_PROJECT_PROVIDER } from "../dialogs/openProject";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
-import { terminalTabsOf } from "./LoginMenu";
+import { openChatWindowsOf, tileTabsOf } from "./LoginMenu";
 import { arrangeOrder, type GridSize } from "./arrange";
 import "./arrangeGrid.css";
 import { cliPrefs, withPins } from "./cliPrefs";
@@ -31,8 +31,9 @@ import { windowShownOf } from "./sidebarNodes";
 export function ArrangeSquare() {
   const machines = host.useHostState("sidebar")?.machines;
   const tabs = host.useHostState("tabs");
+  const chats = host.useHostState("chats")?.chats;
   const tile = host.useHostCall("cmd.cli.tile");
-  const tabIds = terminalTabsOf(machines);
+  const tabIds = tileTabsOf(machines, chats);
   /** `quiet`: a re-arrange SideBar does itself (the pin, M.ORCH-T5304) says nothing when there's nothing to place. */
   const arrange = async (cols: number, rows: number, quiet = false) => {
     const { pinned } = cliPrefs();
@@ -52,6 +53,7 @@ export function ArrangeSquare() {
       return;
     }
     remember(LAST_GRID_KEY, JSON.stringify({ cols, rows }));
+    await openChatWindowsOf(order, chats);
     const placed = await tile.call(withPins({ tabIds: order, cols, rows }, pinned));
     if (!quiet && (typeof placed !== "number" || placed === 0))
       toast({ kind: "warning", title: "Arrange", message: "No CLI window could be placed; the log says why." });

@@ -8,7 +8,7 @@ import type { HostInfo, HostShell } from "../hostInfo";
 import type { NewCliParams } from "../dialogs/newCli";
 import { orchestratorNative } from "../native";
 import { withPins } from "../sidebar/cliPrefs";
-import { terminalTabsOf } from "../sidebar/LoginMenu";
+import { openChatWindowsOf, tileTabsOf } from "../sidebar/LoginMenu";
 import { carryOut } from "./hostInstruction";
 import { hostShellParams } from "./hostShells";
 import { shownTabId } from "./keymap";
@@ -208,6 +208,7 @@ export function MainMenuHost() {
   const { call: newCli } = host.useHostCall("cmd.cli.new");
   const { call: tile } = host.useHostCall("cmd.cli.tile");
   const machines = host.useHostState("sidebar")?.machines;
+  const chats = host.useHostState("chats")?.chats;
   const loadProviders = useCallback(async () => {
     const answer = await listProviders({});
     if (answer) setProviderChoices(answer);
@@ -250,8 +251,12 @@ export function MainMenuHost() {
       projectSettings: (tabId) => projectSettings({ tabId }),
       newCli: (params) => newCli(params).then((ok) => ok === true),
       tileAll: () => {
-        const tabIds = terminalTabsOf(machines);
-        return tabIds.length === 0 ? Promise.resolve(0) : tile(withPins({ tabIds })).then((n) => (typeof n === "number" ? n : 0));
+        const tabIds = tileTabsOf(machines, chats);
+        return tabIds.length === 0
+          ? Promise.resolve(0)
+          : openChatWindowsOf(tabIds, chats)
+              .then(() => tile(withPins({ tabIds })))
+              .then((n) => (typeof n === "number" ? n : 0));
       },
       root: workspaceRootOf(projects?.projects.filter((p) => !p.notCloned).map((p) => p.path) ?? []),
     };
@@ -259,6 +264,6 @@ export function MainMenuHost() {
     return () => {
       if (calls === own) calls = undefined;
     };
-  }, [roadmap, ticketsApp, daemon, saveAll, toChats, loadAll, vault, setDefault, setModel, loadProviders, projectSettings, newCli, tile, machines, projects]);
+  }, [roadmap, ticketsApp, daemon, saveAll, toChats, loadAll, vault, setDefault, setModel, loadProviders, projectSettings, newCli, tile, machines, chats, projects]);
   return null;
 }
