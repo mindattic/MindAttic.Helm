@@ -32,7 +32,12 @@ test.use({
   appName: "Orchestrator",
   fakeHostOptions: {
     state: { logins, projects },
-    methods: { "cmd.project.open": () => true, "cmd.projects.refresh": () => true },
+    methods: { "cmd.project.open": () => true,
+      "cmd.projects.refresh": () => true,
+      // New Repo: null is made; a string is why not (M.ORCH-T5239).
+      "cmd.project.create": (params: unknown) =>
+        (params as { name?: string }).name === "taken" ? "That repo already exists." : null,
+    },
   },
 });
 
@@ -77,4 +82,30 @@ test("Add opens every ticked repo on the login", async ({ window, fakeHost }) =>
   const call = await fakeHost.calls.waitFor("cmd.project.open");
   expect(call.params).toEqual({ login: "ryan@example.com", repo: "GTFO.EZ", kind: "Claude" });
   await expect(dialog).toBeHidden();
+});
+
+test("New Repo asks only for a name, makes it through cmd.project.create and closes (M.ORCH-T5239)", async ({
+  window,
+  fakeHost,
+}) => {
+  const dialog = await openDialog(window);
+  await expect(dialog.getByRole("textbox", { name: "New repo name" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "New Repo" }).click();
+  const name = dialog.getByRole("textbox", { name: "New repo name" });
+  await expect(name).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
+  await name.fill("Fresh.Repo");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  const call = await fakeHost.calls.waitFor("cmd.project.create");
+  expect(call.params).toMatchObject({ login: "ryan@example.com", name: "Fresh.Repo" });
+  await expect(dialog).toBeHidden();
+});
+
+test("New Repo that the host refuses stays open and says why (M.ORCH-T5239)", async ({ window }) => {
+  const dialog = await openDialog(window);
+  await dialog.getByRole("button", { name: "New Repo" }).click();
+  await dialog.getByRole("textbox", { name: "New repo name" }).fill("taken");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await expect(dialog.getByTestId("open-project-problem")).toHaveText("That repo already exists.");
+  await expect(dialog).toBeVisible();
 });
