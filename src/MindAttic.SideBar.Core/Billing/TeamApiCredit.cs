@@ -21,16 +21,17 @@ public sealed record TeamApiCredit(int StandardSeats, int PremiumSeats, double C
     /// <summary>Whether this cycle's spend was read from Anthropic's bill (a Console org linked and an Admin API key in the Vault).</summary>
     public bool Linked => SpentUsd is not null;
 
-    /// <summary>The API key's node in the sidebar: "$260 credit · $12.34 spent · $247.66 left · next Jan 1", or "not linked".</summary>
+    /// <summary>The API key's node in the sidebar: "$260 credit · $12.34 spent · $247.66 left · next Jan 1, leftover expires", or
+    /// "not linked": what's left of the credit expires when the next one arrives (M.ORCH-T5366).</summary>
     public string Face => (Linked
         ? $"{ApiSpend.Usd(CreditUsd)} credit · {ApiSpend.Usd(SpentUsd!.Value)} spent · {ApiSpend.Usd(LeftUsd!.Value)} left"
         : $"{ApiSpend.Usd(CreditUsd)} credit · not linked / no Admin key") +
-        $" · next {NextDepositUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)}";
+        $" · next {NextDepositUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)}, leftover expires";
 
     /// <summary>One line for <c>orchestrator billing</c> and <c>orchestrator report --detail</c>.</summary>
     public string Line =>
         $"Team API credit: {Face} ({StandardSeats} Standard seat{(StandardSeats == 1 ? "" : "s")}, {PremiumSeats} Premium seat{(PremiumSeats == 1 ? "" : "s")}; " +
-        $"cycle from {CycleStartUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)}, spent before purchased credit)";
+        $"cycle from {CycleStartUtc.ToLocalTime().ToString("MMM d", CultureInfo.InvariantCulture)}, spent before purchased credit; what's left expires when the next credit arrives)";
 
     /// <summary>The month's credit: every seat's amount, capped.</summary>
     public static double Credit(int standardSeats, int premiumSeats, OrchestratorSettings settings) =>
@@ -47,10 +48,10 @@ public sealed record TeamApiCredit(int StandardSeats, int PremiumSeats, double C
         return start.ToUniversalTime();
     }
 
-    /// <summary>The Team seats in <paramref name="members"/>: active members only, never the API key person.</summary>
+    /// <summary>The Team seats in <paramref name="members"/>: active members that hold a Team seat (<see cref="Member.Seat"/>, M.ORCH-T5366), never the API key person.</summary>
     public static (int Standard, int Premium) Seats(IEnumerable<Member> members)
     {
-        var seats = members.Where(m => !ApiKeyPerson.Is(m.Email) && string.Equals(m.Status, MemberRoster.Statuses[0], StringComparison.OrdinalIgnoreCase)).ToList();
+        var seats = members.Where(m => m.Seat && !ApiKeyPerson.Is(m.Email) && string.Equals(m.Status, MemberRoster.Statuses[0], StringComparison.OrdinalIgnoreCase)).ToList();
         return (seats.Count(m => string.Equals(m.Tier, "standard", StringComparison.OrdinalIgnoreCase)),
                 seats.Count(m => string.Equals(m.Tier, "premium", StringComparison.OrdinalIgnoreCase)));
     }

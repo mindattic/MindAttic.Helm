@@ -286,7 +286,8 @@ public sealed class OrchestratorServer(string connectionString)
             """, null),
         ("members", """
             email nvarchar(450) NOT NULL PRIMARY KEY, name nvarchar(max) NULL, role nvarchar(64) NOT NULL, tier nvarchar(64) NOT NULL,
-            status nvarchar(64) NOT NULL, joined_at float NOT NULL, updated_at float NOT NULL, alias nvarchar(max) NULL
+            status nvarchar(64) NOT NULL, joined_at float NOT NULL, updated_at float NOT NULL, alias nvarchar(max) NULL,
+            seat bigint NOT NULL DEFAULT 1
             """, null),
         ("usage_samples", """
             at nvarchar(64) NOT NULL, "percent" float NOT NULL, reset nvarchar(64) NOT NULL, window_fresh bigint NOT NULL,
@@ -404,8 +405,8 @@ public sealed class OrchestratorServer(string connectionString)
     /// <c>agents</c> (M.ORCH-T1742); 9, <c>assignments.agent</c> (M.ORCH-T1743); 10, <c>assignments.role</c> (M.ORCH-T1746);
     /// 11, <c>agent_messages</c> (M.ORCH-T1745); 12, <c>members.alias</c> (M.ORCH-T2221); 13, <c>usage_samples.account</c>, each
     /// reading keyed by its time and its login (M.ORCH-T3112); 14, the machine-keyed tables (<see cref="MachineTables"/>) and
-    /// <c>agent_messages.machine</c> (M.ORCH-T5094).</summary>
-    public const int SchemaVersion = 14;
+    /// <c>agent_messages.machine</c> (M.ORCH-T5094); 15, <c>members.seat</c> (M.ORCH-T5366).</summary>
+    public const int SchemaVersion = 15;
 
     /// <summary>The changes to tables already there, one step per version past 1, as SQLite's migrations add them: a column
     /// added to a table there is one more step here (an <c>ALTER TABLE ... ADD</c>, also added to its <see cref="Tables"/> row so
@@ -445,6 +446,7 @@ public sealed class OrchestratorServer(string connectionString)
                 EXEC (N'CREATE INDEX agent_messages_to ON agent_messages (machine, to_agent, read_utc);');
             END
             """),
+        ("members", "IF COL_LENGTH(N'members', N'seat') IS NULL ALTER TABLE members ADD seat bigint NOT NULL DEFAULT 1;"), // 15: whether a member holds a Team seat (M.ORCH-T5366)
     ];
 
     private void EnsureSchema(SqlConnection connection)

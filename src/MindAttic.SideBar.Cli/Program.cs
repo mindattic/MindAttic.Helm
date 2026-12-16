@@ -260,7 +260,7 @@ internal static class CliApp
                 m.SetDescription("The organization's members (orchestrator.db): name, email, role, tier, status, and whether each has signed in here; the dashboard has a tab for each.");
                 m.SetDefaultCommand<MembersCommand>();
                 m.AddCommand<MembersAddCommand>("add").WithDescription("Add a member: add <email> --name \"<name>\" --role primary-owner|owner|admin|member --tier premium|standard [[--status active|pending]].");
-                m.AddCommand<MembersSetCommand>("set").WithDescription("Change a member: set <email> with any of --name, --role, --tier, --status active|pending (--name \"\" clears the name).");
+                m.AddCommand<MembersSetCommand>("set").WithDescription("Change a member: set <email> with any of --name, --role, --tier, --status active|pending, --seat yes|no (--name \"\" clears the name).");
                 m.AddCommand<MembersRemoveCommand>("remove").WithDescription("Remove a member from the roster: remove <email>. To delete a login entirely (its tabs and login folder too), use the dashboard's Settings > Users.");
             });
             // The global /org and /organization commands run these (M.ORCH-T686); each is a command above, a member named any way.
@@ -277,7 +277,7 @@ internal static class CliApp
                     m.SetDescription("The members, as orchestrator members lists them; add, set and remove change them.");
                     m.SetDefaultCommand<MembersCommand>();
                     m.AddCommand<MembersAddCommand>("add").WithDescription("Add a member: add <email> --name \"<name>\" --role primary-owner|owner|admin|member --tier premium|standard [[--status active|pending]].");
-                    m.AddCommand<MembersSetCommand>("set").WithDescription("Change a member: set <email> with any of --name, --role, --tier, --status.");
+                    m.AddCommand<MembersSetCommand>("set").WithDescription("Change a member: set <email> with any of --name, --role, --tier, --status, --seat yes|no.");
                     m.AddCommand<MembersRemoveCommand>("remove").WithDescription("Remove a member from the roster: remove <email>. To delete a login entirely (its tabs and login folder too), use the dashboard's Settings > Users.");
                 });
                 o.AddCommand<OrgStartCommand>("start").WithDescription("Start a CLI in <repo> on a member's login (orchestrator start <repo> --account <their email>).");

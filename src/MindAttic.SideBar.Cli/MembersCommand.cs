@@ -44,7 +44,7 @@ internal sealed class MembersCommand : Command<MembersCommand.Settings>
         {
             Console.WriteLine(JsonSerializer.Serialize(members.Select(m => new
             {
-                m.Email, m.Name, m.Alias, m.Role, m.Tier, m.Status, m.JoinedUtc, m.UpdatedUtc,
+                m.Email, m.Name, m.Alias, m.Role, m.Tier, m.Seat, m.Status, m.JoinedUtc, m.UpdatedUtc,
                 SignedInHere = accounts.ContainsKey(m.Email) || own.Contains(m.Email),
                 SignedInOwnLogin = own.Contains(m.Email),
                 SignedInFallbackLogin = accounts.ContainsKey(m.Email),
@@ -64,7 +64,7 @@ internal sealed class MembersCommand : Command<MembersCommand.Settings>
         }
         var now = DateTime.UtcNow;
         if (scope.Scoped) AnsiConsole.MarkupLine($"[bold]{Markup.Escape(scope.Org.Name)}[/]");
-        var table = new Table().Border(TableBorder.Rounded).AddColumns("Name", "Email", "Alias", "Role", "Tier", "Status", "Signed in here");
+        var table = new Table().Border(TableBorder.Rounded).AddColumns("Name", "Email", "Alias", "Role", "Tier", "Team seat", "Status", "Signed in here");
         foreach (var m in members)
             table.AddRow(
                 m.Name is { } name ? Markup.Escape(name) : "[grey]—[/]",
@@ -72,6 +72,7 @@ internal sealed class MembersCommand : Command<MembersCommand.Settings>
                 m.Alias is { } alias ? Markup.Escape(alias) : "[grey]—[/]",
                 Markup.Escape(m.Role),
                 Markup.Escape(m.Tier),
+                m.Seat ? "yes" : "[grey]no[/]",
                 m.Status == "active" ? m.Status : $"[yellow]{Markup.Escape(m.Status)}[/]",
                 SignedInCell(own.Contains(m.Email), accounts.TryGetValue(m.Email, out var at), at, now, locked.Contains(m.Email)));
         AnsiConsole.Write(table);
@@ -114,7 +115,7 @@ internal sealed class MembersCommand : Command<MembersCommand.Settings>
     }
 
     internal static string Describe(Member m) =>
-        $"[bold]{Markup.Escape(m.DisplayName ?? m.Email)}[/] [grey]{Markup.Escape(m.Email)}[/]: {Markup.Escape(m.Role)}, {Markup.Escape(m.Tier)}, {Markup.Escape(m.Status)}";
+        $"[bold]{Markup.Escape(m.DisplayName ?? m.Email)}[/] [grey]{Markup.Escape(m.Email)}[/]: {Markup.Escape(m.Role)}, {Markup.Escape(m.Tier)}, {Markup.Escape(m.Status)}{(m.Seat ? "" : ", not a Team seat")}";
 
     /// <summary>Refuses (in red) a change to a member whose login is another org's than the one worked on.</summary>
     internal static bool InScope(OrgChoice.Scope scope, string email)
@@ -208,18 +209,32 @@ internal sealed class MembersSetCommand : Command<MembersSetCommand.Settings>
         [CommandOption("--alias <ALIAS>")]
         [Description("A short display name for <who> lookups, when the email's part before the @ clashes with another member's; \"\" clears it.")]
         public string? Alias { get; init; }
+
+        [CommandOption("--seat <SEAT>")]
+        [Description("yes or no: whether the member holds one of the Team plan's seats, which earn its monthly API credit (no for a login with its own subscription).")]
+        public string? Seat { get; init; }
     }
 
     public override int Execute(CommandContext context, Settings settings)
     {
-        if (settings is { Name: null, Role: null, Tier: null, Status: null, Alias: null })
+        if (settings is { Name: null, Role: null, Tier: null, Status: null, Alias: null, Seat: null })
         {
-            AnsiConsole.MarkupLine("[red]Nothing to change: give --name, --role, --tier, --status or --alias.[/]");
+            AnsiConsole.MarkupLine("[red]Nothing to change: give --name, --role, --tier, --status, --alias or --seat.[/]");
             return 1;
         }
         if (OrgChoice.Resolve(settings.Org) is not { } scope || !MembersCommand.InScope(scope, settings.Email)) return 1;
+        bool? seat = null;
+        if (settings.Seat is not null)
+        {
+            seat = settings.Seat.Trim().ToLowerInvariant() switch { "yes" or "true" or "y" or "1" => true, "no" or "false" or "n" or "0" => false, _ => null };
+            if (seat is null)
+            {
+                AnsiConsole.MarkupLine($"[red]\"{Markup.Escape(settings.Seat)}\" isn't a --seat: yes or no.[/]");
+                return 1;
+            }
+        }
         return MembersCommand.Change(() => MembersCommand.Describe(
-            MemberRoster.Set(MembersCommand.Db(), settings.Email, settings.Name, settings.Role, settings.Tier, settings.Status, DateTime.UtcNow, unique: true, alias: settings.Alias)) + ".");
+            MemberRoster.Set(MembersCommand.Db(), settings.Email, settings.Name, settings.Role, settings.Tier, settings.Status, DateTime.UtcNow, unique: true, alias: settings.Alias, seat: seat)) + ".");
     }
 }
 

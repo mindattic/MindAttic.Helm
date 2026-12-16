@@ -800,6 +800,11 @@ public sealed class OrchestratorDb(string path)
         ALTER TABLE usage_samples_rebuilt RENAME TO usage_samples;
         CREATE UNIQUE INDEX usage_samples_key ON usage_samples (at, IFNULL(account, ''));
         """,
+        // 25: whether a member holds one of the Team plan's seats (M.ORCH-T5366; see MemberRoster, TeamApiCredit): 1 yes, 0 no.
+        // A login on the roster that isn't a seat (its own subscription) earns no Team API credit. Rows already there are seats.
+        """
+        ALTER TABLE members ADD COLUMN seat INTEGER NOT NULL DEFAULT 1;
+        """,
     ];
 
     /// <summary>State rows rewritten every daemon tick or dashboard minute, left out of the dump so they don't produce a

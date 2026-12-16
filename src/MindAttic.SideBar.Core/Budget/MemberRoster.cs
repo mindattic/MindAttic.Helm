@@ -26,6 +26,9 @@ public sealed record Member
     public string Tier { get; init; } = MemberRoster.Tiers[0];
     /// <summary>One of <see cref="MemberRoster.Statuses"/>: active once joined, pending while invited.</summary>
     public string Status { get; init; } = MemberRoster.Statuses[0];
+    /// <summary>Whether the member holds one of the Team plan's seats (M.ORCH-T5366): a login on the roster with its own
+    /// subscription is not one, and earns no Team API credit (<see cref="Billing.TeamApiCredit"/>). Yes unless said otherwise.</summary>
+    public bool Seat { get; init; } = true;
     /// <summary>When the member was added.</summary>
     public DateTime JoinedUtc { get; init; }
     /// <summary>When the member's row last changed.</summary>
@@ -139,7 +142,7 @@ public static class MemberRoster
     /// is refused (<see cref="Clash"/>); keeping its own name or alias, or changing only its role, tier or status, never is.</summary>
     /// <exception cref="ArgumentException">An email, role, tier or status that isn't valid.</exception>
     /// <exception cref="InvalidOperationException">Not a member, or (with <paramref name="unique"/>) a name or alias another member answers to.</exception>
-    public static Member Set(OrchestratorDb db, string email, string? name, string? role, string? tier, string? status, DateTime nowUtc, bool unique = false, string? alias = null)
+    public static Member Set(OrchestratorDb db, string email, string? name, string? role, string? tier, string? status, DateTime nowUtc, bool unique = false, string? alias = null, bool? seat = null)
     {
         var key = Key(email);
         Member? result = null;
@@ -150,7 +153,7 @@ public static class MemberRoster
             var was = rows.FirstOrDefault(m => m.Email == key)
                 ?? throw new InvalidOperationException($"{key} isn't a member (orchestrator members add adds one).");
             var next = Check(key, name is null ? was.Name : name, role ?? was.Role, tier ?? was.Tier, status ?? was.Status, alias is null ? was.Alias : alias)
-                with { JoinedUtc = was.JoinedUtc, UpdatedUtc = was.UpdatedUtc };
+                with { Seat = seat ?? was.Seat, JoinedUtc = was.JoinedUtc, UpdatedUtc = was.UpdatedUtc };
             if (next == was) { result = was; return false; }
             if (unique && (!string.Equals(next.Name, was.Name, StringComparison.OrdinalIgnoreCase) || !string.Equals(next.Alias, was.Alias, StringComparison.OrdinalIgnoreCase))
                 && Clash(rows, next, nameOnly: true) is { } clash)
@@ -273,7 +276,7 @@ public static class MemberRoster
         AccountDirs.Normalize(email) ?? throw new ArgumentException($"\"{email}\" isn't an email address.");
 
     private static List<Member> Rows(DbConnection connection, DbTransaction? tx) =>
-        Sql.Read(connection, tx, "SELECT email, name, role, tier, status, joined_at, updated_at, alias FROM members ORDER BY email;", r => new Member
+        Sql.Read(connection, tx, "SELECT email, name, role, tier, status, joined_at, updated_at, alias, seat FROM members ORDER BY email;", r => new Member
         {
             Email = r.GetString(0),
             Name = Sql.OptionalText(r, 1),
@@ -283,12 +286,13 @@ public static class MemberRoster
             JoinedUtc = At(Sql.Real(r, 5)),
             UpdatedUtc = At(Sql.Real(r, 6)),
             Alias = Sql.OptionalText(r, 7),
+            Seat = Sql.Int(r, 8) != 0,
         });
 
     private static void Upsert(DbConnection connection, DbTransaction tx, Member m) =>
         Sql.Upsert(connection, tx, "members", ["email"],
             ("email", m.Email), ("name", m.Name), ("role", m.Role), ("tier", m.Tier), ("status", m.Status),
-            ("joined_at", Epoch(m.JoinedUtc)), ("updated_at", Epoch(m.UpdatedUtc)), ("alias", m.Alias));
+            ("joined_at", Epoch(m.JoinedUtc)), ("updated_at", Epoch(m.UpdatedUtc)), ("alias", m.Alias), ("seat", m.Seat ? 1 : 0));
 
     private static double Epoch(DateTime utc) => (utc - DateTime.UnixEpoch).TotalSeconds;
 
