@@ -20,11 +20,11 @@ import {
   waitingCountFrom,
 } from "../src/shared/tray.ts";
 
-void test("the tray menu is WPF's: Show, New CLI, Restart Daemon, then Exit", () => {
+void test("the tray menu is WPF's: Show, New CLI, Restart Daemon, then Redeploy and Exit (M.ORCH-T5308)", () => {
   const items = trayMenu();
   assert.deepEqual(
     items.map((item) => item.label ?? item.type),
-    ["Show", "New CLI…", "Restart Daemon", "separator", "Exit"],
+    ["Show", "New CLI…", "Restart Daemon", "separator", "Redeploy", "Exit"],
   );
   const restart = items.find((item) => item.id === TRAY_IDS.restartDaemon);
   assert.ok(restart);
@@ -42,6 +42,7 @@ void test("the menu opens with a disabled Daemon line once the state is read, an
     "New CLI…",
     "Restart Daemon",
     "separator",
+    "Redeploy",
     "Exit",
   ]);
   assert.equal(labels(false)[0], "Daemon: down");
@@ -96,6 +97,7 @@ void test("each item maps to its action; New CLI runs the renderer's own command
   assert.deepEqual(trayAction(TRAY_IDS.show), { kind: "show" });
   assert.deepEqual(trayAction(TRAY_IDS.newCli), { kind: "run", command: "orchestrator.newCli" });
   assert.deepEqual(trayAction(TRAY_IDS.exit), { kind: "exit" });
+  assert.deepEqual(trayAction(TRAY_IDS.redeploy), { kind: "redeploy" });
   assert.deepEqual(trayAction(TRAY_IDS.restartDaemon), { kind: "run", command: "orchestrator.daemon.restart" });
   assert.equal(trayAction("something.else"), undefined);
   assert.deepEqual(trayAction(TRAY_IDS.slideCover), { kind: "slideCover" });
@@ -114,6 +116,7 @@ void test("while SideBar is the slide-in, the menu carries the cover checkbox an
       "Dim the desktop behind the sidebar",
       "Slide-in hotkey: Ctrl+Alt+Space (edit…)",
       "separator",
+      "Redeploy",
       "Exit",
     ],
   );
