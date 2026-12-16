@@ -1235,6 +1235,56 @@ public sealed class HookScriptTests
         Assert.That(Gate(new { tool_name = "Edit", tool_input = new { file_path = file }, cwd = uss }).Output, Does.Contain("\"deny\""), "off: back to its own repo");
     }
 
+    // ---- a repo split off from this CLI (M.ORCH-T5332): its messages go to the new CLI ----
+
+    [Test]
+    public void A_message_naming_a_repo_split_off_is_sent_to_the_new_cli_and_not_worked_here()
+    {
+        Directory.CreateDirectory(Marks);
+        File.WriteAllText(Path.Combine(Marks, $"split-{Cli}"), """{"MindAttic.Tickets":"sess-new","UnitySolarSystem":"sess-uss"}""");
+        var asked = Path.Combine(dir, "send-asked.txt");
+        var fake = Path.Combine(dir, "orchestrator.cmd");
+        File.WriteAllText(fake, $"@echo off\r\necho %1 %2 %3> \"{asked}\"\r\nexit /b 0\r\n");
+        var env = new Dictionary<string, string> { ["MINDATTIC_ORCHESTRATOR"] = fake };
+        object Prompt(string prompt) => new { hook_event_name = "UserPromptSubmit", session_id = "sp", prompt, cwd = ws };
+
+        var said = Gate(Prompt("please fix the search in MindAttic.Tickets"), env, AgentGate.ContextScriptName).Output;
+
+        Assert.That(said, Does.Contain("\"block\"").And.Contain("sess-new").And.Contain("MindAttic.Tickets"));
+        Assert.That(File.ReadAllText(asked).Trim(), Is.EqualTo("clis send-keys sess-new"), "sent to the session the split recorded for that repo, not the other one");
+    }
+
+    [Test]
+    public void A_message_naming_no_split_repo_or_several_or_a_command_is_worked_here()
+    {
+        Directory.CreateDirectory(Marks);
+        File.WriteAllText(Path.Combine(Marks, $"split-{Cli}"), """{"MindAttic.Tickets":"sess-new","UnitySolarSystem":"sess-uss"}""");
+        var asked = Path.Combine(dir, "send-asked.txt");
+        var fake = Path.Combine(dir, "orchestrator.cmd");
+        File.WriteAllText(fake, $"@echo off\r\necho sent> \"{asked}\"\r\nexit /b 0\r\n");
+        var env = new Dictionary<string, string> { ["MINDATTIC_ORCHESTRATOR"] = fake };
+        object Prompt(string prompt) => new { hook_event_name = "UserPromptSubmit", session_id = "sp", prompt, cwd = ws };
+
+        foreach (var text in new[] { "tidy the docs here", "compare MindAttic.Tickets with UnitySolarSystem", "/goal ship MindAttic.Tickets", "look at MindAttic.Tickets.Desktop" })
+            Assert.That(Gate(Prompt(text), env, AgentGate.ContextScriptName).Output, Does.Not.Contain("\"block\""), text);
+        Assert.That(File.Exists(asked), Is.False, "nothing was sent to another CLI");
+    }
+
+    [Test]
+    public void A_message_for_a_split_repo_that_cant_be_sent_is_worked_here()
+    {
+        Directory.CreateDirectory(Marks);
+        File.WriteAllText(Path.Combine(Marks, $"split-{Cli}"), """{"MindAttic.Tickets":"sess-new"}""");
+        var fake = Path.Combine(dir, "orchestrator.cmd");
+        File.WriteAllText(fake, "@echo off\r\necho no such session\r\nexit /b 2\r\n");
+        var env = new Dictionary<string, string> { ["MINDATTIC_ORCHESTRATOR"] = fake };
+
+        var said = Gate(new { hook_event_name = "UserPromptSubmit", session_id = "sp", prompt = "fix MindAttic.Tickets", cwd = ws }, env, AgentGate.ContextScriptName).Output;
+
+        Assert.That(said, Does.Not.Contain("\"block\""));
+        Assert.That(said, Does.Contain("couldn't be sent there").And.Contain("no such session"));
+    }
+
     // ---- /crossrepo and /allocate through the Skill tool (M.ORCH-T435): only when the user's own prompt asked ----
 
     private object Said(string prompt) => new { hook_event_name = "UserPromptSubmit", session_id = "sk", prompt, cwd = Uss };
