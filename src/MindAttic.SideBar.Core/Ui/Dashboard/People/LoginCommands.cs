@@ -136,7 +136,8 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
         if (AccountDirs.Normalize(email) is not { } login) return No(email, "that isn't a login's whole email");
         if (ApiKeyPerson.Is(login)) return No(login, "the API key isn't a login");
         var key = SidebarRules.SaidKey(machine, login);
-        model.MeshFeed.Said[key] = $"Opening the sign-in on {machine}...";
+        var pending = $"Opening the sign-in on {machine}...";
+        model.MeshFeed.Said[key] = pending;
         (int ExitCode, string Output) answer;
         try
         {
@@ -150,6 +151,12 @@ public sealed class LoginCommands(DashboardModel model, Func<AccountDirs>? dirs 
                     () => Mesh.MeshJoin.NoteRefused(model.Store, remote.Name));
                 answer = await client.SignInOnPeerAsync(login, ct).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // The call went away (M.ORCH-T5326, as M.ORCH-T5014 did for PeerCommands): nothing else clears the line, so take our own down (not a newer one) and let it through.
+            model.MeshFeed.Said.TryRemove(new KeyValuePair<string, string>(key, pending));
+            throw;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { answer = (1, ex.Message); }
         var why = string.Join(" ", (answer.Output ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
