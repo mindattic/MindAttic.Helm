@@ -39,7 +39,9 @@ export function ArrangeSquare() {
     const order = arrangeOrder(
       tabIds.filter((id) => !pinned.has(id)),
       (id) => windowShownOf(tabs, id),
-    ).slice(0, cols * rows);
+    );
+    // Every unpinned CLI goes, in order: UiHost lays the first cols x rows out (shrinking the grid when they don't fill it) and
+    // closes the rest's windows (M.ORCH-T5305).
     if (order.length === 0) {
       if (quiet) return;
       toast({

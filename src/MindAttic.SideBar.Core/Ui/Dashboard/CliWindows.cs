@@ -243,6 +243,8 @@ public static partial class CliWindows
         var wanted = tabIds.Where(t => !string.IsNullOrWhiteSpace(t) && !pins.Contains(t)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         // Read before any window opens (M.ORCH-T5294): an unpinned sidebar slides away once a CLI's window takes the focus.
         var sidebar = SideBarFrame();
+        // More CLIs than cells (M.ORCH-T5305): the grid takes the first ones, and the rest go out of sight once it is laid out.
+        var overflow = cols is > 0 && rows is > 0 ? wanted.Skip(cols.Value * rows.Value).ToList() : [];
         if (cols is > 0 && rows is > 0) wanted = [.. wanted.Take(cols.Value * rows.Value)];
         var windows = new List<(string Tab, IntPtr Hwnd)>();
         foreach (var tabId in wanted)
@@ -271,10 +273,12 @@ public static partial class CliWindows
         var (beside, fromRight) = BesideTheSideBar(Box(work), sidebar is { } frame ? Box(frame) : null);
         var area = new Rect(beside.Left, beside.Top, beside.Right, beside.Bottom);
         var n = windows.Count;
-        var (c, r) = cols is > 0 && rows is > 0 ? (cols.Value, rows.Value) : AutoGrid(n);
+        // Fewer CLIs than cells (M.ORCH-T5305): the grid shrinks to them (4 in 6x1 is 4x1), and a last row they don't fill is
+        // shared out across the whole width, so they fill the area with no empty cell.
+        var (c, r) = cols is > 0 && rows is > 0 ? FitGrid(n, cols.Value, rows.Value) : AutoGrid(n);
         // M.ORCH-T5262: every cell is worked out before any window moves, then each window is put in its own; none is placed
         // from where another one ended up.
-        var cells = Enumerable.Range(0, n).Select(i => Cell(area, c, r, i))
+        var cells = Enumerable.Range(0, n).Select(i => Unbox(FilledCell(Box(area), c, r, n, i)))
             .Select(cell => fromRight ? Unbox(Mirrored(Box(area), Box(cell))) : cell).ToArray();
         for (var i = 0; i < n; i++) Place(windows[i].Hwnd, cells[i]);
         Settle([.. windows.Select(w => w.Hwnd)], cells);
@@ -282,9 +286,57 @@ public static partial class CliWindows
         // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
         if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
         foreach (var (tab, _) in windows) Publish(model, tab);
-        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}", n, c, r,
-            area.Right - area.Left, area.Bottom - area.Top);
+        var hidden = HideOverflow(model, overflow);
+        OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}, {Hidden} more hidden",
+            n, c, r, area.Right - area.Left, area.Bottom - area.Top, hidden);
         return n;
+    }
+
+    /// <summary>The CLIs an arrangement had no cell for (M.ORCH-T5305): each one's window is closed (the CLI keeps running, its
+    /// row's window mark goes hollow), a hand-opened one's minimised; how many went out of sight.</summary>
+    private static int HideOverflow(DashboardModel model, IReadOnlyList<string> overflow)
+    {
+        var hidden = 0;
+        foreach (var tabId in overflow)
+        {
+            if (AdoptedClis.IsAdopted(tabId))
+            {
+                if (AdoptedWindow(tabId) is var own && own != IntPtr.Zero && !IsIconic(own))
+                {
+                    ShowWindow(own, 6 /* SW_MINIMIZE */);
+                    hidden++;
+                }
+                continue;
+            }
+            if (!CliVisibility.WindowOf(tabId).Shown) continue;
+            if (CliVisibility.Set(model, tabId, false)) hidden++;
+            Publish(model, tabId);
+        }
+        return hidden;
+    }
+
+    /// <summary>The grid <paramref name="n"/> windows take when <paramref name="cols"/> x <paramref name="rows"/> is picked
+    /// (M.ORCH-T5305): no more rows than they fill, then no more columns than those rows need; the picked grid when they fill it.</summary>
+    internal static (int Cols, int Rows) FitGrid(int n, int cols, int rows)
+    {
+        if (n <= 0) return (cols, rows);
+        var r = Math.Min(rows, (n + cols - 1) / cols);
+        var c = Math.Min(cols, (n + r - 1) / r);
+        return (c, r);
+    }
+
+    /// <summary>Cell <paramref name="index"/> of <paramref name="n"/> windows in a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid over <paramref name="area"/> (M.ORCH-T5305): as <see cref="GridCell"/>, except the last row, when it holds fewer than
+    /// <paramref name="cols"/>, shares the whole width out among the ones it has.</summary>
+    internal static (int Left, int Top, int Right, int Bottom) FilledCell((int Left, int Top, int Right, int Bottom) area,
+        int cols, int rows, int n, int index)
+    {
+        var lastRowStart = cols * (rows - 1);
+        var inLastRow = n - lastRowStart;
+        if (index < lastRowStart || inLastRow >= cols || inLastRow <= 0)
+            return GridCell(area.Left, area.Top, area.Right, area.Bottom, cols, rows, index);
+        var band = GridCell(area.Left, area.Top, area.Right, area.Bottom, 1, rows, rows - 1);
+        return GridCell(band.Left, band.Top, band.Right, band.Bottom, inLastRow, 1, index - lastRowStart);
     }
 
     /// <summary>Puts <paramref name="hwnd"/> in <paramref name="cell"/>, restored first, grown by its invisible resize border so
@@ -342,16 +394,9 @@ public static partial class CliWindows
         return ((n + rows - 1) / rows, rows);
     }
 
-    /// <summary>Cell <paramref name="index"/> (left to right, then top to bottom) of a <paramref name="cols"/> x <paramref name="rows"/>
-    /// grid over <paramref name="area"/>: each edge at <c>start + k * size / count</c>, so the cells fill the area exactly and
-    /// differ by a pixel at most.</summary>
-    private static Rect Cell(Rect area, int cols, int rows, int index)
-    {
-        var (left, top, right, bottom) = GridCell(area.Left, area.Top, area.Right, area.Bottom, cols, rows, index);
-        return new Rect(left, top, right, bottom);
-    }
 
-    /// <summary><see cref="Cell"/>'s edges over the area from (<paramref name="areaLeft"/>, <paramref name="areaTop"/>) to
+    /// <summary>Cell <paramref name="index"/> (left to right, then top to bottom) of a <paramref name="cols"/> x <paramref name="rows"/>
+    /// grid, each edge at <c>start + k * size / count</c> so the cells fill the area exactly and differ by a pixel at most, over the area from (<paramref name="areaLeft"/>, <paramref name="areaTop"/>) to
     /// (<paramref name="areaRight"/>, <paramref name="areaBottom"/>), right and bottom exclusive.</summary>
     internal static (int Left, int Top, int Right, int Bottom) GridCell(int areaLeft, int areaTop, int areaRight, int areaBottom,
         int cols, int rows, int index)
