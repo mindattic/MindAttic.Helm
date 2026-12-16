@@ -32,7 +32,8 @@ test.use({
   appName: "Orchestrator",
   fakeHostOptions: {
     state: { logins, projects },
-    methods: { "cmd.project.open": () => true,
+    methods: {
+      "cmd.project.open": () => true,
       "cmd.projects.refresh": () => true,
       // New Repo: null is made; a string is why not (M.ORCH-T5239).
       "cmd.project.create": (params: unknown) =>
