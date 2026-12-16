@@ -545,6 +545,59 @@ public sealed partial class GatewayTests
     }
 
     [Test]
+    public async Task An_unconfirmed_start_is_audited_as_unconfirmed_and_answered_as_a_failure()
+    {
+        using var dir = new TempDir();
+        TermGatewayAudit.WriteAcl(Acl(), dir.Path);
+        await using var gateway = await HubGateway.StartAsync(dir.Path);
+        gateway.Launcher.StartResult = new LaunchResult(false, "wait ended.") { Unconfirmed = true };
+        using var peer = gateway.PeerHttp(Omni);
+
+        var started = await peer.PostAsync("/sessions", Json($"{{\"repo\":\"MindAttic.Orchestrator\",\"login\":\"{Sam}\"}}"));
+        Assert.That(started.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+        var detail = gateway.Audit.Records.Single(r => r.Event == TermGatewayAudit.Start).Detail;
+        Assert.That(detail, Does.Contain("unconfirmed (the wait ended; the start may still finish)").And.Not.Contain(": failed"));
+    }
+
+    [Test]
+    public async Task A_plain_failed_start_is_still_audited_as_failed()
+    {
+        using var dir = new TempDir();
+        TermGatewayAudit.WriteAcl(Acl(), dir.Path);
+        await using var gateway = await HubGateway.StartAsync(dir.Path);
+        gateway.Launcher.StartResult = new LaunchResult(false, "no.");
+        using var peer = gateway.PeerHttp(Omni);
+
+        await peer.PostAsync("/sessions", Json($"{{\"repo\":\"MindAttic.Orchestrator\",\"login\":\"{Sam}\"}}"));
+        var detail = gateway.Audit.Records.Single(r => r.Event == TermGatewayAudit.Start).Detail;
+        Assert.That(detail, Does.EndWith(": failed"));
+    }
+
+    [TestCase(124, true)]
+    [TestCase(130, true)]
+    [TestCase(1, false)]
+    [TestCase(0, false)]
+    public async Task The_launcher_reads_start_exit_124_and_130_as_unconfirmed(int exitCode, bool unconfirmed)
+    {
+        var exe = Path.Combine(Path.GetTempPath(), "orch-fake-" + Guid.NewGuid().ToString("N") + ".cmd");
+        File.WriteAllText(exe, $"@echo off\r\necho fake start\r\nexit /b {exitCode}\r\n");
+        var before = Environment.GetEnvironmentVariable("MINDATTIC_ORCHESTRATOR");
+        Environment.SetEnvironmentVariable("MINDATTIC_ORCHESTRATOR", exe);
+        try
+        {
+            var result = await new OrchestratorLauncher().StartAsync("Repo", Sam, TermLaunchPlan.Host, null, CancellationToken.None);
+            Assert.That(result.Unconfirmed, Is.EqualTo(unconfirmed));
+            Assert.That(result.Ok, Is.EqualTo(exitCode == 0));
+            if (unconfirmed) Assert.That(result.Output, Does.Contain("may still finish"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("MINDATTIC_ORCHESTRATOR", before);
+            File.Delete(exe);
+        }
+    }
+
+    [Test]
     public void The_start_line_names_the_session_agent_and_pid_for_the_gateway()
     {
         var line = TermStartedLine.For(new TermSessionRecord { Id = "abc123", AgentId = "agt-0123456789abcdef", HostPid = 77 });
@@ -632,10 +685,12 @@ public sealed partial class GatewayTests
         public List<string> Stopped { get; } = [];
         public List<string?> Peers { get; } = [];
         public List<string?> Prompts { get; } = [];
+        public LaunchResult? StartResult { get; set; }
 
         public Task<LaunchResult> StartAsync(string repo, string login, TermLaunchPlan plan, string? prompt, CancellationToken ct)
         {
             lock (Started) { Started.Add((repo, login, plan.Kind)); Peers.Add(plan.Peer); Prompts.Add(prompt); }
+            if (StartResult is { } fixedResult) return Task.FromResult(fixedResult);
             return Task.FromResult(new LaunchResult(true, "started") { Session = "s9", Agent = "agt-0123456789abcdef", Pid = 4242 });
         }
 
