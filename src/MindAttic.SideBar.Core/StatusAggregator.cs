@@ -487,6 +487,12 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
             paceSettings = allowedResult.Settings;
             allowedWhy = allowedResult.Why;
         }
+        // The global login let run into the usage credits by the owner (M.ORCH-T5368), as AccountPacer lets an own one: past both
+        // cutoffs to the walls while it's under its own dollar stop and the balance isn't spent.
+        var credits = ReportedUsagePath is null && signIn is not { IsApiKey: true } ? UsageCreditOptIns.Load(Store) : null;
+        var creditOptIn = UsageCreditOptIns.For(credits, cutoffEmail);
+        if (credits is not null && UsageCreditOptIns.May(creditOptIn, credits, settings)) paceSettings = UsageCreditOptIns.Apply(paceSettings);
+        else creditOptIn = null;
         var budget = BudgetCalculator.Compute(events, paceSettings, now, startOfTodayUtc, learned: calibration,
             reported: reported, reportedLimit: reportedLimit, ledgerFromUtc: signIn?.LedgerFrom, reportedSeenUtc: ReportedLimit.FirstSeen(mine, reported));
         budget = HoldWeeklyStop(budget, now);
@@ -533,6 +539,8 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
             pace = Pacer.WeeklyWindDown(pace, weeklyUtilization, active, paceSettings);
             // The room under the stop limits a burst of new subagents (M.ORCH-T959): they spend past the stop while it waits for a tool call.
             pace = Pacer.CapByStopHeadroom(pace, noFiveHour ? null : ReportedUsage.Usable(reported?.FiveHour, now)?.Percent, Pacer.StopPercent(paceSettings), paceSettings);
+            // No window's stop holds it while it may spend the usage credits (M.ORCH-T5368); a lock still does, just below.
+            if (creditOptIn is not null) pace = AccountPacer.LiftForUsageCredits(pace, creditOptIn);
             // The global login's own lock (M.ORCH-T2117), scoped exactly as its own weekly cutoff just above: never the API key's.
             if (cutoffEmail is { Length: > 0 } ownEmail && LoginLocks.For(Locks(), ownEmail) is { } locked)
                 pace = AccountPacer.LockedPace(pace, ownEmail, locked);
@@ -543,6 +551,14 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
         pace = Pacer.HoldForDisk(pace, Activity.DiskGuard.Shared.Observe(settings, now), settings);
         var writing = !Follower && rateLimitFile is not null && (statusLease is null || statusLease.IsHeld || statusLease.TryAcquire());
         if (writing) rateLimitFile!.Write(budget, pace, settings, noFiveHour);
+        // What the global login spends past 100% of either window is counted against the usage credits (M.ORCH-T5368), once, by
+        // the process writing its status.
+        if (writing && creditOptIn is not null && cutoffEmail is { Length: > 0 } creditEmail && events.Count > 0 && events[^1].AtUtc > creditOptIn.CountedThroughUtc)
+        {
+            var pastPlan = ReportedUsage.Usable(reported?.FiveHour, now)?.Percent >= 100 || ReportedUsage.Usable(reported?.Week, now)?.Percent >= 100;
+            try { UsageCreditOptIns.Count(Store, creditEmail, events, pastPlan, settings); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { warnings.Add($"usage credits: {ex.Message}"); }
+        }
         // Each per-CLI login's own budget and pace (M.ORCH-T559), written for its CLIs' hooks by the process writing the global one.
         IReadOnlyList<AccountPace> accountPaces = [];
         try { accountPaces = Accounts.Tick(claudeSessions, ownLogin, settings, now, startOfTodayUtc, writing && rateLimitFile?.Path == new RateLimitStatusWriter().Path, globalReading); }

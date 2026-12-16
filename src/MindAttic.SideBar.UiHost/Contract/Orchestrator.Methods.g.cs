@@ -167,6 +167,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdOrgsDisallow)]
     Task<bool> CmdOrgsDisallowAsync(CmdOrgsDisallowParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>Lets a login run into the Team's claude.ai usage credits past its cutoffs and plan limit, up to its dollar stop, or takes that back (/org limit &lt;who&gt; --usage-credits on|off, M.ORCH-T5368); only ever by the owner's explicit call; never the API key.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdOrgsUsageCredits)]
+    Task<bool> CmdOrgsUsageCreditsAsync(CmdOrgsUsageCreditsParams parameters, CancellationToken cancellationToken);
+
     /// <summary>The org switcher.</summary>
     [HostMethod(OrchestratorMethodNames.CmdOrgsSwitch)]
     Task<bool> CmdOrgsSwitchAsync(CmdOrgsSwitchParams parameters, CancellationToken cancellationToken);

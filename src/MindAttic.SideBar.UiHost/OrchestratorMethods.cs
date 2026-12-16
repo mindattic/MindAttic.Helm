@@ -122,6 +122,8 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
 
     public Task<bool> CmdOrgsDisallowAsync(CmdOrgsDisallowParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdOrgsDisallow, parameters, cancellationToken);
 
+    public Task<bool> CmdOrgsUsageCreditsAsync(CmdOrgsUsageCreditsParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdOrgsUsageCredits, parameters, cancellationToken);
+
     public Task<bool> CmdOrgsSwitchAsync(CmdOrgsSwitchParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdOrgsSwitch, parameters, cancellationToken);
 
     public Task<bool> CmdBillingSetAsync(CmdBillingSetParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdBillingSet, parameters, cancellationToken);

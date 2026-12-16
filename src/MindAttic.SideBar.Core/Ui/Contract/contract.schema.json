@@ -1164,6 +1164,32 @@
         "type": "boolean"
       }
     },
+    "cmd.orgs.usageCredits": {
+      "description": "Lets a login run into the Team's claude.ai usage credits past its cutoffs and plan limit, up to its dollar stop, or takes that back (/org limit <who> --usage-credits on|off, M.ORCH-T5368); only ever by the owner's explicit call; never the API key.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "stopUsd": {
+            "type": "number",
+            "description": "The most the login may spend of the usage credits, in dollars; 0 lifts the stop, none keeps the one it has."
+          }
+        },
+        "required": [
+          "email",
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "boolean"
+      }
+    },
     "cmd.orgs.switch": {
       "description": "The org switcher.",
       "params": {
@@ -5337,6 +5363,39 @@
                   {
                     "type": "string",
                     "description": "The Team plan's monthly API credit on the API key's card (M.ORCH-T5356): \"$260 credit · $12 spent · $248 left · next Jan 1\", or \"not linked / no Admin key\"; null on every other login."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "usageCredits": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "stopUsd": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "description": "Its dollar stop; null: up to the balance."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "spentUsd": {
+                        "type": "number",
+                        "description": "The estimate of usage credits it spent since it was turned on."
+                      }
+                    },
+                    "required": [
+                      "stopUsd",
+                      "spentUsd"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan."
                   },
                   {
                     "type": "null"

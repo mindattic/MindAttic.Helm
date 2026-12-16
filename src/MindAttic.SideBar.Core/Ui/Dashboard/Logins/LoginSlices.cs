@@ -131,6 +131,10 @@ public sealed record LoginCard(string Email, string DisplayName, string? Color, 
     /// <summary>The Team plan's monthly API credit on the API key's card (<see cref="Billing.TeamApiCredit.Face"/>, M.ORCH-T5356):
     /// credit, spent, left and the next deposit, or "not linked"; null on every other login.</summary>
     public string? TeamCredit { get; init; }
+
+    /// <summary>The owner let this login run into the Team's usage credits (M.ORCH-T5368): its dollar stop and the estimate spent;
+    /// null while it stays within its plan.</summary>
+    public Contract.LoginUsageCredits? UsageCredits { get; init; }
 }
 
 /// <summary>One login's charts in the charts slice, with the cutoffs the login stops at (98% of 5 hours and 90% of the week by

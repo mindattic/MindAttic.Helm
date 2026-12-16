@@ -93,6 +93,14 @@ public sealed record SetOrgLimitCommand(string Email, double? WeeklyPercent, dou
     public const string Name = "cmd.orgs.limit";
 }
 
+/// <summary>Lets a member's login run into the Team's usage credits (<c>/org limit &lt;who&gt; --usage-credits on|off</c>,
+/// M.ORCH-T5368), up to <paramref name="StopUsd"/> dollars (0 lifts the stop, null keeps the one it has), or takes that back. Only
+/// the owner's own action sends it; never the API key.</summary>
+public sealed record SetUsageCreditsCommand(string Email, bool On, double? StopUsd = null)
+{
+    public const string Name = "cmd.orgs.usageCredits";
+}
+
 /// <summary>Lets a member's login past its weekly target (<c>/org allow</c>, M.ORCH-T4091) until <paramref name="Until"/>, an
 /// ISO 8601 time, or its weekly reset when null. Only a person's own action sends it; never the API key.</summary>
 public sealed record AllowOrgCommand(string Email, string? Until = null)

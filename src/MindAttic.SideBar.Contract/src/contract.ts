@@ -264,6 +264,15 @@ export default defineContract({
       'Lets a login past its weekly target until its weekly reset (/org allow), only ever by this explicit call; never the API key; false when its reset is unknown or the time is past.',
     ),
     'cmd.orgs.disallow': command(t.object({ email: t.string() }), done, 'Takes the allowance back (/org disallow); false when it had none.'),
+    'cmd.orgs.usageCredits': command(
+      t.object({
+        email: t.string(),
+        on: t.boolean(),
+        stopUsd: t.optional(t.number().describe('The most the login may spend of the usage credits, in dollars; 0 lifts the stop, none keeps the one it has.')),
+      }),
+      done,
+      "Lets a login run into the Team's claude.ai usage credits past its cutoffs and plan limit, up to its dollar stop, or takes that back (/org limit <who> --usage-credits on|off, M.ORCH-T5368); only ever by the owner's explicit call; never the API key.",
+    ),
     'cmd.orgs.switch': command(t.object({ orgId: t.string() }), done, 'The org switcher.'),
     'cmd.billing.set': command(t.object({ mode: t.enum(['team', 'api']).named('BillingMode') }), done, 'The billing switch; billing is only ever set by this explicit call.'),
     'cmd.mesh.startOnPeer': command(
@@ -1190,6 +1199,12 @@ export default defineContract({
             teamCredit: t.nullable(
               t.string().describe("The Team plan's monthly API credit on the API key's card (M.ORCH-T5356): \"$260 credit · $12 spent · $248 left · next Jan 1\", or \"not linked / no Admin key\"; null on every other login."),
             ),
+            usageCredits: t.optional(t.nullable(
+              t.object({
+                stopUsd: t.nullable(t.number().describe('Its dollar stop; null: up to the balance.')),
+                spentUsd: t.number().describe('The estimate of usage credits it spent since it was turned on.'),
+              }).named('LoginUsageCredits').describe("The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan."),
+            )),
           }).named('LoginCard'),
         ),
       })

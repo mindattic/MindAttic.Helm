@@ -266,6 +266,10 @@ public sealed class DashboardCommands
         commands.Handle<AllowOrgCommand, bool>(AllowOrgCommand.Name, p => AllowOrg(model, p, DateTime.UtcNow));
         commands.Declare<DisallowOrgCommand, bool>(DisallowOrgCommand.Name, "/org disallow (OrgDisallowCommand)", p => Allowable(p.Email));
         commands.Handle<DisallowOrgCommand, bool>(DisallowOrgCommand.Name, p => DisallowOrg(model, p, DateTime.UtcNow));
+        commands.Declare<SetUsageCreditsCommand, bool>(SetUsageCreditsCommand.Name, "a login menu's May run into usage credits (OrgLimitCommand --usage-credits)",
+            p => [.. Allowable(p.Email), .. p.StopUsd is < 0 ? ["The usage credit stop is 0 or more dollars."] : Array.Empty<string>(),
+                .. !p.On && p.StopUsd is not null ? ["A usage credit stop needs usage credits on."] : Array.Empty<string>()]);
+        commands.Handle<SetUsageCreditsCommand, bool>(SetUsageCreditsCommand.Name, p => SetUsageCredits(model, p, DateTime.UtcNow));
         commands.Declare<SwitchOrgCommand, bool>(SwitchOrgCommand.Name, "the org switcher (MainViewModel.Orgs)", p => Blank(p.OrgId, "org"));
         commands.Declare<SetBillingCommand, bool>(SetBillingCommand.Name, "the billing switch (MainViewModel.Billing)",
             p => BillingModes.Parse(p.Mode) is null ? [$"Not a billing mode: \"{p.Mode}\" (team or api, chosen by a person)."] : []);
@@ -399,6 +403,17 @@ public sealed class DashboardCommands
         var taken = Budget.WeeklyAllowances.Disallow(model.Store, p.Email, UserName(model, p.Email), WeeklyTarget(model), nowUtc) is not null;
         Unattended.UnattendedModel.For(model).Tick();
         return taken;
+    }
+
+    /// <summary>Turns the login's usage credits on or off as <c>/org limit &lt;who&gt; --usage-credits</c> does (M.ORCH-T5368),
+    /// saying so in the Org log.</summary>
+    private static bool SetUsageCredits(DashboardModel model, SetUsageCreditsCommand p, DateTime nowUtc)
+    {
+        var name = UserName(model, p.Email);
+        var optIn = Budget.UsageCreditOptIns.Set(model.Store, p.Email, name, p.On, p.StopUsd, nowUtc);
+        try { OrchestratorLog.For("Org").Information("{Credits:l}", $"{name} ({p.Email}) {Budget.UsageCreditOptIns.Text(optIn)}."); }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException) { }
+        return true;
     }
 
     private static IEnumerable<string> QueueItem(string? session, string? item) => [.. Blank(session, "CLI session"), .. Blank(item, "queued prompt")];

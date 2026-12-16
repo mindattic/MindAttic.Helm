@@ -218,6 +218,11 @@ public sealed record CmdOrgsAllowParams(
 public sealed record CmdOrgsDisallowParams(
     [property: JsonPropertyName("email")] string Email);
 
+public sealed record CmdOrgsUsageCreditsParams(
+    [property: JsonPropertyName("email")] string Email,
+    [property: JsonPropertyName("on")] bool On,
+    [property: JsonPropertyName("stopUsd"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? StopUsd = null);
+
 public sealed record CmdOrgsSwitchParams(
     [property: JsonPropertyName("orgId")] string OrgId);
 
@@ -1157,6 +1162,12 @@ public sealed record WeeklyPaceLine(
     [property: JsonPropertyName("noFiveHourWindow")] bool NoFiveHourWindow,
     [property: JsonPropertyName("noFiveHourReading")] bool NoFiveHourReading);
 
+/// <summary>The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan.</summary>
+/// <param name="SpentUsd">The estimate of usage credits it spent since it was turned on.</param>
+public sealed record LoginUsageCredits(
+    [property: JsonPropertyName("stopUsd")] double? StopUsd,
+    [property: JsonPropertyName("spentUsd")] double SpentUsd);
+
 /// <param name="WeeklyPace">The week's pace as the pacer worked it out, shown only (M.ORCH-T4796).</param>
 public sealed record LoginCard(
     [property: JsonPropertyName("email")] string Email,
@@ -1171,7 +1182,8 @@ public sealed record LoginCard(
     [property: JsonPropertyName("org")] string? Org,
     [property: JsonPropertyName("weeklyPace")] WeeklyPaceLine WeeklyPace,
     [property: JsonPropertyName("apiSpend")] string? ApiSpend,
-    [property: JsonPropertyName("teamCredit")] string? TeamCredit);
+    [property: JsonPropertyName("teamCredit")] string? TeamCredit,
+    [property: JsonPropertyName("usageCredits"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LoginUsageCredits? UsageCredits = null);
 
 /// <summary>Every login's card: its 5-hour and weekly bars, lock and off state, billing and org (Core's LoginCardsModel).</summary>
 public sealed record LoginsSlice(
@@ -1838,6 +1850,7 @@ public static class OrchestratorMethodNames
     public const string CmdOrgsLimit = "cmd.orgs.limit";
     public const string CmdOrgsAllow = "cmd.orgs.allow";
     public const string CmdOrgsDisallow = "cmd.orgs.disallow";
+    public const string CmdOrgsUsageCredits = "cmd.orgs.usageCredits";
     public const string CmdOrgsSwitch = "cmd.orgs.switch";
     public const string CmdBillingSet = "cmd.billing.set";
     public const string CmdMeshStartOnPeer = "cmd.mesh.startOnPeer";

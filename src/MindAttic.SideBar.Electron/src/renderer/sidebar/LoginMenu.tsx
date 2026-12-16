@@ -50,6 +50,43 @@ export function useLockLogin(): (email: string, locked: boolean) => void {
   return (email, locked) => void lock.call({ email, locked });
 }
 
+/** A login's usage credits as its card has them (M.ORCH-T5371): its dollar stop and the estimate spent; null while it stays within its plan. */
+export type LoginUsageCredits = LoginCardEntry["usageCredits"];
+
+/** "$20", "20.5" or blank (0) as dollars; NaN when it isn't a number. */
+const dollarsOf = (text: string): number => Number(text.trim().replace(/^\$/, "") || "0");
+
+/** Asks for a usage credit stop in dollars: blank (or 0) for up to the balance, null when cancelled. */
+const askCreditStop = async (current: LoginUsageCredits | undefined): Promise<number | null> => {
+  const text = await prompt({
+    title: "Usage credit stop",
+    message: "The most this login may spend of the Team's usage credits. Blank: up to the balance.",
+    label: "Dollars",
+    defaultValue: typeof current?.stopUsd === "number" ? String(current.stopUsd) : "",
+    placeholder: "up to the balance",
+    confirmLabel: "Save",
+    validate: (value) => (dollarsOf(value) >= 0 ? undefined : "0 or more dollars, or blank"),
+  });
+  return text === null ? null : dollarsOf(text);
+};
+
+/** May run into usage credits' send (M.ORCH-T5371): cmd.orgs.usageCredits, the owner's own choice for one login, as
+ * `orchestrator org limit <who> --usage-credits on|off [--credit-stop <usd>]`. Turning it on, or `changeStop`, asks for the
+ * dollar stop first; turning it off asks nothing. */
+export function useUsageCredits(): (email: string, current: LoginUsageCredits | undefined, changeStop?: boolean) => void {
+  const set = host.useHostCall("cmd.orgs.usageCredits");
+  return (email, current, changeStop = false) => {
+    void (async () => {
+      if (current && !changeStop) {
+        await set.call({ email, on: false });
+        return;
+      }
+      const stopUsd = await askCreditStop(current);
+      if (stopUsd !== null) await set.call({ email, on: true, stopUsd });
+    })();
+  };
+}
+
 /** Sign in on another machine's send (M.ORCH-T4991): cmd.users.signIn with that machine's gateway name, so the login's browser
  * sign-in opens there and its answer shows under the login. */
 export function useSignInOnPeer(): (machine: SidebarMachine, email: string) => void {
@@ -257,19 +294,54 @@ export const peerOf = (machine: SidebarMachine | undefined, email: string): Logi
       }
     : undefined;
 
+/** May run into usage credits (M.ORCH-T5371): a checkbox for the owner, and its dollar stop while it's on; never on the API key
+ * or under another machine. */
+export function usageCreditItems(
+  email: string,
+  current: LoginUsageCredits | undefined,
+  usageCredits: (email: string, current: LoginUsageCredits | undefined, changeStop?: boolean) => void,
+): MenuItem[] {
+  if (isApiKey(email)) return [];
+  const usd = (n: number) => `$${n.toFixed(2)}`;
+  return [
+    {
+      id: "login.usageCredits",
+      label: "May run into usage credits",
+      type: "checkbox" as const,
+      checked: Boolean(current),
+      enabled: true,
+      toolTip: current
+        ? `Past its cutoffs and plan limit into the Team's usage credits, ${current.stopUsd !== null ? `up to ${usd(current.stopUsd)}` : "up to the balance"} (${usd(current.spentUsd)} spent); click to keep it within its plan`
+        : "Let this login past its cutoffs and plan limit into the Team's usage credits, up to a dollar stop",
+      onSelect: () => { usageCredits(email, current); },
+    },
+    ...(current
+      ? [{
+          id: "login.usageCreditStop",
+          label: `Usage credit stop: ${current.stopUsd !== null ? usd(current.stopUsd) : "the balance"}…`,
+          enabled: true,
+          toolTip: "The most this login may spend of the usage credits",
+          onSelect: () => { usageCredits(email, current, true); },
+        }]
+      : []),
+  ];
+}
+
 /** The login menu's items for `email`, each choosing what its WPF item does or saying why it can't yet. */
 export function loginMenuItems(
   email: string,
-  card: (Pick<LoginCardEntry, "signedIn" | "locked"> & { readonly color?: string | null }) | undefined,
+  card: (Pick<LoginCardEntry, "signedIn" | "locked"> & { readonly color?: string | null; readonly usageCredits?: LoginUsageCredits }) | undefined,
   setColour: (email: string, colour: string | null) => void,
   refreshProjects?: (email: string) => void,
   lock?: (email: string, locked: boolean) => void,
   peer?: { readonly machine: SidebarMachine; readonly signIn: (machine: SidebarMachine, email: string) => void },
   signIns?: LoginSignIns,
   tile?: LoginTile,
+  usageCredits?: (email: string, current: LoginUsageCredits | undefined, changeStop?: boolean) => void,
 ): MenuItem[] {
   return [
     ...(signIns ? loginActionItems(email, card, peer?.machine, signIns, tile) : []),
+    ...(usageCredits && (peer === undefined || peer.machine.isThis) ? usageCreditItems(email, card?.usageCredits, usageCredits) : []),
     ...loginMenuEntries(card, email, peerOf(peer?.machine, email)).flatMap((entry): MenuItem[] => [
     ...(entry.id === "login.lock" || entry.id === "login.unlock" ? [{ type: "separator" as const }] : []),
     {
@@ -323,6 +395,7 @@ export function LoginMenu({
   const signIn = useSignInOnPeer();
   const signIns = useLoginSignIns();
   const tile = useLoginTile(email);
+  const usageCredits = useUsageCredits();
   const stop = (event: MouseEvent) => { event.stopPropagation(); };
   return (
     <span className="orch-login-card__more" onClick={stop} onMouseDown={stop}>
@@ -333,7 +406,7 @@ export function LoginMenu({
         title="Start CLIs, Tile its CLIs, Sign in, Open Project, Refresh and Discover projects, User Settings, Change Color, Lock or Unlock"
         onClick={() => { setOpen((was) => !was); }}
       />
-      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn }, signIns, tile)} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
+      <Menu items={loginMenuItems(email, card, setColour, refreshProjects, lock, machine && { machine, signIn }, signIns, tile, usageCredits)} anchor={anchor} open={open} onClose={() => { setOpen(false); }} label={`${name}'s login`} align="end" />
     </span>
   );
 }
