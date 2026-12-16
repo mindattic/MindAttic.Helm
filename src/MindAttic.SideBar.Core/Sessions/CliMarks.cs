@@ -200,13 +200,16 @@ public static class CliMarks
     }
 
     /// <summary>Turns off the file marks that would override <paramref name="pid"/>'s rows just written: its <c>allocate</c> file
-    /// becomes <c>.cleared</c>, and a <c>noallocate</c> file of its own says "wind". True when nothing file-held keeps it on.</summary>
+    /// becomes <c>.cleared</c>, a <c>noallocate</c> file of its own says "wind", and its <c>noallocate</c> <c>.cleared</c> is gone.
+    /// True when nothing file-held keeps it on.</summary>
     private static bool WindDownFiles(string directory, int pid)
     {
         var allocate = Path.Combine(directory, $"{Allocate}-{pid}");
         var noAllocate = Path.Combine(directory, $"{NoAllocate}-{pid}");
         try
         {
+            // A .cleared left by an earlier /allocate on would hide the "wind" row just written from every reader (M.ORCH-T5323).
+            File.Delete(noAllocate + ClearedSuffix);
             if (File.Exists(noAllocate)) File.WriteAllText(noAllocate, "wind");
             if (File.Exists(allocate))
             {
