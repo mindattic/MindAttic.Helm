@@ -25,7 +25,7 @@ public sealed class HeavyLeaseTests
         ORCH_DB = os.environ["HEAVY_TEST_DB"]
         def local_db():
             return ORCH_DB
-        def db_connect(timeout, path=None, **kw):
+        def db_connect(timeout, path=None, budget=True, **kw):
             import sqlite3
             return sqlite3.connect(path or ORCH_DB, timeout=timeout, **kw)
         def has_db(path):

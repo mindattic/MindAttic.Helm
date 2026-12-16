@@ -67,7 +67,7 @@ public sealed class SetAllocateCommandTests
         Directory.CreateDirectory(dir);
         // The marks go to a scratch database of this test's own: the live one is SQL Server on a configured machine, which a test never reaches.
         var live = CliMarks.Db;
-        CliMarks.Db = () => new Settings.OrchestratorDb(Settings.OrchestratorDb.StatePath(dir));
+        CliMarks.Db = () => new Settings.OrchestratorDb(Path.Combine(dir, "orchestrator.db"));
         try
         {
             CliMarks.Db().Open().Dispose();
