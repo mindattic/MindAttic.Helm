@@ -94,9 +94,9 @@ public sealed class DeployScriptTests
         // M.ORCH-T967: the gateway was never published or installed, so `orchestrator gateway on` found no exe. It installs like
         // CliHost (its own Gateway\<version>\ folder); TermViewer (M.ORCH-T960) reuses the same parameterized step.
         var script = System.IO.File.ReadAllText(DeployScript());
-        Assert.That(script, Does.Contain("function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs)"));
+        Assert.That(script, Does.Contain("function Publish-SideBySide([string]$Name, [string]$ProjectDir, [string]$ExeName, [string[]]$StaleDirs, [string]$Project = \"MindAttic.SideBar.$Name.csproj\")"));
         Assert.That(script, Does.Contain("Publish-SideBySide 'Gateway' $gatewayDir 'MindAttic.Orchestrator.Gateway.exe'"));
-        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe'"));
+        Assert.That(script, Does.Contain("Publish-SideBySide 'TermHost' $cliHostDir 'MindAttic.Orchestrator.TermHost.exe' @($cliHostDir, $termDir, $platformDir) 'MindAttic.SideBar.CliHost.csproj'"));
         // Stop-Process only ever matches exact names (never a wildcard, never CliHost).
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(script, @"Stop-From\s+'([^']+)'"))
             Assert.That(m.Groups[1].Value, Does.Not.Contain("TermHost").And.Not.Contain("*"));
