@@ -152,7 +152,7 @@ public static class NewCli
 
     /// <summary>Starts <paramref name="p"/>'s CLI headless under its own CliHost in this process (the daemon's engine.cli.start,
     /// M.ORCH-T5044): its session id, or null with why (also logged).</summary>
-    public static (string? Id, string Line) StartHere(JsonStore store, SessionControl control, NewCliCommand p)
+    public static (string? Id, string Line) StartHere(JsonStore store, SessionControl control, NewCliCommand p, CancellationToken ct = default)
     {
         var log = OrchestratorLog.For("Dashboard");
         (string?, string) No(string why)
@@ -163,7 +163,7 @@ public static class NewCli
         if (p.Machine is not null) return No($"{p.Machine} is another machine, whose gateway starts it");
         if (p.Kind == Chat) return No("a chat page opens through ChatHost (OpenChatAsync)");
         if (Directory(p.Repo) is not { } target) return No($"{p.Repo} is neither a roster repo nor a folder");
-        if (EnsureCheckoutAsync(p.Repo, target, CancellationToken.None).GetAwaiter().GetResult() is { } unusable) return No(unusable);
+        if (EnsureCheckoutAsync(p.Repo, target, ct).GetAwaiter().GetResult() is { } unusable) return No(unusable);
         var raw = p.CommandLine is not null;
         if (!raw && !ApiKeyPerson.Is(p.Login) && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(store), email))
             return No($"{p.Login} is locked");

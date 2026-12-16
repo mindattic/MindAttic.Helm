@@ -40,7 +40,7 @@ public sealed class EngineCliOwner(JsonStore store, SessionControl control)
             Kind = p.Mode == EngineCliMode.Chat ? NewCli.Chat : NewCli.Terminal,
         };
         if (p.Mode == EngineCliMode.Chat) return await OpenChatAsync(command, ct).ConfigureAwait(false);
-        var (started, line) = await Task.Run(() => NewCli.StartHere(store, control, command), ct).ConfigureAwait(false);
+        var (started, line) = await Task.Run(() => NewCli.StartHere(store, control, command, ct), ct).ConfigureAwait(false);
         return new(started is not null, started, line);
     }
 
