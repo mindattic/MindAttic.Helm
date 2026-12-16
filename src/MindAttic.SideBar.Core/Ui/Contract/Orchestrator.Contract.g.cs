@@ -1164,9 +1164,11 @@ public sealed record WeeklyPaceLine(
 
 /// <summary>The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan.</summary>
 /// <param name="SpentUsd">The estimate of usage credits it spent since it was turned on.</param>
+/// <param name="Running">It is past its plan cutoff and running into the credits now (under its stop), so its card is not off.</param>
 public sealed record LoginUsageCredits(
     [property: JsonPropertyName("stopUsd")] double? StopUsd,
-    [property: JsonPropertyName("spentUsd")] double SpentUsd);
+    [property: JsonPropertyName("spentUsd")] double SpentUsd,
+    [property: JsonPropertyName("running")] bool Running);
 
 /// <param name="WeeklyPace">The week's pace as the pacer worked it out, shown only (M.ORCH-T4796).</param>
 public sealed record LoginCard(

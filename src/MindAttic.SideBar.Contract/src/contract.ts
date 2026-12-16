@@ -1203,6 +1203,7 @@ export default defineContract({
               t.object({
                 stopUsd: t.nullable(t.number().describe('Its dollar stop; null: up to the balance.')),
                 spentUsd: t.number().describe('The estimate of usage credits it spent since it was turned on.'),
+                running: t.boolean().describe('It is past its plan cutoff and running into the credits now (under its stop), so its card is not off.'),
               }).named('LoginUsageCredits').describe("The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan."),
             )),
           }).named('LoginCard'),

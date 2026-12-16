@@ -197,8 +197,10 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
                 ? 100 : UsageCutoffs.WeeklyFor(read.Cutoffs, cutoffEmail, read.Settings.WeeklyStopPercent);
             var fiveHourCutoff = UsageCutoffs.FiveHourFor(read.Cutoffs, cutoffEmail, (int)read.Settings.PaceTargetPercent);
             var locked = !tab.IsApiKey && AccountDirs.Normalize(cutoffEmail) is { } lockEmail && LoginLocks.For(read.Locks, lockEmail) is not null;
-            var off = !tab.SignedIn || (tab.IsApiKey ? all.ApiSpend is { OutOfCredit: true }
-                : TabStatusRules.PastCutoffOf(weekUsed, weeklyCutoff, fiveHourUsed, fiveHourCutoff));
+            var credit = tab.IsApiKey ? null : UsageCreditOptIns.For(read.Credits, AccountDirs.Normalize(cutoffEmail));
+            var pastCutoff = !tab.IsApiKey && TabStatusRules.PastCutoffOf(weekUsed, weeklyCutoff, fiveHourUsed, fiveHourCutoff);
+            var intoCredits = pastCutoff && credit is not null && (credit.StopUsd is not { } stop || credit.SpentUsd < stop);
+            var off = !tab.SignedIn || (tab.IsApiKey ? all.ApiSpend is { OutOfCredit: true } : pastCutoff && !intoCredits);
             var colour = !tab.IsApiKey && email.Length > 0 && shared?.Invoke(email) is (true, var hex)
                 ? hex ?? LoginLook.OwnColor(email) : LoginLook.CleanColor(tab.Color);
             cards.Add(new(email, tab.IsApiKey ? ApiKeyTitleOf(tab.Title, read.KeyTail) : tab.Title, colour, tab.SignedIn, locked, off,
@@ -207,8 +209,7 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
                 WeeklyPace = tab.IsApiKey ? WeeklyPaceLine.None : WeeklyPaceLine.Of(scoped.Pace, scoped.WeeklyUtilization, !hasFiveHour, !hasFiveHour),
                 ApiSpend = tab.IsApiKey && tab.SignedIn ? all.ApiSpend?.Face : null,
                 TeamCredit = tab.IsApiKey ? all.TeamCredit?.Face : null,
-                UsageCredits = tab.IsApiKey ? null : UsageCreditOptIns.For(read.Credits, AccountDirs.Normalize(cutoffEmail)) is { } credit
-                    ? new(credit.StopUsd, credit.SpentUsd) : null,
+                UsageCredits = credit is null ? null : new(credit.StopUsd, credit.SpentUsd, intoCredits && tab.SignedIn),
             });
             var utilization = IsLoginIdle(scoped) ? IdleUtilization(scoped, row, read.Settings.PaceTargetPercent, nowUtc) : scoped.Utilization;
             charts.Add(LoginCardsModel.Chart(email, utilization, tab.IsApiKey ? null : scoped.WeeklyUtilization, hasFiveHour, read.Cutoffs,

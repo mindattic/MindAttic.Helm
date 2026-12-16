@@ -42,8 +42,13 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
   const windows = { ...loginWindowsOf(host.useHostState("tabs"), login.email), clis: login.clis.length };
   const waitingCount = waitingCountOf(login.clis, useSnoozedIds());
   const signedIn = card?.signedIn ?? false;
+  const credits = card?.usageCredits?.running ? card.usageCredits : null;
+  const creditsWord = credits
+    ? `Running into usage credits: $${credits.spentUsd.toFixed(2)} / ${typeof credits.stopUsd === "number" ? `$${credits.stopUsd}` : "balance"}`
+    : "";
   const tip = [
     login.statusWord,
+    creditsWord,
     login.said,
     ...(here ? [signedIn ? "Signed in" : "Signed out", ...(login.locked ? ["Locked"] : []), windowsFact(windows)] : []),
   ]
@@ -60,6 +65,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       {/* No avatar (M.ORCH-T5253): the name follows the chevron. */}
       <span className="orch-login-card__body">
         <span className="orch-login-card__top">
+          {!login.locked && !login.off && credits && <Badge kind={tabStatusKind("busy")} label={creditsWord} />}
           {!login.locked && login.off && <Badge kind={tabStatusKind("idle")} label={login.statusWord || "Off"} />}
           <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
           {/* Locked (M.ORCH-T5233): a small bare lock after the name, no badge circle, sized to sit inside the name's line. */}

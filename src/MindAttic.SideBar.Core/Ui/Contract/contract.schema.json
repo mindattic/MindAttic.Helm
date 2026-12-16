@@ -5388,11 +5388,16 @@
                       "spentUsd": {
                         "type": "number",
                         "description": "The estimate of usage credits it spent since it was turned on."
+                      },
+                      "running": {
+                        "type": "boolean",
+                        "description": "It is past its plan cutoff and running into the credits now (under its stop), so its card is not off."
                       }
                     },
                     "required": [
                       "stopUsd",
-                      "spentUsd"
+                      "spentUsd",
+                      "running"
                     ],
                     "additionalProperties": false,
                     "description": "The owner let this login run into the Team's usage credits (M.ORCH-T5368); null: it stays within its plan."
