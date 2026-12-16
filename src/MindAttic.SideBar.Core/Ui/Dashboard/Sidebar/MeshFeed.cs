@@ -82,13 +82,14 @@ public sealed class MeshFeed(DashboardModel model, Func<DateTime, MeshDashboardR
     };
 
     /// <summary>Each login card with a login as the other nodes are told of it (M.ORCH-T2814): its name, its weekly and 5-hour figures
-    /// and their resets while signed in, its title and status alone while signed out, as WPF's tabs publish themselves.</summary>
+    /// and their resets while signed in, its title and status alone while signed out, as WPF's tabs publish themselves; and the plan its
+    /// sign-in names (M.ORCH-T5329), so another node's Resources can say what kind of account it is.</summary>
     public static IReadOnlyList<MeshLogins.LocalUsage> UsageOf(IEnumerable<Logins.LoginCard> cards) =>
         [.. cards.Where(c => c.Email.Length > 0).Select(c =>
         {
             var status = MeshLogins.StatusOf(c.Locked, c.Off, c.SignedIn);
-            return c.SignedIn
+            return (c.SignedIn
                 ? new MeshLogins.LocalUsage(c.Email, c.DisplayName, c.Weekly.Used, c.FiveHour.Used, c.Weekly.ResetAt, c.FiveHour.ResetAt, status)
-                : new MeshLogins.LocalUsage(c.Email, c.DisplayName, null, null, null, null, status);
+                : new MeshLogins.LocalUsage(c.Email, c.DisplayName, null, null, null, null, status)) with { Plan = c.Billing };
         })];
 }

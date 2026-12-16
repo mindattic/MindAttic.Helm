@@ -8,7 +8,9 @@ public sealed record SidebarCli(string TabId, string Title, TabState? Status, Ta
 
 /// <summary>One login under a machine (M.ORCH-T3683): its email and the name it shows, whether it is signed in on that machine and so
 /// draws bars (never the API key's, whose row shows money), whether "+ Add" is enabled or dimmed, its lock and off icons
-/// (<see cref="StatusWord"/> says them in words), whether its CLIs show, and the last remote start's or stop's answer.</summary>
+/// (<see cref="StatusWord"/> says them in words), whether its CLIs show, the last remote start's or stop's answer, and the plan its
+/// sign-in names (<see cref="Plan"/>, M.ORCH-T5329: this node's card's billing, another node's published <c>mesh_logins</c> plan), which
+/// the Resources' account kinds read.</summary>
 public sealed record SidebarLogin(
     string Email,
     string Name,
@@ -21,7 +23,8 @@ public sealed record SidebarLogin(
     bool Expanded,
     IReadOnlyList<SidebarCli> Clis,
     string StatusWord = "",
-    string? Said = null);
+    string? Said = null,
+    string? Plan = null);
 
 /// <summary>One machine's section (M.ORCH-T3683): its name and key, whether it is this node, whether its gateway answers (always for
 /// this node), its logins in order, why it is greyed (<see cref="Problem"/>) or what it only explains (<see cref="Note"/>), its

@@ -1282,7 +1282,8 @@ public sealed record SidebarLogin(
     [property: JsonPropertyName("expanded")] bool Expanded,
     [property: JsonPropertyName("clis")] IReadOnlyList<SidebarCli> Clis,
     [property: JsonPropertyName("statusWord")] string StatusWord,
-    [property: JsonPropertyName("said")] string? Said);
+    [property: JsonPropertyName("said")] string? Said,
+    [property: JsonPropertyName("plan"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Plan = null);
 
 public sealed record SidebarMachine(
     [property: JsonPropertyName("name")] string Name,

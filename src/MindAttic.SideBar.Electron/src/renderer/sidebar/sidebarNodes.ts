@@ -77,7 +77,8 @@ export function accountKind(email: string, plan: string | null | undefined): str
 }
 
 /** A machine's capacity at a glance (M.ORCH-T4992): its RAM total and free, the CLIs running there against what its admission
- * still fits (its mesh_resources row's fits; left out outside a mesh), and each account signed in there with its kind. */
+ * still fits (its mesh_resources row's fits; left out outside a mesh), and each account signed in there with its kind: by the plan
+ * its sidebar row carries (another node's published mesh_logins plan, M.ORCH-T5329), else `planOf`'s. */
 export function capacityLines(
   machine: SidebarMachine,
   stats: HostStatsSlice | undefined,
@@ -95,7 +96,7 @@ export function capacityLines(
   const fits = node?.admissionFits ?? null;
   lines.push(`${String(running)} CLI${running === 1 ? "" : "s"} running${fits === null ? "" : ` · room for ${String(Math.max(0, fits))} more`}`);
   for (const login of machine.logins.filter((l) => l.signedInThere)) {
-    const kind = accountKind(login.email, planOf(login.email));
+    const kind = accountKind(login.email, login.plan ?? planOf(login.email));
     lines.push(kind ? `${login.name} · ${kind}` : login.name);
   }
   return lines;
@@ -169,15 +170,16 @@ export const sidebarKeys = {
  * WCAG's target spacing by the owner's choice (they're read, never clicked). */
 export const BARS_PER_RESOURCE_ROW = 2;
 
-/** This machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
+/** A machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
  * (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room (one row for every
- * BARS_PER_RESOURCE_ROW bars), after its users; none for another machine, whose figures can't be read reliably yet. */
+ * BARS_PER_RESOURCE_ROW bars), after its users, then its capacity lines. Another machine's (M.ORCH-T5329) show only while peers
+ * are turned on (options.peers), from its mesh_resources row's RAM and fits and its logins' published plans; none while the mesh
+ * has no reading of it. */
 function resourceNodes(
   machine: SidebarMachine,
   stats: HostStatsSlice | undefined,
   planOf?: (email: string) => string | null | undefined,
 ): SidebarNode[] {
-  if (!machine.isThis) return [];
   const bars = resourceBars(machine, stats);
   if (bars.length === 0) return [];
   const capacity = capacityLines(machine, stats, planOf).map((text, i) => ({

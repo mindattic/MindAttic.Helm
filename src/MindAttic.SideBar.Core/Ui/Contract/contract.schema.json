@@ -6019,6 +6019,17 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "plan": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "description": "The plan its sign-in names (\"Team · Max\", \"Max 20x\"): this node's card billing, another node's published mesh_logins plan (M.ORCH-T5329)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [

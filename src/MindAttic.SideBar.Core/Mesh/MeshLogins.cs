@@ -18,6 +18,9 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
     /// <summary>The schema version whose <c>mesh_logins</c> carries each login's status (M.ORCH-T3541).</summary>
     public const int StatusSchemaVersion = 15;
 
+    /// <summary>The schema version whose <c>mesh_logins</c> carries each login's plan (M.ORCH-T5329).</summary>
+    public const int PlanSchemaVersion = 17;
+
     /// <summary>A login's status as its own node's section shows it (M.ORCH-T3541): usable (the person icon), locked (the red lock
     /// box), held back past a cutoff or with its API credit spent while signed in (the small lock), or signed out (the blocked icon).</summary>
     public const string StatusUsable = "usable", StatusLocked = "locked", StatusPastCutoff = "past-cutoff", StatusSignedOut = "signed-out";
@@ -45,12 +48,18 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
     /// <summary>A login's name and usage as the dashboard where it is signed in shows them on its tab (M.ORCH-T2814): weekly and
     /// 5-hour percent used and when each resets (UTC). Usage belongs to the login, and only a node holding its credentials can read it.</summary>
     public sealed record LocalUsage(string Login, string? DisplayName, double? WeeklyPercent, double? FiveHourPercent,
-        DateTime? WeeklyResetsUtc, DateTime? FiveHourResetsUtc, string? Status = null);
+        DateTime? WeeklyResetsUtc, DateTime? FiveHourResetsUtc, string? Status = null)
+    {
+        /// <summary>The plan the login's sign-in names ("Team · Max", "Max 20x", the logins slice's billing), so another node's
+        /// Resources can say what kind of account it is (M.ORCH-T5329); null when none is named.</summary>
+        public string? Plan { get; init; }
+    }
 
     /// <summary>A published <see cref="LocalUsage"/> as read back: <see cref="AgeSeconds"/> since it was written, by the database's clock;
-    /// <see cref="Status"/> null from a node or schema older than <see cref="StatusSchemaVersion"/>.</summary>
+    /// <see cref="Status"/> null from a node or schema older than <see cref="StatusSchemaVersion"/>, <see cref="Plan"/> null from one
+    /// older than <see cref="PlanSchemaVersion"/>.</summary>
     public sealed record Usage(string? DisplayName, double? WeeklyPercent, double? FiveHourPercent,
-        DateTime? WeeklyResetsUtc, DateTime? FiveHourResetsUtc, int AgeSeconds, string? Status = null);
+        DateTime? WeeklyResetsUtc, DateTime? FiveHourResetsUtc, int AgeSeconds, string? Status = null, string? Plan = null);
 
     public string Machine => config.Machine;
 
@@ -79,6 +88,12 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
     internal const string StatusSchema = """
         IF COL_LENGTH(N'dbo.mesh_logins', N'status') IS NULL
             ALTER TABLE dbo.mesh_logins ADD status NVARCHAR(16) NULL;
+        """;
+
+    /// <summary>Schema v17 (M.ORCH-T5329), an expand only: a nullable plan column no older build reads or writes.</summary>
+    internal const string PlanSchema = """
+        IF COL_LENGTH(N'dbo.mesh_logins', N'plan_name') IS NULL
+            ALTER TABLE dbo.mesh_logins ADD plan_name NVARCHAR(64) NULL;
         """;
 
     /// <summary>This machine's logins: every per-CLI login folder's email and whether its own member is signed in there (one
@@ -160,7 +175,7 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
 
     /// <summary>Writes <paramref name="usage"/> onto this machine's rows for those logins (M.ORCH-T2814), every login on its roster
     /// signed in or not (M.ORCH-T3541: a signed-out one publishes its name and status, its caller leaving its figures null), and from
-    /// <see cref="StatusSchemaVersion"/> on each one's status; a login with no row here gets a signed-out roster row
+    /// <see cref="StatusSchemaVersion"/> on each one's status and from <see cref="PlanSchemaVersion"/> on its plan; a login with no row here gets a signed-out roster row
     /// (<see cref="RosterPublished"/>, M.ORCH-T3548), so the other nodes list every user this machine's sidebar does. False (nothing
     /// written) while the shared schema is older than <see cref="UsageSchemaVersion"/>. Throws <see cref="SqlException"/> when the
     /// shared database can't be reached.</summary>
@@ -169,17 +184,18 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
         using var connection = Open();
         if (!MeshSchema.Has(config.ConnectionString, UsageSchemaVersion)) return false;
         var status = MeshSchema.Has(config.ConnectionString, StatusSchemaVersion);
+        var plan = MeshSchema.Has(config.ConnectionString, PlanSchemaVersion);
         foreach (var u in usage.DistinctBy(u => u.Login.ToLowerInvariant()))
         {
             using var command = connection.CreateCommand();
             command.CommandText = $"""
                 UPDATE dbo.mesh_logins SET display_name = @n, weekly_pct = @w, five_hour_pct = @f, weekly_resets_at = @wr,
-                    five_hour_resets_at = @fr, usage_at = SYSUTCDATETIME(){(status ? ", status = @st" : "")}
+                    five_hour_resets_at = @fr, usage_at = SYSUTCDATETIME(){(status ? ", status = @st" : "")}{(plan ? ", plan_name = @pl" : "")}
                 WHERE machine = @m AND login = @l;
                 IF @@ROWCOUNT = 0
                     INSERT dbo.mesh_logins (machine, login, signed_in, published, display_name, weekly_pct, five_hour_pct, weekly_resets_at,
-                        five_hour_resets_at, usage_at{(status ? ", status" : "")})
-                    SELECT @m, @l, 0, @r, @n, @w, @f, @wr, @fr, SYSUTCDATETIME(){(status ? ", @st" : "")}
+                        five_hour_resets_at, usage_at{(status ? ", status" : "")}{(plan ? ", plan_name" : "")})
+                    SELECT @m, @l, 0, @r, @n, @w, @f, @wr, @fr, SYSUTCDATETIME(){(status ? ", @st" : "")}{(plan ? ", @pl" : "")}
                     WHERE NOT EXISTS (SELECT 1 FROM dbo.mesh_logins WITH (UPDLOCK, HOLDLOCK) WHERE machine = @m AND login = @l);
                 """;
             command.Parameters.Add("@r", System.Data.SqlDbType.DateTime2).Value = RosterPublished;
@@ -192,22 +208,30 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
             command.Parameters.Add("@wr", System.Data.SqlDbType.DateTime2).Value = u.WeeklyResetsUtc is { } wr ? wr.ToUniversalTime() : DBNull.Value;
             command.Parameters.Add("@fr", System.Data.SqlDbType.DateTime2).Value = u.FiveHourResetsUtc is { } fr ? fr.ToUniversalTime() : DBNull.Value;
             if (status) command.Parameters.Add("@st", System.Data.SqlDbType.NVarChar, 16).Value = u.Status is { Length: > 0 and <= 16 } st ? st : DBNull.Value;
+            if (plan)
+            {
+                var named = u.Plan?.Trim() ?? "";
+                command.Parameters.Add("@pl", System.Data.SqlDbType.NVarChar, 64).Value =
+                    named.Length == 0 ? DBNull.Value : named.Length > 64 ? named[..64] : named;
+            }
             command.ExecuteNonQuery();
         }
         return true;
     }
 
-    /// <summary>Every machine's rows, with each login's published usage from schema v8 on and its status from v15 on.</summary>
+    /// <summary>Every machine's rows, with each login's published usage from schema v8 on, its status from v15 on and its plan from
+    /// v17 on.</summary>
     public IReadOnlyList<Row> Read()
     {
         using var connection = Open();
         var usage = MeshSchema.Has(config.ConnectionString, UsageSchemaVersion);
         var status = MeshSchema.Has(config.ConnectionString, StatusSchemaVersion);
+        var plan = status && MeshSchema.Has(config.ConnectionString, PlanSchemaVersion);
         using var command = connection.CreateCommand();
         command.CommandText = usage
             ? $"""
               SELECT machine, login, signed_in, published, display_name, weekly_pct, five_hour_pct, weekly_resets_at, five_hour_resets_at,
-                  DATEDIFF(SECOND, usage_at, SYSUTCDATETIME()){(status ? ", status" : "")}
+                  DATEDIFF(SECOND, usage_at, SYSUTCDATETIME()){(status ? ", status" : "")}{(plan ? ", plan_name" : "")}
               FROM dbo.mesh_logins;
               """
             : "SELECT machine, login, signed_in, published FROM dbo.mesh_logins;";
@@ -219,7 +243,8 @@ public sealed class MeshLogins(MeshConfig config, int connectTimeoutSeconds = 0)
                 usage && !reader.IsDBNull(9)
                     ? new Usage(reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetFloat(5),
                         reader.IsDBNull(6) ? null : reader.GetFloat(6), Utc(reader, 7), Utc(reader, 8), Math.Max(0, reader.GetInt32(9)),
-                        status && !reader.IsDBNull(10) ? reader.GetString(10) : null)
+                        status && !reader.IsDBNull(10) ? reader.GetString(10) : null,
+                        plan && !reader.IsDBNull(11) ? reader.GetString(11) : null)
                     : null));
         return rows;
     }

@@ -18,7 +18,7 @@ namespace MindAttic.SideBar.Mesh;
 public static class MeshSchema
 {
     /// <summary>The schema this build needs; one more with every change to <see cref="Script"/>.</summary>
-    public const int Version = 16;
+    public const int Version = 17;
 
     /// <summary>The oldest schema this build still runs on: version 2 (M.ORCH-T2615) only adds <c>mesh_members.display_name</c>
     /// and <c>mesh_machine_stats</c>, version 3 (M.ORCH-T2624) <c>mesh_pins</c>, which a node on an older database goes
@@ -43,7 +43,9 @@ public static class MeshSchema
     /// build neither writes nor reads and this build on an older database goes without (a login's status reads as unknown), and
     /// version 16 (<see cref="MeshMembers.RuntimeIdVersion"/>, M.ORCH-T4751) a nullable <c>runtime_id</c> column on <c>mesh_members</c>
     /// with the <c>mesh_members</c> owner trigger made again to cover it, which an older build neither writes nor reads and this build
-    /// on an older database goes without (a node's OS reads as unknown).</summary>
+    /// on an older database goes without (a node's OS reads as unknown), and version 17 (<see cref="MeshLogins.PlanSchemaVersion"/>,
+    /// M.ORCH-T5329) a nullable <c>plan_name</c> column on <c>mesh_logins</c>, which an older build neither writes nor reads and this
+    /// build on an older database goes without (a peer's account kinds read as unknown).</summary>
     public const int Required = 1;
 
     /// <summary>The one line a node whose shared database is behind this build shows and logs.</summary>
@@ -70,6 +72,7 @@ public static class MeshSchema
         yield return Exec(MeshLogins.Schema);
         yield return Exec(MeshLogins.UsageSchema);
         yield return Exec(MeshLogins.StatusSchema);
+        yield return Exec(MeshLogins.PlanSchema);
         yield return Exec(MeshStats.Schema);
         yield return Exec(MeshPins.Schema);
         yield return Exec(MeshAgents.Schema);

@@ -167,7 +167,8 @@ public static class SidebarRules
     /// <summary>A login's published name and usage (M.ORCH-T2814): the figures from <paramref name="machine"/>'s own row for it when
     /// that has some, else the freshest figures any node published; with no figures anywhere, the name alone (a node publishes its
     /// name before its usage is known, M.ORCH-T3540). The name is that row's, else <paramref name="machine"/>'s, else the freshest
-    /// any node published, so a login known on any node shows by its name everywhere; null when none published anything.</summary>
+    /// any node published, so a login known on any node shows by its name everywhere; its plan likewise (M.ORCH-T5329), as a plan is
+    /// the account's on every node; null when none published anything.</summary>
     public static MeshLogins.Usage? Published(string login, string machine, IReadOnlyList<MeshLogins.Row> rows)
     {
         if (login.Length == 0) return null;
@@ -175,8 +176,10 @@ public static class SidebarRules
             .OrderBy(r => !r.Machine.Equals(machine, StringComparison.OrdinalIgnoreCase)).ThenBy(r => r.Usage!.AgeSeconds)
             .Select(r => r.Usage!).ToList();
         var chosen = mine.FirstOrDefault(u => u.WeeklyPercent is not null || u.FiveHourPercent is not null) ?? mine.FirstOrDefault();
-        return chosen is { DisplayName: null or "" } && mine.Select(u => u.DisplayName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) is { } name
-            ? chosen with { DisplayName = name } : chosen;
+        if (chosen is { DisplayName: null or "" } && mine.Select(u => u.DisplayName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) is { } name)
+            chosen = chosen with { DisplayName = name };
+        return chosen is { Plan: null or "" } && mine.Select(u => u.Plan).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)) is { } plan
+            ? chosen with { Plan = plan } : chosen;
     }
 
     /// <summary>A login's status on its machine (M.ORCH-T3541): what that machine published for it, else signed out when its row there

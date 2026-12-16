@@ -129,7 +129,8 @@ public sealed class SidebarModel : IUiSliceSource
                             .Select(c => new SidebarCli(c.ChatId, c.Title, ChatState(c.Status), TabKind.Chat))
                         : []],
                     SidebarRules.StatusWord(l.Login, l.Status, name),
-                    said is not null && said.TryGetValue(SidebarRules.SaidKey(machine.Machine, l.Login), out var line) ? line : null);
+                    said is not null && said.TryGetValue(SidebarRules.SaidKey(machine.Machine, l.Login), out var line) ? line : null,
+                    l.Published?.Plan);
             })],
             machine.Problem, machine.Note, machine.Colour, expansion?.IsNodeExpanded(machine.Machine) ?? true, mirror);
 
@@ -163,7 +164,8 @@ public sealed class SidebarModel : IUiSliceSource
                     locked, off, expansion?.IsExpanded(machine, email) ?? true,
                     // Only this machine's own CLIs (M.ORCH-T4916): a tab opened here for another machine's CLI (its Node set) lists
                     // under that machine's section, never under this machine's login, as a CLI runs where its UI started it.
-                    [.. own.Where(t => t.Node is null).Select(t => new SidebarCli(t.Id, t.Title, t.Status, t.Kind, t.AskingText, t.HeldText))], SidebarRules.StatusWord(email, status, display));
+                    [.. own.Where(t => t.Node is null).Select(t => new SidebarCli(t.Id, t.Title, t.Status, t.Kind, t.AskingText, t.HeldText))], SidebarRules.StatusWord(email, status, display),
+                    Plan: card?.Billing);
             });
         return new(name, machine, true, true, [.. logins], Colour: colour, Expanded: expansion?.IsNodeExpanded(machine) ?? true);
     }

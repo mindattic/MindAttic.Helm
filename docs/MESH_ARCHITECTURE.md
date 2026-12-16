@@ -1162,7 +1162,10 @@ and migration come first. There is no authority machine and no failover to build
   every `~/.claude-accounts` login's email and whether its own member is signed in there. Only the email and the flag leave
   the machine; a test checks nothing else from the Claude home is sent. The dashboard's accounts panel reads every
   `MeshDashboardReadSeconds` (default 30) off the UI thread and shows the machine x login grid: "Signed in", a Sign in button
-  for a login missing on this machine, and for one missing on another machine the command to run there.
+  for a login missing on this machine, and for one missing on another machine the command to run there. Each dashboard also
+  writes its logins' names, usage and status onto its own rows (`PublishUsage`), and from schema v17 (M.ORCH-T5329) the plan
+  each login's sign-in names (`plan_name`, "Team · Max"), so another node's Resources can list that machine's accounts by kind
+  (Team seat, Max, Ultra, API key) beside its RAM and admission fits from `mesh_resources`.
 - **Push and poll (M.ORCH-T2693).** The timed read above is the floor; peers also push. `Mesh/MeshPoker.cs` sends
   `POST /mesh/poke` `{ what: members|sessions|stats }` to every peer remote (one holding a sealed peer key) with this
   machine's peer token, fire-and-forget off the caller's thread: changes within `MeshPokeDebounceMs` gather into one poke,

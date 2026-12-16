@@ -1251,6 +1251,7 @@ export default defineContract({
                 ),
                 statusWord: t.string(),
                 said: t.nullable(t.string()),
+                plan: t.optional(t.nullable(t.string().describe('The plan its sign-in names ("Team · Max", "Max 20x"): this node\'s card billing, another node\'s published mesh_logins plan (M.ORCH-T5329).'))),
               }).named('SidebarLogin'),
             ),
             problem: t.nullable(t.string()),

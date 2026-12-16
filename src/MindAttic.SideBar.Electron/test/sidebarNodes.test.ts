@@ -282,7 +282,7 @@ void test("this machine's listing ends with Resources: its heading, then one blo
   );
 });
 
-void test("with no host stats there are no Resources rows, and a peer's section never has them", () => {
+void test("with no host stats there are no Resources rows, and a peer's section has none while the mesh has no reading of it (M.ORCH-T5329)", () => {
   const [here] = sidebarNodes(twoNodes);
   assert.ok(here);
   assert.ok(!(here.children ?? []).some((n) => n.data?.kind === "resources"));
