@@ -78,7 +78,7 @@ export function CommitDialogsHost() {
 }
 
 /**
- * WPF's CommitProjectsWindow on the kit: a check-box tree of the projects with a folder here grouped by ".", each with
+ * WPF's CommitProjectsWindow on the kit: a check-box tree of the projects with a folder here grouped by "." (boxes on the repos only, M.ORCH-T5312), each with
  * its changed-file count (cmd.commit.changes, read on open and again after a run), one message for all the picks, and
  * the run's output: cmd.commit.run commits and pushes them, each result a commitResult event. It doesn't close during a run.
  */
@@ -158,6 +158,7 @@ export function CommitProjectsDialog({ onClose }: { readonly onClose: () => void
           label="Projects"
           nodes={nodes}
           checkboxes
+          groupCheckboxes={false}
           checkedKeys={checked}
           onCheckedChange={(keys) => {
             if (!run.busy) setChecked(new Set(keys));
