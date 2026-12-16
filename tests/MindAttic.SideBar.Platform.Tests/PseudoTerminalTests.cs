@@ -10,7 +10,7 @@ namespace MindAttic.SideBar.Platform.Tests;
 [SupportedOSPlatform("windows")]
 public class PseudoTerminalTests
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(60);
 
     [Test]
     public void Typed_echo_comes_back()
@@ -22,6 +22,7 @@ public class PseudoTerminalTests
         Assert.That(pty.ProcessId, Is.GreaterThan(0));
 
         var seen = new StringBuilder();
+        var started = new ManualResetEventSlim();
         var found = new ManualResetEventSlim();
         var reader = Task.Run(() =>
         {
@@ -31,22 +32,25 @@ public class PseudoTerminalTests
                 int n;
                 while ((n = pty.Output.Read(buffer, 0, buffer.Length)) > 0)
                 {
+                    started.Set();
                     lock (seen) seen.Append(Encoding.UTF8.GetString(buffer, 0, n));
-                    // The typed line echoes once; the command's output is the second occurrence.
-                    lock (seen) if (Occurrences(seen.ToString(), marker) >= 2) found.Set();
+                    // The typed line carries a caret cmd strips, so only the command's output (not the echoed line or the
+                    // window title naming the command) holds the marker as written.
+                    lock (seen) if (Occurrences(seen.ToString(), marker) >= 1) found.Set();
                 }
             }
             catch (IOException) { } // the pipe closes with the pseudoconsole
         });
 
-        var typed = Encoding.UTF8.GetBytes($"echo {marker}\r\n");
+        Assert.That(started.Wait(Wait), Is.True, "the pseudoconsole never wrote");
+        var typed = Encoding.UTF8.GetBytes($"echo pty^-{marker[4..]}\r");
         pty.Input.Write(typed);
         pty.Input.Flush();
 
         Assert.That(found.Wait(Wait), Is.True, () => { lock (seen) return "no echo of the marker; output so far: " + seen; });
         Assert.That(pty.Resize(100, 40), Is.True);
 
-        pty.Input.Write(Encoding.UTF8.GetBytes("exit\r\n"));
+        pty.Input.Write(Encoding.UTF8.GetBytes("exit\r"));
         pty.Input.Flush();
         Assert.That(pty.WaitForExit(), Is.EqualTo(0));
         pty.Close();

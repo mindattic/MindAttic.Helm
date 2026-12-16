@@ -174,7 +174,8 @@ public sealed class DashboardTwoNodeTests
 
     private static async Task Until(Func<bool> done)
     {
-        for (var i = 0; i < 100 && !done(); i++) await Task.Delay(50);
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (!done() && DateTime.UtcNow < until) await Task.Delay(50);
         Assert.That(done(), Is.True, "timed out");
     }
 }

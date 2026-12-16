@@ -172,7 +172,9 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
                     if (!message.Last) continue;
                     theirs.Remove(range);
                     var (from, to) = (message.From ?? "", message.To);
-                    await SendRowsAsync(channel, Held().Where(r => In(r.Key, from, to) && (!keys.TryGetValue(r.Key, out var rev) || r.Rev > rev)), cancel);
+                    var dump = replica.Dump();
+                    if (dump.Epoch != message.Epoch) continue;
+                    await SendRowsAsync(channel, dump.Rows.Where(r => r.Rev > 0 && In(r.Key, from, to) && (!keys.TryGetValue(r.Key, out var rev) || r.Rev > rev)), cancel, dump.Epoch);
                     if (replica.PeerEdits.Where(e => In(e.Key, from, to)).ToList() is { Count: > 0 } held) await SendEditsAsync(channel, held, cancel);
                     if (message.From is null && (message.Ask || found)) await SendDigestAsync(channel, cancel);
                     else if (message.Ask) await SendDigestAsync(channel, Entries(from, to), from, to, false, cancel);
@@ -321,10 +323,10 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
     }
 
     /// <summary>Sends <paramref name="rows"/> in batches of at most <see cref="UiSyncOptions.BatchRows"/> rows and half a channel
-    /// message.</summary>
-    private async Task SendRowsAsync(PeerChannel channel, IEnumerable<MeshUiState.Row> rows, CancellationToken cancel)
+    /// message, labelled with <paramref name="epoch"/>, the epoch they were read in (the replica's now when not given).</summary>
+    private async Task SendRowsAsync(PeerChannel channel, IEnumerable<MeshUiState.Row> rows, CancellationToken cancel, long? epoch = null)
     {
-        var (scope, epoch) = (replica.Scope, replica.Epoch);
+        var (scope, readIn) = (replica.Scope, epoch ?? replica.Epoch);
         var batch = new List<MeshUiState.Row>();
         var bytes = 0;
         foreach (var row in rows)
@@ -333,13 +335,13 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
             var size = 256 + 2 * (row.Key.Length + (row.Value?.Length ?? 0) + row.SetBy.Length + (row.SetByUser?.Length ?? 0));
             if (batch.Count > 0 && (batch.Count >= options.BatchRows || bytes + size > maxMessage / 2))
             {
-                await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, epoch, Rows: batch), cancel);
+                await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, readIn, Rows: batch), cancel);
                 (batch, bytes) = ([], 0);
             }
             batch.Add(row);
             bytes += size;
         }
-        if (batch.Count > 0) await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, epoch, Rows: batch), cancel);
+        if (batch.Count > 0) await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, readIn, Rows: batch), cancel);
     }
 
     private async Task SendEditsAsync(PeerChannel channel, IReadOnlyList<PeerEdit> edits, CancellationToken cancel)

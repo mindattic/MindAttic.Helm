@@ -80,12 +80,19 @@ public sealed class MeshFileTransferTests
         var (dialled, accepted) = await MeshChannelTests.WssPair(PeerLinkOptions.Default);
         var firstReceived = Receiver(accepted, root);
         var fourSent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var sending = FileTransfer.SendAsync(new ChannelRegistry(ChannelOptions.Default), dialled, file, "resume.bin", Files, i => { if (i == 3) fourSent.TrySetResult(); });
+        using var cutOff = new ManualResetEventSlim();
+        var sending = FileTransfer.SendAsync(new ChannelRegistry(ChannelOptions.Default), dialled, file, "resume.bin", Files, i =>
+        {
+            if (i != 3) return;
+            fourSent.TrySetResult();
+            cutOff.Wait(Wait); // no chunk past the fourth goes until the link is cut, however slowly the test runs
+        });
         await fourSent.Task.WaitAsync(Wait);
         var until = DateTime.UtcNow + Wait;
         while ((File.Exists(partial) ? new FileInfo(partial).Length : 0) < 4L * Files.ChunkBytes && DateTime.UtcNow < until) await Task.Delay(10);
         await dialled.DisposeAsync();
         await accepted.DisposeAsync();
+        cutOff.Set();
         try
         {
             var cut = await sending.WaitAsync(Wait);
