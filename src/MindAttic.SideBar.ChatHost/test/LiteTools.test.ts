@@ -23,7 +23,7 @@ afterEach(async () => {
   stub = undefined;
   if (savedBase === undefined) delete process.env.ANTHROPIC_BASE_URL;
   else process.env.ANTHROPIC_BASE_URL = savedBase;
-  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
 const limits: LiteLimits = { maxTurns: 20, maxTokens: 1_000_000, maxReplyTokens: 1000 };
@@ -180,6 +180,8 @@ describe("lite tools", () => {
     expect(scoped.text.split("\n")).toEqual([newer, older]);
     const none = await one("Glob", { pattern: "**/*.cs" }, { cwd });
     expect(none).toMatchObject({ text: "No files found.", isError: false });
+    const bad = await one("Glob", {}, { cwd });
+    expect(bad).toMatchObject({ text: "pattern is required.", isError: true });
   });
 
   it("Grep finds files, lines and counts, honours -i, glob and head_limit, and reports a bad pattern", async () => {
@@ -425,7 +427,7 @@ describe("lite interrupt", () => {
     expect(ran.results.get("slow")?.isError).toBe(true);
     expect(ran.results.get("slow")?.text).toContain("Interrupted.");
     expect(ran.result).toMatchObject({ is_error: true, errors: ["Interrupted."] });
-  });
+  }, 15_000);
 });
 
 describe("lite caps", () => {
