@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { glob, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -207,13 +207,29 @@ async function edit(cwd: string, input: Input): Promise<ToolOutcome> {
   return ok(`Edited ${file}${all ? ` (${String(found)} replacements)` : ""}.`);
 }
 
+function killTree(child: ChildProcess): void {
+  const pid = child.pid;
+  if (pid === undefined) return;
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" }).on("error", () => {
+      child.kill();
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    child.kill("SIGKILL");
+  }
+}
+
 function bash(cwd: string, input: Input, signal: AbortSignal): Promise<ToolOutcome> {
   const command = text(input, "command");
   if (command === undefined || command === "") return Promise.resolve(failed("command is required."));
   const timeout = Math.min(maxBashMs, Math.max(1000, integer(input, "timeout") ?? defaultBashMs));
   const shell = liteShell();
   return new Promise((resolve) => {
-    const child = shell === null ? spawn(command, { cwd, shell: true, windowsHide: true }) : spawn(shell, ["-c", command], { cwd, windowsHide: true });
+    const child = shell === null ? spawn(command, { cwd, shell: true, windowsHide: true, detached: process.platform !== "win32" }) : spawn(shell, ["-c", command], { cwd, windowsHide: true, detached: process.platform !== "win32" });
     let output = "";
     const take = (chunk: Buffer): void => {
       if (output.length <= maxOutputChars) output += chunk.toString("utf8");
@@ -223,7 +239,7 @@ function bash(cwd: string, input: Input, signal: AbortSignal): Promise<ToolOutco
     let ended: string | null = null;
     const stop = (why: string): void => {
       ended = why;
-      child.kill();
+      killTree(child);
     };
     const timer = setTimeout(() => {
       stop(`Timed out after ${String(timeout)} ms.`);
