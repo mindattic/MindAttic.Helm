@@ -305,7 +305,7 @@ internal static class CliApp
                     q.SetDescription("A CLI's prompt queue in the shared UI state, synced to every mesh node (M.ORCH-T3153): TARGET as send-keys takes it, or a session id; ITEM an item's id or a unique start of it. Exit 1 not in a mesh, 2 no single CLI, 3 the shared database didn't answer, 4 no such item.");
                     q.AddCommand<PromptQueueListCommand>("list").WithDescription("Position, id, state, who queued it and text of each item in TARGET's queue ([[--json]]).");
                     q.AddCommand<PromptQueueAddCommand>("add").WithDescription("Queue TEXT last in TARGET's queue (add <TARGET> <TEXT>).");
-                    q.AddCommand<PromptQueueMoveCommand>("move").WithDescription("Move an item (move <TARGET> <ITEM> --before ITEM|--after ITEM|--first|--last).");
+                    q.AddCommand<PromptQueueMoveCommand>("move").WithDescription("Move an item (move <TARGET> <ITEM> --before ITEM|--after ITEM|--first|--last), or carry queued items to the end of another CLI's queue in order, images and all (move <TARGET> [[ITEM]] --to <TARGET> [[--repo REPO]] [[--id ITEM]]...: every queued item, those naming REPO, or the ones named; M.ORCH-T5330).");
                     q.AddCommand<PromptQueueEditCommand>("edit").WithDescription("Replace an item's text, keeping its place (edit <TARGET> <ITEM> <TEXT>).");
                     q.AddCommand<PromptQueueCancelCommand>("cancel").WithDescription("Cancel an item before it is sent (cancel <TARGET> <ITEM>).");
                 });

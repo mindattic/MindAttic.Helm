@@ -10,7 +10,8 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 
 /// <summary>
-/// <c>orchestrator clis queue list|add|move|edit|cancel &lt;TARGET&gt; ...</c> (M.ORCH-T3153, docs/MESH_ARCHITECTURE.md j.5): a CLI's
+/// <c>orchestrator clis queue list|add|move|edit|cancel &lt;TARGET&gt; ...</c> (M.ORCH-T3153, docs/MESH_ARCHITECTURE.md j.5; <c>move
+/// --to</c> carries items to another CLI's queue, M.ORCH-T5330): a CLI's
 /// prompt queue (<see cref="PromptQueue"/>) read and changed through this machine's <see cref="MeshUiReplica"/>, caught up from the
 /// shared database first and flushed to it after, the way <c>orchestrator ui</c> does. <c>orchestrator queue</c> is the ticket queue,
 /// so these live under <c>clis</c>. TARGET names one CLI the way <c>send-keys</c> does (a pid or repo here, <c>machine\who\repo</c>,
@@ -21,7 +22,17 @@ using Spectre.Console.Cli;
 internal static class PromptQueueCli
 {
     /// <summary>What a verb did: its exit code, what to say, the row it wrote (null when nothing) and the item.</summary>
-    internal sealed record Outcome(int Exit, string Message, string? Key = null, QueuedPrompt? Item = null);
+    internal sealed record Outcome(int Exit, string Message, string? Key = null, QueuedPrompt? Item = null)
+    {
+        /// <summary>Every row it wrote when it wrote more than <see cref="Key"/> (a transfer, M.ORCH-T5330).</summary>
+        public IReadOnlyList<string> Keys { get; init; } = [];
+
+        /// <summary>Every item it changed when it changed more than <see cref="Item"/> (a transfer).</summary>
+        public IReadOnlyList<QueuedPrompt>? Items { get; init; }
+
+        /// <summary><see cref="Key"/> and <see cref="Keys"/> together.</summary>
+        public IEnumerable<string> Written => Key is null ? Keys : Keys.Prepend(Key);
+    }
 
     /// <summary>Where <c>move</c> puts an item: before or after another, first, or last (exactly one).</summary>
     internal sealed record MoveTo(string? Before = null, string? After = null, bool First = false, bool Last = false);
@@ -103,6 +114,50 @@ internal static class PromptQueueCli
         if (found.IsSending) return new(4, $"{found.Id} is already being sent to {sessionId}: it can't be cancelled.");
         if (!PromptQueue.Cancel(replica, sessionId, found.Id)) return new(4, $"No item {found.Id} is queued for {sessionId}.");
         return new(0, $"Cancelled {found.Id} in {sessionId}'s queue.", MeshUiKeys.QueueItem(sessionId, found.Id), found);
+    }
+
+    /// <summary>Whether <paramref name="text"/> names <paramref name="repo"/> as a word of its own (M.ORCH-T5330): case ignored, not
+    /// as part of a longer name (MindAttic.Orchestrator doesn't match MindAttic.Orchestrator.Legacy or Old.MindAttic.Orchestrator).</summary>
+    internal static bool NamesRepo(string text, string repo)
+    {
+        repo = repo.Trim();
+        if (repo.Length == 0) return false;
+        var pattern = $@"(?<![\w.\\/-]){System.Text.RegularExpressions.Regex.Escape(repo)}(?![\w-]|\.\w)";
+        return System.Text.RegularExpressions.Regex.IsMatch(text, pattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    }
+
+    /// <summary>Moves queued items of <paramref name="fromSession"/>'s queue to the end of <paramref name="toSession"/>'s
+    /// (M.ORCH-T5330), keeping their order and images: the items <paramref name="ids"/> name (an id or a unique start of one each),
+    /// else those whose text names <paramref name="repo"/> (<see cref="NamesRepo"/>), else every queued item. Items already being
+    /// sent stay. Nothing to move is not an error.</summary>
+    internal static Outcome Transfer(MeshUiReplica replica, string fromSession, string toSession, IReadOnlyList<string> ids, string? repo)
+    {
+        if (string.Equals(fromSession, toSession, StringComparison.Ordinal)) return new(4, $"{fromSession} is both ends of the move: --to names the same CLI.");
+        var items = PromptQueue.Items(replica, fromSession);
+        List<QueuedPrompt> picked;
+        if (ids.Count > 0)
+        {
+            picked = [];
+            foreach (var id in ids)
+            {
+                var (found, error) = Find(items, fromSession, id);
+                if (found is null) return new(4, error!);
+                if (found.IsSending) return new(4, $"{found.Id} is already being sent to {fromSession}: it can't be moved.");
+                if (repo is not null && !NamesRepo(found.Text, repo)) return new(4, $"{found.Id} doesn't name {repo.Trim()}.");
+                if (!picked.Contains(found)) picked.Add(found);
+            }
+        }
+        else picked = [.. items.Where(i => !i.IsSending && (repo is null || NamesRepo(i.Text, repo)))];
+        var what = ids.Count > 0 ? "those items" : repo is not null ? $"queued prompts naming {repo.Trim()}" : "queued prompts";
+        if (picked.Count == 0) return new(0, $"No {what} in {fromSession}'s queue: nothing moved.");
+        var moved = PromptQueue.Transfer(replica, fromSession, toSession, picked.Select(p => p.Id));
+        if (moved.Count == 0) return new(4, $"None of {what} is still queued for {fromSession}.");
+        var keys = picked.Select(p => MeshUiKeys.QueueItem(fromSession, p.Id)).Concat(moved.Select(m => MeshUiKeys.QueueItem(toSession, m.Id))).ToList();
+        return new(0, $"Moved {moved.Count} item{(moved.Count == 1 ? "" : "s")} from {fromSession}'s queue to the end of {toSession}'s, in order.")
+        {
+            Keys = keys,
+            Items = moved,
+        };
     }
 
     private static string OneLine(string text) => text.ReplaceLineEndings(" ");
@@ -216,6 +271,10 @@ internal abstract class PromptQueueVerb<TSettings> : AsyncCommand<TSettings> whe
 {
     protected abstract PromptQueueCli.Outcome Run(MeshUiReplica replica, string sessionId, TSettings settings);
 
+    /// <summary><see cref="Run"/>, for a verb that must resolve more first (a second TARGET).</summary>
+    protected virtual Task<PromptQueueCli.Outcome> RunAsync(MeshUiReplica replica, string sessionId, TSettings settings) =>
+        Task.FromResult(Run(replica, sessionId, settings));
+
     public override async Task<int> ExecuteAsync(CommandContext context, TSettings settings)
     {
         if (UiCli.CaughtUp(out var state, out var exit) is not { } replica) return exit;
@@ -225,23 +284,26 @@ internal abstract class PromptQueueVerb<TSettings> : AsyncCommand<TSettings> whe
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(error ?? $"No open CLI matches {settings.Target.Trim()}.")}[/]");
             return 2;
         }
-        var outcome = Run(replica, sessionId, settings);
+        var outcome = await RunAsync(replica, sessionId, settings).ConfigureAwait(false);
         if (outcome.Exit != 0)
         {
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(outcome.Message)}[/]");
             return outcome.Exit;
         }
-        if (outcome.Key is { } key && MindAttic.SideBar.Mesh.Transport.SqlReplicaSync.For(replica, Ctx.Settings, state) is { } store)
+        var written = outcome.Written.ToList();
+        if (written.Count > 0 && MindAttic.SideBar.Mesh.Transport.SqlReplicaSync.For(replica, Ctx.Settings, state) is { } store)
         {
             if (!UiCli.Guard(() => store.Flush(), out exit)) return exit;
-            if (replica.Pending(key) is not null)
+            if (written.Any(k => replica.Pending(k) is not null))
             {
                 AnsiConsole.MarkupLine($"[red]The shared database didn't take the edit yet; it waits in this machine's outbox and goes with the next flush.[/]");
                 return 3;
             }
-            UiCli.PokePeers(replica.Get(key)?.Rev ?? 0, replica.Epoch);
+            UiCli.PokePeers(written.Max(k => replica.Get(k)?.Rev ?? 0), replica.Epoch);
         }
-        if (settings.Json)
+        if (settings.Json && outcome.Items is { } changed)
+            Console.WriteLine(JsonSerializer.Serialize(new { Session = sessionId, outcome.Message, Items = changed }, UiCli.Indented));
+        else if (settings.Json)
             Console.WriteLine(JsonSerializer.Serialize(new { Session = sessionId, outcome.Message, outcome.Item }, UiCli.Indented));
         else
             AnsiConsole.MarkupLine($"[green]{Markup.Escape(outcome.Message)}[/]");
@@ -287,9 +349,21 @@ internal sealed class PromptQueueMoveCommand : PromptQueueVerb<PromptQueueMoveCo
 {
     public sealed class Settings : PromptQueueSettings
     {
-        [CommandArgument(1, "<ITEM>")]
-        [Description("The item to move: its id or a unique start of it.")]
-        public string Item { get; init; } = "";
+        [CommandArgument(1, "[ITEM]")]
+        [Description("The item to move: its id or a unique start of it. With --to it may be left out: every queued item moves (or those --repo names).")]
+        public string? Item { get; init; }
+
+        [CommandOption("--to <TARGET>")]
+        [Description("Move to another CLI's queue instead (M.ORCH-T5330): its end, in order, images and all; TARGET as the first one.")]
+        public string? To { get; init; }
+
+        [CommandOption("--repo <REPO>")]
+        [Description("With --to: move only the queued prompts whose text names this repo.")]
+        public string? Repo { get; init; }
+
+        [CommandOption("--id <ITEM>")]
+        [Description("With --to: move this item too (repeatable), beside ITEM.")]
+        public string[] Ids { get; init; } = [];
 
         [CommandOption("--before <ITEM>")]
         [Description("Put it just before this item.")]
@@ -309,7 +383,24 @@ internal sealed class PromptQueueMoveCommand : PromptQueueVerb<PromptQueueMoveCo
     }
 
     protected override PromptQueueCli.Outcome Run(MeshUiReplica replica, string sessionId, Settings settings) =>
-        PromptQueueCli.Move(replica, sessionId, settings.Item, new(settings.Before, settings.After, settings.First, settings.Last));
+        settings.To is not null || settings.Repo is not null || settings.Ids.Length > 0
+            ? new(4, "--repo and --id go with --to.")
+            : string.IsNullOrWhiteSpace(settings.Item)
+                ? new(4, "Name the item to move, or give --to TARGET to move the queue to another CLI.")
+                : PromptQueueCli.Move(replica, sessionId, settings.Item, new(settings.Before, settings.After, settings.First, settings.Last));
+
+    protected override async Task<PromptQueueCli.Outcome> RunAsync(MeshUiReplica replica, string sessionId, Settings settings)
+    {
+        if (settings.To is null) return Run(replica, sessionId, settings);
+        if (settings.Before is not null || settings.After is not null || settings.First || settings.Last)
+            return new(4, "--to moves items to the end of the other queue: leave out --before, --after, --first and --last.");
+        var (to, error) = await PromptQueueTarget.ResolveAsync(replica, settings.To).ConfigureAwait(false);
+        if (to is null) return new(2, error ?? $"No open CLI matches {settings.To.Trim()}.");
+        var ids = new List<string>();
+        if (!string.IsNullOrWhiteSpace(settings.Item)) ids.Add(settings.Item);
+        ids.AddRange(settings.Ids.Where(i => !string.IsNullOrWhiteSpace(i)));
+        return PromptQueueCli.Transfer(replica, sessionId, to, ids, string.IsNullOrWhiteSpace(settings.Repo) ? null : settings.Repo);
+    }
 }
 
 internal sealed class PromptQueueEditCommand : PromptQueueVerb<PromptQueueEditCommand.Settings>

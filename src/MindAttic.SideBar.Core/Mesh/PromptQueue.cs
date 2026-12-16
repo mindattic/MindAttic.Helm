@@ -162,6 +162,43 @@ public static class PromptQueue
         return true;
     }
 
+    /// <summary>Moves the queued (not yet <see cref="Sending"/>) items <paramref name="itemIds"/> of <paramref name="fromSession"/>'s
+    /// queue to the end of <paramref name="toSession"/>'s (M.ORCH-T5330), in their source order, each keeping its id, text, who and
+    /// when and its images: each image's row is copied to the target's queue first, then the source item is tombstoned and the
+    /// source's image rows no other item names are dropped. Ids not queued there (or already sending) are skipped. Answers the
+    /// items as they now stand in the target queue; empty when nothing moved or both sessions are the same.</summary>
+    public static IReadOnlyList<QueuedPrompt> Transfer(MeshUiReplica replica, string fromSession, string toSession, IEnumerable<string> itemIds)
+    {
+        ArgumentNullException.ThrowIfNull(itemIds);
+        if (string.Equals(fromSession, toSession, StringComparison.Ordinal)) return [];
+        var wanted = itemIds.ToHashSet(StringComparer.Ordinal);
+        var picked = Items(replica, fromSession).Where(i => !i.IsSending && wanted.Contains(i.Id)).ToList();
+        if (picked.Count == 0) return [];
+        var target = Items(replica, toSession);
+        var last = target.Count > 0 ? target[^1].Order : null;
+        var moved = new List<QueuedPrompt>(picked.Count);
+        var images = false;
+        foreach (var item in picked)
+        {
+            foreach (var image in item.Images)
+            {
+                var key = MeshUiKeys.QueueImageKey(toSession, image.Sha256);
+                if (replica.Value(key) is null && replica.Value(MeshUiKeys.QueueImageKey(fromSession, image.Sha256)) is { Length: > 0 } bytes)
+                    replica.Edit(key, bytes);
+            }
+            // A target item with the same id (one moved there before and back) would be overwritten; give this one a new id then.
+            var id = Get(replica, toSession, item.Id) is null ? item.Id : Guid.NewGuid().ToString("N");
+            last = FractionalIndex.After(last);
+            var copy = item with { Id = id, Order = last, Node = null };
+            Write(replica, toSession, copy);
+            replica.Edit(MeshUiKeys.QueueItem(fromSession, item.Id), null);
+            images |= item.Images.Count > 0;
+            moved.Add(copy);
+        }
+        if (images) PromptImages.DropUnreferenced(replica, fromSession);
+        return moved;
+    }
+
     private static void Write(MeshUiReplica replica, string sessionId, QueuedPrompt prompt) =>
         replica.Edit(MeshUiKeys.QueueItem(sessionId, prompt.Id), ToJson(prompt));
 }
