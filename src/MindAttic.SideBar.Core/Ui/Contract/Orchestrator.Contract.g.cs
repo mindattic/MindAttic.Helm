@@ -1729,7 +1729,8 @@ public sealed record ChatRow(
     [property: JsonPropertyName("permissionMode")] string? PermissionMode,
     [property: JsonPropertyName("node")] string? Node,
     [property: JsonPropertyName("sdkSessionId")] string? SdkSessionId,
-    [property: JsonPropertyName("lastActivityAt")] string? LastActivityAt);
+    [property: JsonPropertyName("lastActivityAt")] string? LastActivityAt,
+    [property: JsonPropertyName("provider"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Provider = null);
 
 /// <summary>Every open chat in ChatHost as an Orchestrator session of kind chat (UiHost's ChatHostLink).</summary>
 /// <param name="Available">Whether ChatHost answers; while it does not, every chat is the last one seen, marked unavailable.</param>

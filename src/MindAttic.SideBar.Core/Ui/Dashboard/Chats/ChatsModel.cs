@@ -3,9 +3,9 @@ using MindAttic.SideBar.Ui.Contract;
 namespace MindAttic.SideBar.Ui.Dashboard.Chats;
 
 /// <summary>One chat as ChatHost's <c>chat.list</c> gives it (docs/electron/protocol.md section 7); <see cref="State"/> is idle,
-/// running or waiting.</summary>
+/// running or waiting; <see cref="Provider"/> is the engine it runs, null for Claude.</summary>
 public sealed record ChatInfo(string ChatId, string Login, string Cwd, string Title, string State, string? SdkSessionId,
-    string? Model, string? PermissionMode);
+    string? Model, string? PermissionMode, string? Provider = null);
 
 /// <summary>
 /// The chats slice (M.ORCH-T3663): every open chat in ChatHost as a session of kind chat. Whoever talks to ChatHost hands it
@@ -88,7 +88,7 @@ public sealed class ChatsModel
         List<ChatRow> rows;
         lock (gate)
             rows = [.. listed.Select(c => new ChatRow(c.ChatId, c.Login, c.Cwd, c.Title, available ? StatusOf(c.State) : ChatStatus.Unavailable,
-                c.Model, c.PermissionMode, null, c.SdkSessionId, lastActivity.GetValueOrDefault(c.ChatId)))];
+                c.Model, c.PermissionMode, null, c.SdkSessionId, lastActivity.GetValueOrDefault(c.ChatId), c.Provider))];
         var current = Source.Value;
         if (current.Available == available && current.Chats.SequenceEqual(rows)) return;
         Source.Set(new ChatsSlice(available, rows));

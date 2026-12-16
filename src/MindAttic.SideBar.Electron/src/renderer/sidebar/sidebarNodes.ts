@@ -139,6 +139,8 @@ export type SidebarRow =
       readonly elbow: Elbow;
     }
   | { readonly kind: "add"; readonly machine: SidebarMachine; readonly login: SidebarLogin; readonly elbow: Elbow }
+  // M.ORCH-T5344: the API key's New CliLite, a chat on ChatHost's in-process Lite loop.
+  | { readonly kind: "addLite"; readonly machine: SidebarMachine; readonly login: SidebarLogin; readonly elbow: Elbow }
   | { readonly kind: "agents"; readonly login: SidebarLogin; readonly count: number; readonly elbow: Elbow }
   | { readonly kind: "agent"; readonly agent: AgentEntry }
   // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
@@ -159,6 +161,7 @@ export const sidebarKeys = {
   chat: (machine: SidebarMachine, chat: ChatRow) => `h|${machine.nodeId}|${chat.chatId}`,
   generalPrompt: (machine: SidebarMachine, login: SidebarLogin) => `p|${machine.nodeId}|${login.email}`,
   add: (machine: SidebarMachine, login: SidebarLogin) => `a|${machine.nodeId}|${login.email}`,
+  addLite: (machine: SidebarMachine, login: SidebarLogin) => `al|${machine.nodeId}|${login.email}`,
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
   resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
@@ -246,6 +249,17 @@ function loginNode(
             label: "General Prompt",
             disabled: true,
             row: (elbow: Elbow): SidebarRow => ({ kind: "generalPrompt", machine, login, elbow }),
+          },
+        ]
+      : []),
+    // New CliLite only on this machine's API key (M.ORCH-T5344): the Lite loop bills the Vault API key alone.
+    ...(machine.isThis && isApiKey(login.email)
+      ? [
+          {
+            key: sidebarKeys.addLite(machine, login),
+            label: "New CliLite",
+            disabled: !login.canAdd,
+            row: (elbow: Elbow): SidebarRow => ({ kind: "addLite", machine, login, elbow }),
           },
         ]
       : []),

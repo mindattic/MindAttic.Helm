@@ -28,6 +28,8 @@ export interface ChatSessionOptions {
   readonly title: string;
   readonly model?: string | undefined;
   readonly permissionMode?: ChatPermissionMode | undefined;
+  /** The engine it runs (chat.create's provider); null or absent for Claude. */
+  readonly provider?: string | null | undefined;
   /** The launch `chat.create` fetched, used by the first query; a restarted query asks again, as does a restored chat's first. */
   readonly launch?: ChatLaunch | undefined;
   /** The Claude session a restored chat's first query resumes. */
@@ -143,6 +145,7 @@ export class ChatSession {
       sdkSessionId: this.#sdkSessionId,
       model: this.#model ?? null,
       permissionMode: this.#permissionMode ?? null,
+      provider: this.#options.provider ?? null,
     };
   }
 

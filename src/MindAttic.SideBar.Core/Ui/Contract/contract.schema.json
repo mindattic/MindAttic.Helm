@@ -8314,6 +8314,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "The engine it runs (Codex, Gemini, Kimi or Lite); null or absent for Claude."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [

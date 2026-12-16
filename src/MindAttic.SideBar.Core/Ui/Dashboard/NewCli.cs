@@ -40,9 +40,13 @@ public static class NewCli
     public const string Terminal = "terminal", Chat = "chat";
 
     /// <summary>The providers ChatHost runs headless as chats: Claude (M.ORCH-T4853), Codex (M.ORCH-T4883), Gemini, which runs
-    /// Antigravity (M.ORCH-T4887), and Kimi (M.ORCH-T4888); the last two over the Agent Client Protocol.</summary>
+    /// Antigravity (M.ORCH-T4887), and Kimi (M.ORCH-T4888), the last two over the Agent Client Protocol; and Lite (M.ORCH-T5344).</summary>
     public static readonly IReadOnlyList<string> ChatProviders =
-        [SideBar.Providers.Claude, SideBar.Providers.Codex, SideBar.Providers.Gemini, ProviderCredentials.Kimi];
+        [SideBar.Providers.Claude, SideBar.Providers.Codex, SideBar.Providers.Gemini, ProviderCredentials.Kimi, SideBar.Providers.Lite];
+
+    /// <summary>Whether <paramref name="provider"/> is <see cref="SideBar.Providers.Lite"/>: no Launcher CLI, a chat on the API key's
+    /// login only.</summary>
+    public static bool IsLite(string? provider) => SideBar.Providers.Lite.Equals(provider, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="provider"/> (null for Claude) opens as a chat.</summary>
     public static bool IsChatProvider(string? provider) =>
@@ -61,7 +65,12 @@ public static class NewCli
     public static IEnumerable<string> Problems(NewCliCommand p, IReadOnlyList<CliProviderChoice>? providers = null)
     {
         var provider = p.Provider ?? SideBar.Providers.Claude;
-        if (!(providers ?? Providers()).Any(c => c.Key.Equals(provider, StringComparison.OrdinalIgnoreCase)))
+        if (IsLite(provider))
+        {
+            if (p.Kind == Terminal || p.CommandLine is not null || p.Elevated) yield return "A Lite CLI opens as a chat only.";
+            if (!ApiKeyPerson.Is(p.Login)) yield return $"A Lite CLI runs on the API key ({ApiKeyPerson.Email}) only.";
+        }
+        else if (!(providers ?? Providers()).Any(c => c.Key.Equals(provider, StringComparison.OrdinalIgnoreCase)))
             yield return $"Not a provider: \"{provider}\".";
         if (p.Kind is { } kind && kind != Terminal && kind != Chat)
             yield return $"Not a page kind: \"{kind}\" (terminal or chat).";
@@ -266,6 +275,7 @@ public static class NewCli
         // The API key's person opens on its own login, whose launch bills the Vault key (ClaudeLaunchEnv.BillsApiKey), never on
         // the global login, which would bill that login's seat (M.ORCH-T4880).
         var apiKey = ApiKeyPerson.Is(p.Login);
+        if (IsLite(p.Provider) && !apiKey) return No("a Lite CLI runs on the API key only");
         if (!apiKey && AccountDirs.Normalize(p.Login) is { } email && LoginLocks.IsLocked(LoginLocks.Load(model.Store), email))
             return No($"{p.Login} is locked");
         var settings = model.Store.LoadSettings();

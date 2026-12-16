@@ -38,6 +38,7 @@ import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 import { useIsStuck } from "../stuckWatch";
 import { handOffTargets, rankedHandOffs, tabDropPlan } from "../../tabs/drops";
 import { useRunDrop } from "../../tabs/useDrops";
+import { isLite } from "../../dialogs/newCli";
 
 /** The spine connector WPF draws left of each login's child: a tee, or the last child's "L". */
 function Connector({ elbow }: { readonly elbow: Elbow }) {
@@ -645,6 +646,71 @@ function TerminalCliRow({
   );
 }
 
+/** A CliLite's mark (M.ORCH-T5344): it runs ChatHost's Lite loop on the API key, not a Claude Code CLI. */
+function LiteMark() {
+  return (
+    <span className="orch-lite" title="CliLite: ChatHost's own loop on the API key, not a Claude Code CLI" aria-label="CliLite">
+      lite
+    </span>
+  );
+}
+
+/** Whether this machine's chat `chatId` runs on provider Lite, from the chats slice. */
+function useIsLiteChat(chatId: string): boolean {
+  const chats = host.useHostState("chats")?.chats;
+  return isLite(chats?.find((chat) => chat.chatId === chatId)?.provider);
+}
+
+/** This machine's chat CLI row: a click opens its chat page; its menu renames or pins it, and a CliLite is marked lite. */
+function ChatCliRow({
+  row,
+  icon,
+}: {
+  readonly row: Extract<SidebarRow, { kind: "cli" }>;
+  readonly icon: ReactNode;
+}) {
+  const lite = useIsLiteChat(row.cli.tabId);
+  const pinned = useCliPrefs().pinned.has(row.cli.tabId);
+  return (
+    <Leaf
+      elbow={row.elbow}
+      icon={icon}
+      label={
+        <>
+          {pinned && (
+            <span className="orch-pin" title="Pinned" aria-label="Pinned">
+              {"\u{1F4CC}"}
+            </span>
+          )}
+          {row.cli.title}
+          {lite && <LiteMark />}
+        </>
+      }
+      title={
+        withHeld(withAsking("", row.cli.status === "asking" ? row.cli.askingText : null), row.cli.heldText).trim() ||
+        undefined
+      }
+      trailing={
+        <>
+          <CliMarks tabId={row.cli.tabId} />
+          <ChatStop cli={row.cli} />
+        </>
+      }
+      menu={[
+        { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) },
+        {
+          id: "cli.pin",
+          label: pinned ? "Unpin" : "Pin to the top",
+          onSelect: () => {
+            togglePin(row.cli.tabId);
+          },
+        },
+      ]}
+      menuLabel={`${row.cli.title}'s menu`}
+    />
+  );
+}
+
 /** A CLI's or chat's other-node presence marks, from the presence slice. */
 function CliMarks({ tabId }: { readonly tabId: string }) {
   const presence = host.useHostState("presence");
@@ -663,6 +729,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
         <span className="orch-sidebar-leaf__glyph">{row.cli.kind === "chat" ? "\u{1F4AC}" : ">_"}</span>
       );
       if (focusesWindow(row)) return <TerminalCliRow row={row} icon={icon} />;
+      if (row.machine.isThis && row.cli.kind === "chat") return <ChatCliRow row={row} icon={icon} />;
       const trailing = (
         <>
           <CliMarks tabId={row.cli.tabId} />
@@ -713,7 +780,12 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
         <Leaf
           elbow={row.elbow}
           icon={status ? <Badge kind={tabStatusKind(status)} /> : chatMark}
-          label={row.chat.title}
+          label={
+            <>
+              {row.chat.title}
+              {isLite(row.chat.provider) && <LiteMark />}
+            </>
+          }
           className={row.chat.status === "unavailable" ? "orch-sidebar-row--dim" : undefined}
           title={row.chat.cwd}
           trailing={
@@ -752,6 +824,29 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
               : row.login.canAdd
                 ? `Open a new CLI for ${row.login.name}`
                 : row.login.statusWord || "Can't open a CLI here now"
+          }
+        />
+      );
+    case "addLite":
+      return (
+        <Leaf
+          elbow={row.elbow}
+          icon={
+            <span className="orch-sidebar-leaf__add" aria-hidden="true">
+              +
+            </span>
+          }
+          label={
+            <>
+              New CliLite
+              <LiteMark />
+            </>
+          }
+          className={row.login.addDimmed ? "orch-sidebar-row--dim" : undefined}
+          title={
+            row.login.canAdd
+              ? "Open a CliLite: a chat on ChatHost's own loop, billed to the Vault API key"
+              : row.login.statusWord || "Can't open a CliLite here now"
           }
         />
       );

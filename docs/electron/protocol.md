@@ -429,9 +429,10 @@ Built (registered in `main.ts`):
   with text, cut to 60 characters (the 60th an ellipsis when cut), unless `chat.rename` named it first. ChatHost asks
   UiHost's `chat.launchEnv` (section 5) for the `claude.exe`, folder and environment; that environment holds a
   credential and is never logged.
-- `chat.list` answers `ChatInfo[]`: `{ chatId, login, cwd, title, state, sdkSessionId, model, permissionMode }`. `state`
-  is `idle` (no turn), `running` (a turn is running or queued) or `waiting` (a tool waits for its permission answer).
-  `sdkSessionId`, `model` and `permissionMode` are null until known or given.
+- `chat.list` answers `ChatInfo[]`: `{ chatId, login, cwd, title, state, sdkSessionId, model, permissionMode, provider }`.
+  `state` is `idle` (no turn), `running` (a turn is running or queued) or `waiting` (a tool waits for its permission
+  answer). `sdkSessionId`, `model` and `permissionMode` are null until known or given; `provider` is the engine
+  `chat.create` named (Codex, Gemini, Kimi or Lite), null for Claude.
 - `chat.send { chatId, text, attachments? }` answers `{ messageId }` once the message is on the chat's query or held.
   A message needs text or at least one attachment, else -32602. See Attachments and Queued messages.
 - `chat.dequeue { chatId, messageId }` answers `{}` once a held message is dropped; it never goes to Claude. 1002 when

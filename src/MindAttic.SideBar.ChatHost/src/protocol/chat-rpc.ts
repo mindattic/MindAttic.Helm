@@ -15,8 +15,9 @@ export const chatCreateParams = z.object({
   model: z.string().min(1).optional(),
   permissionMode: z.enum(permissionModes).optional(),
   title: z.string().min(1).optional(),
-  /** The CLI the chat runs (M.ORCH-T4883): Claude when absent, else another engine ChatHost has: Codex, Gemini (Antigravity) or Kimi. */
-  provider: z.enum(["Claude", "Codex", "Gemini", "Kimi"]).optional(),
+  /** The CLI the chat runs (M.ORCH-T4883): Claude when absent, else another engine ChatHost has: Codex, Gemini (Antigravity),
+   * Kimi, or Lite, the in-process API-key loop (M.ORCH-T5342). */
+  provider: z.enum(["Claude", "Codex", "Gemini", "Kimi", "Lite"]).optional(),
   /** Runs the chat's claude.exe elevated (M.ORCH-T4886): Windows asks for consent when its first message starts it. Claude only. */
   elevated: z.boolean().optional(),
   /** A Claude session id (M.ORCH-T4855): the chat's first query resumes that session instead of starting a fresh one. */
@@ -153,6 +154,8 @@ export interface ChatInfo {
   readonly sdkSessionId: string | null;
   readonly model: string | null;
   readonly permissionMode: ChatPermissionMode | null;
+  /** The engine it runs (chat.create's provider); null for Claude. */
+  readonly provider: string | null;
   /** Set only by a ChatHost started in fake mode (M.ORCH-T4772): the chat streams scripted text and spends nothing. */
   readonly fake?: true;
 }

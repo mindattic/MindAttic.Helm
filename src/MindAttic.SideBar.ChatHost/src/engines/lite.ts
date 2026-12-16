@@ -27,7 +27,8 @@ import { editTools, inside, liteShell, liteTools, pathOfCall, readOnlyTools, run
  * through the chat's `canUseTool`, as a Claude chat's would, but where the permission mode lets it run unasked:
  * bypassPermissions runs everything, a look (Read, Glob, Grep) inside the working folder never asks, acceptEdits runs
  * Write and Edit there too, and plan runs only looks. One prompt runs at most `maxTurns` Messages calls and stops once
- * its calls have spent `maxTokens` (input, cache writes and output; cache reads are left out), both settings.
+ * its calls have spent `maxTokens` (input, cache writes and output; cache reads are left out); each reply runs to at most
+ * `maxReplyTokens`. All three are settings.
  *
  * It bills the MindAttic.Vault API key alone: it runs only on a launch UiHost made for the API key (billing `api`, the key
  * as ANTHROPIC_API_KEY) and refuses any other, never reading a login's OAuth token. A chat's history is saved per session
@@ -40,18 +41,19 @@ export const liteProvider = "Lite";
 /** The model a lite chat runs when it names none. */
 export const liteDefaultModel = "claude-sonnet-5-5";
 
-/** The most a lite reply may run to. */
-const maxReplyTokens = 16000;
-
-/** The settings capping one prompt's run: the most Messages calls, and the tokens after which no further call starts. */
+/** The settings capping one prompt's run: the most Messages calls, the tokens after which no further call starts, and the
+ * most one reply may run to (its max_tokens). */
 export const liteMaxTurnsEnvVar = "MINDATTIC_LITE_MAX_TURNS";
 export const liteMaxTokensEnvVar = "MINDATTIC_LITE_MAX_TOKENS";
+export const liteMaxReplyTokensEnvVar = "MINDATTIC_LITE_MAX_REPLY_TOKENS";
 const defaultMaxTurns = 50;
 const defaultMaxTokens = 1_000_000;
+const defaultMaxReplyTokens = 16_000;
 
 export interface LiteLimits {
   readonly maxTurns: number;
   readonly maxTokens: number;
+  readonly maxReplyTokens: number;
 }
 
 function positiveInt(value: string | undefined, fallback: number): number {
@@ -59,9 +61,13 @@ function positiveInt(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-/** The per-prompt caps from MINDATTIC_LITE_MAX_TURNS and MINDATTIC_LITE_MAX_TOKENS. */
+/** The caps from MINDATTIC_LITE_MAX_TURNS, MINDATTIC_LITE_MAX_TOKENS and MINDATTIC_LITE_MAX_REPLY_TOKENS. */
 export function liteLimits(env: NodeJS.ProcessEnv = process.env): LiteLimits {
-  return { maxTurns: positiveInt(env[liteMaxTurnsEnvVar], defaultMaxTurns), maxTokens: positiveInt(env[liteMaxTokensEnvVar], defaultMaxTokens) };
+  return {
+    maxTurns: positiveInt(env[liteMaxTurnsEnvVar], defaultMaxTurns),
+    maxTokens: positiveInt(env[liteMaxTokensEnvVar], defaultMaxTokens),
+    maxReplyTokens: positiveInt(env[liteMaxReplyTokensEnvVar], defaultMaxReplyTokens),
+  };
 }
 
 /** The billing UiHost's launch names for the Vault's API key (Core's BillingModes.Api), in MINDATTIC_CLAUDE_BILLING. */
@@ -206,7 +212,7 @@ class LiteQuery implements ChatQuery {
         }
         turns++;
         const stream = client.messages.stream(
-          { model: this.#model, max_tokens: maxReplyTokens, system: this.#system(), tools: liteTools, messages: withCacheBreakpoint(this.#history) },
+          { model: this.#model, max_tokens: this.#limits.maxReplyTokens, system: this.#system(), tools: liteTools, messages: withCacheBreakpoint(this.#history) },
           { signal: abort.signal },
         );
         for await (const event of stream) {

@@ -206,6 +206,7 @@ export class SessionManager {
         title: entry.title,
         model: entry.model ?? undefined,
         permissionMode: keptPermissionMode(entry.permissionMode),
+        provider: entry.provider,
         sdkSessionId: entry.sdkSessionId,
         agentId: entry.agentId,
         elevated: entry.elevated === true,

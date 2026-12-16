@@ -14,6 +14,7 @@ import { LoginCard } from "./LoginCard";
 import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
+import { useNewCliLite } from "./useNewCliLite";
 import {
   chatsOfLogin,
   expandedKeysOf,
@@ -150,6 +151,7 @@ export function SidebarTree() {
   const setExpanded = host.useHostCall("cmd.sidebar.setExpanded");
   const openPeerTab = host.useHostCall("cmd.mesh.openPeerTab");
   const focusWindow = host.useHostCall("cmd.cli.focus");
+  const newCliLite = useNewCliLite();
   const [localOpen, setLocalOpen] = useState<ReadonlySet<string>>(new Set());
   // This machine folded by its chevron (M.ORCH-T5251), kept across restarts.
   const [thisClosed, setThisClosed] = useState(() => localStorage.getItem(THIS_CLOSED_KEY) === "1");
@@ -248,6 +250,7 @@ export function SidebarTree() {
     }
     if (row?.kind === "chat") openRoute({ kind: "cli", tabId: row.chat.chatId });
     if (row?.kind === "add" && row.login.canAdd && row.machine.isThis) openOpenProjectDialog(row.login.email);
+    if (row?.kind === "addLite" && row.login.canAdd && row.machine.isThis) void newCliLite(row.login.email);
   };
 
   const onlyName = onlyNameOf(slice, prefs.onlyLogin);

@@ -60,6 +60,7 @@ export function loginOfRow(row: SidebarRow | undefined): DropLogin | undefined {
     case "chat":
     case "generalPrompt":
     case "add":
+    case "addLite":
       return { machine: row.machine, login: row.login };
     default:
       return undefined;

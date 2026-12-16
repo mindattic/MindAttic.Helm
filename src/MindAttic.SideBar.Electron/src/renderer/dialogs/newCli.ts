@@ -21,8 +21,13 @@ export const isApiKey = (email: string): boolean => email.toLowerCase() === apiK
 /** The provider a CLI runs when none is picked. */
 export const claude = "Claude";
 
-/** The providers ChatHost runs headless as chats (M.ORCH-T4853, T4883, T4887, T4888), as Core's NewCli.ChatProviders. */
-export const chatProviders: readonly string[] = [claude, "Codex", "Gemini", "Kimi"];
+/** ChatHost's in-process Messages loop (M.ORCH-T5342): a chat on the API key's login only, offered as New CliLite (M.ORCH-T5344). */
+export const liteProvider = "Lite";
+
+export const isLite = (provider: string | null | undefined): boolean => provider?.toLowerCase() === liteProvider.toLowerCase();
+
+/** The providers ChatHost runs headless as chats (M.ORCH-T4853, T4883, T4887, T4888, T5344), as Core's NewCli.ChatProviders. */
+export const chatProviders: readonly string[] = [claude, "Codex", "Gemini", "Kimi", liteProvider];
 
 export const supportsChat = (provider: string): boolean => chatProviders.some((p) => p.toLowerCase() === provider.toLowerCase());
 
