@@ -652,7 +652,7 @@ internal sealed class StartCommand : Command<StartCommand.Settings>
         catch (InvalidOperationException ex)
         {
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(ex.Message)}[/]");
-            return 1;
+            return ex.Message.StartsWith(MindAttic.SideBar.Engine.EngineDirect.StartWaitEnded, StringComparison.Ordinal) ? 124 : 1;
         }
         AnsiConsole.MarkupLine($"{(settings.Resume is null ? "Started" : "Resumed")} [bold]{provider}[/] in {Markup.Escape(repo.Name)}" +
             (email is null ? "" : $" on {Markup.Escape(email)}'s own login") + $" as agent {Markup.Escape(started.AgentId ?? "?")}.");

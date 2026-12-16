@@ -51,11 +51,18 @@ public static class EngineDirect
         return result.Deserialize<T>(Json) ?? throw new InvalidOperationException($"The daemon's Engine API answered {method} with nothing.");
     }
 
+    /// <summary>Opens the message of a start whose wait ended with no answer (the daemon may still start the CLI), M.ORCH-T5346.</summary>
+    public const string StartWaitEnded = "the daemon (MindAttic.Orchestrator.Daemon.exe) was asked and the wait ended after";
+
     /// <summary>Asks the daemon to start <paramref name="p"/>'s CLI (engine.cli.start, M.ORCH-T5045), waiting up to
     /// <paramref name="wait"/>; a daemon that isn't running or doesn't answer is a failed start saying so, never a throw.</summary>
     public static EngineCliStarted StartCli(EngineCliStartParams p, TimeSpan wait, string role = "uihost")
     {
         try { return Task.Run(() => CallAsync<EngineCliStarted>(EngineMethodNames.CliStart, p, role, timeout: wait)).GetAwaiter().GetResult(); }
+        catch (OperationCanceledException)
+        {
+            return new(false, null, $"{StartWaitEnded} {wait.TotalSeconds:0} seconds without an answer; the daemon's start may still finish, so check its sessions before starting again");
+        }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or InvalidDataException or OperationCanceledException
             or System.Net.WebSockets.WebSocketException or UnauthorizedAccessException or JsonException)
         {
