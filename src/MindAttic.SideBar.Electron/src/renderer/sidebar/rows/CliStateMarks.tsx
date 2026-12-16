@@ -13,7 +13,7 @@ function MarkChip({ mark, onClick }: { readonly mark: Mark; readonly onClick?: (
   const className = `orch-state-chip orch-state-chip--${mark.tone}`;
   if (!onClick)
     return (
-      <span className={className} title={mark.tip}>
+      <span className={className} title={mark.tip} role="note" aria-label={`${mark.text}: ${mark.tip}`}>
         {mark.text}
       </span>
     );

@@ -289,7 +289,7 @@ function AnswerButtons({ cli }: { readonly cli: SidebarCli }) {
       type="button"
       className={yes ? "orch-answer orch-answer--yes" : "orch-answer orch-answer--no"}
       title={yes ? "Yes: press Enter, taking the first choice" : "No: press Escape, declining"}
-      aria-label={`${yes ? "Yes" : "No"} to ${cli.title}`}
+      aria-label={`${yes ? "Yes" : "No"} to ${cli.title}${cli.askingText ? `: ${cli.askingText}` : ""}`}
       onMouseDown={hold}
       onPointerDown={hold}
       onKeyDown={hold}
