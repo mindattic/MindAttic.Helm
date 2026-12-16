@@ -39,4 +39,31 @@ public sealed record MeshConfig(string ConnectionString, string Machine)
         if (string.IsNullOrWhiteSpace(connection)) return null;
         return new(MeshSqlLogin.Fill(connection, path is null ? null : Path.Combine(Path.GetDirectoryName(path)!, "sql-login.json"))!,string.IsNullOrWhiteSpace(machine) ? Environment.MachineName.ToLowerInvariant() : machine.Trim());
     }
+
+    /// <summary>Whether the shared database is on this machine's own SQL Server (M.ORCH-T5370): the connection names localhost,
+    /// 127.0.0.1, <c>.</c>, <c>(local)</c> or this machine, on SQL Server's own port. The db tunnel's 127.0.0.1 on its own port
+    /// is another machine's server. A database.json <c>Server</c> label then names nothing and is ignored.</summary>
+    public bool IsOnThisMachine => IsLocalConnection(ConnectionString);
+
+    /// <inheritdoc cref="IsOnThisMachine"/>
+    public static bool IsLocalConnection(string? connection)
+    {
+        if (MeshDoctor.DataSourceHost(connection) is not { } host) return false;
+        var source = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connection).DataSource;
+        if (source.Contains(',') && MeshRepoint.PortOf(source) != 1433) return false;
+        return MindAttic.SideBar.Setup.LocalSqlCheck.IsLocal(host) || host == "::1"
+            || string.Equals(host, Environment.MachineName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A connection to this machine's own SQL Server as this Windows user (its administrator, the owner), for the
+    /// owner step when <see cref="IsOnThisMachine"/>: the same database, integrated security, the local certificate trusted.</summary>
+    public string LocalAdminConnection(int timeoutSeconds) =>
+        new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
+        {
+            DataSource = "localhost",
+            InitialCatalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(ConnectionString).InitialCatalog,
+            IntegratedSecurity = true,
+            TrustServerCertificate = true,
+            ConnectTimeout = timeoutSeconds > 0 ? timeoutSeconds : 15,
+        }.ConnectionString;
 }

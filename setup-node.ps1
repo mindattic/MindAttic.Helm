@@ -51,8 +51,10 @@
       7. MindAttic.Vault, MindAttic.Tickets, MindAttic.Orchestrator, MindAttic.Launcher and MindAttic.Scheduler deployed,
          each with its own run.ps1, and the Scheduler's install.ps1 registering its jobs (every node runs them; each job's
          scope says where it does work, M.SCHD-T150); then the
-         owner step: the shared mesh schema and its row-ownership triggers applied as the server's administrator through
-         `tailscale ssh` when this build needs it, and a login made before M.ORCH-T2604 taken down from db_owner.
+         owner step: the shared mesh schema and its row-ownership triggers applied as the server's administrator when this
+         build needs it, and a login made before M.ORCH-T2604 taken down from db_owner. When this machine's mesh connection
+         names its own SQL Server (localhost or 127.0.0.1 on port 1433), that runs here with sqlcmd -E as this Windows user,
+         -Server's name aside (M.ORCH-T5370); otherwise on -Server through `tailscale ssh`.
       8. The agent standard's hooks (install-hooks.ps1).
       9. The gateway on, bound to this machine's Tailscale address (and loopback), never every network.
      10. The dashboard started (it runs the daemon), the mesh joined when this build has `orchestrator mesh join`: with
@@ -73,7 +75,9 @@
     The Cache folder, where persistent caches live (NuGet packages), a full path, without asking (default
     <TempFolder>\Cache). Kept as CacheFolder and set as MINDATTIC_CACHE; NUGET_PACKAGES points at <CacheFolder>\NuGet.
 .PARAMETER Server
-    The shared SQL Server's Tailscale machine name.
+    The shared SQL Server's Tailscale machine name, for a node that has no mesh connection yet and for the package feed. A
+    mesh connection that names this machine's own SQL Server (localhost) wins over it: the login, schema and certificate
+    steps then run here, and the stale Server label in its database.json is dropped (M.ORCH-T5370).
 .PARAMETER ServerKind
     Linux (the default, the shared server box as before) or Windows: the shared databases live in the default SQL Server
     instance of a mesh node (M.ORCH-T2719, docs/MESH_OPERATIONS.md "Moving the shared databases"). Run on that host node
@@ -579,6 +583,7 @@ function Read-SqlConnection([string]$path) {
     if ($user -and -not $password -and ($sealed = Read-SealedLogin) -and $sealed.Login -eq $user) { $password = $sealed.Password }
     [pscustomobject]@{
         Host = (& $get 'Data Source', 'Server', 'Address', 'Addr') -replace '^tcp:', '' -replace ',\d+$', '' -replace '\\.*$', ''
+        Port = if ((& $get 'Data Source', 'Server', 'Address', 'Addr') -match ',\s*(\d+)\s*$') { [int]$Matches[1] } else { 1433 }
         User = $user
         Password = $password
     }
@@ -589,6 +594,7 @@ function Read-SqlConnection([string]$path) {
 # file on the server (sqlcmd -i, deleted on exit), so no secret in it is on a command line there either. Output lines holding
 # $secret are not shown or logged. The admin password never leaves the server.
 function Invoke-ServerSql([string]$sql, [string]$secret) {
+    if (Test-MeshSqlHere) { return (Invoke-LocalSql $sql $secret) }
     if ($ServerKind -eq 'Windows') {
         if (-not (Test-ServerIsHere)) { Fail "$Server's SQL Server is on another Windows node: its administrator step runs there (setup-node.ps1 -ServerKind Windows -Server $Server on $Server)." }
         return (Invoke-LocalSql $sql $secret)
@@ -633,6 +639,31 @@ function Test-ServerIsHere {
     $address = Get-NativeOutput { & $Tailscale ip -4 $Server } | Select-Object -First 1
     $here = Get-NativeOutput { & $Tailscale ip -4 } | Select-Object -First 1
     [bool]($address -and $address -eq $here)
+}
+
+# Whether this machine's mesh connection names its own SQL Server (M.ORCH-T5370): localhost, 127.0.0.1, ., (local) or this
+# machine, on port 1433 (the db tunnel's 127.0.0.1 on its own port is another machine's server). The shared databases are then
+# here, whatever -Server or the file's Server label says, and the owner step runs on this machine's SQL Server.
+function Test-MeshSqlHere {
+    $mesh = Read-SqlConnection (Join-Path $env:APPDATA 'MindAttic\Mesh\database.json')
+    [bool]($mesh -and $mesh.Port -eq 1433 -and @('localhost', '127.0.0.1', '::1', '.', '(local)', $env:COMPUTERNAME) -contains $mesh.Host)
+}
+
+# The name the SQL steps say for where they run.
+function Get-SqlServerName { if (Test-MeshSqlHere) { "this machine's SQL Server (localhost)" } else { $Server } }
+
+# A mesh database.json on this machine's own SQL Server drops the Server and ServerAddress it was written with: they named
+# the old shared box, and agents read them as where to apply the schema (M.ORCH-T5370).
+function Remove-StaleServerLabel {
+    $meshFile = Join-Path $env:APPDATA 'MindAttic\Mesh\database.json'
+    if (-not (Test-MeshSqlHere)) { return }
+    $json = Get-Content $meshFile -Raw | ConvertFrom-Json
+    $stale = @('Server', 'ServerAddress' | Where-Object { $json.PSObject.Properties[$_] })
+    if (-not $stale.Count) { return }
+    $kept = [ordered]@{}
+    $json.PSObject.Properties | Where-Object { $stale -notcontains $_.Name } | ForEach-Object { $kept[$_.Name] = $_.Value }
+    [IO.File]::WriteAllText($meshFile, ($kept | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+    Say "Dropped the stale $($stale -join ' and ') label from $meshFile`: its connection is this machine's own SQL Server."
 }
 
 # Runs $sql (sqlcmd script) on this machine's default SQL Server instance as this Windows user (who must be its sysadmin:
@@ -791,7 +822,7 @@ function Get-NodeRightsSql([string]$login) {
 # A database.json that already holds a connection is never overwritten, and an existing login's password is reset only
 # when no file on this machine holds it (it is stored nowhere else, so a new one is the only way in).
 function Ensure-NodeLogin {
-    Step "Shared database login on $Server"
+    Step "Shared database login on $(Get-SqlServerName)"
     $meshFile = Join-Path $env:APPDATA 'MindAttic\Mesh\database.json'
     $ticketsFile = Join-Path $env:APPDATA 'MindAttic\MindAttic.Tickets\database.json'
     $mesh = Read-SqlConnection $meshFile
@@ -799,6 +830,7 @@ function Ensure-NodeLogin {
     if ($mesh -and $tickets) {
         $held = @($mesh, $tickets) | Where-Object { $_.User -eq "mesh_$Machine" -and $_.Password } | Select-Object -First 1
         if ($held -and -not (Read-SealedLogin)) { Write-SealedLogin $held.User $held.Password; Say "Sealed $($held.User)'s password in $SealedLoginFile (``orchestrator mesh seal-password`` takes it out of the database.json files)." }
+        Remove-StaleServerLabel
         Done 'Shared database: this machine has its connections already (left as they are).'
         return
     }
@@ -900,6 +932,13 @@ function Ensure-MeshSchema {
         Get-DueSchemaSql $TicketsCli @('db', 'schema') 'MindAttic.Tickets'
     ) | Where-Object { $_ }
     if (-not $due) { Done 'Shared database: schemas current (or not checked, as said above); this machine''s login holds data rights only.'; return }
+    if (Test-MeshSqlHere) {
+        Say "Applying the schema on this machine's own SQL Server (localhost) as $env:USERNAME, its administrator (sqlcmd -E)." 'Yellow'
+        $exit = Invoke-LocalSql (($due -join "`n") + "`n" + (Get-NodeRightsSql "mesh_$Machine")) $null
+        if ($exit -ne 0) { Fail "Couldn't apply the schema on this machine's SQL Server (exit $exit). Check that $env:USERNAME is its sysadmin (sqlcmd -S localhost -E works), then run this again." }
+        Done "Shared database: schema applied on this machine's SQL Server; mesh_$Machine holds data rights only."
+        return
+    }
     if ($ServerKind -eq 'Windows') {
         if (-not (Test-ServerIsHere)) { Done "Shared database: the schema is due; run setup-node.ps1 -ServerKind Windows -Server $Server on $Server to apply it."; return }
         $mesh = Read-SqlConnection (Join-Path $env:APPDATA 'MindAttic\Mesh\database.json')
@@ -946,6 +985,7 @@ function Ensure-ServerCertificate {
     Step "Shared server certificate"
     $meshFile = Join-Path $env:APPDATA 'MindAttic\Mesh\database.json'
     if (-not (Test-Path $meshFile)) { Done 'Server certificate: no mesh connection here to pin it in.'; return }
+    if (Test-MeshSqlHere) { Done 'Server certificate: the shared databases are on this machine''s own SQL Server; nothing to pin.'; return }
     if (-not (Test-Path $OrchestratorCli)) { Say "$OrchestratorCli isn't installed; run this again with -Redeploy." 'Yellow'; return }
     Get-NativeOutput { & $OrchestratorCli mesh tls --help } | Out-Null
     if ($LASTEXITCODE -ne 0) { Say 'This build has no `orchestrator mesh tls` yet; run this again with -Redeploy to pin the server''s certificate.' 'Yellow'; return }

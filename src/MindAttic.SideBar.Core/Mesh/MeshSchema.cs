@@ -51,7 +51,8 @@ public static class MeshSchema
     public const int Required = 1;
 
     /// <summary>The one line a node whose shared database is behind this build shows and logs.</summary>
-    public const string UpdateNotice = "run setup-node.ps1 to update the shared schema";
+    public const string UpdateNotice = "update the shared schema on the machine whose SQL Server holds MindAttic.Mesh: there, " +
+        "`orchestrator mesh schema --apply` (or setup-node.ps1) applies it to its own SQL Server as its administrator";
 
     /// <summary>What the caller found: the database's schema version (0 when it has none) and whether this login may change
     /// the schema (<c>db_owner</c>, a database CONTROL grant or a sysadmin), and whether it is <c>db_owner</c> itself.</summary>
@@ -117,8 +118,9 @@ public static class MeshSchema
     /// (current already, or this login may bring it up to date).</summary>
     public static string? Refusal(State state) => state.Version >= Required || state.CanChange ? null :
         $"The shared mesh database's schema is version {state.Version}, this build needs {Version}, and this machine's SQL login " +
-        "holds only data rights, so it can't change it. The owner applies it: run setup-node.ps1 on this machine (its Tailscale " +
-        "SSH step runs `orchestrator mesh schema --print` on the server as its administrator); see docs/MESH_OPERATIONS.md.";
+        "holds only data rights, so it can't change it. The owner applies it on the machine whose SQL Server holds MindAttic.Mesh: " +
+        "there, `orchestrator mesh schema --apply` (or setup-node.ps1) runs it on its own SQL Server as its administrator " +
+        "(M.ORCH-T5370); see docs/MESH_ARCHITECTURE.md.";
 
     private static readonly ConcurrentDictionary<string, int> Found = new(StringComparer.Ordinal);
 

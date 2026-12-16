@@ -424,9 +424,10 @@ internal sealed class MeshJoinCommand : Command<MeshJoinCommand.Settings>
 }
 
 /// <summary>
-/// <c>orchestrator mesh schema --print|--check</c> (hidden, M.ORCH-T2604): setup-node.ps1's owner step. <c>--print</c> writes the
+/// <c>orchestrator mesh schema --print|--check|--apply</c> (hidden, M.ORCH-T2604): setup-node.ps1's owner step. <c>--print</c> writes the
 /// shared mesh database's whole idempotent schema (<see cref="MeshSchema.Script"/>), which setup-node runs on the server as its
-/// administrator. <c>--check</c> asks the shared database with this machine's own login whether that step is needed: exit 0 when
+/// administrator. <c>--apply</c> (M.ORCH-T5370) runs it, on the machine whose own SQL Server holds the database (the connection
+/// names localhost), as this Windows user; it refuses anywhere else. <c>--check</c> asks the shared database with this machine's own login whether that step is needed: exit 0 when
 /// the schema is current and the login is not <c>db_owner</c>, 2 (with the reason) when the owner step is due, 3 when the
 /// database can't be reached, 1 when this machine isn't in a mesh.
 /// </summary>
@@ -439,6 +440,9 @@ internal sealed class MeshSchemaCommand : Command<MeshSchemaCommand.Settings>
 
         [CommandOption("--check")]
         public bool Check { get; init; }
+
+        [CommandOption("--apply")]
+        public bool Apply { get; init; }
     }
 
     public override int Execute(CommandContext context, Settings settings)
@@ -448,8 +452,9 @@ internal sealed class MeshSchemaCommand : Command<MeshSchemaCommand.Settings>
             Console.Out.Write(MeshSchema.Script.Replace("\r\n", "\n", StringComparison.Ordinal) + "\n");
             return 0;
         }
-        if (!settings.Check) { Console.Error.WriteLine("Give --print (the schema's T-SQL) or --check (whether the owner step is due)."); return 1; }
+        if (!settings.Check && !settings.Apply) { Console.Error.WriteLine("Give --print (the schema's T-SQL), --check (whether the owner step is due) or --apply (run it on this machine's SQL Server)."); return 1; }
         if (MeshConfig.Load() is not { } config) { Console.Error.WriteLine("This machine isn't in a mesh."); return 1; }
+        if (settings.Apply) return ApplyHere(config);
         MeshSchema.State state;
         try
         {
@@ -464,6 +469,24 @@ internal sealed class MeshSchemaCommand : Command<MeshSchemaCommand.Settings>
         if (OwnerStepDue(state) is { } why) { Console.WriteLine(why); return 2; }
         Console.WriteLine($"Schema version {state.Version}, this login holds data rights only.");
         return 0;
+    }
+
+    private static int ApplyHere(MeshConfig config)
+    {
+        if (!config.IsOnThisMachine)
+        {
+            Console.Error.WriteLine($"The shared database isn't on this machine's SQL Server ({MeshDoctor.DataSourceHost(config.ConnectionString)}): run --apply on the machine that holds it.");
+            return 1;
+        }
+        try
+        {
+            using var connection = new SqlConnection(config.LocalAdminConnection(Ctx.Settings.MeshConnectTimeoutSeconds));
+            connection.Open();
+            using (var command = connection.CreateCommand()) { command.CommandText = MeshSchema.Script; command.ExecuteNonQuery(); }
+            Console.WriteLine($"Applied schema version {MeshSchema.Read(connection).Version} to {connection.Database} on this machine's SQL Server.");
+            return 0;
+        }
+        catch (SqlException ex) { Console.Error.WriteLine($"Couldn't apply the schema on this machine's SQL Server as this Windows user (its administrator): {ex.Message}"); return 3; }
     }
 
     /// <summary>Why setup-node's owner step has to run for a login that found <paramref name="state"/>, or null when it needn't.</summary>
@@ -585,13 +608,30 @@ internal sealed class MeshRemoveCommand : Command<MeshRemoveCommand.Settings>
         AnsiConsole.MarkupLine($"[green]Here:[/] {(revoked ? "revoked its key" : "it held no live key")}{(dropped ? ", removed its remote" : "")}.");
         MeshJoinCommand.PokeMesh(config.Machine);
 
-        if (!DropLogin(sql))
+        if (!(config.IsOnThisMachine ? DropLoginHere(config, sql) : DropLogin(sql)))
         {
             problems++;
             AnsiConsole.MarkupLine("[yellow]Its SQL login wasn't dropped from here. On the database box run:[/]");
             Console.WriteLine(sql);
         }
         return problems == 0 ? 0 : 2;
+    }
+
+    /// <summary>Runs <paramref name="sql"/> on this machine's own SQL Server, which holds the shared database, as this Windows user
+    /// (M.ORCH-T5370). False when it can't.</summary>
+    private static bool DropLoginHere(MeshConfig config, string sql)
+    {
+        AnsiConsole.MarkupLine("Dropping its SQL login on this machine's SQL Server.");
+        try
+        {
+            using var connection = new SqlConnection(config.LocalAdminConnection(Ctx.Settings.MeshConnectTimeoutSeconds));
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+            return true;
+        }
+        catch (SqlException) { return false; }
     }
 
     /// <summary>Runs <paramref name="sql"/> on the database box named in this machine's mesh config (<c>Server</c>) through

@@ -222,6 +222,16 @@ the store by connection string and nothing in the mesh code knows which machine 
 - **Moving is a backup-and-restore**, as the first move was: a tail-log backup on the source (which freezes writes and
   keeps a rollback), restore both databases under their real names on the target, remap users to logins, compare row
   counts, then repoint every node's two `database.json` files with the same host spelling (plan Wave 3, T23-T24).
+- **Today they are on the machine's own SQL Server, not `mindattic-01` (M.ORCH-T5370).** The shared databases were moved
+  back to local SQL Server: on SnowCrash the mesh `database.json` connects to `Data Source=localhost`. A `"Server":
+  "mindattic-01"` left in that file is a stale label from the first setup and names nothing; the code ignores it whenever
+  the connection names this machine's own SQL Server (localhost, 127.0.0.1, `.`, `(local)` or the machine's name, on port
+  1433; the db tunnel's 127.0.0.1 on its own port is another machine's server), and `setup-node.ps1` drops it. The owner
+  step then runs on that machine, never on `mindattic-01`: `orchestrator mesh schema --apply` applies the schema to the
+  local SQL Server as the signed-in Windows user (its sysadmin), and `setup-node.ps1` does the same with `sqlcmd -S
+  localhost -E` (the schema and the node login's data rights) and skips the certificate pin. By hand it is `orchestrator
+  mesh schema --print > file` then `sqlcmd -S localhost -E -C -b -d MindAttic.Mesh -i file`. A "shared database is behind"
+  message says this. A down local SQL Server fails loudly; nothing falls back to a local store.
 
 ### A node's own databases (MAT-T560, M.ORCH-T2708)
 

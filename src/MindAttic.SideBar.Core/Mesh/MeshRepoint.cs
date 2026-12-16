@@ -57,10 +57,16 @@ public static class MeshRepoint
         return b.ConnectionString;
     }
 
-    /// <summary>The <c>Server</c> the mesh file at <paramref name="file"/> names (setup-node writes it), or null.</summary>
+    /// <summary>The <c>Server</c> the mesh file at <paramref name="file"/> names (setup-node writes it), or null; null too when its
+    /// connection is to this machine's own SQL Server, where the label is a stale one (M.ORCH-T5370).</summary>
     public static string? ServerOf(string file)
     {
-        try { return File.Exists(file) && JsonNode.Parse(File.ReadAllText(file)) is JsonObject root && root["Server"] is JsonValue v && v.TryGetValue<string>(out var s) && s.Trim() is { Length: > 0 } t ? t : null; }
+        try
+        {
+            return File.Exists(file) && JsonNode.Parse(File.ReadAllText(file)) is JsonObject root
+                && !(root["SqlServer"] is JsonValue c && c.TryGetValue<string>(out var cs) && MeshConfig.IsLocalConnection(cs))
+                && root["Server"] is JsonValue v && v.TryGetValue<string>(out var s) && s.Trim() is { Length: > 0 } t ? t : null;
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 

@@ -115,13 +115,13 @@ internal static class UiCli
         catch (SqlException ex) when (ex.Number == 2812)
         {
             AnsiConsole.MarkupLine("[red]The shared database has no dbo.mesh_ui_set yet: its schema is older than version " +
-                $"{MeshUiState.SchemaVersion}. Run setup-node.ps1 (its owner step applies the schema) and try again.[/]");
+                $"{MeshUiState.SchemaVersion}: {Markup.Escape(MeshSchema.UpdateNotice)}, and try again.[/]");
         }
         catch (SqlException ex) { AnsiConsole.MarkupLine($"[red]The shared database didn't answer: {Markup.Escape(ex.Message)}[/]"); }
         catch (MeshSchemaException ex)
         {
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(ex.Message)}" +
-                (ex.Message.Contains("setup-node", StringComparison.OrdinalIgnoreCase) ? "" : " Run setup-node.ps1 to bring it up to date.") + "[/]");
+                (ex.Message.Contains("setup-node", StringComparison.OrdinalIgnoreCase) ? "" : $" To bring it up to date, {Markup.Escape(MeshSchema.UpdateNotice)}.") + "[/]");
         }
         exit = 3;
         return false;
