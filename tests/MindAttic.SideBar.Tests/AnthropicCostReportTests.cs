@@ -166,7 +166,7 @@ public sealed class AnthropicCostReportTests
         var request = handler.Sent.Single();
         Assert.That(request.Headers.GetValues("x-api-key").Single(), Is.EqualTo(key));
         Assert.That(request.Headers.GetValues("anthropic-version").Single(), Is.EqualTo(AnthropicCostReport.ApiVersion));
-        Assert.That(request.RequestUri!.ToString(), Does.StartWith(AnthropicCostReport.Url + "?starting_at=2026-11-10T00%3A00%3A00Z"));
+        Assert.That(request.RequestUri!.ToString(), Does.StartWith(AnthropicCostReport.Url + "?starting_at=2026-11-01T00%3A00%3A00Z"));
         var bill = AnthropicCostReport.Load(watch.Path)!;
         Assert.That(bill.TotalUsd, Is.EqualTo(2.0).Within(1e-9));
         Assert.That(bill.ReadAtUtc, Is.EqualTo(Now));

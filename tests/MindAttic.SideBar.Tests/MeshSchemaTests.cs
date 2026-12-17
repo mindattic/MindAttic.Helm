@@ -17,7 +17,7 @@ public sealed class MeshSchemaRefusalTests
 
     [Test]
     public void Behind_schema_with_data_rights_only_names_the_owner_step() =>
-        Assert.That(MeshSchema.Refusal(new(0, CanChange: false, DbOwner: false)), Does.Contain("setup-node.ps1").And.Contain("mesh schema --print"));
+        Assert.That(MeshSchema.Refusal(new(0, CanChange: false, DbOwner: false)), Does.Contain("setup-node.ps1").And.Contain("mesh schema --apply"));
 
     [Test]
     public void A_schema_at_the_required_version_is_used_by_a_data_only_login_without_the_newer_features() =>

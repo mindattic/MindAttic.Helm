@@ -73,8 +73,8 @@ public sealed class UiHostLiveReadingsTests
 
         Assert.That(usage, Is.EqualTo(new[]
         {
-            new MeshLogins.LocalUsage("ann@example.com", "Ann", 40, 12, now.AddDays(3), now.AddHours(2), MeshLogins.StatusUsable),
-            new MeshLogins.LocalUsage("bob@example.com", "Bob", null, null, null, null, MeshLogins.StatusSignedOut),
+            new MeshLogins.LocalUsage("ann@example.com", "Ann", 40, 12, now.AddDays(3), now.AddHours(2), MeshLogins.StatusUsable) { Plan = "Max" },
+            new MeshLogins.LocalUsage("bob@example.com", "Bob", null, null, null, null, MeshLogins.StatusSignedOut) { Plan = "Pro" },
         }));
     }
 }
