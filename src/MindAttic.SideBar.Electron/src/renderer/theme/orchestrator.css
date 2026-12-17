@@ -1130,6 +1130,8 @@ html.orch-slide .ma-sidebar {
   min-width: 0;
   margin-top: 2px;
   padding: 0 var(--ma-space-2) 0 var(--ma-space-1);
+  border: 1px solid var(--ma-control-border); /* a gray frame keeps one login's chart apart from the next (M.ORCH-T5416) */
+  border-radius: 2px;
 }
 
 .orch-login-chart__strip > .ma-chart {
