@@ -9,6 +9,7 @@ import { openOpenProjectDialog, refreshProjects } from "../dialogs/OpenProjectDi
 import { nativeCapabilities, orchestratorNative } from "../native";
 import { toggleCompact } from "../shell/PhoneLayout";
 import {
+  canRenameCli,
   cliShown,
   jumpToWaiting,
   quicksaveShownCli,
@@ -152,10 +153,10 @@ export const commands: readonly CommandContribution[] = [
   },
   {
     id: "orchestrator.cli.rename",
-    title: "Rename CLI tab…",
+    title: "Rename CLI (under the pointer, else the shown one)…",
     category: "Dashboard",
     accelerator: "F2",
-    when: cliShown,
+    when: canRenameCli,
     run: renameShownCli,
   },
   {

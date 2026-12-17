@@ -46,12 +46,28 @@ export const shownTabId = (): string | undefined => {
   return route?.kind === "cli" ? route.tabId : undefined;
 };
 
-/** Whether a CLI's page is on screen: when F2 and Ctrl+Shift+B apply. */
+/** Whether a CLI's page is on screen: when Ctrl+Shift+B applies. */
 export const cliShown = (): boolean => shownTabId() !== undefined;
 
-/** F2: the Rename tab dialog on the shown CLI, as WPF's OnRenameKey. */
+let pointedTab: string | undefined;
+
+/** The sidebar CLI row under the pointer (M.ORCH-T5405): <tabId> as it enters, undefined as it leaves (only its own). */
+export const pointAtCli = (tabId: string | undefined, leaving?: string): void => {
+  if (leaving === undefined || pointedTab === leaving) pointedTab = tabId;
+};
+
+/** The sidebar CLI row under the pointer, if any. */
+export const pointedCli = (): string | undefined => pointedTab;
+
+/** The CLI F2 renames: the sidebar row under the pointer, else the selected one (the shown CLI's). */
+const renameTarget = (): string | undefined => pointedTab ?? shownTabId();
+
+/** Whether F2 has a CLI to rename. */
+export const canRenameCli = (): boolean => renameTarget() !== undefined;
+
+/** F2: the Rename tab dialog on the sidebar CLI under the pointer, else on the selected (shown) one, as WPF's OnRenameKey. */
 export const renameShownCli = async (): Promise<void> => {
-  const tabId = shownTabId();
+  const tabId = renameTarget();
   if (tabId) await renameCli(tabId);
 };
 

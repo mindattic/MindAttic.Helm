@@ -9,7 +9,7 @@ import {
   type MenuItem,
 } from "@mindattic/electron-react";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { renameCli, renameToRepoItem } from "../../app/keymap";
+import { pointAtCli, renameCli, renameToRepoItem } from "../../app/keymap";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
 import {
@@ -82,6 +82,7 @@ function Leaf({
   menu,
   menuLabel,
   previewTab,
+  renameTab,
 }: {
   readonly elbow: Elbow;
   readonly icon: ReactNode;
@@ -94,14 +95,17 @@ function Leaf({
   readonly menuLabel?: string;
   /** This machine's terminal CLI whose last lines show at the sidebar's foot while the pointer rests here (M.ORCH-T5127). */
   readonly previewTab?: string;
+  /** The CLI this row's Rename... names: F2 renames it while the pointer is over the row (M.ORCH-T5405). */
+  readonly renameTab?: string;
 }) {
   const rowClassName = ["orch-sidebar-row", "orch-sidebar-leaf", className].filter(Boolean).join(" ");
   // A row that goes while hovered (its CLI stopped, the list re-sorted) gets no mouseleave: let go of its preview then too.
   useEffect(
     () => () => {
       if (previewTab !== undefined && hoveredCli() === previewTab) setHoveredCli(undefined);
+      if (renameTab !== undefined) pointAtCli(undefined, renameTab);
     },
-    [previewTab],
+    [previewTab, renameTab],
   );
   const inner = (
     <>
@@ -112,19 +116,21 @@ function Leaf({
     </>
   );
   const content =
-    previewTab === undefined ? (
+    previewTab === undefined && renameTab === undefined ? (
       inner
     ) : (
       <span
         className="orch-sidebar-leaf__hover"
         // F2 on the tree renames the CLI under the keyboard (M.ORCH-T5247): this names it.
-        data-cli-tab={previewTab}
+        data-cli-tab={renameTab ?? previewTab}
         onMouseOver={() => {
-          setHoveredCli(previewTab);
+          if (previewTab !== undefined) setHoveredCli(previewTab);
+          if (renameTab !== undefined) pointAtCli(renameTab);
         }}
         onMouseLeave={() => {
           // Only its own preview: a Find highlight shown meanwhile stays (review fix, M.ORCH-T5129).
-          if (hoveredCli() === previewTab) setHoveredCli(undefined);
+          if (previewTab !== undefined && hoveredCli() === previewTab) setHoveredCli(undefined);
+          if (renameTab !== undefined) pointAtCli(undefined, renameTab);
         }}
       >
         {inner}
@@ -620,6 +626,7 @@ function TerminalCliRow({
   return (
     <Leaf
       previewTab={row.cli.tabId}
+      renameTab={row.cli.tabId}
       className={snoozed ? "orch-sidebar-leaf--snoozed" : undefined}
       elbow={row.elbow}
       icon={icon}
@@ -707,6 +714,7 @@ function ChatCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "
   const pinned = useCliPrefs().pinned.has(row.cli.tabId);
   return (
     <Leaf
+      renameTab={row.cli.tabId}
       elbow={row.elbow}
       icon={icon}
       label={
@@ -775,6 +783,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
       );
       return (
         <Leaf
+          renameTab={row.machine.isThis ? row.cli.tabId : undefined}
           elbow={row.elbow}
           icon={icon}
           label={row.cli.title}
