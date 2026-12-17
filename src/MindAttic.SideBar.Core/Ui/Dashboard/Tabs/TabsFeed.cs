@@ -48,17 +48,23 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
 
     /// <summary><paramref name="login"/>'s tabs of this machine as their pane files have them (M.ORCH-T4227): by the place each
     /// was last moved to (<see cref="PaneRequest.Order"/>, as WPF's strip sorts them), one with none after those in the order
-    /// given, and each in the colour picked for it (<see cref="PaneRequest.CustomColor"/>).</summary>
+    /// given, each in the colour picked for it (<see cref="PaneRequest.CustomColor"/>) and by the name the owner gave it
+    /// (<see cref="PaneRequest.CustomName"/>, M.ORCH-T5381), else the one it was built with (its repo's).</summary>
     public LoginTabs Kept(LoginTabs login)
     {
         var panes = login.Tabs.Select(t => (Tab: t, Pane: t.Node is null ? ReadPane(t.Id) : null)).ToList();
         if (panes.All(p => p.Pane is null)) return login;
         return login with
         {
-            Tabs = [.. panes.OrderBy(p => p.Pane?.Order ?? long.MaxValue)
-                .Select(p => LoginLook.CleanColor(p.Pane?.CustomColor) is { } hex ? p.Tab with { Color = hex } : p.Tab)],
+            Tabs = [.. panes.OrderBy(p => p.Pane?.Order ?? long.MaxValue).Select(p => Named(Painted(p.Tab, p.Pane), p.Pane))],
         };
     }
+
+    private static TabEntry Painted(TabEntry tab, PaneRequest? pane) =>
+        LoginLook.CleanColor(pane?.CustomColor) is { } hex ? tab with { Color = hex } : tab;
+
+    private static TabEntry Named(TabEntry tab, PaneRequest? pane) =>
+        pane is { CustomName: { Length: > 0 } name, AutoNamed: false } && !AdoptedClis.IsAdopted(tab.Id) ? tab with { Title = name.Trim() } : tab;
 
     /// <summary>Mirrors the tabs after every login cards pass from now on, and lays them out again whenever a tab's shared order
     /// or colour row changes.</summary>

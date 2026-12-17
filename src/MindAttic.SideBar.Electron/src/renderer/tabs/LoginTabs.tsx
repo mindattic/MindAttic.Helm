@@ -1,7 +1,7 @@
 import { confirm, ContextMenu, Spinner, TabStrip, toast, type ContextMenuProps, type TabItem } from "@mindattic/electron-react";
 import type { PageProps } from "@mindattic/electron-shell";
 import { useEffect, useState, type ComponentType, type DragEvent } from "react";
-import { renameCli } from "../app/keymap";
+import { renameCli, renameToRepoItem } from "../app/keymap";
 import { openRoute } from "../app/routes";
 import { host } from "../host";
 import { BroadcastBanner } from "./BroadcastBanner";
@@ -133,6 +133,7 @@ export function LoginTabs({
         })),
       },
       { id: "tab.rename", label: "Rename...", toolTip: "Give this tab a name of your own (F2 does too)", onSelect: () => void renameCli(tab.id) },
+      ...renameToRepoItem(tab.id, "tab"),
       moveToItem(tab),
       ...(tab.node === null && tab.kind === "terminal"
         ? [

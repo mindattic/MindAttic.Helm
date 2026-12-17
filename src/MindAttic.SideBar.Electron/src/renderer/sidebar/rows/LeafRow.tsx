@@ -9,7 +9,7 @@ import {
   type MenuItem,
 } from "@mindattic/electron-react";
 import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
-import { renameCli } from "../../app/keymap";
+import { renameCli, renameToRepoItem } from "../../app/keymap";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
 import {
@@ -442,6 +442,7 @@ function useTerminalMenu(
           },
         ]),
     { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(cli.tabId) },
+    ...renameToRepoItem(cli.tabId, "cli"),
     ...(cli.status === "asking" || cli.status === "idle"
       ? [
           {
@@ -706,6 +707,7 @@ function ChatCliRow({ row, icon }: { readonly row: Extract<SidebarRow, { kind: "
       }
       menu={[
         { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) },
+        ...renameToRepoItem(row.cli.tabId, "cli"),
         {
           id: "cli.pin",
           label: pinned ? "Unpin" : "Pin to the top",
@@ -771,7 +773,10 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           trailing={trailing}
           menu={
             row.machine.isThis
-              ? [{ id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) }]
+              ? [
+                  { id: "cli.rename", label: "Rename...", onSelect: () => void renameCli(row.cli.tabId) },
+                  ...renameToRepoItem(row.cli.tabId, "cli"),
+                ]
               : undefined
           }
           menuLabel={`${row.cli.title}'s menu`}

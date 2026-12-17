@@ -49,6 +49,9 @@ public static partial class CliTitles
     {
         var name = title.Trim();
         if (!model.Tabs.Rename(tabId, name)) return false;
+        // Its repo's name is its default (M.ORCH-T5381): naming it that clears its own.
+        if (model.Tabs.Get(tabId) is { Node: null } tab && !AdoptedClis.IsAdopted(tabId))
+            Keep(tabId, string.Equals(name, tab.Repo, StringComparison.Ordinal) ? null : name);
         if (TermSessions.Get(tabId) is { } record && IsClaude(record) && NameOf(record.Title) != name)
         {
             // The echo (the CLI's new title) is then what the node already says.
@@ -119,7 +122,24 @@ public static partial class CliTitles
         Seen[id] = name;
         // A session's first sighting is its starting title, not a rename.
         if (before is null || before == name) return;
-        if (model.Tabs.Get(id) is { Kind: TabKind.Terminal } tab && tab.Title != name) model.Tabs.Rename(id, name);
+        if (model.Tabs.Get(id) is not { Kind: TabKind.Terminal } tab || tab.Title == name) return;
+        if (AdoptedClis.IsAdopted(id) || tab.Node is not null || string.IsNullOrWhiteSpace(tab.Repo))
+        {
+            model.Tabs.Rename(id, name);
+            return;
+        }
+        // A CLI SideBar opened goes by its repo's name until the owner names it (M.ORCH-T5381): until then a new title is the
+        // topic Claude Code gave its conversation, not a name.
+        if (TermPaneFile.Read(id, directory)?.CustomName is not { Length: > 0 }) return;
+        if (model.Tabs.Rename(id, name)) Keep(id, name, directory);
+    }
+
+    /// <summary>Saves <paramref name="name"/> as CLI <paramref name="tabId"/>'s own name in its tab file, so the next tabs pass
+    /// (<see cref="TabsFeed.Kept"/>) and a restart keep it; null clears it, back to its repo's name.</summary>
+    private static void Keep(string tabId, string? name, string? directory = null)
+    {
+        if (!TabsFeed.SavePaneFile(tabId, pane => pane with { CustomName = name, AutoNamed = false }, directory))
+            OrchestratorLog.For("Dashboard").Warning("CLI {Tab:l}: its name couldn't be saved to its tab file", tabId);
     }
 
     /// <summary>A leading run of marks that aren't letters or digits (spinner frames, ✳), then the space after it.</summary>

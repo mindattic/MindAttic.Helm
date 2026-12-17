@@ -55,15 +55,37 @@ export const renameShownCli = async (): Promise<void> => {
   if (tabId) await renameCli(tabId);
 };
 
+const tabOf = (tabId: string) => (tabId ? loginOfTab(state?.tabs, tabId)?.tabs.find((item) => item.id === tabId) : undefined);
+
 /** The Rename tab dialog on CLI tab <tabId>: F2 on the shown one, and the tab menu's Rename... (M.ORCH-T4870). */
 export const renameCli = async (tabId: string): Promise<void> => {
-  const tab = tabId ? loginOfTab(state?.tabs, tabId)?.tabs.find((item) => item.id === tabId) : undefined;
+  const tab = tabOf(tabId);
   if (!tab) return;
   const typed = await prompt({ title: "Rename tab", label: "Name", defaultValue: tab.title, confirmLabel: "Rename" });
   const params = renameCall(tab, typed);
   if (!params) return;
   const done = await state?.rename(params);
   if (done === undefined) toast({ kind: "error", message: `Couldn't rename ${tab.title}.` });
+};
+
+/** A CLI menu's Rename to Repo (M.ORCH-T5381): renames CLI tab <tabId> to its repo's name; none when it has no repo or already
+ * goes by it. */
+export const renameToRepoItem = (tabId: string, idPrefix: string) => {
+  const tab = tabOf(tabId);
+  const params = tab?.repo ? renameCall(tab, tab.repo) : undefined;
+  if (!tab || !params) return [];
+  return [
+    {
+      id: `${idPrefix}.renameToRepo`,
+      label: "Rename to Repo",
+      toolTip: `Name it ${params.title}, its repo's name`,
+      onSelect: () => {
+        void state?.rename(params).then((done) => {
+          if (done === undefined) toast({ kind: "error", message: `Couldn't rename ${tab.title}.` });
+        });
+      },
+    },
+  ];
 };
 
 /** Ctrl+Shift+B: pauses or resumes what remote viewers see of the shown CLI, as WPF's OnBroadcastKey. */
