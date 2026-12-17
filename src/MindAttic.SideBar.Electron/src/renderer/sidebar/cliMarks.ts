@@ -64,3 +64,58 @@ export function uncommittedMark(repo: string | null | undefined, files: number |
     tip: `${String(files)} changed file${files === 1 ? "" : "s"} in ${repo} not committed yet (git status, read every 5 minutes): click to commit`,
   };
 }
+
+/** One icon on a login's controls line (M.ORCH-T5406), drawn from its CLIs' marks: lit or not, and its tip. */
+export interface LoginMark {
+  readonly on: boolean;
+  readonly tip: string;
+}
+
+const cliCount = (n: number): string => `${String(n)} CLI${n === 1 ? "" : "s"}`;
+
+/**
+ * The login's pacing walker: upright while its CLIs are paced and none is held; slumped while pacing holds any of them (or the
+ * login, with none open) or any has /pacing off. None before the unattended slice is read.
+ */
+export function loginPaceMark(
+  slice: UnattendedSlice | undefined,
+  login: UnattendedLogin | undefined,
+  clis: readonly { readonly heldText?: string | null; readonly unthrottled: boolean }[],
+): LoginMark | undefined {
+  const marks = (clis.length ? clis.map((cli) => paceMark(slice, login, cli.heldText, cli)) : [paceMark(slice, login, null)]).filter(
+    (mark): mark is Mark => mark !== undefined,
+  );
+  const [first] = marks;
+  if (!first) return undefined;
+  const held = marks.filter((mark) => mark.tone === "held");
+  const off = marks.filter((mark) => mark.tone === "off").length;
+  if (held.length === 0 && off === 0) return { on: true, tip: first.tip };
+  const tips = [
+    ...(held[0] ? [clis.length ? `Pacing holds ${cliCount(held.length)}: ${held[0].tip}` : `Pacing holds this login: ${held[0].tip}`] : []),
+    ...(off ? [`${cliCount(off)} with /pacing off`] : []),
+  ];
+  return { on: false, tip: tips.join(" · ") };
+}
+
+/** The login's /allocate wheel: turning while any of its CLIs allocates and allocation isn't paused; a click turns it off in all
+ * of them while any has it on, else on in all of them (`turnOn`). */
+export function loginAllocateMark(
+  clis: readonly { readonly allocate: boolean }[],
+  masterOn: boolean,
+): LoginMark & { readonly turnOn: boolean } {
+  if (clis.length === 0) return { on: false, turnOn: true, tip: "/allocate: no CLIs open here to allocate to" };
+  const on = clis.filter((cli) => cli.allocate).length;
+  if (on === 0) return { on: false, turnOn: true, tip: `/allocate off: click to turn it on in all ${cliCount(clis.length)}` };
+  const paused = masterOn ? "" : ", but every CLI's allocation is paused";
+  return {
+    on: masterOn,
+    turnOn: false,
+    tip: `/allocate on in ${String(on)} of ${cliCount(clis.length)}${paused}: click to turn it off in all of them`,
+  };
+}
+
+/** The login's goal face, lit while any of its CLIs works toward a /goal. */
+export function loginGoalMark(goals: readonly (string | null | undefined)[]): LoginMark {
+  const set = goals.filter((goal): goal is string => Boolean(goal));
+  return set.length ? { on: true, tip: `Goal: ${set.join(" · ")}` } : { on: false, tip: "No /goal in any of its CLIs" };
+}

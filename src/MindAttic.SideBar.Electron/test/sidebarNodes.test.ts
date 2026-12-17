@@ -96,8 +96,8 @@ const agents = {
 };
 
 const childAt = (node: SidebarNode | undefined, index: number): SidebarNode | undefined => node?.children?.at(index);
-/** A login's children but its cutoff chart rows (M.ORCH-T5396), which sit before its spine. */
-const belowChart = (node: SidebarNode | undefined) => (node?.children ?? []).filter((child) => child.data?.kind !== "chart");
+/** A login's children; its cutoff chart rows (M.ORCH-T5396) and controls line (M.ORCH-T5406) are its lead rows, not among them. */
+const belowChart = (node: SidebarNode | undefined) => node?.children ?? [];
 const kindsOf = (node: SidebarNode | undefined) => node && belowChart(node).map((child) => child.data?.kind);
 const spineOf = (node: SidebarNode) => belowChart(node).filter((child) => child.data?.kind !== "agents");
 const elbows = (node: SidebarNode) =>
@@ -125,16 +125,27 @@ void test("every login's last child is + Add with the L elbow, every other a tee
   assert.equal(agentsNode?.data?.kind === "agents" ? agentsNode.data.elbow : undefined, "none");
 });
 
-void test("each login opens with its cutoff chart rows, the spine running straight past them; the API key has none (M.ORCH-T5396)", () => {
+void test("each login leads with its cutoff chart rows then its controls line, shown open or closed, with no chevron of its own; the API key has no chart (M.ORCH-T5396, M.ORCH-T5406)", () => {
   const first = childAt(sidebarNodes(slice, agents).at(0), 0);
-  const charts = (first?.children ?? []).slice(0, CHART_ROWS);
+  const of = first?.data?.kind === "login" ? first.data : undefined;
+  const lead = first?.lead ?? [];
+  assert.equal(first?.chevron, false);
+  assert.ok(!(kindsOf(first) ?? []).some((kind) => kind === "chart" || kind === "controls"));
   assert.deepEqual(
-    charts.map((child) => child.data),
-    charts.map((_, i) => ({ kind: "chart", login: first?.data?.kind === "login" ? first.data.login : undefined, first: i === 0, elbow: "pass" })),
+    lead.map((child) => child.data),
+    [
+      ...Array.from({ length: CHART_ROWS }, (_, i) => ({ kind: "chart", login: of?.login, first: i === 0, elbow: "pass" })),
+      { kind: "controls", machine: of?.machine, login: of?.login, elbow: "pass" },
+    ],
   );
-  assert.ok(charts.every((child) => child.disabled));
+  assert.ok(lead.every((child) => child.disabled));
+  const closed: SidebarSlice = { machines: [machine("pc9", [login("c@example.com", { expanded: false })])] };
+  assert.ok((childAt(sidebarNodes(closed).at(0), 0)?.lead ?? []).every((child) => child.data && "elbow" in child.data && child.data.elbow === "none"));
   const key: SidebarSlice = { machines: [machine("pc9", [login("api-key@mindattic.vault")])] };
-  assert.ok(!(childAt(sidebarNodes(key).at(0), 0)?.children ?? []).some((child) => child.data?.kind === "chart"));
+  assert.deepEqual(
+    (childAt(sidebarNodes(key).at(0), 0)?.lead ?? []).map((child) => child.data?.kind),
+    ["controls"],
+  );
 });
 
 void test("no login shows a General Prompt stand-in any more, only + Add (M.ORCH-T5135)", () => {

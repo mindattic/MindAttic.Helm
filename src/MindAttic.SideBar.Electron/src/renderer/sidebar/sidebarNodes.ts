@@ -109,7 +109,8 @@ export const usedBand = (usedPercent: number | null): "high" | "mid" | "low" =>
 /**
  * A row's connector on its login's spine, as WPF's LoginTreeChildRow draws it: "tee" for every child but the last, "last"
  * (the "L" elbow, never a tee) for the last, which is always the "+ Add" leaf. The Agents node sits off the spine: "none".
- * The login's cutoff chart rows (M.ORCH-T5396) sit before the spine's children with the spine running straight past: "pass".
+ * The login's lead rows, its cutoff chart (M.ORCH-T5396) and controls line (M.ORCH-T5406), sit before the spine's children with
+ * the spine running straight past: "pass" (or "none" while the login is closed).
  */
 export type Elbow = "tee" | "last" | "none" | "pass";
 
@@ -145,6 +146,8 @@ export type SidebarRow =
   | { readonly kind: "agents"; readonly login: SidebarLogin; readonly count: number; readonly elbow: Elbow }
   // M.ORCH-T5396: the login's cutoff chart, drawn by the first row over the empty rows after it that keep its room.
   | { readonly kind: "chart"; readonly login: SidebarLogin; readonly first: boolean; readonly elbow: Elbow }
+  // M.ORCH-T5406: the login's third line: its chevron, its pacing, /allocate and goal icons, and its "⋯" menu.
+  | { readonly kind: "controls"; readonly machine: SidebarMachine; readonly login: SidebarLogin; readonly elbow: Elbow }
   | { readonly kind: "agent"; readonly agent: AgentEntry }
   // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
   | { readonly kind: "resources"; readonly machine: SidebarMachine }
@@ -167,6 +170,7 @@ export const sidebarKeys = {
   addLite: (machine: SidebarMachine, login: SidebarLogin) => `al|${machine.nodeId}|${login.email}`,
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   chart: (machine: SidebarMachine, login: SidebarLogin, row: number) => `ch|${machine.nodeId}|${login.email}|${String(row)}`,
+  controls: (machine: SidebarMachine, login: SidebarLogin) => `ct|${machine.nodeId}|${login.email}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
   resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
   repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
@@ -185,14 +189,29 @@ export const treeRowHeight = (dense: boolean): number => (dense ? 26 : 34);
 
 /** A login's cutoff chart rows (M.ORCH-T5396): the first draws the chart (its 5-hour window, or its week for an Ultra login)
  * over the empty rows after it, each with the spine running straight past; the API key has no window, so none. */
-function chartNodes(machine: SidebarMachine, login: SidebarLogin): SidebarNode[] {
+function chartNodes(machine: SidebarMachine, login: SidebarLogin, elbow: Elbow): SidebarNode[] {
   if (isApiKey(login.email)) return [];
   return Array.from({ length: CHART_ROWS }, (_, i) => ({
     key: sidebarKeys.chart(machine, login, i),
     label: i === 0 ? `${login.name} usage` : "",
     disabled: true,
-    data: { kind: "chart" as const, login, first: i === 0, elbow: "pass" as const },
+    data: { kind: "chart" as const, login, first: i === 0, elbow },
   }));
+}
+
+/** A login's lead rows (M.ORCH-T5406), shown open or closed: its cutoff chart, then its controls line, whose chevron opens and
+ * closes the login in place of the row's own. The spine runs straight past them while the login is open, else there is none. */
+function leadNodes(machine: SidebarMachine, login: SidebarLogin): SidebarNode[] {
+  const elbow: Elbow = login.expanded ? "pass" : "none";
+  return [
+    ...chartNodes(machine, login, elbow),
+    {
+      key: sidebarKeys.controls(machine, login),
+      label: `${login.name} controls`,
+      disabled: true,
+      data: { kind: "controls", machine, login, elbow },
+    },
+  ];
 }
 
 /** A machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
@@ -285,15 +304,12 @@ function loginNode(
       row: (elbow: Elbow): SidebarRow => ({ kind: "add", machine, login, elbow }),
     },
   ];
-  const children: SidebarNode[] = [
-    ...chartNodes(machine, login),
-    ...spine.map((child, index) => ({
-      key: child.key,
-      label: child.label,
-      disabled: child.disabled ?? false,
-      data: child.row(elbowOf(index, spine.length)),
-    })),
-  ];
+  const children: SidebarNode[] = spine.map((child, index) => ({
+    key: child.key,
+    label: child.label,
+    disabled: child.disabled ?? false,
+    data: child.row(elbowOf(index, spine.length)),
+  }));
   if (agents.length > 0) {
     children.push({
       key: sidebarKeys.agents(machine, login),
@@ -312,6 +328,8 @@ function loginNode(
     // The login's colour runs the whole height of the login and its CLIs (M.ORCH-T4907): the kit TreeView's band.
     band,
     data: { kind: "login", machine, login },
+    lead: leadNodes(machine, login),
+    chevron: false,
     children,
   };
 }

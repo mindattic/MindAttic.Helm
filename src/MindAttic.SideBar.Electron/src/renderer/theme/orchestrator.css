@@ -1143,6 +1143,91 @@ html.orch-slide .ma-sidebar {
   left: var(--ma-space-1);
 }
 
+/* A closed login's lead rows (M.ORCH-T5406): no spine, its room kept. */
+.orch-elbow--blank::before {
+  content: none;
+}
+
+/* A login's controls line (M.ORCH-T5406): chevron, pacing walker, /allocate wheel, goal face and its menu. */
+.orch-login-controls {
+  gap: var(--ma-space-1);
+  cursor: default;
+}
+
+.orch-login-controls__chevron,
+.orch-login-controls__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ma-radius-sm);
+  background: none;
+  color: var(--ma-muted);
+}
+
+button.orch-login-controls__icon,
+.orch-login-controls__chevron {
+  cursor: pointer;
+}
+
+button.orch-login-controls__icon:hover,
+.orch-login-controls__chevron:hover {
+  background: var(--ma-hover);
+}
+
+.orch-login-controls__icon--on {
+  color: var(--ma-text);
+}
+
+.orch-login-controls__pace:not(.orch-login-controls__icon--on) {
+  color: var(--ma-warn);
+}
+
+.orch-login-controls__goal.orch-login-controls__icon--on {
+  color: var(--ma-accent);
+}
+
+/* Drawn from two borders, as the tree's own chevron (M.ORCH-T5241): right while closed, down while open. */
+.orch-login-controls__chevron::before {
+  width: 6px;
+  height: 6px;
+  margin-left: -2px;
+  border-right: 1.5px solid var(--ma-text);
+  border-bottom: 1.5px solid var(--ma-text);
+  content: "";
+  transform: rotate(-45deg);
+  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-standard);
+}
+
+.orch-login-controls__chevron--open::before {
+  margin: -3px 0 0;
+  transform: rotate(45deg);
+}
+
+.orch-login-controls__spokes {
+  transform-origin: 8px 7.5px;
+}
+
+.orch-login-controls__allocate.orch-login-controls__icon--on .orch-login-controls__spokes {
+  animation: orch-wheel 1.6s linear infinite;
+}
+
+@keyframes orch-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orch-login-controls__allocate.orch-login-controls__icon--on .orch-login-controls__spokes {
+    animation: none;
+  }
+}
+
 /* A login's CLI tab strip over the routed page (M.ORCH-T3725). */
 .orch-login-view {
   display: flex;
