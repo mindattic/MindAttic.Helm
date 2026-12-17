@@ -35,6 +35,11 @@ export interface SlideSettings {
   readonly pinned?: boolean;
   /** The edge it lives on (M.ORCH-T5301); left when absent. */
   readonly side?: SlideSide;
+  /**
+   * M.ORCH-T5424: unpinned, how long it holds still after the pointer leaves it, in ms, so a pointer that slipped off can come
+   * back; then it snaps shut at once. 0 slides it away at once (the old behaviour).
+   */
+  readonly lingerMs: number;
 }
 
 /** The slide lengths offered, in ms; 0 (instant) by default (owner, M.ORCH-T5147). */
@@ -43,6 +48,17 @@ export const SLIDE_MS_CHOICES: readonly number[] = [0, 100, 150, 250, 400, 600];
 export const SLIDE_MS_SLIDER = { min: 0, max: 600, step: 10 } as const;
 /** The longest slide a hand-edited slide.json may ask for. */
 export const SLIDE_MS_MAX = 2000;
+
+/** The longest linger slide.json may ask for (M.ORCH-T5424). */
+export const LINGER_MS_MAX = 10000;
+/** The linger lengths the settings cog's slider offers (M.ORCH-T5424). */
+export const LINGER_MS_SLIDER = { min: 0, max: 6000, step: 250 } as const;
+/** A linger as slide.json may hold it: a whole number of ms from 0 to LINGER_MS_MAX; anything else is undefined. */
+export const lingerMsOf = (raw: unknown): number | undefined =>
+  typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= LINGER_MS_MAX ? Math.round(raw) : undefined;
+
+/** Whether a linger of <paramref name="lingerMs"/> is over <paramref name="elapsedMs"/> after the pointer left (M.ORCH-T5424). */
+export const lingerOver = (elapsedMs: number, lingerMs: number): boolean => elapsedMs >= lingerMs;
 
 /** A slide length as slide.json may hold it: a whole number of ms from 0 to SLIDE_MS_MAX; anything else is undefined. */
 export const slideMsOf = (raw: unknown): number | undefined =>
@@ -54,6 +70,7 @@ export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   hotkey: "Control+Alt+Space",
   nextHotkey: "Control+Alt+N",
   slideMs: 0,
+  lingerMs: 3000,
 };
 
 /** The slide lengths older builds wrote to slide.json as their default (150 ms, M.ORCH-T5134), never the owner's choice. */
@@ -76,6 +93,7 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
       slideMs === undefined || (!chosen && OLD_SLIDE_MS_DEFAULTS.includes(slideMs))
         ? DEFAULT_SLIDE_SETTINGS.slideMs
         : slideMs,
+    lingerMs: lingerMsOf(o.lingerMs) ?? DEFAULT_SLIDE_SETTINGS.lingerMs,
     ...(chosen && { slideMsChosen: true as const }),
     ...(o.pinned === true && { pinned: true }),
     ...(o.side === "right" && { side: "right" as const }),
@@ -108,6 +126,7 @@ export function slideSettingsChange(current: SlideSettings, raw: unknown): Parti
     nextHotkey?: string;
     slideMs?: number;
     slideMsChosen?: true;
+    lingerMs?: number;
     pinned?: boolean;
     side?: SlideSide;
   } = {};
@@ -119,6 +138,8 @@ export function slideSettingsChange(current: SlideSettings, raw: unknown): Parti
     change.slideMs = slideMs;
     change.slideMsChosen = true;
   }
+  const lingerMs = lingerMsOf(asked.lingerMs);
+  if (lingerMs !== undefined) change.lingerMs = lingerMs;
   const hotkey = typeof asked.hotkey === "string" ? asked.hotkey.trim() : undefined;
   const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
   const otherOf = (mine: "hotkey" | "nextHotkey") =>

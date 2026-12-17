@@ -17,6 +17,7 @@ import {
   NEXT_WAITING_EVENT,
   pointerOff,
   edgeArea,
+  lingerOver,
   SLIDE_CLASS,
   SIDEBAR_MOVED_EVENT,
   SLIDE_IN_EVENT,
@@ -82,6 +83,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   let armed = true;
   /** Whether the pointer has been over the sidebar since it came in (M.ORCH-T5298): only then does leaving it slide it out. */
   let entered = false;
+  /** M.ORCH-T5424: when the pointer left the unpinned sidebar, while it holds still before snapping shut. */
+  let lingerSince: number | undefined;
   let work: Rectangle | undefined;
   let cover: BrowserWindow | undefined;
   ensureSlideSettingsFile();
@@ -192,6 +195,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (!window || shown) return;
     shown = true;
     entered = false;
+    lingerSince = undefined;
     // The pointer must leave the edge before a rest there slides it in again, so closing it with the pointer still on the
     // edge doesn't bring it straight back.
     armed = false;
@@ -261,10 +265,23 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     // Pinned (M.ORCH-T5246): it stays in; focus leaving, Escape and the hotkey don't put it away.
     if (!shown || settings.pinned) return;
     shown = false;
+    lingerSince = undefined;
     cover?.hide();
     animate(0, () => {
       if (!shown) getWindow()?.hide();
     });
+  };
+
+  // The end of a linger (M.ORCH-T5424): shut at once, whatever slideMs says.
+  const slam = (window: BrowserWindow) => {
+    if (!shown || settings.pinned) return;
+    shown = false;
+    lingerSince = undefined;
+    cover?.hide();
+    if (moving) clearInterval(moving);
+    moving = undefined;
+    if (work) window.setBounds(slideBounds(work, 0, settings.side));
+    window.hide();
   };
 
   const wire = (window: BrowserWindow) => {
@@ -495,9 +512,17 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       restingSince = undefined;
       // M.ORCH-T5298: unpinned, it slides back out as soon as the pointer leaves it (past its right edge or any other), once
       // the pointer has been over it; a window it owns that is open (the Arrange picker) keeps it in.
+      // M.ORCH-T5424: it holds still first (lingerMs, 3 s by default), so a pointer that slipped off by accident can come
+      // back; back over it, the wait starts over; when the wait is up it snaps shut at once.
       if (!settings.pinned && !moving) {
-        if (!pointerOff(screen.getCursorScreenPoint(), window.getBounds())) entered = true;
-        else if (entered && !window.getChildWindows().some((child) => child.isVisible())) conceal();
+        if (!pointerOff(screen.getCursorScreenPoint(), window.getBounds())) {
+          entered = true;
+          lingerSince = undefined;
+        } else if (entered && !window.getChildWindows().some((child) => child.isVisible())) {
+          const now = Date.now();
+          lingerSince ??= now;
+          if (lingerOver(now - lingerSince, settings.lingerMs)) slam(window);
+        }
       }
       return;
     }
