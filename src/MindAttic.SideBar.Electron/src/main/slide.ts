@@ -37,13 +37,11 @@ import {
 import { ensureSlideSettingsFile, readSlideSettings, watchSlideSettings } from "./slideSettings";
 
 // M.ORCH-T5117: SideBar as a slide-in switcher, like a VM or remote-desktop client's edge bar. It waits off screen; resting the
-// pointer on a screen's leftmost pixel column for DWELL_MS, or pressing the hotkey (M.ORCH-T5120), slides the sidebar in.
+// pointer on a screen's leftmost pixel column for the dwellMs setting (100 ms by default, M.ORCH-T5427), or pressing the hotkey (M.ORCH-T5120), slides the sidebar in.
 // Picking something (focus leaves SideBar), pressing Escape or the hotkey again slides it away. The translucent cover that takes
 // every click behind it is off by default and turned on from the tray (M.ORCH-T5119); both live in slide.json
 // (slideSettings.ts). MINDATTIC_SIDEBAR_FULL_WINDOW=1 keeps the old full window.
 
-/** How long the pointer rests on the left edge before the sidebar slides in. */
-export const DWELL_MS = 500;
 /** How often the pointer is looked at. */
 const POLL_MS = 50;
 /** One step of the slide, about a frame; how long it takes is the slideMs setting (M.ORCH-T5134). */
@@ -536,7 +534,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (!armed) return;
     const now = Date.now();
     restingSince ??= now;
-    if (now - restingSince >= DWELL_MS) {
+    if (now - restingSince >= settings.dwellMs) {
       restingSince = undefined;
       say(`rested on the left edge at ${JSON.stringify(point)}`);
       reveal(display);

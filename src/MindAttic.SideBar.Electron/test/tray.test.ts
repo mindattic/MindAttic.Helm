@@ -105,7 +105,7 @@ void test("each item maps to its action; New CLI runs the renderer's own command
 });
 
 void test("while SideBar is the slide-in, the menu carries the cover checkbox and the hotkey to edit (M.ORCH-T5119, M.ORCH-T5120)", () => {
-  const items = trayMenu(null, { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 });
+  const items = trayMenu(null, { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 });
   assert.deepEqual(
     items.map((item) => item.label ?? item.type),
     [
@@ -124,20 +124,20 @@ void test("while SideBar is the slide-in, the menu carries the cover checkbox an
   assert.equal(cover?.type, "checkbox");
   assert.equal(cover.checked, false);
   assert.equal(
-    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 }).find(
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 }).find(
       (item) => item.id === TRAY_IDS.slideCover,
     )?.checked,
     true,
   );
   assert.equal(
-    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 }).find(
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 }).find(
       (item) => item.id === TRAY_IDS.slideHotkey,
     )?.label,
     "Slide-in hotkey: off (edit…)",
   );
   assert.deepEqual(
-    trayModel("C:/data/tray.png", null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 }).menu,
-    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 }),
+    trayModel("C:/data/tray.png", null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 }).menu,
+    trayMenu(null, { cover: true, hotkey: "", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 }),
   );
 });
 

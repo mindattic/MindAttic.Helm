@@ -40,6 +40,8 @@ export interface SlideSettings {
    * back; then it snaps shut at once. 0 slides it away at once (the old behaviour).
    */
   readonly lingerMs: number;
+  /** M.ORCH-T5427: how long the pointer rests on the screen's edge before the sidebar slides in, in ms. */
+  readonly dwellMs: number;
 }
 
 /** The slide lengths offered, in ms; 0 (instant) by default (owner, M.ORCH-T5147). */
@@ -57,6 +59,15 @@ export const LINGER_MS_SLIDER = { min: 0, max: 6000, step: 250 } as const;
 export const lingerMsOf = (raw: unknown): number | undefined =>
   typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= LINGER_MS_MAX ? Math.round(raw) : undefined;
 
+/** The longest edge dwell slide.json may ask for (M.ORCH-T5427). */
+export const DWELL_MS_MAX = 2000;
+/** The edge dwells the settings cog's slider offers (M.ORCH-T5427). */
+export const DWELL_MS_SLIDER = { min: 0, max: 1000, step: 25 } as const;
+
+/** An edge dwell as slide.json may hold it: a whole number of ms from 0 to DWELL_MS_MAX; anything else is undefined. */
+export const dwellMsOf = (raw: unknown): number | undefined =>
+  typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= DWELL_MS_MAX ? Math.round(raw) : undefined;
+
 /** Whether a linger of <paramref name="lingerMs"/> is over <paramref name="elapsedMs"/> after the pointer left (M.ORCH-T5424). */
 export const lingerOver = (elapsedMs: number, lingerMs: number): boolean => elapsedMs >= lingerMs;
 
@@ -71,6 +82,7 @@ export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   nextHotkey: "Control+Alt+N",
   slideMs: 0,
   lingerMs: 2000,
+  dwellMs: 100,
 };
 
 /** The slide lengths older builds wrote to slide.json as their default (150 ms, M.ORCH-T5134), never the owner's choice. */
@@ -94,6 +106,7 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
         ? DEFAULT_SLIDE_SETTINGS.slideMs
         : slideMs,
     lingerMs: lingerMsOf(o.lingerMs) ?? DEFAULT_SLIDE_SETTINGS.lingerMs,
+    dwellMs: dwellMsOf(o.dwellMs) ?? DEFAULT_SLIDE_SETTINGS.dwellMs,
     ...(chosen && { slideMsChosen: true as const }),
     ...(o.pinned === true && { pinned: true }),
     ...(o.side === "right" && { side: "right" as const }),
@@ -127,6 +140,7 @@ export function slideSettingsChange(current: SlideSettings, raw: unknown): Parti
     slideMs?: number;
     slideMsChosen?: true;
     lingerMs?: number;
+    dwellMs?: number;
     pinned?: boolean;
     side?: SlideSide;
   } = {};
@@ -140,6 +154,8 @@ export function slideSettingsChange(current: SlideSettings, raw: unknown): Parti
   }
   const lingerMs = lingerMsOf(asked.lingerMs);
   if (lingerMs !== undefined) change.lingerMs = lingerMs;
+  const dwellMs = dwellMsOf(asked.dwellMs);
+  if (dwellMs !== undefined) change.dwellMs = dwellMs;
   const hotkey = typeof asked.hotkey === "string" ? asked.hotkey.trim() : undefined;
   const nextHotkey = typeof asked.nextHotkey === "string" ? asked.nextHotkey.trim() : undefined;
   const otherOf = (mine: "hotkey" | "nextHotkey") =>

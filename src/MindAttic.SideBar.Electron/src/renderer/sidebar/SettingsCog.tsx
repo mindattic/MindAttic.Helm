@@ -1,7 +1,7 @@
 import { NumberBox, Range, Select, Textbox, Toggle, toast, useFocusTrap } from "@mindattic/electron-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { HOTKEY_CAPTURE_EVENT, type HotkeyName } from "../../shared/hotkeyTrouble";
-import { LINGER_MS_SLIDER, SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
+import { DWELL_MS_SLIDER, LINGER_MS_SLIDER, SLIDE_MS_SLIDER, type SlideSettings } from "../../shared/slide";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
 import {
@@ -121,6 +121,14 @@ function SlideSection() {
         limits={SLIDE_MS_SLIDER}
         zeroLabel="Instant"
         onSave={(slideMs) => void save({ slideMs })}
+      />
+      {/* M.ORCH-T5427: how long the pointer rests on the edge before it slides in. */}
+      <MsSlider
+        label="Edge wait before sliding in"
+        value={settings.dwellMs}
+        limits={DWELL_MS_SLIDER}
+        zeroLabel="At once"
+        onSave={(dwellMs) => void save({ dwellMs })}
       />
       {/* M.ORCH-T5424: unpinned, how long it holds after the pointer leaves before it snaps shut; 0 shuts it at once. */}
       <MsSlider

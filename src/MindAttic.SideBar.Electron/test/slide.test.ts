@@ -69,6 +69,7 @@ void test("the cover is off, the hotkey is Ctrl+Alt+Space and the next-waiting h
     nextHotkey: "Control+Alt+N",
     slideMs: 0,
     lingerMs: 2000,
+    dwellMs: 100,
   });
   assert.deepEqual(slideSettingsOf(undefined), DEFAULT_SLIDE_SETTINGS);
   assert.deepEqual(slideSettingsOf("nonsense"), DEFAULT_SLIDE_SETTINGS);
@@ -82,6 +83,7 @@ void test("slide.json's values are taken when they're the right type, and the de
     nextHotkey: "Control+Alt+N",
     slideMs: 400,
     lingerMs: 2000,
+    dwellMs: 100,
   });
   assert.deepEqual(slideSettingsOf({ cover: "yes", hotkey: 5 }), DEFAULT_SLIDE_SETTINGS);
   // An empty hotkey is kept: it turns the hotkey off.
@@ -91,6 +93,7 @@ void test("slide.json's values are taken when they're the right type, and the de
     nextHotkey: "Control+Alt+N",
     slideMs: 0,
     lingerMs: 2000,
+    dwellMs: 100,
   });
 });
 
@@ -157,7 +160,7 @@ void test("the next-waiting hotkey is read like the other: trimmed, empty turns 
 });
 
 void test("a settings write takes only rightly typed fields, and never one hotkey that the other already holds (review fix, M.ORCH-T5129)", () => {
-  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 };
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 };
   assert.deepEqual(slideSettingsChange(current, { cover: true }), { cover: true });
   // A wrongly typed field is left out rather than reset to its default.
   assert.deepEqual(slideSettingsChange(current, { hotkey: 5, cover: "yes" }), {});
@@ -180,7 +183,7 @@ void test("two hotkeys that differ only in case or spaces are the same keys, and
   assert.equal(sameAccelerator("control+alt+n", "Control+Alt+N"), true);
   assert.equal(sameAccelerator("Control + Alt + N", "Control+Alt+N"), true);
   assert.equal(sameAccelerator("Control+Alt+M", "Control+Alt+N"), false);
-  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 };
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 };
   assert.deepEqual(slideSettingsChange(current, { hotkey: "control+alt+n" }), {});
 });
 
@@ -205,7 +208,7 @@ void test("slide and fade are instant by default (one speed, 0); slide.json may 
   assert.equal(slideSettingsOf({ slideMs: -5 }).slideMs, 0);
   assert.equal(slideSettingsOf({ slideMs: 5000 }).slideMs, 0);
   assert.equal(slideSettingsOf({ slideMs: "fast" }).slideMs, 0);
-  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000 };
+  const current = { cover: false, hotkey: "Control+Alt+Space", nextHotkey: "Control+Alt+N", slideMs: 0, lingerMs: 2000, dwellMs: 100 };
   assert.deepEqual(slideSettingsChange(current, { slideMs: 400 }), { slideMs: 400, slideMsChosen: true });
   assert.deepEqual(slideSettingsChange(current, { slideMs: "slow" }), {});
   // The fade has no speed of its own any more: a fadeMs is ignored.
