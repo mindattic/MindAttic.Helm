@@ -61,7 +61,7 @@ public static class HealthEvents
         {
             w.WriteStartObject();
             foreach (var (key, value) in e.Properties)
-                if (value is ScalarValue { Value: { } v } && v is int or long or short or byte or double or float or decimal)
+                if (value is ScalarValue { Value: { } v } && v is int or long or short or byte or uint or ulong or ushort or sbyte or double or float or decimal)
                 {
                     w.WriteNumber(key, Convert.ToDouble(v, CultureInfo.InvariantCulture));
                     any = true;
