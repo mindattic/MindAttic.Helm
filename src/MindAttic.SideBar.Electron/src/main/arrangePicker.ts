@@ -62,6 +62,7 @@ interface WarmPicker {
   readonly parent: BrowserWindow;
   ready: boolean;
   pending: (() => void) | undefined;
+  hide: NodeJS.Timeout | undefined;
 }
 
 const rectOf = (raw: unknown): Rect | undefined => {
@@ -108,15 +109,19 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
       window.setIgnoreMouseEvents(true);
       const close: PickerSession = { kind: "close" };
       window.webContents.send(ARRANGE_SESSION_EVENT, close);
-      setTimeout(() => {
-        if (!open && !window.isDestroyed()) window.hide();
-      }, PICKER_ANIMATION_MS + 30);
+      if (warm?.window === window) {
+        clearTimeout(warm.hide);
+        warm.hide = setTimeout(() => {
+          if (!open && !window.isDestroyed()) window.hide();
+        }, PICKER_ANIMATION_MS + 30);
+      }
     }
   };
 
   const present = (picker: OpenPicker) => {
     const { window } = picker;
     if (window.isDestroyed()) return;
+    if (warm?.window === window) clearTimeout(warm.hide);
     window.webContents.setZoomFactor(picker.zoom);
     window.setBounds(picker.bounds);
     window.setIgnoreMouseEvents(false);
@@ -164,7 +169,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     window.on("page-title-updated", (e) => {
       e.preventDefault();
     });
-    const made: WarmPicker = { window, parent, ready: false, pending: undefined };
+    const made: WarmPicker = { window, parent, ready: false, pending: undefined, hide: undefined };
     warm = made;
     // A click anywhere else cancels; one on the sidebar leaves focus there, anywhere else lets the sidebar slide away.
     window.on("blur", () => {

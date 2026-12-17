@@ -162,8 +162,8 @@ function ArrangePicker({
     setSelection(next);
   };
 
-  // The panel's collapsed state, as a transform from its own top-left onto the square (held inside the window).
-  const start = pickerLayout({ cols: 1, rows: 1 }, cap);
+  // The collapsed state is a transform from the panel's own top-left onto the square (held inside the window), scaled from
+  // the panel's size now, so a close from a grown grid shrinks into the square too.
   return (
     <div
       className={grown && !closing ? "orch-arrange-picker orch-arrange-picker--open" : "orch-arrange-picker"}
@@ -173,8 +173,8 @@ function ArrangePicker({
           height: layout.height,
           "--arrange-from-x": `${String(Math.max(0, from.x))}px`,
           "--arrange-from-y": `${String(Math.max(0, from.y))}px`,
-          "--arrange-from-sx": from.width / start.width,
-          "--arrange-from-sy": from.height / start.height,
+          "--arrange-from-sx": from.width / layout.width,
+          "--arrange-from-sy": from.height / layout.height,
         } as CSSProperties
       }
       onPointerMove={(e) => {

@@ -88,6 +88,10 @@ html.orch-arrange-picker-page body {
   display: grid;
   gap: 4px;
   outline: none;
+}
+
+.orch-arrange-picker .orch-arrange-grid__cells,
+.orch-arrange-picker .orch-arrange-grid__label {
   opacity: 0;
   transition: opacity 70ms ease-in;
 }
@@ -101,8 +105,8 @@ html.orch-arrange-picker-page body {
 @media (prefers-reduced-motion: reduce) {
   .orch-arrange-picker,
   .orch-arrange-picker--open,
-  .orch-arrange-grid__cells,
-  .orch-arrange-grid__label,
+  .orch-arrange-picker .orch-arrange-grid__cells,
+  .orch-arrange-picker .orch-arrange-grid__label,
   .orch-arrange-picker--open .orch-arrange-grid__cells,
   .orch-arrange-picker--open .orch-arrange-grid__label {
     transition: none;
@@ -146,6 +150,4 @@ html.orch-arrange-picker-page body {
   font-size: var(--ma-text-sm);
   line-height: 22px;
   white-space: nowrap;
-  opacity: 0;
-  transition: opacity 70ms ease-in;
 }
