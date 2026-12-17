@@ -232,7 +232,9 @@ export function SidebarTree() {
     // Only a click on a row, not on its ×, Yes/No or other buttons.
     const target = event.target as HTMLElement;
     if (target.closest("button, a, input")) return;
-    if (!target.closest('[role="treeitem"]')) return;
+    // And only on the selected row itself (M.ORCH-T5383): a click on a login, machine or other row must not bring the
+    // previously selected CLI's window forward.
+    if (target.closest('[role="treeitem"]')?.getAttribute("aria-selected") !== "true") return;
     const [key] = selectedKeys;
     activateKey(key);
   };

@@ -460,6 +460,26 @@ public static partial class CliWindows
     {
         if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
         if (SetForegroundWindow(hwnd) && GetForegroundWindow() == hwnd) return true;
+        // The click was made in the sidebar's process, not this one, so Windows' foreground lock can refuse the call above
+        // (M.ORCH-T5383): join the input queue of the window in front, which lets this thread hand the foreground over, and
+        // lift the window above everything for an instant (topmost, then straight back to normal; never left always-on-top).
+        var front = GetForegroundWindow();
+        var frontThread = front == IntPtr.Zero ? 0 : GetWindowThreadProcessId(front, out _);
+        var thisThread = GetCurrentThreadId();
+        var attached = frontThread != 0 && frontThread != thisThread && AttachThreadInput(thisThread, frontThread, true);
+        try
+        {
+            AllowSetForegroundWindow(-1 /* ASFW_ANY */);
+            SetWindowPos(hwnd, new IntPtr(-1) /* HWND_TOPMOST */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040 /* NOSIZE | NOMOVE | SHOWWINDOW */);
+            SetWindowPos(hwnd, new IntPtr(-2) /* HWND_NOTOPMOST */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
+            BringWindowToTop(hwnd);
+            SetForegroundWindow(hwnd);
+        }
+        finally
+        {
+            if (attached) AttachThreadInput(thisThread, frontThread, false);
+        }
+        if (GetForegroundWindow() == hwnd) return true;
         SwitchToThisWindow(hwnd, true);
         Thread.Sleep(100);
         return GetForegroundWindow() == hwnd;
@@ -568,4 +588,19 @@ public static partial class CliWindows
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool BringWindowToTop(IntPtr hwnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int processId);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AttachThreadInput(uint thread, uint attachTo, [MarshalAs(UnmanagedType.Bool)] bool attach);
+
+    [LibraryImport("kernel32.dll")]
+    private static partial uint GetCurrentThreadId();
 }
