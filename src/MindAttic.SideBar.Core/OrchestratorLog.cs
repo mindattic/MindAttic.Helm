@@ -54,7 +54,7 @@ public static class OrchestratorLog
             ConnectionString = server,
             // On SQL Server the hourly Prune deletes in bounded batches; the library's own sweep is one unbounded DELETE.
             RetainedDays = server is null ? 365 : 0,
-        }), Console.Error, queue);
+        }), Console.Error, queue, server is null ? null : inner => new Activity.HealthEvents.Sink(server, inner));
     }
 
     /// <summary>Whether the log database could be opened at <see cref="Start"/>; false while the process runs on the silent fallback.</summary>
@@ -64,7 +64,7 @@ public static class OrchestratorLog
     /// deploy replaces the files, a locked or unreadable database) leaves the process on a silent logger with one line on
     /// <paramref name="error"/>, never kills it (M.ORCH-T3544: the gateway's ui follow crashed in a loop mid-deploy). Returns
     /// <see cref="Available"/>.</summary>
-    internal static bool StartWith(string component, Action migrate, Func<LoggerConfiguration, LoggerConfiguration> sink, TextWriter error, int queue = 0)
+    internal static bool StartWith(string component, Action migrate, Func<LoggerConfiguration, LoggerConfiguration> sink, TextWriter error, int queue = 0, Func<ILogEventSink, ILogEventSink>? tap = null)
     {
         try
         {
@@ -73,6 +73,7 @@ public static class OrchestratorLog
             var inner = sink(new LoggerConfiguration().MinimumLevel.Information()).CreateLogger();
             // Fully qualified: inside MindAttic.Orchestrator, a bare "Log" means the MindAttic.Log namespace.
             ILogEventSink redacting = new RedactingLogSink(inner);
+            if (tap is not null) redacting = tap(redacting);
             Serilog.Log.Logger = new LoggerConfiguration().MinimumLevel.Information().Enrich.WithProperty("Component", component)
                 .WriteTo.Sink(queue > 0 ? new QueuedLogSink(redacting, queue) : redacting).CreateLogger();
             return Available = true;
@@ -182,6 +183,8 @@ public static class OrchestratorLog
                 deleted += Math.Max(0, rows);
             }
             while (rows >= Math.Max(1, s.LogPruneBatchRows) && clock.Elapsed < OrchestratorSettings.SecondsSpan(s.LogPruneMaxSeconds));
+            cmd.CommandText = $"IF OBJECT_ID(N'dbo.{Activity.HealthEvents.TableName}') IS NOT NULL DELETE FROM dbo.{Activity.HealthEvents.TableName} WHERE TimestampUtc < @cut;";
+            cmd.ExecuteNonQuery();
             return deleted;
         }
         catch (Exception ex) when (ex is SqlException or InvalidOperationException or IOException) { return 0; }

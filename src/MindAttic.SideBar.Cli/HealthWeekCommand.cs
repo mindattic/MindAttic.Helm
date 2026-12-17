@@ -56,10 +56,10 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
     internal static readonly (string Name, string Template)[] Counted =
     [
         ("Daemon starts", HealthRecord.StartTemplate),
-        ("Daemon loop deaths (restarted in-process)", "The daemon loop died; starting it again in {Seconds:0}s"),
-        ("Dashboard crashes", "Dashboard crashed"),
-        ("Dashboard UI exceptions contained", "Dashboard hit an unhandled exception on the UI thread; contained, not crashing the window or its terminals"),
-        ("CLI command crashes", "orchestrator {Command:l} crashed"),
+        ("Daemon loop deaths (restarted in-process)", HealthEvents.LoopDeathTemplate),
+        ("Dashboard crashes", HealthEvents.DashboardCrashTemplate),
+        ("Dashboard UI exceptions contained", HealthEvents.UiExceptionTemplate),
+        ("CLI command crashes", HealthEvents.CliCrashTemplate),
     ];
 
     internal static IReadOnlyList<Figure> Read(string dbPath, DateTime sinceUtc) => Read(dbPath, sinceUtc, 200, 5000);
@@ -77,14 +77,16 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         try
         {
             connection?.Open();
+            var src = connection is null ? null : Source.For(connection, sinceUtc);
             var counts = new Dictionary<string, long>();
             if (connection is not null)
             {
                 using var cmd = connection.CreateCommand();
                 cmd.CommandTimeout = QuerySeconds;
                 var names = Counted.Select((c, i) => "@t" + i).ToArray();
-                cmd.CommandText = $"SELECT MessageTemplate, COUNT(*) FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MessageTemplate IN ({string.Join(", ", names)}) GROUP BY MessageTemplate;";
+                cmd.CommandText = $"SELECT MessageTemplate, COUNT(*) FROM {src!.Sql} WHERE TimestampUtc >= @cut AND MessageTemplate IN ({string.Join(", ", names)}) GROUP BY MessageTemplate;";
                 Add(cmd, "@cut", Cut(connection, sinceUtc));
+                src.Bind(cmd);
                 for (var i = 0; i < Counted.Length; i++) Add(cmd, names[i], Counted[i].Template);
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) counts[r.GetString(0)] = Convert.ToInt64(r.GetValue(1), CultureInfo.InvariantCulture);
@@ -93,7 +95,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
                 figures.Add(connection is null
                     ? new Figure(name, (string?)null, "MindAttic.Log database not found")
                     : new Figure(name, counts.GetValueOrDefault(template), "MindAttic.Log"));
-            if (connection is not null) figures.AddRange(Kept(connection, sinceUtc, leakMbPerDay, leakHandlesPerDay));
+            if (connection is not null) figures.AddRange(Kept(connection, src!, sinceUtc, leakMbPerDay, leakHandlesPerDay));
         }
         catch (DbException ex)
         {
@@ -107,6 +109,48 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
 
         return figures;
     }
+
+    /// <summary>Where the figures are read from. On SQL Server, <see cref="HealthEvents"/>' small table, plus the shared log table only for
+    /// the stretch before that table existed, bounded on both ends by the indexed <c>TimestampUtc</c> and at most <see cref="LegacyDays"/>
+    /// long, so no read scans the whole log (M.ORCH-T5376). In the standalone SQLite file, the log table.</summary>
+    internal sealed class Source
+    {
+        public string Sql { get; private init; } = "MindAttic_Log";
+        private DateTime? legacyFrom, tableStart;
+
+        public void Bind(DbCommand cmd)
+        {
+            if (legacyFrom is null) return;
+            Add(cmd, "@legacyFrom", legacyFrom.Value);
+            Add(cmd, "@tableStart", tableStart!.Value);
+        }
+
+        public static Source For(DbConnection connection, DateTime cut)
+        {
+            if (connection is not SqlConnection server) return new Source();
+            HealthEvents.Ensure(server);
+            DateTime? first;
+            using (var cmd = server.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT MIN(TimestampUtc) FROM dbo.{HealthEvents.TableName};";
+                first = cmd.ExecuteScalar() is DateTime t ? t : null;
+            }
+            var start = first ?? DateTime.UtcNow;
+            var from = start.AddDays(-LegacyDays) > cut ? start.AddDays(-LegacyDays) : cut;
+            var legacy = from < start;
+            var table = $"SELECT TimestampUtc, MachineName, MessageTemplate, PropertiesJson FROM dbo.{HealthEvents.TableName} WHERE TimestampUtc >= @cut";
+            var old = $"SELECT TimestampUtc, MachineName, MessageTemplate, PropertiesJson FROM MindAttic_Log WHERE TimestampUtc >= @legacyFrom AND TimestampUtc < @tableStart";
+            return new Source
+            {
+                Sql = legacy ? $"({table} UNION ALL {old}) AS L" : $"({table}) AS L",
+                legacyFrom = legacy ? from : null,
+                tableStart = legacy ? start : null,
+            };
+        }
+    }
+
+    /// <summary>The most days before <see cref="HealthEvents"/>' table began that the shared log table is read for.</summary>
+    private const int LegacyDays = 1;
 
     /// <summary>How long one read of the log may run: the table holds millions of rows.</summary>
     private const int QuerySeconds = 600;
@@ -136,7 +180,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
 
     /// <summary>This machine's figures from the daemon's kept rows (M.ORCH-T2826): unexpected daemon exits and the health rows' peaks
     /// and lows since <paramref name="cut"/>.</summary>
-    private static IEnumerable<Figure> Kept(DbConnection connection, DateTime cut, double leakMbPerDay, double leakHandlesPerDay)
+    private static IEnumerable<Figure> Kept(DbConnection connection, Source src, DateTime cut, double leakMbPerDay, double leakHandlesPerDay)
     {
         const string source = "MindAttic.Log, this machine";
         // A start whose previous start had no clean stop after it. Only starts after the first clean stop on record count, so the
@@ -148,7 +192,9 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandTimeout = QuerySeconds;
-            cmd.CommandText = "SELECT TimestampUtc, MessageTemplate FROM MindAttic_Log WHERE MachineName = @m AND MessageTemplate IN (@start, @stop) ORDER BY TimestampUtc;";
+            cmd.CommandText = $"SELECT TimestampUtc, MessageTemplate FROM {src.Sql} WHERE MachineName = @m AND MessageTemplate IN (@start, @stop) ORDER BY TimestampUtc;";
+            src.Bind(cmd);
+            if (server) Add(cmd, "@cut", new DateTime(2000, 1, 1)); // the stops' history before the window still decides whether the marker exists
             Add(cmd, "@m", Environment.MachineName);
             Add(cmd, "@start", HealthRecord.StartTemplate);
             Add(cmd, "@stop", HealthRecord.CleanStopTemplate);
@@ -171,8 +217,9 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
                    MAX({Json(connection, "DashboardMb")}),
                    MAX({Json(connection, "CommitPercent")}),
                    MIN({Json(connection, "FreeRamMb")})
-            FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MachineName = @m AND MessageTemplate = @t;
+            FROM {src.Sql} WHERE TimestampUtc >= @cut AND MachineName = @m AND MessageTemplate = @t;
             """;
+        src.Bind(peaks);
         Add(peaks, "@cut", Cut(connection, cut));
         Add(peaks, "@m", Environment.MachineName);
         Add(peaks, "@t", HealthRecord.SampleTemplate);
@@ -188,7 +235,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         yield return new Figure("Lowest free RAM", At(4, v => $"{v / 1024.0:0.0} GB"), from);
         p.Close();
 
-        foreach (var f in Growth(connection, cut, leakMbPerDay, leakHandlesPerDay)) yield return f;
+        foreach (var f in Growth(connection, src, cut, leakMbPerDay, leakHandlesPerDay)) yield return f;
     }
 
     /// <summary>The process groups whose sample properties carry per-process figures (M.ORCH-T3187), as HealthRecord names them.</summary>
@@ -197,14 +244,15 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
     /// <summary>Per process group, the growth per day (<see cref="LeakTrend.SlopePerDay"/>) of its largest process's private MB and
     /// handles over the health rows since <paramref name="cut"/> (M.ORCH-T3189), flagged when it reaches the settings' leak thresholds.
     /// A row without the group's properties (an old row) is skipped; a group with no slope (under a day of rows) shows "-".</summary>
-    internal static IEnumerable<Figure> Growth(DbConnection connection, DateTime cut, double leakMbPerDay, double leakHandlesPerDay)
+    internal static IEnumerable<Figure> Growth(DbConnection connection, Source src, DateTime cut, double leakMbPerDay, double leakHandlesPerDay)
     {
         const string source = "MindAttic.Log, this machine, health samples";
         var rows = new List<(DateTime Time, string Json)>();
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandTimeout = QuerySeconds;
-            cmd.CommandText = "SELECT TimestampUtc, PropertiesJson FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MachineName = @m AND MessageTemplate = @t ORDER BY TimestampUtc;";
+            cmd.CommandText = $"SELECT TimestampUtc, PropertiesJson FROM {src.Sql} WHERE TimestampUtc >= @cut AND MachineName = @m AND MessageTemplate = @t ORDER BY TimestampUtc;";
+            src.Bind(cmd);
             Add(cmd, "@cut", Cut(connection, cut));
             Add(cmd, "@m", Environment.MachineName);
             Add(cmd, "@t", HealthRecord.SampleTemplate);
