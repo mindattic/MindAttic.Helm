@@ -227,7 +227,14 @@ export type PickerInput =
  * picker's own page pixels (and how far the window reaches above the panel) so the panel grows out of it; the end of a session closes it back into the square.
  */
 export type PickerSession =
-  | { readonly kind: "open"; readonly params: PickerParams; readonly from: Rect; readonly lead: number }
+  | {
+      readonly kind: "open";
+      /** New for each session: the page sends it back with its resize and done, so Main drops a late one from an earlier session (M.ORCH-T5384). */
+      readonly id: number;
+      readonly params: PickerParams;
+      readonly from: Rect;
+      readonly lead: number;
+    }
   | { readonly kind: "close" };
 
 /** How long the panel takes to grow out of the square and back, in ms; Main hides the window once a close has run. */

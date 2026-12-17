@@ -48,8 +48,8 @@ export interface OrchestratorNative {
   readonly closeArrangePicker?: () => Promise<void>;
   readonly onArrangePicked?: (listener: (size: GridSize | null) => void) => () => void;
   /** The picker page asks for its size, says what it picked (null: cancelled) and hears a sidebar drag's input. */
-  readonly resizeArrangePicker?: (size: { width: number; height: number }) => Promise<void>;
-  readonly arrangePickerDone?: (size: GridSize | null) => Promise<void>;
+  readonly resizeArrangePicker?: (session: number, size: { width: number; height: number }) => Promise<void>;
+  readonly arrangePickerDone?: (session: number, size: GridSize | null) => Promise<void>;
   readonly onArrangePickerInput?: (listener: (input: PickerInput) => void) => () => void;
   /** The kept-warm picker page says it is listening and hears each session Main opens or closes in it (M.ORCH-T5378). */
   readonly arrangePickerReady?: () => Promise<void>;

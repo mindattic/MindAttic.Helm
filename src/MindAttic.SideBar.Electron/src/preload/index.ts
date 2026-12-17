@@ -67,9 +67,10 @@ contextBridge.exposeInMainWorld("orchestrator", {
     };
   },
   // The picker page's side: its size, its pick, and the input of a drag the sidebar holds.
-  resizeArrangePicker: (size: { width: number; height: number }): Promise<void> =>
-    ipcRenderer.invoke(ARRANGE_RESIZE_CHANNEL, size),
-  arrangePickerDone: (size: GridSize | null): Promise<void> => ipcRenderer.invoke(ARRANGE_DONE_CHANNEL, size),
+  resizeArrangePicker: (session: number, size: { width: number; height: number }): Promise<void> =>
+    ipcRenderer.invoke(ARRANGE_RESIZE_CHANNEL, session, size),
+  arrangePickerDone: (session: number, size: GridSize | null): Promise<void> =>
+    ipcRenderer.invoke(ARRANGE_DONE_CHANNEL, session, size),
   onArrangePickerInput: (listener: (input: PickerInput) => void): (() => void) => {
     const handler = (_event: Electron.IpcRendererEvent, input: PickerInput) => {
       listener(input);

@@ -32,7 +32,7 @@ export function mountArrangePicker(root: Element | string = "#root"): void {
   );
 }
 
-/** A session Main opened in this window: its params, the Arrange square's rect in page pixels, and a number that is new each time. */
+/** A session Main opened in this window: its params, the Arrange square's rect in page pixels, and Main's number for it, new each time (M.ORCH-T5384). */
 interface OpenSession {
   readonly id: number;
   readonly params: PickerParams;
@@ -50,21 +50,19 @@ function ArrangePickerHost() {
   const [session, setSession] = useState<OpenSession>();
   const [closing, setClosing] = useState(false);
   useEffect(() => {
-    let id = 0;
     const stop = native?.onArrangePickerSession?.((next: PickerSession) => {
       if (next.kind === "close") {
         setClosing(true);
         return;
       }
-      id += 1;
       setClosing(false);
-      setSession({ id, params: next.params, from: next.from, lead: next.lead });
+      setSession({ id: next.id, params: next.params, from: next.from, lead: next.lead });
     });
     void native?.arrangePickerReady?.();
     return stop;
   }, [native]);
   if (!session) return null;
-  return <ArrangePicker key={session.id} {...session.params} from={session.from} lead={session.lead} closing={closing} />;
+  return <ArrangePicker key={session.id} session={session.id} {...session.params} from={session.from} lead={session.lead} closing={closing} />;
 }
 
 const same = (a: GridSize | undefined, b: GridSize | undefined) => a?.cols === b?.cols && a?.rows === b?.rows;
@@ -80,10 +78,11 @@ function ArrangePicker({
   running,
   cap,
   dragging,
+  session,
   from,
   lead,
   closing,
-}: PickerParams & { readonly from: Rect; readonly lead: number; readonly closing: boolean }) {
+}: PickerParams & { readonly session: number; readonly from: Rect; readonly lead: number; readonly closing: boolean }) {
   const [native] = useState(() => electronNative());
   const [selection, setSelection] = useState<GridSize>({ cols: 1, rows: 1 });
   const grid = useRef<HTMLDivElement>(null);
@@ -96,7 +95,7 @@ function ArrangePicker({
   const done = (size: GridSize | null) => {
     if (finished.current) return;
     finished.current = true;
-    void native?.arrangePickerDone?.(size);
+    void native?.arrangePickerDone?.(session, size);
   };
   const pointAt = (x: number, y: number) => {
     const size = cellAt({ x, y: y - lead }, cap);
@@ -121,8 +120,8 @@ function ArrangePicker({
   }, []);
 
   useEffect(() => {
-    void native?.resizeArrangePicker?.({ width: layout.width, height: layout.height });
-  }, [native, layout.width, layout.height]);
+    void native?.resizeArrangePicker?.(session, { width: layout.width, height: layout.height });
+  }, [native, session, layout.width, layout.height]);
 
   // A drag that began on the sidebar's square: Main reads the pointer; the release applies once the pointer has moved off
   // the first cell, and a press without a drag leaves the picker open for a click.

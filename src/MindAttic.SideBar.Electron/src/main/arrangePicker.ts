@@ -41,6 +41,7 @@ import {
 const DRAG_POLL_MS = 16;
 
 interface OpenPicker {
+  readonly id: number;
   readonly window: BrowserWindow;
   readonly parent: BrowserWindow;
   readonly anchor: Point;
@@ -83,6 +84,7 @@ const rectOf = (raw: unknown): Rect | undefined => {
 export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): void {
   let open: OpenPicker | undefined;
   let warm: WarmPicker | undefined;
+  let sessions = 0;
 
   const stopPoll = (picker: OpenPicker) => {
     if (picker.poll) clearInterval(picker.poll);
@@ -130,6 +132,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     window.setIgnoreMouseEvents(false);
     const session: PickerSession = {
       kind: "open",
+      id: picker.id,
       params: { running: picker.running, cap: picker.cap, dragging: picker.dragging },
       from: picker.from,
       lead: picker.lead,
@@ -226,7 +229,9 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const parentGone = () => {
       finish(null);
     };
+    sessions += 1;
     const picker: OpenPicker = {
+      id: sessions,
       window,
       parent,
       anchor,
@@ -287,15 +292,15 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     if (fromParent(event)) finish(null);
   });
 
-  ipcMain.handle(ARRANGE_RESIZE_CHANNEL, (event, raw: unknown) => {
-    if (!fromPicker(event) || !open) return;
+  ipcMain.handle(ARRANGE_RESIZE_CHANNEL, (event, session: unknown, raw: unknown) => {
+    if (!fromPicker(event) || !open || session !== open.id) return;
     const size = rectOf({ x: 0, y: 0, ...(typeof raw === "object" && raw !== null ? raw : {}) });
     if (!size || size.width <= 0 || size.height <= 0) return;
     open.window.setBounds(pickerBounds(open.anchor, size, open.zoom, open.work, open.lead));
   });
 
-  ipcMain.handle(ARRANGE_DONE_CHANNEL, (event, raw: unknown) => {
-    if (!fromPicker(event) || !open) return;
+  ipcMain.handle(ARRANGE_DONE_CHANNEL, (event, session: unknown, raw: unknown) => {
+    if (!fromPicker(event) || !open || session !== open.id) return;
     finish(gridSizeOf(raw, open.cap) ?? null);
   });
 }
