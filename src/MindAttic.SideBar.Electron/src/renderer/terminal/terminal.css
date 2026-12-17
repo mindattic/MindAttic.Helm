@@ -83,6 +83,27 @@
   pointer-events: none;
 }
 
+/* M.ORCH-T5425: the sidebar's chart keeps its numbers outside the plot: the percent in its own column at the far right. */
+.orch-usage--outside {
+  display: flex;
+  align-items: center;
+  gap: var(--ma-space-1);
+}
+
+.orch-usage--outside > .ma-chart {
+  flex: 1;
+  min-width: 0;
+}
+
+.orch-usage-side {
+  flex: none;
+  min-width: 3ch;
+  text-align: right;
+  color: var(--ma-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .orch-usage-end--warn {
   color: var(--ma-warn);
 }

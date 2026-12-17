@@ -64,6 +64,7 @@ function LoginChart({ login, first }: { readonly login: SidebarLogin; readonly f
           login={login.email}
           height={treeRowHeight(dense) * CHART_ROWS - 4}
           weeklyOnly={weeklyOnly}
+          labelsOutside
           className="orch-login-chart__strip"
         />
       )}
