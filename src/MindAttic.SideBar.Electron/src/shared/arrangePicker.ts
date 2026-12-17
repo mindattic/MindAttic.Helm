@@ -207,6 +207,17 @@ export interface PickerOpen {
 export type PickerInput =
   { readonly kind: "point"; readonly x: number; readonly y: number } | { readonly kind: "release" };
 
+/**
+ * What Main tells the kept-warm picker page (M.ORCH-T5378): a press opens a session, with the Arrange square's rect in the
+ * picker's own page pixels so the panel grows out of it; the end of a session closes it back into the square.
+ */
+export type PickerSession =
+  | { readonly kind: "open"; readonly params: PickerParams; readonly from: Rect }
+  | { readonly kind: "close" };
+
+/** How long the panel takes to grow out of the square and back, in ms; Main hides the window once a close has run. */
+export const PICKER_ANIMATION_MS = 170;
+
 /** The sidebar opens, releases (the drag let go) and closes (Escape) the picker; Main tells it what was picked. */
 export const ARRANGE_OPEN_CHANNEL = "orchestrator:arrange-open";
 export const ARRANGE_RELEASE_CHANNEL = "orchestrator:arrange-release";
@@ -216,3 +227,7 @@ export const ARRANGE_PICKED_EVENT = "orchestrator:arrange-picked";
 export const ARRANGE_RESIZE_CHANNEL = "orchestrator:arrange-resize";
 export const ARRANGE_DONE_CHANNEL = "orchestrator:arrange-done";
 export const ARRANGE_INPUT_EVENT = "orchestrator:arrange-input";
+/** The sidebar asks for the picker window ahead of a press; the page says it is listening; Main sends it its sessions. */
+export const ARRANGE_WARM_CHANNEL = "orchestrator:arrange-warm";
+export const ARRANGE_READY_CHANNEL = "orchestrator:arrange-ready";
+export const ARRANGE_SESSION_EVENT = "orchestrator:arrange-session";

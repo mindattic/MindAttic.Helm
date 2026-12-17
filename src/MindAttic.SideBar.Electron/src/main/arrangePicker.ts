@@ -7,8 +7,11 @@ import {
   ARRANGE_OPEN_CHANNEL,
   ARRANGE_PICKED_EVENT,
   ARRANGE_PICKER_TITLE,
+  ARRANGE_READY_CHANNEL,
   ARRANGE_RELEASE_CHANNEL,
   ARRANGE_RESIZE_CHANNEL,
+  ARRANGE_SESSION_EVENT,
+  ARRANGE_WARM_CHANNEL,
   GRID_MAX,
   gridSizeOf,
   pagePoint,
@@ -18,7 +21,9 @@ import {
   pickerLayout,
   pickerRoom,
   pickerRoute,
+  PICKER_ANIMATION_MS,
   type GridSize,
+  type PickerSession,
   type Point,
   type Rect,
 } from "../shared/arrangePicker";
@@ -28,6 +33,8 @@ import {
 // the screen's work area. A drag that starts on the square keeps the pointer in the sidebar until release, so Main reads the
 // pointer and hands it to the picker; a press without a drag leaves the picker open and focused for a click or the keys.
 // What it picks goes back to the sidebar, which arranges through cmd.cli.tile with its pins, as before.
+// M.ORCH-T5378: the window is made hidden ahead of the press and kept, so a press only positions, shows and tells the page
+// to grow out of the square; a close tells it to shrink back and hides the window once that has run.
 
 /** How often a drag's pointer is read, about a frame. */
 const DRAG_POLL_MS = 16;
@@ -39,10 +46,22 @@ interface OpenPicker {
   readonly work: Rect;
   readonly zoom: number;
   readonly cap: GridSize;
+  readonly running: number;
+  /** The window's bounds at the start of the session and the square's rect in the picker's own page pixels. */
+  readonly bounds: Rect;
+  readonly from: Rect;
   /** Whether the sidebar still holds a drag's pointer: until its release, or a release before the picker painted. */
   dragging: boolean;
   poll: NodeJS.Timeout | undefined;
   readonly parentGone: () => void;
+}
+
+/** The picker window, made hidden ahead of a press; `ready` once its page listens for sessions. */
+interface WarmPicker {
+  readonly window: BrowserWindow;
+  readonly parent: BrowserWindow;
+  ready: boolean;
+  pending: (() => void) | undefined;
 }
 
 const rectOf = (raw: unknown): Rect | undefined => {
@@ -59,6 +78,7 @@ const rectOf = (raw: unknown): Rect | undefined => {
  */
 export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): void {
   let open: OpenPicker | undefined;
+  let warm: WarmPicker | undefined;
 
   const stopPoll = (picker: OpenPicker) => {
     if (picker.poll) clearInterval(picker.poll);
@@ -83,7 +103,88 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
       if (size || (!picker.window.isDestroyed() && picker.window.isFocused())) picker.parent.focus();
       picker.parent.webContents.send(ARRANGE_PICKED_EVENT, size);
     }
-    if (!picker.window.isDestroyed()) picker.window.destroy();
+    const window = picker.window;
+    if (!window.isDestroyed()) {
+      window.setIgnoreMouseEvents(true);
+      const close: PickerSession = { kind: "close" };
+      window.webContents.send(ARRANGE_SESSION_EVENT, close);
+      setTimeout(() => {
+        if (!open && !window.isDestroyed()) window.hide();
+      }, PICKER_ANIMATION_MS + 30);
+    }
+  };
+
+  const present = (picker: OpenPicker) => {
+    const { window } = picker;
+    if (window.isDestroyed()) return;
+    window.webContents.setZoomFactor(picker.zoom);
+    window.setBounds(picker.bounds);
+    window.setIgnoreMouseEvents(false);
+    const session: PickerSession = {
+      kind: "open",
+      params: { running: picker.running, cap: picker.cap, dragging: picker.dragging },
+      from: picker.from,
+    };
+    window.webContents.send(ARRANGE_SESSION_EVENT, session);
+    if (picker.dragging) {
+      window.showInactive();
+      picker.poll = setInterval(() => {
+        sendPoint(picker);
+      }, DRAG_POLL_MS);
+    } else {
+      window.show();
+      window.focus();
+    }
+  };
+
+  const ensureWindow = (parent: BrowserWindow): WarmPicker => {
+    if (warm && !warm.window.isDestroyed() && warm.parent === parent) return warm;
+    if (warm && !warm.window.isDestroyed()) warm.window.destroy();
+    const window = new BrowserWindow({
+      width: 1,
+      height: 1,
+      parent,
+      title: ARRANGE_PICKER_TITLE,
+      show: false,
+      frame: false,
+      transparent: true,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      hasShadow: false,
+      alwaysOnTop: true,
+      backgroundColor: "#00000000",
+      webPreferences: { ...secureWebPreferences(app.options.preload), zoomFactor: parent.webContents.getZoomFactor() },
+    });
+    // Above the sidebar ("pop-up-menu") and the cover ("floating").
+    window.setAlwaysOnTop(true, "screen-saver");
+    window.on("page-title-updated", (e) => {
+      e.preventDefault();
+    });
+    const made: WarmPicker = { window, parent, ready: false, pending: undefined };
+    warm = made;
+    // A click anywhere else cancels; one on the sidebar leaves focus there, anywhere else lets the sidebar slide away.
+    window.on("blur", () => {
+      const picker = open;
+      if (picker?.window !== window) return;
+      setTimeout(() => {
+        if (open !== picker) return;
+        const focused = BrowserWindow.getFocusedWindow();
+        finish(null);
+        if (focused !== parent) focusLeft();
+      }, 30);
+    });
+    window.on("closed", () => {
+      if (warm === made) warm = undefined;
+      if (open?.window === window) finish(null);
+    });
+    const url = new URL(app.rendererUrl);
+    url.hash = pickerRoute({ running: 0, cap: GRID_MAX, dragging: false });
+    void window.loadURL(url.toString());
+    return made;
   };
 
   const fromPicker = (event: IpcMainInvokeEvent) =>
@@ -105,29 +206,8 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const work = pickerRoom(display.bounds, display.workArea);
     const cap = pickerCap(anchor, work, zoom, GRID_MAX);
     const bounds = pickerBounds(anchor, pickerLayout({ cols: 1, rows: 1 }, cap), zoom, work);
-    const window = new BrowserWindow({
-      ...bounds,
-      parent,
-      title: ARRANGE_PICKER_TITLE,
-      show: false,
-      frame: false,
-      transparent: true,
-      resizable: false,
-      movable: false,
-      minimizable: false,
-      maximizable: false,
-      fullscreenable: false,
-      skipTaskbar: true,
-      hasShadow: false,
-      alwaysOnTop: true,
-      backgroundColor: "#00000000",
-      webPreferences: { ...secureWebPreferences(app.options.preload), zoomFactor: zoom },
-    });
-    // Above the sidebar ("pop-up-menu") and the cover ("floating").
-    window.setAlwaysOnTop(true, "screen-saver");
-    window.on("page-title-updated", (e) => {
-      e.preventDefault();
-    });
+    const host = ensureWindow(parent);
+    const window = host.window;
     const parentGone = () => {
       finish(null);
     };
@@ -138,6 +218,14 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
       work,
       zoom,
       cap,
+      running,
+      bounds,
+      from: {
+        x: (content.x + square.x * zoom - bounds.x) / zoom,
+        y: (content.y + square.y * zoom - bounds.y) / zoom,
+        width: square.width,
+        height: square.height,
+      },
       dragging: asked.dragging === true,
       poll: undefined,
       parentGone,
@@ -146,33 +234,23 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     // The sidebar hidden (slid away, the tray) or closed takes the picker with it.
     parent.once("hide", parentGone);
     parent.once("closed", parentGone);
-    // A click anywhere else cancels; one on the sidebar leaves focus there, anywhere else lets the sidebar slide away.
-    window.on("blur", () => {
-      setTimeout(() => {
-        if (open !== picker) return;
-        const focused = BrowserWindow.getFocusedWindow();
-        finish(null);
-        if (focused !== parent) focusLeft();
-      }, 30);
-    });
-    window.on("closed", () => {
-      if (open === picker) finish(null);
-    });
-    window.once("ready-to-show", () => {
-      if (open !== picker) return;
-      if (picker.dragging) {
-        window.showInactive();
-        picker.poll = setInterval(() => {
-          sendPoint(picker);
-        }, DRAG_POLL_MS);
-      } else {
-        window.show();
-        window.focus();
-      }
-    });
-    const url = new URL(app.rendererUrl);
-    url.hash = pickerRoute({ running, cap, dragging: picker.dragging });
-    void window.loadURL(url.toString());
+    if (host.ready) present(picker);
+    else
+      host.pending = () => {
+        if (open === picker) present(picker);
+      };
+  });
+
+  ipcMain.handle(ARRANGE_WARM_CHANNEL, (event) => {
+    ensureWindow(senderWindow(event, app.origin));
+  });
+
+  ipcMain.handle(ARRANGE_READY_CHANNEL, (event) => {
+    if (!warm || !isTrustedSender(event, app.origin) || event.sender !== warm.window.webContents) return;
+    warm.ready = true;
+    const pending = warm.pending;
+    warm.pending = undefined;
+    pending?.();
   });
 
   ipcMain.handle(ARRANGE_RELEASE_CHANNEL, (event) => {

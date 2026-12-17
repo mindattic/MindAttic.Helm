@@ -16,12 +16,12 @@ startTitleTips();
 if (import.meta.env.DEV) void import("./perf/longtasks").then(({ logLongTasks }) => logLongTasks());
 
 // M.ORCH-T5216: Main's Arrange picker window loads this page on the picker's route and shows the picker alone.
-const picker = pickerParamsOf(location.hash);
+const picker = pickerParamsOf(location.hash) !== undefined;
 // M.ORCH-T5351: a CliLite chat's own window loads it on the solo-chat route and shows that chat alone.
 const soloChat = soloChatOf(location.hash);
 if (picker) {
   void import("./sidebar/ArrangePicker").then(({ mountArrangePicker }) => {
-    mountArrangePicker(picker);
+    mountArrangePicker();
   });
 } else if (soloChat) {
   const native = electronNative();

@@ -63,6 +63,24 @@ html.orch-arrange-picker-page body {
   box-shadow: inset 0 0 0 1px var(--ma-chrome-border);
   touch-action: none;
   user-select: none;
+  /* M.ORCH-T5378: collapsed onto the Arrange square (the page's own vars), see-through, until a session opens it; compositor
+     properties only, so the grow and the shrink never lay out or repaint the panel. */
+  transform-origin: 0 0;
+  transform: translate(var(--arrange-from-x, 0), var(--arrange-from-y, 0))
+    scale(var(--arrange-from-sx, 1), var(--arrange-from-sy, 1));
+  opacity: 0;
+  transition:
+    transform 170ms cubic-bezier(0.4, 0, 0.7, 1),
+    opacity 120ms ease-in 50ms;
+  will-change: transform, opacity;
+}
+
+.orch-arrange-picker--open {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 170ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 60ms ease-out;
 }
 
 .orch-arrange-grid__cells {
@@ -70,6 +88,25 @@ html.orch-arrange-picker-page body {
   display: grid;
   gap: 4px;
   outline: none;
+  opacity: 0;
+  transition: opacity 70ms ease-in;
+}
+
+.orch-arrange-picker--open .orch-arrange-grid__cells,
+.orch-arrange-picker--open .orch-arrange-grid__label {
+  opacity: 1;
+  transition: opacity 130ms ease-out 40ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orch-arrange-picker,
+  .orch-arrange-picker--open,
+  .orch-arrange-grid__cells,
+  .orch-arrange-grid__label,
+  .orch-arrange-picker--open .orch-arrange-grid__cells,
+  .orch-arrange-picker--open .orch-arrange-grid__label {
+    transition: none;
+  }
 }
 
 .orch-arrange-grid__row {
@@ -109,4 +146,6 @@ html.orch-arrange-picker-page body {
   font-size: var(--ma-text-sm);
   line-height: 22px;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 70ms ease-in;
 }

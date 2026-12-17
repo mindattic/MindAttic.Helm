@@ -1,5 +1,5 @@
 import { KitProvider } from "@mindattic/electron-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ARRANGE_PICKER_TITLE,
@@ -9,6 +9,8 @@ import {
   PICKER_PAD,
   type GridSize,
   type PickerParams,
+  type PickerSession,
+  type Rect,
 } from "../../shared/arrangePicker";
 import { electronNative } from "../native";
 import { gridLabel, gridStep } from "./arrange";
@@ -18,16 +20,50 @@ import "./arrangeGrid.css";
 const PAGE_CLASS = "orch-arrange-picker-page";
 
 /** Renders the picker alone in Main's picker window (M.ORCH-T5216); no Bridge, no app shell. */
-export function mountArrangePicker(params: PickerParams, root: Element | string = "#root"): void {
+export function mountArrangePicker(root: Element | string = "#root"): void {
   document.title = ARRANGE_PICKER_TITLE;
   document.documentElement.classList.add(PAGE_CLASS);
   const element = typeof root === "string" ? document.querySelector(root) : root;
   if (!element) return;
   createRoot(element).render(
     <KitProvider>
-      <ArrangePicker {...params} />
+      <ArrangePickerHost />
     </KitProvider>,
   );
+}
+
+/** A session Main opened in this window: its params, the Arrange square's rect in page pixels, and a number that is new each time. */
+interface OpenSession {
+  readonly id: number;
+  readonly params: PickerParams;
+  readonly from: Rect;
+}
+
+/**
+ * The picker window is made hidden ahead of a press and kept (M.ORCH-T5378), so this page is already running when the press
+ * comes. Main sends each session in; the picker is mounted fresh for it, starts collapsed into the Arrange square and grows
+ * out, and a close sends it back into the square. Between sessions it sits collapsed and see-through.
+ */
+function ArrangePickerHost() {
+  const [native] = useState(() => electronNative());
+  const [session, setSession] = useState<OpenSession>();
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    let id = 0;
+    const stop = native?.onArrangePickerSession?.((next: PickerSession) => {
+      if (next.kind === "close") {
+        setClosing(true);
+        return;
+      }
+      id += 1;
+      setClosing(false);
+      setSession({ id, params: next.params, from: next.from });
+    });
+    void native?.arrangePickerReady?.();
+    return stop;
+  }, [native]);
+  if (!session) return null;
+  return <ArrangePicker key={session.id} {...session.params} from={session.from} closing={closing} />;
 }
 
 const same = (a: GridSize | undefined, b: GridSize | undefined) => a?.cols === b?.cols && a?.rows === b?.rows;
@@ -39,13 +75,20 @@ const same = (a: GridSize | undefined, b: GridSize | undefined) => a?.cols === b
  * Main and its release applies what is under the pointer (nothing outside the cells); otherwise a click applies. The arrows
  * grow and shrink it, Home and End jump to 1 x 1 and the cap, Enter or Space applies, Escape cancels.
  */
-function ArrangePicker({ running, cap, dragging }: PickerParams) {
+function ArrangePicker({
+  running,
+  cap,
+  dragging,
+  from,
+  closing,
+}: PickerParams & { readonly from: Rect; readonly closing: boolean }) {
   const [native] = useState(() => electronNative());
   const [selection, setSelection] = useState<GridSize>({ cols: 1, rows: 1 });
   const grid = useRef<HTMLDivElement>(null);
   const under = useRef<GridSize | undefined>({ cols: 1, rows: 1 });
   const moved = useRef(false);
   const finished = useRef(false);
+  const [grown, setGrown] = useState(false);
   const layout = pickerLayout(selection, cap);
 
   const done = (size: GridSize | null) => {
@@ -64,6 +107,16 @@ function ArrangePicker({ running, cap, dragging }: PickerParams) {
   useEffect(() => {
     latest.current = { pointAt, done };
   });
+
+  // Painted collapsed into the square first, then let go on the next frame so the transition has a start to run from.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setGrown(true);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     void native?.resizeArrangePicker?.({ width: layout.width, height: layout.height });
@@ -109,10 +162,21 @@ function ArrangePicker({ running, cap, dragging }: PickerParams) {
     setSelection(next);
   };
 
+  // The panel's collapsed state, as a transform from its own top-left onto the square (held inside the window).
+  const start = pickerLayout({ cols: 1, rows: 1 }, cap);
   return (
     <div
-      className="orch-arrange-picker"
-      style={{ width: layout.width, height: layout.height }}
+      className={grown && !closing ? "orch-arrange-picker orch-arrange-picker--open" : "orch-arrange-picker"}
+      style={
+        {
+          width: layout.width,
+          height: layout.height,
+          "--arrange-from-x": `${String(Math.max(0, from.x))}px`,
+          "--arrange-from-y": `${String(Math.max(0, from.y))}px`,
+          "--arrange-from-sx": from.width / start.width,
+          "--arrange-from-sy": from.height / start.height,
+        } as CSSProperties
+      }
       onPointerMove={(e) => {
         pointAt(e.clientX, e.clientY);
       }}

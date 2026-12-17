@@ -101,6 +101,9 @@ function ArrangeButton({ running, onPick }: { running: number; onPick: (size: Gr
     [native],
   );
   useEffect(() => {
+    void native?.warmArrangePicker?.();
+  }, [native]);
+  useEffect(() => {
     if (!open) return;
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape") return;

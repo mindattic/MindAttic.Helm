@@ -1,7 +1,7 @@
 import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
 import type { AppBuild } from "../../shared/appBuild";
-import type { GridSize, PickerInput, PickerOpen } from "../../shared/arrangePicker";
+import type { GridSize, PickerInput, PickerOpen, PickerSession } from "../../shared/arrangePicker";
 import type { ChatWindowHandle } from "../../shared/chatWindow";
 import type { SlideSettings } from "../../shared/slide";
 import type { TerminalScheme } from "../../shared/terminalScheme";
@@ -42,6 +42,8 @@ export interface OrchestratorNative {
    * listener's return stops listening.
    */
   readonly openArrangePicker?: (open: PickerOpen) => Promise<void>;
+  /** Creates the picker window hidden, ahead of a press, so the press only positions and shows it (M.ORCH-T5378). */
+  readonly warmArrangePicker?: () => Promise<void>;
   readonly releaseArrangePicker?: () => Promise<void>;
   readonly closeArrangePicker?: () => Promise<void>;
   readonly onArrangePicked?: (listener: (size: GridSize | null) => void) => () => void;
@@ -49,6 +51,9 @@ export interface OrchestratorNative {
   readonly resizeArrangePicker?: (size: { width: number; height: number }) => Promise<void>;
   readonly arrangePickerDone?: (size: GridSize | null) => Promise<void>;
   readonly onArrangePickerInput?: (listener: (input: PickerInput) => void) => () => void;
+  /** The kept-warm picker page says it is listening and hears each session Main opens or closes in it (M.ORCH-T5378). */
+  readonly arrangePickerReady?: () => Promise<void>;
+  readonly onArrangePickerSession?: (listener: (session: PickerSession) => void) => () => void;
   /** M.ORCH-T5351: opens each chat in its own window, or brings forward the one it has; resolves each window's handle. */
   readonly openChatWindow?: (chatIds: readonly string[]) => Promise<readonly ChatWindowHandle[]>;
   /**

@@ -8,11 +8,15 @@ import {
   ARRANGE_INPUT_EVENT,
   ARRANGE_OPEN_CHANNEL,
   ARRANGE_PICKED_EVENT,
+  ARRANGE_READY_CHANNEL,
   ARRANGE_RELEASE_CHANNEL,
   ARRANGE_RESIZE_CHANNEL,
+  ARRANGE_SESSION_EVENT,
+  ARRANGE_WARM_CHANNEL,
   type GridSize,
   type PickerInput,
   type PickerOpen,
+  type PickerSession,
 } from "../shared/arrangePicker";
 import { CHAT_WINDOW_OPEN_CHANNEL, type ChatWindowHandle } from "../shared/chatWindow";
 import { DOCK_LEFT_CHANNEL } from "../shared/dock";
@@ -50,6 +54,7 @@ contextBridge.exposeInMainWorld("orchestrator", {
     ipcRenderer.invoke(SLIDE_SETTINGS_SET_CHANNEL, change),
   // M.ORCH-T5216: the Arrange picker's own window; the sidebar opens, releases and closes it and hears the pick.
   openArrangePicker: (open: PickerOpen): Promise<void> => ipcRenderer.invoke(ARRANGE_OPEN_CHANNEL, open),
+  warmArrangePicker: (): Promise<void> => ipcRenderer.invoke(ARRANGE_WARM_CHANNEL),
   releaseArrangePicker: (): Promise<void> => ipcRenderer.invoke(ARRANGE_RELEASE_CHANNEL),
   closeArrangePicker: (): Promise<void> => ipcRenderer.invoke(ARRANGE_CLOSE_CHANNEL),
   onArrangePicked: (listener: (size: GridSize | null) => void): (() => void) => {
@@ -72,6 +77,16 @@ contextBridge.exposeInMainWorld("orchestrator", {
     ipcRenderer.on(ARRANGE_INPUT_EVENT, handler);
     return () => {
       ipcRenderer.removeListener(ARRANGE_INPUT_EVENT, handler);
+    };
+  },
+  arrangePickerReady: (): Promise<void> => ipcRenderer.invoke(ARRANGE_READY_CHANNEL),
+  onArrangePickerSession: (listener: (session: PickerSession) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, session: PickerSession) => {
+      listener(session);
+    };
+    ipcRenderer.on(ARRANGE_SESSION_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(ARRANGE_SESSION_EVENT, handler);
     };
   },
   // M.ORCH-T5351: each chat's own window, opened or brought forward, with its handle.

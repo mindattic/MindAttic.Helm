@@ -26,12 +26,15 @@ export function electronNative(
     slideSettings,
     setSlideSettings,
     openArrangePicker,
+    warmArrangePicker,
     releaseArrangePicker,
     closeArrangePicker,
     onArrangePicked,
     resizeArrangePicker,
     arrangePickerDone,
     onArrangePickerInput,
+    arrangePickerReady,
+    onArrangePickerSession,
     openChatWindow,
   } = preload;
   return {
@@ -48,12 +51,15 @@ export function electronNative(
     ...(slideSettings && { slideSettings: () => slideSettings() }),
     ...(setSlideSettings && { setSlideSettings: (change) => setSlideSettings(change) }),
     ...(openArrangePicker && { openArrangePicker: (open) => openArrangePicker(open) }),
+    ...(warmArrangePicker && { warmArrangePicker: () => warmArrangePicker() }),
     ...(releaseArrangePicker && { releaseArrangePicker: () => releaseArrangePicker() }),
     ...(closeArrangePicker && { closeArrangePicker: () => closeArrangePicker() }),
     ...(onArrangePicked && { onArrangePicked: (listener) => onArrangePicked(listener) }),
     ...(resizeArrangePicker && { resizeArrangePicker: (size) => resizeArrangePicker(size) }),
     ...(arrangePickerDone && { arrangePickerDone: (size) => arrangePickerDone(size) }),
     ...(onArrangePickerInput && { onArrangePickerInput: (listener) => onArrangePickerInput(listener) }),
+    ...(arrangePickerReady && { arrangePickerReady: () => arrangePickerReady() }),
+    ...(onArrangePickerSession && { onArrangePickerSession: (listener) => onArrangePickerSession(listener) }),
     ...(openChatWindow && { openChatWindow: (chatIds) => openChatWindow(chatIds) }),
   };
 }
