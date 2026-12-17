@@ -1,7 +1,8 @@
-import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import { host } from "../../host";
 import { openCommitProjectDialog } from "../../dialogs/CommitProjectsDialog";
 import { allocateAction, allocateOf } from "../../pacing/pacing";
+import { WalkerIcon } from "../icons";
 import { allocateMark, goalMark, paceMark, uncommittedMark, type Mark } from "../cliMarks";
 
 /** Keeps a press on a mark from reaching the row (which would bring the CLI's window forward). */
@@ -9,12 +10,12 @@ const hold = (event: MouseEvent | PointerEvent | KeyboardEvent) => {
   event.stopPropagation();
 };
 
-function MarkChip({ mark, onClick }: { readonly mark: Mark; readonly onClick?: () => void }) {
+function MarkChip({ mark, icon, onClick }: { readonly mark: Mark; readonly icon?: ReactNode; readonly onClick?: () => void }) {
   const className = `orch-state-chip orch-state-chip--${mark.tone}`;
   if (!onClick)
     return (
       <span className={className} title={mark.tip} role="note" aria-label={`${mark.text}: ${mark.tip}`}>
-        {mark.text}
+        {icon ?? mark.text}
       </span>
     );
   return (
@@ -31,7 +32,7 @@ function MarkChip({ mark, onClick }: { readonly mark: Mark; readonly onClick?: (
         onClick();
       }}
     >
-      {mark.text}
+      {icon ?? mark.text}
     </button>
   );
 }
@@ -65,7 +66,7 @@ export function CliStateMarks({
   const uncommitted = uncommittedMark(repo, repos?.repos.find((r) => r.name === repo)?.uncommitted);
   return (
     <>
-      {pace && <MarkChip mark={pace} />}
+      {pace && <MarkChip mark={pace} icon={<WalkerIcon upright={pace.tone === "on"} />} />}
       {alloc && allocation && (
         <MarkChip
           mark={alloc}

@@ -308,6 +308,8 @@ body {
 
 /* A CLI row's state marks (M.ORCH-T5309): pacing, /allocate, goal and uncommitted files. */
 .orch-state-chip {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   height: var(--ma-control-height-sm);
   line-height: calc(var(--ma-control-height-sm) - 2px);
