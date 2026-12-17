@@ -107,15 +107,15 @@ public sealed class UnattendedTests
     }
 
     [Test]
-    public void Pacing_is_the_setting()
+    public void Pacing_always_reads_on_whatever_is_stored()
     {
         var on = Read();
         var off = on with { Settings = on.Settings with { Pacing = false } };
         Assert.Multiple(() =>
         {
             Assert.That(UnattendedModel.Of(on, Now).Pacing, Is.True);
-            Assert.That(UnattendedModel.Of(off, Now).Pacing, Is.False);
-            Assert.That(UnattendedModel.Lines(UnattendedModel.Of(off, Now))[0], Does.Contain("pacing: off"));
+            Assert.That(UnattendedModel.Of(off, Now).Pacing, Is.True, "M.ORCH-T5374: a stored false reads on; /pacing off is per CLI");
+            Assert.That(UnattendedModel.Lines(UnattendedModel.Of(off, Now))[0], Does.Contain("pacing: on"));
         });
     }
 

@@ -86,10 +86,13 @@ public sealed class PacerTests
     }
 
     [Test]
-    public void Without_a_limit_or_with_pacing_off_it_stands_aside()
+    public void Without_a_limit_it_stands_aside_and_a_stored_pacing_off_still_paces()
     {
         Assert.That(Pace(10.5, 1, new OrchestratorSettings(), E(10, 500)).Mode, Is.EqualTo(PaceMode.Unpaced), "no budget and nothing learned");
-        Assert.That(Pace(10.5, 1, new OrchestratorSettings { BlockBudget = 10_000, Pacing = false }, E(10, 500)).Mode, Is.EqualTo(PaceMode.Unpaced));
+        // M.ORCH-T5374: the setting always reads on, so a stored false paces; an unpaced CLI is one with its own /pacing off mark.
+        var stored = new OrchestratorSettings { BlockBudget = 10_000, Pacing = false };
+        Assert.That(stored.Pacing, Is.True);
+        Assert.That(Pace(10.5, 1, stored, E(10, 500)).Mode, Is.Not.EqualTo(PaceMode.Unpaced));
     }
 
     [Test]
@@ -254,13 +257,14 @@ public sealed class PacerTests
 
         var spent = Pace(10.5, 1, s, E(10, 990));
         Assert.That(spent.Stop, Is.True, "99% is the target: nothing more is spent");
+        // M.ORCH-T5374: a stored Pacing = false reads on, so it is paced and still says stop (a CLI's own /pacing off mark is per CLI).
         var unpaced = Pace(10.5, 1, s with { Pacing = false }, E(10, 990));
-        Assert.That((unpaced.IsPaced, unpaced.Stop), Is.EqualTo((false, true)), "found in review: with pacing off nothing ever said stop");
-        // M.ORCH-T466: and its note says so, not only "Pacing is off." while every call is refused; the board holds it too.
-        Assert.That(unpaced.Note, Does.Contain("at its target").And.Contain("refused until it resets"));
+        Assert.That((unpaced.IsPaced, unpaced.Stop), Is.EqualTo((true, true)));
+        // M.ORCH-T466 (its "Pacing is off, but at its target" note no longer comes up from the setting): the board holds it too.
+        Assert.That(unpaced.Note, Is.EqualTo(spent.Note), "the same pace as the unchanged setting");
         Assert.That(Activity.AgentBoard.Build([new RepoStatus("A", @"D:\A", RepoState.Working, [], [new TranscriptSession("s1", @"D:\A", Day.AddHours(10.5), default, null)], [], null, default)],
             unpaced, [], [], TimeSpan.FromMinutes(10), Day.AddHours(10.5))[0].State, Is.EqualTo(Activity.AgentState.HeldByPace));
-        Assert.That(Pace(10.5, 1, s with { Pacing = false }, E(10, 500)).Note, Is.EqualTo("Pacing is off."));
+        Assert.That(Pace(10.5, 1, s with { Pacing = false }, E(10, 500)).Note, Is.Not.EqualTo("Pacing is off."), "the setting never reads off");
         Assert.That(Pace(10.5, 1, s with { Pacing = false }, E(10, 500)).Stop, Is.False);
         Assert.That(Pace(10.5, 1, s, E(10, 1_200)).Stop, Is.True, "past the limit");
 
