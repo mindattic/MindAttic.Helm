@@ -2,7 +2,7 @@ import { Chart } from "@mindattic/electron-react/rich";
 import { useMemo } from "react";
 import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
-import { chartOf } from "../sidebar/loginCards";
+import { cardOf, chartOf } from "../sidebar/loginCards";
 import { usageChartData } from "./usageChart";
 
 const percentText = (value: number) => `${String(Math.round(value))}%`;
@@ -23,8 +23,10 @@ export function resetText(resetAt: number, nowMs: number): string | undefined {
  */
 export function UsageStrip({ login, height, background, weeklyOnly, className = "orch-terminal-page__usage" }: { readonly login: string; readonly height: number; readonly background?: string; readonly weeklyOnly?: boolean; readonly className?: string }) {
   const chart = chartOf(host.useHostState("charts")?.charts, login);
-  const data = useMemo(() => usageChartData(chart, weeklyOnly), [chart, weeklyOnly]);
+  const card = cardOf(host.useHostState("logins"), login);
   const nowMs = useNow();
+  const used = (weeklyOnly || !chart?.fiveHour ? card?.weekly : card?.fiveHour)?.used;
+  const data = useMemo(() => usageChartData(chart, weeklyOnly, nowMs, used), [chart, weeklyOnly, nowMs, used]);
   if (!data || height <= 0) return null;
   const caption = [data.caption, resetText(data.resetAt, nowMs)].filter(Boolean).join(" · ");
   return (
@@ -41,6 +43,15 @@ export function UsageStrip({ login, height, background, weeklyOnly, className = 
         formatValue={percentText}
         thresholds={data.thresholds}
       />
+      {data.endPercent !== undefined && (
+        <span
+          className={`orch-usage-end${data.endPercent > 100 ? " orch-usage-end--warn" : ""}`}
+          title={`Estimated ${String(Math.round(data.endPercent))}% at reset`}
+          aria-hidden
+        >
+          {percentText(data.endPercent)}
+        </span>
+      )}
       {caption && (
         <span className="orch-terminal-page__usage-caption" aria-hidden>
           {data.what} {caption}

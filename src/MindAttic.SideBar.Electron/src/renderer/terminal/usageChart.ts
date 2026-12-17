@@ -40,6 +40,8 @@ export interface UsageChartData {
   readonly cutoffPercent: number;
   /** The window's reset, Unix seconds: where the pace line meets the target. */
   readonly resetAt: number;
+  /** The percent the window is projected to be at when it resets: the host's projection, else where an idle window stands. */
+  readonly endPercent: number | undefined;
   /** The one label WPF's compact chart draws: where the window is predicted to end, else how it ended or stands. */
   readonly caption: string | undefined;
   readonly yMax: number;
@@ -112,7 +114,12 @@ function levelOf(path: readonly Point[]): number | undefined {
  * the pace line, the dotted projection to the reset in its landing tone, and the login's own cutoff as a marker (never
  * changed here: it is the login's setting), with any target line that isn't at the cutoff as a second one.
  */
-export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false): UsageChartData | undefined {
+export function usageChartData(
+  chart: LoginChart | undefined,
+  weeklyOnly = false,
+  nowMs: number = Date.now(),
+  used?: number | null,
+): UsageChartData | undefined {
   if (!chart) return undefined;
   const five = weeklyOnly ? undefined : chart.fiveHour;
   const [what, series, cutoffPercent] = five
@@ -126,10 +133,12 @@ export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false
     { value: cutoffPercent, label: `${String(cutoffPercent)}% cutoff`, severity: "warn" },
   ];
   const curves: { label: string; color: ChartColor; path: Point[] }[] = [];
+  let targetValue: number | undefined;
   for (const line of series.referenceLines ?? []) {
     const path = pathOf(line.path);
     const value = levelOf(path);
     if (value !== undefined) {
+      targetValue ??= value;
       if (Math.abs(value - cutoffPercent) >= 0.5)
         thresholds.push({
           value,
@@ -147,8 +156,30 @@ export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false
       : [];
   if (own.length === 0 && (series.referenceLines ?? []).length === 0) return undefined;
 
+  // A window with no history still draws its two lines (M.ORCH-T5417): where it stands now, flat from the start, and the even pace to the reset.
+  const startAt = secondsOf(series.startUtc);
+  const endAt = secondsOf(series.endUtc);
+  let flat: Point[] = [];
+  if (own.length === 0 && Number.isFinite(startAt) && Number.isFinite(endAt)) {
+    const standing = used ?? Number.parseFloat(/(\d+(?:\.\d+)?)%/.exec(series.endLabel ?? "")?.[1] ?? "0");
+    const now = Math.min(Math.max(nowMs / 1000, startAt), endAt);
+    flat = [
+      { at: startAt, percent: standing },
+      { at: now, percent: standing },
+    ];
+    if (curves.length === 0)
+      curves.push({
+        label: "Pace",
+        color: "muted",
+        path: [
+          { at: startAt, percent: 0 },
+          { at: endAt, percent: targetValue ?? cutoffPercent },
+        ],
+      });
+  }
+
   const xs = new Set<number>([secondsOf(series.startUtc), secondsOf(series.endUtc)]);
-  for (const path of [own, ...curves.map((curve) => curve.path), projectionPath])
+  for (const path of [own, flat, ...curves.map((curve) => curve.path), projectionPath])
     for (const point of path) xs.add(point.at);
   const x = [...xs].filter(Number.isFinite).sort((a, b) => a - b);
 
@@ -156,6 +187,7 @@ export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false
     ...curves.map((curve) => ({ label: curve.label, color: curve.color, data: sampled(curve.path, x) })),
     ...runs.map((run) => ({ label: `${what} use`, color: toneColor(run.tone, "accent"), data: sampled(run.path, x) })),
   ];
+  if (flat.length === 2) lines.push({ label: `${what} use`, color: "good", data: sampled(flat, x) });
   if (projection && projectionPath.length === 2)
     lines.push({
       label: projection.label ?? "Projected",
@@ -170,7 +202,8 @@ export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false
     lines,
     thresholds,
     cutoffPercent,
-    resetAt: secondsOf(series.endUtc),
+    resetAt: endAt,
+    endPercent: projection?.percent ?? flat[0]?.percent,
     caption: projection?.label ?? series.endLabel ?? undefined,
     yMax: Math.ceil(top),
   };

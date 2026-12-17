@@ -74,6 +74,19 @@
   width: 100%;
 }
 
+.orch-usage-end {
+  position: absolute;
+  top: 2px;
+  right: var(--ma-space-2);
+  color: var(--ma-muted);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.orch-usage-end--warn {
+  color: var(--ma-warn);
+}
+
 .orch-terminal-page__usage-caption {
   position: absolute;
   top: 2px;
