@@ -4,6 +4,9 @@ export const SLIDE_CLASS = "orch-slide";
 /** The window event Main fires in the page each time the sidebar slides in, so Find takes the keyboard (M.ORCH-T5121). */
 export const SLIDE_IN_EVENT = "orch-slide-in";
 
+/** The window event Main fires in the page each time the sidebar window moves or is resized; the pin waits for it to settle (M.ORCH-T5390). */
+export const SIDEBAR_MOVED_EVENT = "orch-sidebar-moved";
+
 /** The window event Main fires in the page when the next-waiting hotkey is pressed (M.ORCH-T5129). */
 export const NEXT_WAITING_EVENT = "orch-next-waiting";
 

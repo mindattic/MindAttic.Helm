@@ -242,8 +242,8 @@ public static partial class CliWindows
     /// cells differ by a pixel at most, and each window is grown by its invisible resize border so the visible edges meet. Each
     /// stays its own process and window; dragging one away detaches it. <paramref name="pinned"/> CLIs (M.ORCH-T5144) are never
     /// moved: the grid fills the largest rectangle of that screen their open windows leave free, or another screen's when they
-    /// cover it (<see cref="FreeArea"/>). The grid starts at the sidebar's right edge when it is shown over that screen's left
-    /// edge (<see cref="RightOfSideBar"/>). How many were placed.
+    /// cover it (<see cref="FreeArea"/>). The grid starts at that screen's work area's left: its 0 unpinned, the sidebar's right edge pinned
+    /// (<see cref="BesideTheSideBar"/>). How many were placed.
     /// </summary>
     public static int Tile(DashboardModel model, IReadOnlyList<string> tabIds, int? cols = null, int? rows = null,
         IReadOnlyCollection<string>? pinned = null)
@@ -284,7 +284,7 @@ public static partial class CliWindows
             ? MonitorFromPoint(pointer, 2 /* MONITOR_DEFAULTTONEAREST */)
             : MonitorFromWindow(windows[0].Hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
         if (AreaFor(monitor, PinnedFrames(pins)) is not { } work) return 0;
-        // The grid starts at the sidebar's inner edge, pinned or not (M.ORCH-T5294), on whichever side it is docked (M.ORCH-T5301):
+        // A right-docked sidebar's inner edge ends the grid (M.ORCH-T5301); a left one never moves its start (M.ORCH-T5390):
         // 6x1 is six equal full-height columns beside it, the first next to it.
         var (beside, fromRight) = BesideTheSideBar(Box(work), sidebar is { } frame ? Box(frame) : null);
         var area = new Rect(beside.Left, beside.Top, beside.Right, beside.Bottom);

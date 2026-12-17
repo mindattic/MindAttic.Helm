@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { host } from "../host";
 import { orchestratorNative } from "../native";
-import { SLIDE_IN_EVENT, SLIDE_WIDTH } from "../../shared/slide";
+import { SIDEBAR_MOVED_EVENT, SLIDE_IN_EVENT, SLIDE_WIDTH } from "../../shared/slide";
 import { REARRANGE_EVENT } from "./ArrangeStrip";
 
 /** How long after the slide-in lands the dock is asked for, so Windows' app bar has the window where the slide put it. */
 const DOCK_AFTER_MS = 120;
+
+/** How long the sidebar must sit still (no move or resize) before it counts as settled and the arrangement is re-tiled (M.ORCH-T5390). */
+const SETTLE_MS = 600;
 
 /**
  * The pin (M.ORCH-T5246), the top bar's right-most square, after the settings cog. Pinned, the sidebar comes in and stays: it is
@@ -20,6 +23,7 @@ export function PinButton() {
   const [native] = useState(orchestratorNative);
   const dock = host.useHostCall("cmd.sidebar.dock").call;
   const [pinned, setPinned] = useState(false);
+  const ownMoves = useRef(0);
 
   const dockAs = useCallback(
     async (pin: boolean) => {
@@ -27,7 +31,10 @@ export function PinButton() {
       if (!handle) return;
       // On the edge the settings name (M.ORCH-T5301), read now so a change of side docks there.
       const side = (await native?.slideSettings?.())?.side ?? "left";
+      // The dock itself moves the window; those moves aren't the user's.
+      ownMoves.current = Number.MAX_SAFE_INTEGER;
       await dock({ handle, pinned: pin, width: SLIDE_WIDTH, side });
+      ownMoves.current = Date.now() + SETTLE_MS * 2;
     },
     [native, dock],
   );
@@ -52,14 +59,34 @@ export function PinButton() {
     };
   }, [pinned, dockAs]);
 
+  // Pinned, the arrangement's left edge is the sidebar's right edge once its position is fixed, not while it is moving: after a
+  // move or resize settles it is docked again there and the last arrangement is laid out from it (M.ORCH-T5390).
+  useEffect(() => {
+    if (!pinned) return undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const moved = () => {
+      if (Date.now() < ownMoves.current) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void dockAs(true).then(() => globalThis.dispatchEvent(new Event(REARRANGE_EVENT)));
+      }, SETTLE_MS);
+    };
+    globalThis.addEventListener(SIDEBAR_MOVED_EVENT, moved);
+    return () => {
+      clearTimeout(timer);
+      globalThis.removeEventListener(SIDEBAR_MOVED_EVENT, moved);
+    };
+  }, [pinned, dockAs]);
+
   const toggle = async () => {
     const next = !pinned;
     setPinned(next);
     await native?.setSlideSettings?.({ pinned: next });
     // Once docked (or undocked) the work area has moved: the last arrangement is laid out again from the new edge (M.ORCH-T5304).
-    setTimeout(() => {
-      void dockAs(next).then(() => globalThis.dispatchEvent(new Event(REARRANGE_EVENT)));
-    }, DOCK_AFTER_MS);
+    // Unpinning gives the strip back at once, so the arrangement starts at the screen's 0 without waiting (M.ORCH-T5390).
+    const retile = () => void dockAs(next).then(() => globalThis.dispatchEvent(new Event(REARRANGE_EVENT)));
+    if (next) setTimeout(retile, DOCK_AFTER_MS);
+    else retile();
   };
 
   const label = pinned

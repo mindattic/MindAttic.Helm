@@ -18,6 +18,7 @@ import {
   pointerOff,
   edgeArea,
   SLIDE_CLASS,
+  SIDEBAR_MOVED_EVENT,
   SLIDE_IN_EVENT,
   SLIDE_WIDTH,
   slideBounds,
@@ -284,6 +285,15 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       cover?.hide();
     });
     window.setSkipTaskbar(true);
+    // M.ORCH-T5390: pinned, the arrangement starts at the sidebar's right edge once it has settled; the page waits out the moves.
+    const moved = () => {
+      if (!settings.pinned || window.isDestroyed()) return;
+      void window.webContents
+        .executeJavaScript(`globalThis.dispatchEvent(new Event(${JSON.stringify(SIDEBAR_MOVED_EVENT)}))`)
+        .catch(() => undefined);
+    };
+    window.on("move", moved);
+    window.on("resize", moved);
     // M.ORCH-T5307: the sidebar is a strip on its edge, never a full window: a double-click on its title strip, Win+Up or Snap
     // maximized it, and pinned it then filled the work area beside its own empty app-bar strip. It can't be maximized or made
     // full screen; a maximize that still gets through puts it back on its edge, where the page docks it again when pinned.

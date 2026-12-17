@@ -45,24 +45,11 @@ public static partial class CliWindows
     private static Rect Unbox((int Left, int Top, int Right, int Bottom) b) => new(b.Left, b.Top, b.Right, b.Bottom);
 
     /// <summary>
-    /// The part of <paramref name="area"/> right of the sidebar (M.ORCH-T5294), when <paramref name="sidebar"/> (its visible frame)
-    /// sits at that area's left edge and overlaps it: unpinned, the sidebar slides in over the screen, so its right edge is the
-    /// arrangement's first pixel. Pinned, Windows has already left its strip out of the work area, the frame ends at or before
-    /// the area's left, and the area is kept; so it is when the sidebar isn't at that edge, isn't shown, or would leave nothing.
-    /// </summary>
-    internal static (int Left, int Top, int Right, int Bottom) RightOfSideBar((int Left, int Top, int Right, int Bottom) area,
-        (int Left, int Top, int Right, int Bottom)? sidebar)
-    {
-        if (sidebar is not { } s) return area;
-        if (s.Right <= area.Left || s.Right >= area.Right || s.Left > area.Left + 16 || s.Bottom <= area.Top || s.Top >= area.Bottom) return area;
-        return (s.Right, area.Top, area.Right, area.Bottom);
-    }
-
-    /// <summary>
     /// The part of <paramref name="area"/> beside the sidebar, on whichever edge it is docked (M.ORCH-T5301), and whether the
     /// arrangement runs right to left from it. At the right edge, slid in over the area, its left edge is the arrangement's last
     /// pixel; pinned there, Windows has already left its strip out and the area is kept, but the order still starts at the right.
-    /// At the left edge it is <see cref="RightOfSideBar"/>, left to right.
+    /// At the left edge the area is kept, left to right (M.ORCH-T5390): unpinned, the sidebar slides over the screen and the
+    /// arrangement still starts at the work area's left (the screen's 0); pinned, Windows has left its strip out, so that left is its right edge.
     /// </summary>
     internal static ((int Left, int Top, int Right, int Bottom) Area, bool FromRight) BesideTheSideBar(
         (int Left, int Top, int Right, int Bottom) area, (int Left, int Top, int Right, int Bottom)? sidebar)
@@ -72,7 +59,7 @@ public static partial class CliWindows
             if (Math.Abs(s.Left - area.Right) <= 16) return (area, true);
             if (s.Right >= area.Right - 16 && s.Left > area.Left && s.Left < area.Right) return ((area.Left, area.Top, s.Left, area.Bottom), true);
         }
-        return (RightOfSideBar(area, sidebar), false);
+        return (area, false);
     }
 
     /// <summary>The cell <paramref name="cell"/> mirrored left to right within <paramref name="area"/> (M.ORCH-T5301): the first
