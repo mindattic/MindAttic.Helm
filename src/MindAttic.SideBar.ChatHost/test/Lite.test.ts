@@ -83,7 +83,9 @@ describe("The lite engine", () => {
     process.env.CLAUDE_CODE_OAUTH_TOKEN = "oauth-token-must-not-be-used";
     await run(dir, ["hello"], { env: apiEnv });
     expect(s.requests).toHaveLength(1);
-    expect(nth(s.requests, 0).headers["x-api-key"]).toBe("sk-ant-dummy");
+    // The SDK (1.22) carries an apiKey as a bearer token; older ones as x-api-key. Either way it is the given key.
+    const sent = nth(s.requests, 0).headers;
+    expect(sent["x-api-key"] ?? sent.authorization?.replace(/^Bearer /, "")).toBe("sk-ant-dummy");
     expect(JSON.stringify(nth(s.requests, 0).headers)).not.toContain("oauth-token-must-not-be-used");
   });
 

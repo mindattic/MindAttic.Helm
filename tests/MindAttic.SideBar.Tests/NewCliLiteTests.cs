@@ -9,6 +9,18 @@ public sealed class NewCliLiteTests
 {
     private static readonly IReadOnlyList<CliProviderChoice> NoProviders = [];
 
+    private Func<string?> _liteKey = null!;
+
+    [SetUp]
+    public void StubTheVaultKey()
+    {
+        _liteKey = NewCli.LiteKey;
+        NewCli.LiteKey = () => "sk-ant-test";
+    }
+
+    [TearDown]
+    public void RestoreTheVaultKey() => NewCli.LiteKey = _liteKey;
+
     private static NewCliCommand Lite(string login = ApiKeyPerson.Email) => new(login, "Repo") { Provider = Providers.Lite };
 
     [TestCase("Lite")]
@@ -27,6 +39,15 @@ public sealed class NewCliLiteTests
     {
         Assert.That(NewCli.Problems(Lite(), NoProviders), Is.Empty);
         Assert.That(NewCli.Problems(Lite() with { Kind = NewCli.Chat }, NoProviders), Is.Empty);
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("  ")]
+    public void A_Lite_CLI_with_no_Vault_key_is_refused_with_its_reason(string? key)
+    {
+        NewCli.LiteKey = () => key;
+        Assert.That(NewCli.Problems(Lite(), NoProviders), Has.Some.Contain("none is set"));
     }
 
     [Test]
