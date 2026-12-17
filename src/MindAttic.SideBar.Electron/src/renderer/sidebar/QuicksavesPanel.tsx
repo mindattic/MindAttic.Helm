@@ -21,6 +21,7 @@ export const handoffLabel = (handoff: QuicksaveHandoff): string =>
 export const quickloadParams = (handoff: QuicksaveHandoff, login: string) => ({
   login,
   repo: handoff.repoPath,
+  openWindow: true,
   ...(isApiKey(login)
     ? {
         prompt: `Read the handoff file ${handoff.file} and resume the work it describes, exactly where it left off.`,
@@ -67,6 +68,9 @@ export function openAsItems(handoff: QuicksaveHandoff, logins: readonly LoginCar
  * each with its alias or code, repo, age and description. A row's right-click Open in CLI as starts a CLI on the login picked in
  * that handoff's repo and runs /quickload on it. Closed until opened; absent while none is pending.
  */
+/** Handoff codes whose start hasn't answered yet: a second pick of one is ignored. */
+const pending = new Set<string>();
+
 export function QuicksavesPanel() {
   const list = host.useHostCall("cmd.sessions.quicksaves");
   const start = host.useHostCall("cmd.cli.new");
@@ -100,6 +104,8 @@ export function QuicksavesPanel() {
   if (handoffs.length === 0) return null;
 
   const open = (handoff: QuicksaveHandoff, login: string) => {
+    if (pending.has(handoff.code)) return;
+    pending.add(handoff.code);
     void start
       .call(quickloadParams(handoff, login))
       .then((ok) => {
@@ -108,7 +114,8 @@ export function QuicksavesPanel() {
       })
       .catch((error: unknown) => {
         toast({ kind: "error", title: "Not started", message: error instanceof Error ? error.message : String(error) });
-      });
+      })
+      .finally(() => pending.delete(handoff.code));
   };
 
   const remove = async (handoff: QuicksaveHandoff) => {

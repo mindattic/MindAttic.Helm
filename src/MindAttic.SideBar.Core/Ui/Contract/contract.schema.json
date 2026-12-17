@@ -1553,6 +1553,10 @@
           "elevated": {
             "type": "boolean"
           },
+          "openWindow": {
+            "type": "boolean",
+            "description": "Open the new CLI's own window and bring it forward once it starts; none starts it headless."
+          },
           "commandLine": {
             "type": "string",
             "description": "A raw Windows command line run in repo in place of a provider CLI, on no login: login is not read."

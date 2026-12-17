@@ -353,6 +353,7 @@ export default defineContract({
         model: t.optional(t.string()),
         kind: t.optional(t.enum(['terminal', 'chat']).named('CliPageKind').describe('chat only for Claude; none is chat for a local Claude CLI (no commandLine, not elevated), else terminal (M.ORCH-T4853).')),
         elevated: t.optional(t.boolean()),
+        openWindow: t.optional(t.boolean().describe("Open the new CLI's own window and bring it forward once it starts; none starts it headless.")),
         commandLine: t.optional(
           t.string().describe('A raw Windows command line run in repo in place of a provider CLI, on no login: login is not read.'),
         ),
