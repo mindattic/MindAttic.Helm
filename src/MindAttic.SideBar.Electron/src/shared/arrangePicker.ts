@@ -80,14 +80,20 @@ export function cellAt(point: Point, cap: GridSize): GridSize | undefined {
  * The cap for a picker whose first cell is at <paramref name="anchor"/> on screen: the largest grid up to
  * <paramref name="max"/> whose panel, at the page's zoom, still fits the work area right of and below it. At least 1 x 1.
  */
-export function pickerCap(anchor: Point, work: Rect, zoom: number, max: GridSize = GRID_MAX): GridSize {
+export function pickerCap(
+  anchor: Point,
+  work: Rect,
+  zoom: number,
+  max: GridSize = GRID_MAX,
+  lead = 0,
+): GridSize {
   const left = anchor.x - PICKER_PAD * zoom;
-  const top = anchor.y - PICKER_PAD * zoom;
+  const top = anchor.y - (PICKER_PAD + lead) * zoom;
   const fits = (size: GridSize) => {
     const { width, height } = pickerLayout(size, size);
     return {
       cols: left + width * zoom <= work.x + work.width,
-      rows: top + height * zoom <= work.y + work.height,
+      rows: top + (height + lead) * zoom <= work.y + work.height,
     };
   };
   let cols = max.cols;
@@ -99,6 +105,13 @@ export function pickerCap(anchor: Point, work: Rect, zoom: number, max: GridSize
 
 /** The gap, in page pixels, between the Arrange square's bottom and the picker's first cell (M.ORCH-T5261). */
 export const PICKER_GAP = 4;
+
+/**
+ * How far the picker window reaches above its panel (M.ORCH-T5382), in page pixels: the window's transparent area covers the
+ * Arrange square, so the panel's first frame sits on the square's rect and a close shrinks back onto it.
+ */
+export const pickerLead = (square: { readonly height: number }): number =>
+  Math.max(0, square.height + PICKER_GAP - PICKER_PAD);
 
 /**
  * Where the picker's first cell goes (M.ORCH-T5261): just below the Arrange square, its left edge on the square's, so the
@@ -124,18 +137,20 @@ export const pickerRoom = (screenBounds: Rect, workArea: Rect): Rect => ({
 
 /**
  * The picker window's screen bounds for a panel of <paramref name="size"/> page pixels: its first cell over the anchor,
- * scaled by the page's zoom, and held inside the work area.
+ * scaled by the page's zoom, and held inside the work area. The window reaches <paramref name="lead"/> page pixels above the
+ * panel (see pickerLead).
  */
 export function pickerBounds(
   anchor: Point,
   size: { readonly width: number; readonly height: number },
   zoom: number,
   work: Rect,
+  lead = 0,
 ): Rect {
   const width = Math.min(work.width, Math.ceil(size.width * zoom));
-  const height = Math.min(work.height, Math.ceil(size.height * zoom));
+  const height = Math.min(work.height, Math.ceil((size.height + lead) * zoom));
   const x = Math.round(anchor.x - PICKER_PAD * zoom);
-  const y = Math.round(anchor.y - PICKER_PAD * zoom);
+  const y = Math.round(anchor.y - (PICKER_PAD + lead) * zoom);
   return {
     x: Math.max(work.x, Math.min(x, work.x + work.width - width)),
     y: Math.max(work.y, Math.min(y, work.y + work.height - height)),
@@ -209,10 +224,10 @@ export type PickerInput =
 
 /**
  * What Main tells the kept-warm picker page (M.ORCH-T5378): a press opens a session, with the Arrange square's rect in the
- * picker's own page pixels so the panel grows out of it; the end of a session closes it back into the square.
+ * picker's own page pixels (and how far the window reaches above the panel) so the panel grows out of it; the end of a session closes it back into the square.
  */
 export type PickerSession =
-  | { readonly kind: "open"; readonly params: PickerParams; readonly from: Rect }
+  | { readonly kind: "open"; readonly params: PickerParams; readonly from: Rect; readonly lead: number }
   | { readonly kind: "close" };
 
 /** How long the panel takes to grow out of the square and back, in ms; Main hides the window once a close has run. */

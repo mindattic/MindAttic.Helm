@@ -19,6 +19,7 @@ import {
   pickerBounds,
   pickerCap,
   pickerLayout,
+  pickerLead,
   pickerRoom,
   pickerRoute,
   PICKER_ANIMATION_MS,
@@ -50,6 +51,8 @@ interface OpenPicker {
   /** The window's bounds at the start of the session and the square's rect in the picker's own page pixels. */
   readonly bounds: Rect;
   readonly from: Rect;
+  /** How far the window reaches above the panel, so it covers the square (M.ORCH-T5382). */
+  readonly lead: number;
   /** Whether the sidebar still holds a drag's pointer: until its release, or a release before the picker painted. */
   dragging: boolean;
   poll: NodeJS.Timeout | undefined;
@@ -129,6 +132,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
       kind: "open",
       params: { running: picker.running, cap: picker.cap, dragging: picker.dragging },
       from: picker.from,
+      lead: picker.lead,
     };
     window.webContents.send(ARRANGE_SESSION_EVENT, session);
     if (picker.dragging) {
@@ -209,8 +213,9 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const anchor = pickerAnchor(content, square, zoom);
     const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.x), y: Math.round(anchor.y) });
     const work = pickerRoom(display.bounds, display.workArea);
-    const cap = pickerCap(anchor, work, zoom, GRID_MAX);
-    const bounds = pickerBounds(anchor, pickerLayout({ cols: 1, rows: 1 }, cap), zoom, work);
+    const lead = pickerLead(square);
+    const cap = pickerCap(anchor, work, zoom, GRID_MAX, lead);
+    const bounds = pickerBounds(anchor, pickerLayout({ cols: 1, rows: 1 }, cap), zoom, work, lead);
     const host = ensureWindow(parent);
     const window = host.window;
     const parentGone = () => {
@@ -231,6 +236,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
         width: square.width,
         height: square.height,
       },
+      lead,
       dragging: asked.dragging === true,
       poll: undefined,
       parentGone,
@@ -280,7 +286,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     if (!fromPicker(event) || !open) return;
     const size = rectOf({ x: 0, y: 0, ...(typeof raw === "object" && raw !== null ? raw : {}) });
     if (!size || size.width <= 0 || size.height <= 0) return;
-    open.window.setBounds(pickerBounds(open.anchor, size, open.zoom, open.work));
+    open.window.setBounds(pickerBounds(open.anchor, size, open.zoom, open.work, open.lead));
   });
 
   ipcMain.handle(ARRANGE_DONE_CHANNEL, (event, raw: unknown) => {

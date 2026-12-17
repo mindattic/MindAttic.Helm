@@ -37,6 +37,7 @@ interface OpenSession {
   readonly id: number;
   readonly params: PickerParams;
   readonly from: Rect;
+  readonly lead: number;
 }
 
 /**
@@ -57,13 +58,13 @@ function ArrangePickerHost() {
       }
       id += 1;
       setClosing(false);
-      setSession({ id, params: next.params, from: next.from });
+      setSession({ id, params: next.params, from: next.from, lead: next.lead });
     });
     void native?.arrangePickerReady?.();
     return stop;
   }, [native]);
   if (!session) return null;
-  return <ArrangePicker key={session.id} {...session.params} from={session.from} closing={closing} />;
+  return <ArrangePicker key={session.id} {...session.params} from={session.from} lead={session.lead} closing={closing} />;
 }
 
 const same = (a: GridSize | undefined, b: GridSize | undefined) => a?.cols === b?.cols && a?.rows === b?.rows;
@@ -80,8 +81,9 @@ function ArrangePicker({
   cap,
   dragging,
   from,
+  lead,
   closing,
-}: PickerParams & { readonly from: Rect; readonly closing: boolean }) {
+}: PickerParams & { readonly from: Rect; readonly lead: number; readonly closing: boolean }) {
   const [native] = useState(() => electronNative());
   const [selection, setSelection] = useState<GridSize>({ cols: 1, rows: 1 });
   const grid = useRef<HTMLDivElement>(null);
@@ -97,7 +99,7 @@ function ArrangePicker({
     void native?.arrangePickerDone?.(size);
   };
   const pointAt = (x: number, y: number) => {
-    const size = cellAt({ x, y }, cap);
+    const size = cellAt({ x, y: y - lead }, cap);
     under.current = size;
     if (!size) return;
     if (size.cols !== 1 || size.rows !== 1) moved.current = true;
@@ -132,6 +134,17 @@ function ArrangePicker({
     });
   }, [native, dragging]);
 
+  // The window's transparent top covers the Arrange square: a press there, outside the panel, cancels as it did on the square.
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest(".orch-arrange-picker")) latest.current.done(null);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, []);
+
   useEffect(() => {
     const focus = () => grid.current?.focus();
     focus();
@@ -162,8 +175,8 @@ function ArrangePicker({
     setSelection(next);
   };
 
-  // The collapsed state is a transform from the panel's own top-left onto the square (held inside the window), scaled from
-  // the panel's size now, so a close from a grown grid shrinks into the square too.
+  // The collapsed state is a transform from the panel's own top-left onto the square (the window reaches up over it by
+  // `lead`), scaled from the panel's size now, so a close from a grown grid shrinks into the square too.
   return (
     <div
       className={grown && !closing ? "orch-arrange-picker orch-arrange-picker--open" : "orch-arrange-picker"}
@@ -171,8 +184,9 @@ function ArrangePicker({
         {
           width: layout.width,
           height: layout.height,
+          marginTop: lead,
           "--arrange-from-x": `${String(Math.max(0, from.x))}px`,
-          "--arrange-from-y": `${String(Math.max(0, from.y))}px`,
+          "--arrange-from-y": `${String(Math.max(-lead, from.y - lead))}px`,
           "--arrange-from-sx": from.width / layout.width,
           "--arrange-from-sy": from.height / layout.height,
         } as CSSProperties
@@ -182,7 +196,7 @@ function ArrangePicker({
       }}
       onPointerUp={(e) => {
         if (e.button !== 0) return;
-        const size = cellAt({ x: e.clientX, y: e.clientY }, cap);
+        const size = cellAt({ x: e.clientX, y: e.clientY - lead }, cap);
         if (size) done(size);
       }}
     >
