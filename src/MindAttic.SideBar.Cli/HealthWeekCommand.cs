@@ -77,15 +77,22 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         try
         {
             connection?.Open();
-            foreach (var (name, template) in Counted)
+            var counts = new Dictionary<string, long>();
+            if (connection is not null)
             {
-                if (connection is null) { figures.Add(new Figure(name, (string?)null, "MindAttic.Log database not found")); continue; }
                 using var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT COUNT(*) FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MessageTemplate = @t;";
+                cmd.CommandTimeout = QuerySeconds;
+                var names = Counted.Select((c, i) => "@t" + i).ToArray();
+                cmd.CommandText = $"SELECT MessageTemplate, COUNT(*) FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MessageTemplate IN ({string.Join(", ", names)}) GROUP BY MessageTemplate;";
                 Add(cmd, "@cut", Cut(connection, sinceUtc));
-                Add(cmd, "@t", template);
-                figures.Add(new Figure(name, Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture), "MindAttic.Log"));
+                for (var i = 0; i < Counted.Length; i++) Add(cmd, names[i], Counted[i].Template);
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) counts[r.GetString(0)] = Convert.ToInt64(r.GetValue(1), CultureInfo.InvariantCulture);
             }
+            foreach (var (name, template) in Counted)
+                figures.Add(connection is null
+                    ? new Figure(name, (string?)null, "MindAttic.Log database not found")
+                    : new Figure(name, counts.GetValueOrDefault(template), "MindAttic.Log"));
             if (connection is not null) figures.AddRange(Kept(connection, sinceUtc, leakMbPerDay, leakHandlesPerDay));
         }
         catch (DbException ex)
@@ -100,6 +107,9 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
 
         return figures;
     }
+
+    /// <summary>How long one read of the log may run: the table holds millions of rows.</summary>
+    private const int QuerySeconds = 600;
 
     private static bool IsServer(DbConnection connection) => connection is SqlConnection;
 
@@ -137,6 +147,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         var marked = false;
         using (var cmd = connection.CreateCommand())
         {
+            cmd.CommandTimeout = QuerySeconds;
             cmd.CommandText = "SELECT TimestampUtc, MessageTemplate FROM MindAttic_Log WHERE MachineName = @m AND MessageTemplate IN (@start, @stop) ORDER BY TimestampUtc;";
             Add(cmd, "@m", Environment.MachineName);
             Add(cmd, "@start", HealthRecord.StartTemplate);
@@ -153,6 +164,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         yield return new Figure("Daemon unexpected exits", marked ? exits : (long?)null, marked ? source : "no clean-stop marker logged yet");
 
         using var peaks = connection.CreateCommand();
+        peaks.CommandTimeout = QuerySeconds;
         peaks.CommandText = $"""
             SELECT COUNT(*),
                    MAX({Json(connection, "DaemonMb")}),
@@ -191,6 +203,7 @@ internal sealed class HealthWeekCommand : Command<HealthWeekCommand.Settings>
         var rows = new List<(DateTime Time, string Json)>();
         using (var cmd = connection.CreateCommand())
         {
+            cmd.CommandTimeout = QuerySeconds;
             cmd.CommandText = "SELECT TimestampUtc, PropertiesJson FROM MindAttic_Log WHERE TimestampUtc >= @cut AND MachineName = @m AND MessageTemplate = @t ORDER BY TimestampUtc;";
             Add(cmd, "@cut", Cut(connection, cut));
             Add(cmd, "@m", Environment.MachineName);
