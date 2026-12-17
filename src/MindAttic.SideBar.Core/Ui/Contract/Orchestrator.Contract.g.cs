@@ -168,6 +168,22 @@ public sealed record CmdSessionsQuickSaveAllParams();
 
 public sealed record CmdSessionsQuickLoadAllParams();
 
+public sealed record CmdSessionsQuicksavesParams(
+    [property: JsonPropertyName("limit"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Limit = null);
+
+/// <param name="Code">The handoff code /quickload takes.</param>
+/// <param name="Repo">The repo's name.</param>
+/// <param name="RepoPath">The repo's main checkout, where a CLI resuming it opens.</param>
+/// <param name="Description">What it is about: its own description, else its task, 255 characters or fewer.</param>
+/// <param name="UpdatedAt">ISO 8601: when it was saved.</param>
+public sealed record QuicksaveHandoff(
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("repo")] string Repo,
+    [property: JsonPropertyName("repoPath")] string RepoPath,
+    [property: JsonPropertyName("description")] string Description,
+    [property: JsonPropertyName("updatedAt")] string UpdatedAt,
+    [property: JsonPropertyName("alias"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alias = null);
+
 /// <param name="Path">The route on screen, e.g. "/flow" or "/code/cli/abc".</param>
 public sealed record CmdSessionsPageParams(
     [property: JsonPropertyName("path")] string Path,
@@ -1843,6 +1859,7 @@ public static class OrchestratorMethodNames
     public const string CmdSessionsQuicksaveShown = "cmd.sessions.quicksaveShown";
     public const string CmdSessionsQuickSaveAll = "cmd.sessions.quickSaveAll";
     public const string CmdSessionsQuickLoadAll = "cmd.sessions.quickLoadAll";
+    public const string CmdSessionsQuicksaves = "cmd.sessions.quicksaves";
     public const string CmdSessionsPage = "cmd.sessions.page";
     public const string CmdReportUsage = "cmd.report.usage";
     public const string CmdUsersAddLogin = "cmd.users.addLogin";

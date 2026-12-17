@@ -851,6 +851,60 @@
         "type": "boolean"
       }
     },
+    "cmd.sessions.quicksaves": {
+      "description": "The sidebar's Quicksaves (M.ORCH-T5385): the newest pending /quicksave handoffs in this machine's registry, as /quicksaves lists them.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "description": "At most this many, newest first; none: 10."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "description": "The handoff code /quickload takes."
+            },
+            "alias": {
+              "type": "string",
+              "description": "Its /alias nickname, when it has one."
+            },
+            "repo": {
+              "type": "string",
+              "description": "The repo's name."
+            },
+            "repoPath": {
+              "type": "string",
+              "description": "The repo's main checkout, where a CLI resuming it opens."
+            },
+            "description": {
+              "type": "string",
+              "description": "What it is about: its own description, else its task, 255 characters or fewer."
+            },
+            "updatedAt": {
+              "type": "string",
+              "description": "ISO 8601: when it was saved."
+            }
+          },
+          "required": [
+            "code",
+            "repo",
+            "repoPath",
+            "description",
+            "updatedAt"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
     "cmd.sessions.page": {
       "description": "The main window's page, sent when it changes once the window has taken its start page: kept as this machine's page so every frontend opens on it.",
       "params": {

@@ -240,8 +240,7 @@ public sealed class SessionLiveness(
     /// <c>.agent\agent-session.json</c>.</summary>
     internal static IEnumerable<string> HandoffFiles(string? workspaceRoot)
     {
-        var registry = Environment.GetEnvironmentVariable("MINDATTIC_HANDOFF_REGISTRY") is { Length: > 0 } r ? r
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MindAttic", "handoffs");
+        var registry = QuicksaveHandoffs.Registry;
         var files = new List<string>();
         try { if (Directory.Exists(registry)) files.AddRange(Directory.GetFiles(registry, "*.json")); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

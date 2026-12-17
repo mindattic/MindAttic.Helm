@@ -39,6 +39,12 @@ public sealed record SessionsQuickLoadAllCommand
     public const string Name = "cmd.sessions.quickLoadAll";
 }
 
+/// <summary>The sidebar's Quicksaves (M.ORCH-T5385): the newest <see cref="Limit"/> pending handoffs (null: 10).</summary>
+public sealed record SessionsQuicksavesCommand(int? Limit)
+{
+    public const string Name = "cmd.sessions.quicksaves";
+}
+
 /// <summary>Writes the usage report (HTML and Markdown) from the last refresh.</summary>
 public sealed record WriteUsageReportCommand
 {

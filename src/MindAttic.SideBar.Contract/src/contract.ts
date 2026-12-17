@@ -201,6 +201,22 @@ export default defineContract({
     'cmd.sessions.quicksaveShown': command(t.object({ sessionId: t.optional(t.string()) }), done, 'Dashboard menu > Quicksave this CLI.'),
     'cmd.sessions.quickSaveAll': command(none(), done, 'Quick Save All.'),
     'cmd.sessions.quickLoadAll': command(none(), done, 'Quick Load All.'),
+    'cmd.sessions.quicksaves': command(
+      t.object({ limit: t.optional(t.integer().describe('At most this many, newest first; none: 10.')) }),
+      t.array(
+        t
+          .object({
+            code: t.string().describe('The handoff code /quickload takes.'),
+            alias: t.optional(t.string().describe('Its /alias nickname, when it has one.')),
+            repo: t.string().describe("The repo's name."),
+            repoPath: t.string().describe("The repo's main checkout, where a CLI resuming it opens."),
+            description: t.string().describe('What it is about: its own description, else its task, 255 characters or fewer.'),
+            updatedAt: t.string().describe('ISO 8601: when it was saved.'),
+          })
+          .named('QuicksaveHandoff'),
+      ),
+      "The sidebar's Quicksaves (M.ORCH-T5385): the newest pending /quicksave handoffs in this machine's registry, as /quicksaves lists them.",
+    ),
     'cmd.sessions.page': command(
       t.object({
         path: t.string().describe('The route on screen, e.g. "/flow" or "/code/cli/abc".'),

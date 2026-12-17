@@ -115,6 +115,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdSessionsQuickLoadAll)]
     Task<bool> CmdSessionsQuickLoadAllAsync(CmdSessionsQuickLoadAllParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>The sidebar's Quicksaves (M.ORCH-T5385): the newest pending /quicksave handoffs in this machine's registry, as /quicksaves lists them.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdSessionsQuicksaves)]
+    Task<IReadOnlyList<QuicksaveHandoff>> CmdSessionsQuicksavesAsync(CmdSessionsQuicksavesParams parameters, CancellationToken cancellationToken);
+
     /// <summary>The main window's page, sent when it changes once the window has taken its start page: kept as this machine's page so every frontend opens on it.</summary>
     [HostMethod(OrchestratorMethodNames.CmdSessionsPage)]
     Task<bool> CmdSessionsPageAsync(CmdSessionsPageParams parameters, CancellationToken cancellationToken);

@@ -1,0 +1,66 @@
+/* The sidebar's Quicksaves (M.ORCH-T5385), styled as the done feed. */
+.orch-quicksaves {
+  flex: none;
+  padding: 4px var(--ma-space-2) 6px;
+  border-top: 1px solid var(--ma-chrome-border);
+  font-size: var(--ma-text-sm);
+}
+
+.orch-quicksaves > summary {
+  min-height: var(--ma-control-height-sm);
+  color: var(--ma-muted);
+  line-height: var(--ma-control-height-sm);
+  cursor: pointer;
+}
+
+.orch-quicksaves__list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orch-quicksaves__item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 4px;
+  border-radius: var(--ma-radius-sm);
+  cursor: context-menu;
+}
+
+.orch-quicksaves__item:hover {
+  background: var(--ma-hover);
+}
+
+.orch-quicksaves__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.orch-quicksaves__label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-quicksaves__repo,
+.orch-quicksaves__ago {
+  flex: none;
+  color: var(--ma-muted);
+}
+
+.orch-quicksaves__repo {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orch-quicksaves__description {
+  overflow: hidden;
+  color: var(--ma-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
