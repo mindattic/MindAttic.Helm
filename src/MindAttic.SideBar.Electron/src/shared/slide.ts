@@ -70,7 +70,7 @@ export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   hotkey: "Control+Alt+Space",
   nextHotkey: "Control+Alt+N",
   slideMs: 0,
-  lingerMs: 3000,
+  lingerMs: 2000,
 };
 
 /** The slide lengths older builds wrote to slide.json as their default (150 ms, M.ORCH-T5134), never the owner's choice. */

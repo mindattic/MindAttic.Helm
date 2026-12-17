@@ -512,7 +512,7 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
       restingSince = undefined;
       // M.ORCH-T5298: unpinned, it slides back out as soon as the pointer leaves it (past its right edge or any other), once
       // the pointer has been over it; a window it owns that is open (the Arrange picker) keeps it in.
-      // M.ORCH-T5424: it holds still first (lingerMs, 3 s by default), so a pointer that slipped off by accident can come
+      // M.ORCH-T5424: it holds still first (lingerMs, 2 s by default), so a pointer that slipped off by accident can come
       // back; back over it, the wait starts over; when the wait is up it snaps shut at once.
       if (!settings.pinned && !moving) {
         if (!pointerOff(screen.getCursorScreenPoint(), window.getBounds())) {
