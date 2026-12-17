@@ -299,8 +299,9 @@ public static partial class CliWindows
         for (var i = 0; i < n; i++) Place(windows[i].Hwnd, cells[i]);
         Settle([.. windows.Select(w => w.Hwnd)], cells);
         Remember([.. windows.Select((w, i) => (w.Tab, cells[i]))]);
-        // The first comes to the front last so the keyboard lands on it; every placed window is in view already.
-        if (!SetForegroundWindow(windows[0].Hwnd)) SwitchToThisWindow(windows[0].Hwnd, true);
+        // Every arranged window comes in front of every other app (M.ORCH-T5397), the first last so the keyboard lands on it.
+        RaiseAll([.. windows.Select(w => w.Hwnd)]);
+        Forward(windows[0].Hwnd);
         foreach (var (tab, _) in windows) Publish(model, tab);
         var hidden = HideOverflow(model, overflow);
         OrchestratorLog.For("Dashboard").Information("Tile CLIs: {Count} window(s) in {Cols}x{Rows} over {Width}x{Height}, {Hidden} more hidden",
@@ -398,6 +399,20 @@ public static partial class CliWindows
     }
 
     private const int SettlePasses = 4, SettleMs = 200;
+
+    /// <summary>Lifts <paramref name="windows"/> above every other app's window (M.ORCH-T5397), last first so the first ends on
+    /// top: each is made topmost for an instant and put straight back, which sets it at the top of the normal windows even when
+    /// Windows' foreground lock would refuse a plain raise. None is activated, moved or left always-on-top; the sidebar, itself
+    /// always-on-top, stays over them, and the other apps' windows stay where they are, only behind.</summary>
+    private static void RaiseAll(IReadOnlyList<IntPtr> windows)
+    {
+        const int flags = 0x0001 | 0x0002 | 0x0010 /* NOSIZE | NOMOVE | NOACTIVATE */;
+        for (var i = windows.Count - 1; i >= 0; i--)
+        {
+            SetWindowPos(windows[i], new IntPtr(-1) /* HWND_TOPMOST */, 0, 0, 0, 0, flags);
+            SetWindowPos(windows[i], new IntPtr(-2) /* HWND_NOTOPMOST */, 0, 0, 0, 0, flags);
+        }
+    }
 
     /// <summary>How many lines the hover preview shows.</summary>
     internal const int PeekLineCount = 8;
