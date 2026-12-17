@@ -175,12 +175,14 @@ public sealed record CmdSessionsQuicksavesParams(
 /// <param name="Repo">The repo's name.</param>
 /// <param name="RepoPath">The repo's main checkout, where a CLI resuming it opens.</param>
 /// <param name="Description">What it is about: its own description, else its task, 255 characters or fewer.</param>
+/// <param name="File">The handoff file's absolute path, which a CLI with no /quickload reads instead.</param>
 /// <param name="UpdatedAt">ISO 8601: when it was saved.</param>
 public sealed record QuicksaveHandoff(
     [property: JsonPropertyName("code")] string Code,
     [property: JsonPropertyName("repo")] string Repo,
     [property: JsonPropertyName("repoPath")] string RepoPath,
     [property: JsonPropertyName("description")] string Description,
+    [property: JsonPropertyName("file")] string File,
     [property: JsonPropertyName("updatedAt")] string UpdatedAt,
     [property: JsonPropertyName("alias"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alias = null);
 

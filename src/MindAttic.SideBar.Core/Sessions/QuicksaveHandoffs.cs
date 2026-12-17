@@ -54,7 +54,7 @@ public static class QuicksaveHandoffs
             var at = DateTimeOffset.TryParse(updated, out var parsed) ? parsed : File.GetLastWriteTimeUtc(path);
             var alias = Text(root, "alias");
             return (at, new QuicksaveHandoff(code, name, path0, Describe(Text(root, "description") ?? Text(root, "task") ?? ""),
-                at.ToUniversalTime().ToString("o"), alias));
+                Path.GetFullPath(path), at.ToUniversalTime().ToString("o"), alias));
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }

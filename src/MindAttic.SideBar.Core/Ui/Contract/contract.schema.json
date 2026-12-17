@@ -889,6 +889,10 @@
               "type": "string",
               "description": "What it is about: its own description, else its task, 255 characters or fewer."
             },
+            "file": {
+              "type": "string",
+              "description": "The handoff file's absolute path, which a CLI with no /quickload reads instead."
+            },
             "updatedAt": {
               "type": "string",
               "description": "ISO 8601: when it was saved."
@@ -899,6 +903,7 @@
             "repo",
             "repoPath",
             "description",
+            "file",
             "updatedAt"
           ],
           "additionalProperties": false

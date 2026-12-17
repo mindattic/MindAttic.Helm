@@ -211,6 +211,7 @@ export default defineContract({
             repo: t.string().describe("The repo's name."),
             repoPath: t.string().describe("The repo's main checkout, where a CLI resuming it opens."),
             description: t.string().describe('What it is about: its own description, else its task, 255 characters or fewer.'),
+            file: t.string().describe("The handoff file's absolute path, which a CLI with no /quickload reads instead."),
             updatedAt: t.string().describe('ISO 8601: when it was saved.'),
           })
           .named('QuicksaveHandoff'),
