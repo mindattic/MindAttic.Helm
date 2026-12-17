@@ -21,6 +21,7 @@ import { QuicksavesPanel } from "./QuicksavesPanel";
 import { usePanelGroup } from "./panelLayout";
 import { SidebarPanel } from "./SidebarPanel";
 import { SidebarTree } from "./SidebarTree";
+import { useSelectedLogin } from "./selectedLogin";
 
 /** The group's panel keys and titles, in their default order; WPF's "orgs" and "machine" PanelKeys (M.ORCH-T4921). */
 const PANELS = [
@@ -37,11 +38,12 @@ function PacingGraph() {
   const logins = host.useHostState("logins");
   const { params } = useRoute();
   const tabId = params.tabId;
+  const picked = useSelectedLogin();
   const machines = slice?.machines ?? [];
   const selected = tabId
     ? machines.flatMap((machine) => machine.logins).find((login) => login.clis.some((cli) => cli.tabId === tabId))
     : undefined;
-  const email = (selected ?? machines.find((machine) => machine.isThis)?.logins[0])?.email;
+  const email = picked ?? (selected ?? machines.find((machine) => machine.isThis)?.logins[0])?.email;
   if (!email) return null;
   const weeklyOnly = cardOf(logins, email)?.weeklyPace.noFiveHourWindow === true;
   return <UsageStrip login={email} height={GRAPH_HEIGHT} weeklyOnly={weeklyOnly} className="orch-code-sidebar__graph" />;

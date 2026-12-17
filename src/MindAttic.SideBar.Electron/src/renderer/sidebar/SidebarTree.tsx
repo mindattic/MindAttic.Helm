@@ -12,6 +12,7 @@ import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
 import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
+import { selectLogin } from "./selectedLogin";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import { useNewCliLite } from "./useNewCliLite";
@@ -241,6 +242,7 @@ export function SidebarTree() {
 
   const activateKey = (key: string | undefined) => {
     const row = key === undefined ? undefined : rowOfKey(nodes, key);
+    if (row && "login" in row) selectLogin(row.login.email);
     if (row?.kind === "cli") {
       // This machine's terminal CLI is a real window of its own (owner's choice B, M.ORCH-T5111): a click brings it front and
       // center, opening it when none is; SideBar draws no copy of it. A chat has no window and still opens here.
