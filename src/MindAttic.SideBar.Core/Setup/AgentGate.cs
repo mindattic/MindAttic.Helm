@@ -867,6 +867,10 @@ public static class AgentGate
     /// <summary>Where the hooks latch a stop they've seen until its window resets (in <c>~/.claude/session-context</c>).</summary>
     public const string StopLatchName = "stop-latch.json";
 
+    /// <summary>The folder (in <c>~/.claude/session-context</c>) where the hooks mark each <c>/rename &lt;name&gt;</c> an owner types into a
+    /// Claude CLI, one file per CLI process, so SideBar tells that title from Claude Code's own topic title (M.ORCH-T5404).</summary>
+    public const string CliRenamesName = "cli-renames";
+
     /// <summary>When the context gate set each <c>ANTHROPIC_API_KEY</c> aside for a claude.ai login (in <c>~/.claude/session-context</c>,
     /// keyed by a hash of the key's last 20 characters): a CLI started before then still bills the key until it's reopened.</summary>
     public const string ApiKeySetAsideName = "api-key-set-aside.json";
@@ -5282,6 +5286,15 @@ public static class AgentGate
             # /crossrepo <A,B|all> lets this CLI work other repos too (the explicit exception to M.ORCH-T95); /crossrepo off ends it.
             if prompt.startswith("/crossrepo"):
                 set_crossrepo(my_pid(), typed[len("/crossrepo"):].strip())
+            # /rename <name> typed here names this CLI (M.ORCH-T5404): its mark tells SideBar that the title Claude Code sets next is
+            # the owner's name, not its conversation topic, so the CLI's node takes it at once (CliTitles.OwnerRenamed).
+            if re.match(r"/rename\s+\S", prompt):
+                try:
+                    marks = Path.home() / ".claude" / "session-context" / "{{{CliRenamesName}}}"
+                    marks.mkdir(parents=True, exist_ok=True)
+                    (marks / (str(my_pid() or os.getpid()) + ".json")).write_text(json.dumps({"name": typed[len("/rename"):].strip()}), encoding="utf-8")
+                except Exception:
+                    pass
             # A repo `orchestrator split` handed from this CLI to a new one (its split mark, repo -> session: M.ORCH-T5332): work on
             # it belongs to that CLI. A typed message (not a command or a notification) that names one such repo is sent there with
             # `orchestrator clis send-keys` (typed in when it's idle, else queued) and not worked here; one that can't be sent, or

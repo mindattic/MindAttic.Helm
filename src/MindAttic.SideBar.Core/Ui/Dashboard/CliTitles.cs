@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using MindAttic.SideBar.Sessions;
 using MindAttic.SideBar.Term;
@@ -26,6 +28,12 @@ public static partial class CliTitles
     private static readonly ConcurrentDictionary<string, string> Seen = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, CancellationTokenSource> Pending = new(StringComparer.OrdinalIgnoreCase);
     private static FileSystemWatcher? watcher;
+
+    /// <summary>Where the gate's hook marks each <c>/rename</c> an owner types into a Claude CLI (<see cref="Setup.AgentGate.CliRenamesName"/>).</summary>
+    private static readonly string RenameMarks = Path.Combine(Setup.AgentGate.ClaudeDir, "session-context", Setup.AgentGate.CliRenamesName);
+
+    /// <summary>How long a <c>/rename</c> mark waits for the title Claude Code sets with it.</summary>
+    private static readonly TimeSpan RenameMarkLife = TimeSpan.FromMinutes(2);
 
     /// <summary>A CLI's terminal title as a name: Claude Code's leading status mark (a spinner frame while it works, ✳ at rest)
     /// taken off; null for no name (empty, or Claude Code's default title).</summary>
@@ -120,9 +128,11 @@ public static partial class CliTitles
         if (TermSessions.Get(id, directory) is not { } record || NameOf(record.Title) is not { } name) return;
         var before = Seen.TryGetValue(id, out var seen) ? seen : null;
         Seen[id] = name;
+        // The owner's own /rename is a name whenever it comes (M.ORCH-T5404), the CLI's first title included.
+        var owner = before != name && OwnerRenamed(name);
         // A session's first sighting is its starting title, not a rename.
-        if (before is null || before == name) return;
-        if (model.Tabs.Get(id) is not { Kind: TabKind.Terminal } tab || tab.Title == name) return;
+        if (!owner && (before is null || before == name)) return;
+        if (model.Tabs.Get(id) is not { Kind: TabKind.Terminal } tab) return;
         if (AdoptedClis.IsAdopted(id) || tab.Node is not null || string.IsNullOrWhiteSpace(tab.Repo))
         {
             model.Tabs.Rename(id, name);
@@ -130,8 +140,39 @@ public static partial class CliTitles
         }
         // A CLI SideBar opened goes by its repo's name until the owner names it (M.ORCH-T5381): until then a new title is the
         // topic Claude Code gave its conversation, not a name.
-        if (TermPaneFile.Read(id, directory)?.CustomName is not { Length: > 0 }) return;
-        if (model.Tabs.Rename(id, name)) Keep(id, name, directory);
+        if (!owner && TermPaneFile.Read(id, directory)?.CustomName is not { Length: > 0 }) return;
+        if (tab.Title != name) model.Tabs.Rename(id, name);
+        Keep(id, name, directory);
+    }
+
+    /// <summary>Whether the owner typed <c>/rename</c> <paramref name="name"/> into a Claude CLI lately: the gate's UserPromptSubmit
+    /// hook marks each one, so the title Claude Code sets with it is told apart from the topic it titles a conversation with. The
+    /// matching mark is used up, and marks past <see cref="RenameMarkLife"/> are swept.</summary>
+    private static bool OwnerRenamed(string name)
+    {
+        try
+        {
+            if (!Directory.Exists(RenameMarks)) return false;
+            var found = false;
+            foreach (var file in Directory.EnumerateFiles(RenameMarks, "*.json"))
+            {
+                var fresh = DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < RenameMarkLife;
+                if (fresh && (found || !string.Equals(NameOf(MarkedName(file)), name, StringComparison.OrdinalIgnoreCase))) continue;
+                found |= fresh;
+                File.Delete(file);
+            }
+            return found;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static string? MarkedName(string file)
+    {
+        try { return JsonNode.Parse(File.ReadAllText(file))?["name"]?.GetValue<string>(); }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return null; }
     }
 
     /// <summary>Saves <paramref name="name"/> as CLI <paramref name="tabId"/>'s own name in its tab file, so the next tabs pass
