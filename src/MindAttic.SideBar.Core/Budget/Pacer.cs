@@ -440,13 +440,18 @@ public static class Pacer
         var room = stopPercent >= s.BurstMarginFromPercent
             ? Math.Min(stopPercent + burstMargin, Math.Max(stopPercent, s.PaceLedgerTargetPercent))
             : stopPercent;
-        if (percent is { } near && pace is { Stop: false, WindDown: false } && room - near < headroom)
+        // M.ORCH-T5421: the wind-down line is a setting (96 by default, where the headroom math put it at a 98% stop), never past the
+        // stop; a member-set cutoff under BurstMarginFromPercent still winds down a headroom under its own stop when that comes first.
+        var windDown = Math.Min(Math.Clamp(s.WindDownPercent, 0, 100), stopPercent);
+        if (stopPercent < s.BurstMarginFromPercent) windDown = Math.Min(windDown, room - headroom);
+        if (percent is { } near && pace is { Stop: false, WindDown: false } && near >= windDown)
             pace = pace with
             {
                 WindDown = true,
-                // Nothing new starts in the zone, sessions included, while the work in flight finishes (M.ORCH-T4542).
+                // Nothing new starts in the zone, sessions or subagents, while the work in flight finishes (M.ORCH-T4542).
                 SpareSessions = Math.Min(pace.SpareSessions, 0),
-                AgentNote = $"Claude reports the 5-hour window at {near:0.#}%, under {Math.Max(0, stopPercent - near):0.#} points from its {stopPercent:0.#}% stop, where every tool call is refused until the reset. " +
+                SubagentAllowance = pace.SubagentAllowance is { } allowance ? Math.Min(allowance, pace.Subagents) : null,
+                AgentNote = $"Claude reports the 5-hour window at {near:0.#}%, past the {windDown:0.#}% wind-down line and {Math.Max(0, stopPercent - near):0.#} points from its {stopPercent:0.#}% stop, where every tool call is refused until the reset. " +
                             "Wind down now: start no new work or subagents, finish the current step, commit what is done, and end your turn at a clean point rather than being cut off mid-step.",
             };
         if (percent is not { } p || pace is not { Stop: false, SubagentAllowance: { } allowed and > 0 }) return pace;

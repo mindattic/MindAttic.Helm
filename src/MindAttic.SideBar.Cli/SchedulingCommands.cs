@@ -375,6 +375,10 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
         [Description("A login's 5-hour or weekly use under which no pace guard is considered: no pace holds, no subagent allowance cap, no cool-off (default 90).")]
         public double? PaceGuardStartPercent { get; init; }
 
+        [CommandOption("--wind-down-percent <PERCENT>")]
+        [Description("The 5-hour use at which a login winds down: its CLIs finish what's in hand and start no new ticket, subagent or session until the reset (default 96; never past the login's own stop).")]
+        public double? WindDownPercent { get; init; }
+
         [CommandOption("--pace-target-percent <PERCENT>")]
         [Description("How much of the 5-hour or weekly limit pacing aims to use by the reset, for a login with no cutoff of its own (org limit --5h overrides it per member); the rest is margin for usage the orchestrator can't see (default 98). There was no flag for this before M.ORCH-T1754: an already-initialized settings store keeps whatever value it last persisted, so a source default change alone never reaches it.")]
         public int? PaceTargetPercent { get; init; }
@@ -1146,6 +1150,12 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
             s = s with { PaceGuardStartPercent = guardStart };
             changed = true;
         }
+        if (settings.WindDownPercent is { } windDown)
+        {
+            if (!(windDown >= 0 && windDown <= 100)) { AnsiConsole.MarkupLine("[red]--wind-down-percent is 0 to 100.[/]"); return 1; }
+            s = s with { WindDownPercent = windDown };
+            changed = true;
+        }
         if (settings.PaceTargetPercent is { } paceTarget)
         {
             if (!(paceTarget >= 1 && paceTarget <= 100)) { AnsiConsole.MarkupLine("[red]--pace-target-percent is 1 to 100.[/]"); return 1; }
@@ -1472,7 +1482,7 @@ internal sealed class SettingsCommand : Command<SettingsCommand.Settings>
             (s.Timelapse ? $" · timelapse [green]on[/]: each 5-hour window becomes a GIF at {s.TimelapseFrameRate} fps" : " · timelapse off (--timelapse true)"));
         AnsiConsole.MarkupLine($"  5h budget {(s.BlockBudget is { } b ? Formatting.Tokens(b) : "none (Claude's report, else learned from limit hits)")} · weekly {(s.WeeklyBudget is { } w ? Formatting.Tokens(w) : "none (Claude's report, else learned)")} · week resets {(WeeklyReset.TryParse(s.WeeklyReset, out var r) && r is { } wr ? wr.Display + " unless Claude reports another" : "as Claude reports, else learned, else rolling 7 days")} · warn at {s.WarnPercent}%" +
             $" · weekly reserve {s.WeeklyReservePercent}% (each account's CLIs stop at {s.WeeklyStopPercent}% of its week) · no weekly-aware pacing, ever");
-        AnsiConsole.MarkupLine($"  pacing {(s.Pacing ? $"[green]on[/], aiming for {s.PaceTargetPercent}% of each limit by its reset, full speed until the 5-hour or weekly use reaches {s.PaceGuardStartPercent:0.#}%, single-threaded (no new subagents) from there" :"off: the warn line holds new work")}" +
+        AnsiConsole.MarkupLine($"  pacing {(s.Pacing ? $"[green]on[/], aiming for {s.PaceTargetPercent}% of each limit by its reset, full speed until the 5-hour or weekly use reaches {s.PaceGuardStartPercent:0.#}%, single-threaded (no new subagents) from there, winding down (no new tickets, subagents or sessions) from {s.WindDownPercent:0.#}% of the 5-hour window" :"off: the warn line holds new work")}" +
             (s.ThrottleAgents ? $" · running agents wait before each tool call once the burn won't last and the 5-hour window is past {s.ThrottleStartPercent:0.#}%, growing (exponent {s.ThrottleRampExponent:0.##}) to up to {s.MaxAgentDelaySeconds}s near the {s.PaceTargetPercent}% stop" : " · running agents never held (--throttle-agents true restores the per-call wait)") +
             $" · subagents: as many as the pace allows, at most {s.MaxSubagents}" +
             (s.AgentAbort ? $" · cool-off abort [green]on[/]: {s.AgentAbortAfterMinutes} min past the line before aborting subagents to bend it back under"

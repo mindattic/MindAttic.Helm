@@ -175,6 +175,12 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0.1, 100)]
     public double HeadroomPerSubagentPercent { get; set; } = OrchestratorSettings.DefaultHeadroomPerSubagentPercent;
 
+    /// <summary>The 5-hour use at which a login winds down: finish what's in hand, start no new ticket, subagent or session (M.ORCH-T5421).</summary>
+    [Setting("Wind down at (% of 5-hour window)", Group = "Pacing", Order = 2,
+        Help = "The 5-hour use at which a login winds down (M.ORCH-T5421): its CLIs finish what's in hand, commit and end their turns at a clean point, and start no new ticket, subagent or session until the reset. It never passes the login's own stop; a member-set 5-hour cutoff under \"Burst margin applies from stop\" winds down earlier still, \"Subagent headroom\" points under that cutoff, when that comes first.")]
+    [SettingRange(0, 100)]
+    public double WindDownPercent { get; set; } = OrchestratorSettings.DefaultWindDownPercent;
+
     /// <summary>The lowest 5-hour stop that gets the burst margin below: the old 96% default (M.ORCH-T1462).</summary>
     [Setting("Burst margin applies from stop (%)", Group = "Pacing", Order = 10,
         Help = "The lowest 5-hour stop that gets the burst margin below (M.ORCH-T1462): the old 96% default. A member-set cutoff under this keeps its own room unchanged.")]
@@ -2985,6 +2991,7 @@ public sealed class OrchestratorVaultSettings
         ThrottleStartPercent = s.ThrottleStartPercent,
         ThrottleRampExponent = s.ThrottleRampExponent,
         HeadroomPerSubagentPercent = s.HeadroomPerSubagentPercent,
+        WindDownPercent = s.WindDownPercent,
         BurstMarginFromPercent = s.BurstMarginFromPercent,
         StopBurstMarginPercent = s.StopBurstMarginPercent,
         WeeklyWindDownHours = s.WeeklyWindDownHours,
@@ -3502,6 +3509,7 @@ public sealed class OrchestratorVaultSettings
         ThrottleStartPercent = ThrottleStartPercent,
         ThrottleRampExponent = ThrottleRampExponent,
         HeadroomPerSubagentPercent = HeadroomPerSubagentPercent,
+        WindDownPercent = WindDownPercent,
         BurstMarginFromPercent = BurstMarginFromPercent,
         StopBurstMarginPercent = StopBurstMarginPercent,
         WeeklyWindDownHours = WeeklyWindDownHours,

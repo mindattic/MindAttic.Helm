@@ -105,6 +105,16 @@ public sealed record OrchestratorSettings
     /// <summary>The default <see cref="WeeklyWindDownMinPercent"/>.</summary>
     public const double DefaultWeeklyWindDownMinPercent = 0.5;
 
+    /// <summary>The 5-hour use (percent) at which a login winds down (M.ORCH-T5421, owner 2026-12-17): it finishes what's in hand
+    /// and starts no new ticket, subagent or session (<see cref="Budget.Pacer.CapByStopHeadroom"/>). It is the line for a stop at or
+    /// above <see cref="BurstMarginFromPercent"/>, never past the stop itself; a lower, member-set cutoff keeps the headroom-derived
+    /// line (<see cref="HeadroomPerSubagentPercent"/> under its stop) when that comes first.</summary>
+    [MeshShared]
+    public double WindDownPercent { get; init; } = DefaultWindDownPercent;
+
+    /// <summary>The default <see cref="WindDownPercent"/>.</summary>
+    public const double DefaultWindDownPercent = 96;
+
     /// <summary>The lowest 5-hour stop that gets <see cref="StopBurstMarginPercent"/>: the old 96% default
     /// (M.ORCH-T1462; M.ORCH-T2336 made it a setting).</summary>
     [MeshShared]
