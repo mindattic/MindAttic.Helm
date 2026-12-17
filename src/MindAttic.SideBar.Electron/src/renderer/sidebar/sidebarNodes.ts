@@ -109,8 +109,9 @@ export const usedBand = (usedPercent: number | null): "high" | "mid" | "low" =>
 /**
  * A row's connector on its login's spine, as WPF's LoginTreeChildRow draws it: "tee" for every child but the last, "last"
  * (the "L" elbow, never a tee) for the last, which is always the "+ Add" leaf. The Agents node sits off the spine: "none".
+ * The login's cutoff chart rows (M.ORCH-T5396) sit before the spine's children with the spine running straight past: "pass".
  */
-export type Elbow = "tee" | "last" | "none";
+export type Elbow = "tee" | "last" | "none" | "pass";
 
 /** What a sidebar row shows; the tree's node `data`. */
 export type SidebarRow =
@@ -142,6 +143,8 @@ export type SidebarRow =
   // M.ORCH-T5344: the API key's New CliLite, a chat on ChatHost's in-process Lite loop.
   | { readonly kind: "addLite"; readonly machine: SidebarMachine; readonly login: SidebarLogin; readonly elbow: Elbow }
   | { readonly kind: "agents"; readonly login: SidebarLogin; readonly count: number; readonly elbow: Elbow }
+  // M.ORCH-T5396: the login's cutoff chart, drawn by the first row over the empty rows after it that keep its room.
+  | { readonly kind: "chart"; readonly login: SidebarLogin; readonly first: boolean; readonly elbow: Elbow }
   | { readonly kind: "agent"; readonly agent: AgentEntry }
   // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
   | { readonly kind: "resources"; readonly machine: SidebarMachine }
@@ -163,6 +166,7 @@ export const sidebarKeys = {
   add: (machine: SidebarMachine, login: SidebarLogin) => `a|${machine.nodeId}|${login.email}`,
   addLite: (machine: SidebarMachine, login: SidebarLogin) => `al|${machine.nodeId}|${login.email}`,
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
+  chart: (machine: SidebarMachine, login: SidebarLogin, row: number) => `ch|${machine.nodeId}|${login.email}|${String(row)}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
   resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
   repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
@@ -172,6 +176,24 @@ export const sidebarKeys = {
 /** How many Resources bars' worth of space one tree row gives (M.ORCH-T5238): the bars take half the rows they did, closer than
  * WCAG's target spacing by the owner's choice (they're read, never clicked). */
 export const BARS_PER_RESOURCE_ROW = 2;
+
+/** How many tree rows a login's cutoff chart takes (M.ORCH-T5396). */
+export const CHART_ROWS = 2;
+
+/** A tree row's height in pixels, dense or not. */
+export const treeRowHeight = (dense: boolean): number => (dense ? 26 : 34);
+
+/** A login's cutoff chart rows (M.ORCH-T5396): the first draws the chart (its 5-hour window, or its week for an Ultra login)
+ * over the empty rows after it, each with the spine running straight past; the API key has no window, so none. */
+function chartNodes(machine: SidebarMachine, login: SidebarLogin): SidebarNode[] {
+  if (isApiKey(login.email)) return [];
+  return Array.from({ length: CHART_ROWS }, (_, i) => ({
+    key: sidebarKeys.chart(machine, login, i),
+    label: i === 0 ? `${login.name} usage` : "",
+    disabled: true,
+    data: { kind: "chart" as const, login, first: i === 0, elbow: "pass" as const },
+  }));
+}
 
 /** A machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
  * (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room (one row for every
@@ -263,12 +285,15 @@ function loginNode(
       row: (elbow: Elbow): SidebarRow => ({ kind: "add", machine, login, elbow }),
     },
   ];
-  const children: SidebarNode[] = spine.map((child, index) => ({
-    key: child.key,
-    label: child.label,
-    disabled: child.disabled ?? false,
-    data: child.row(elbowOf(index, spine.length)),
-  }));
+  const children: SidebarNode[] = [
+    ...chartNodes(machine, login),
+    ...spine.map((child, index) => ({
+      key: child.key,
+      label: child.label,
+      disabled: child.disabled ?? false,
+      data: child.row(elbowOf(index, spine.length)),
+    })),
+  ];
   if (agents.length > 0) {
     children.push({
       key: sidebarKeys.agents(machine, login),

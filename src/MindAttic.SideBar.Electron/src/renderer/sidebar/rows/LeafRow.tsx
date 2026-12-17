@@ -13,10 +13,13 @@ import { renameCli, renameToRepoItem } from "../../app/keymap";
 import { host } from "../../host";
 import { tabStatusKind, tabStatusOf } from "../../theme/variants";
 import {
+  CHART_ROWS,
   focusesWindow,
   peerCliParams,
+  treeRowHeight,
   windowShownOf,
   type Elbow,
+  type SidebarLogin,
   type SidebarCli,
   type SidebarMachine,
   type SidebarRow,
@@ -36,6 +39,7 @@ import { runningClis } from "../layouts";
 import { carryOut } from "../../app/hostInstruction";
 import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 import { useIsStuck } from "../stuckWatch";
+import { UsageStrip } from "../../terminal/UsageStrip";
 import { handOffTargets, rankedHandOffs, tabDropPlan } from "../../tabs/drops";
 import { useRunDrop } from "../../tabs/useDrops";
 import { isLite } from "../../dialogs/newCli";
@@ -45,6 +49,27 @@ import { orchestratorNative } from "../../native";
 function Connector({ elbow }: { readonly elbow: Elbow }) {
   if (elbow === "none") return null;
   return <span className={`orch-elbow orch-elbow--${elbow}`} data-elbow={elbow} aria-hidden />;
+}
+
+/** A login's cutoff chart under its name (M.ORCH-T5396), as the terminal's usage strip draws it: its 5-hour window, or its week
+ * for an Ultra login, over CHART_ROWS rows with the spine running straight past it. */
+function LoginChart({ login, first }: { readonly login: SidebarLogin; readonly first: boolean }) {
+  const logins = host.useHostState("logins");
+  const { dense } = useCliPrefs();
+  const weeklyOnly = cardOf(logins, login.email)?.weeklyPace.noFiveHourWindow === true;
+  return (
+    <span className="orch-sidebar-row orch-login-chart">
+      <Connector elbow="pass" />
+      {first && (
+        <UsageStrip
+          login={login.email}
+          height={treeRowHeight(dense) * CHART_ROWS - 4}
+          weeklyOnly={weeklyOnly}
+          className="orch-login-chart__strip"
+        />
+      )}
+    </span>
+  );
 }
 
 function Leaf({
@@ -870,6 +895,8 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
           }
         />
       );
+    case "chart":
+      return <LoginChart login={row.login} first={row.first} />;
     case "agents":
       return (
         <Leaf

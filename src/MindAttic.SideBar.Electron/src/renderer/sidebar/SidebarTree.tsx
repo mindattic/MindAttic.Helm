@@ -12,7 +12,6 @@ import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
 import { LoginCard } from "./LoginCard";
 import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
-import { selectLogin } from "./selectedLogin";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
 import { useNewCliLite } from "./useNewCliLite";
@@ -27,6 +26,7 @@ import {
   rowOfKey,
   sidebarKeys,
   sidebarNodes,
+  treeRowHeight,
   type SidebarCli,
   type SidebarLogin,
   type SidebarMachine,
@@ -242,7 +242,6 @@ export function SidebarTree() {
 
   const activateKey = (key: string | undefined) => {
     const row = key === undefined ? undefined : rowOfKey(nodes, key);
-    if (row && "login" in row) selectLogin(row.login.email);
     if (row?.kind === "cli") {
       // This machine's terminal CLI is a real window of its own (owner's choice B, M.ORCH-T5111): a click brings it front and
       // center, opening it when none is; SideBar draws no copy of it. A chat has no window and still opens here.
@@ -284,7 +283,7 @@ export function SidebarTree() {
         onSelectionChange={onSelectionChange}
         onClick={onTreeClick}
         renderNode={renderRow}
-        rowHeight={prefs.dense ? 26 : 34}
+        rowHeight={treeRowHeight(prefs.dense)}
         // M.ORCH-T5129: the kit moves with the arrows and brings a CLI forward with Enter; Delete asks to stop the highlighted
         // CLI, through its row's own ×, so the same confirm shows. Shift+F10 and the Menu key open the highlighted row's
         // right-click menu (WCAG 2.1.1).

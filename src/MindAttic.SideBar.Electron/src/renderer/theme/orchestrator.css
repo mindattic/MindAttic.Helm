@@ -147,23 +147,6 @@ body {
   min-height: 0;
 }
 
-/* The pacing graph (M.ORCH-T5387): a footer outside the scrolling body, drawn like the terminal's usage strip. */
-.orch-code-sidebar__graph {
-  position: relative;
-  flex: none;
-  padding: 0 var(--ma-space-3);
-  border-top: 1px solid var(--ma-border);
-}
-
-.orch-code-sidebar__graph > .ma-chart {
-  display: flex;
-  width: 100%;
-}
-
-.orch-code-sidebar__graph > .orch-terminal-page__usage-caption {
-  top: 2px;
-}
-
 .orch-panel--grow {
   flex: 1;
   min-height: 0;
@@ -1129,6 +1112,35 @@ html.orch-slide .ma-sidebar {
   top: 50%;
   width: 100%;
   height: 1px;
+}
+
+/* A login's cutoff chart rows (M.ORCH-T5396): the spine runs straight past, no branch. */
+.orch-elbow--pass::after {
+  content: none;
+}
+
+/* The chart is drawn by its first row, from that row's top down over the empty row after it that keeps its room. */
+.orch-login-chart {
+  align-self: stretch;
+  cursor: default;
+}
+
+.orch-login-chart__strip {
+  position: relative;
+  flex: 1;
+  align-self: flex-start;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 0 var(--ma-space-2) 0 var(--ma-space-1);
+}
+
+.orch-login-chart__strip > .ma-chart {
+  display: flex;
+  width: 100%;
+}
+
+.orch-login-chart__strip > .orch-terminal-page__usage-caption {
+  left: var(--ma-space-1);
 }
 
 /* A login's CLI tab strip over the routed page (M.ORCH-T3725). */

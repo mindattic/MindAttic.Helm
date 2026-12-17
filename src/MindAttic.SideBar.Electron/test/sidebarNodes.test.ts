@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  CHART_ROWS,
   elbowOf,
   expandedKeysOf,
   expansionChanges,
@@ -95,8 +96,10 @@ const agents = {
 };
 
 const childAt = (node: SidebarNode | undefined, index: number): SidebarNode | undefined => node?.children?.at(index);
-const kindsOf = (node: SidebarNode | undefined) => node?.children?.map((child) => child.data?.kind);
-const spineOf = (node: SidebarNode) => (node.children ?? []).filter((child) => child.data?.kind !== "agents");
+/** A login's children but its cutoff chart rows (M.ORCH-T5396), which sit before its spine. */
+const belowChart = (node: SidebarNode | undefined) => (node?.children ?? []).filter((child) => child.data?.kind !== "chart");
+const kindsOf = (node: SidebarNode | undefined) => node && belowChart(node).map((child) => child.data?.kind);
+const spineOf = (node: SidebarNode) => belowChart(node).filter((child) => child.data?.kind !== "agents");
 const elbows = (node: SidebarNode) =>
   spineOf(node).map((child) => (child.data && "elbow" in child.data ? child.data.elbow : undefined));
 
@@ -120,6 +123,18 @@ void test("every login's last child is + Add with the L elbow, every other a tee
   assert.deepEqual(kindsOf(first), ["cli", "cli", "add", "agents"]);
   const agentsNode = childAt(first, -1);
   assert.equal(agentsNode?.data?.kind === "agents" ? agentsNode.data.elbow : undefined, "none");
+});
+
+void test("each login opens with its cutoff chart rows, the spine running straight past them; the API key has none (M.ORCH-T5396)", () => {
+  const first = childAt(sidebarNodes(slice, agents).at(0), 0);
+  const charts = (first?.children ?? []).slice(0, CHART_ROWS);
+  assert.deepEqual(
+    charts.map((child) => child.data),
+    charts.map((_, i) => ({ kind: "chart", login: first?.data?.kind === "login" ? first.data.login : undefined, first: i === 0, elbow: "pass" })),
+  );
+  assert.ok(charts.every((child) => child.disabled));
+  const key: SidebarSlice = { machines: [machine("pc9", [login("api-key@mindattic.vault")])] };
+  assert.ok(!(childAt(sidebarNodes(key).at(0), 0)?.children ?? []).some((child) => child.data?.kind === "chart"));
 });
 
 void test("no login shows a General Prompt stand-in any more, only + Add (M.ORCH-T5135)", () => {
@@ -213,7 +228,7 @@ void test("another node is its own section with its logins, their CLIs and + Add
     ["a", "l", "o"],
   );
   assert.deepEqual(
-    (logins[0]?.children ?? []).map((n) => n.label),
+    belowChart(logins[0]).map((n) => n.label),
     ["pc2/s1", "pc2/s2", "Add"],
   );
 });
@@ -224,11 +239,11 @@ void test("another node's + Add is disabled while that login is locked or signed
   const [, locked, off] = peer.children ?? [];
   assert.ok(locked && off);
   assert.deepEqual(
-    (locked.children ?? []).map((n) => [n.label, n.disabled]),
+    belowChart(locked).map((n) => [n.label, n.disabled]),
     [["Add", true]],
   );
   assert.deepEqual(
-    (off.children ?? []).map((n) => [n.label, n.disabled]),
+    belowChart(off).map((n) => [n.label, n.disabled]),
     [["Add", true]],
   );
   const row = locked.data;
