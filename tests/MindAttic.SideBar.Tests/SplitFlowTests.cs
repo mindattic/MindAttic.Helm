@@ -59,15 +59,17 @@ public sealed class SplitFlowTests
     [Test]
     public void AddSplit_rewrites_a_file_that_holds_the_mark_and_drops_its_cleared_one()
     {
+        // A plain mark file beside its .cleared is the newer word and wins (M.ORCH-T1978), so the file's repo is kept.
         File.WriteAllText(Path.Combine(dir, "split-7"), """{"Old":"s-0"}""");
         File.WriteAllText(Path.Combine(dir, "split-7.cleared"), "");
-        Assert.That(CliMarks.Splits(dir, 7), Is.Empty, "a .cleared file hides the mark");
+        var both = new Dictionary<string, string> { ["Old"] = "s-0", ["New"] = "s-1" };
+        Assert.That(CliMarks.Splits(dir, 7), Is.EqualTo(new Dictionary<string, string> { ["Old"] = "s-0" }), "the plain file beats its .cleared");
 
         Assert.That(CliMarks.AddSplit(dir, 7, "New", "s-1"), Is.True);
 
         Assert.That(File.Exists(Path.Combine(dir, "split-7.cleared")), Is.False);
-        Assert.That(CliMarks.ParseSplits(File.ReadAllText(Path.Combine(dir, "split-7"))), Is.EqualTo(new Dictionary<string, string> { ["New"] = "s-1" }));
-        Assert.That(CliMarks.Splits(dir, 7), Is.EqualTo(new Dictionary<string, string> { ["New"] = "s-1" }));
+        Assert.That(CliMarks.ParseSplits(File.ReadAllText(Path.Combine(dir, "split-7"))), Is.EqualTo(both));
+        Assert.That(CliMarks.Splits(dir, 7), Is.EqualTo(both));
     }
 
     [Test]
@@ -208,7 +210,7 @@ public sealed class SplitFlowTests
 
         var rest = PromptQueueCli.Transfer(replica, "from", "to", [], null);
         Assert.That(rest.Exit, Is.Zero);
-        Assert.That(Texts(replica, "to"), Has.Count.EqualTo(2), "the item being sent stays");
+        Assert.That(Texts(replica, "to"), Has.Length.EqualTo(2), "the item being sent stays");
         Assert.That(PromptQueue.Items(replica, "from").Select(i => i.Id), Is.EqualTo(new[] { a.Id }));
     }
 
