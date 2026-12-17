@@ -88,11 +88,11 @@ notification naming them; clicking it brings the first forward. A snoozed CLI gi
 **SnowCrash** (this PC) is one collapsible container. Its chevron folds everything below it to one line. Inside it are three
 panes, and each one folds by its own chevron (M.ORCH-T5414):
 
-- **Pacing**: everyone's pacing in one place. Each person has a header with their name and their weekly and 5-hour bars,
-  and their cutoff chart sits under it. The API key has no usage window, so it has no header.
-- **Users**: each person (login), and under them one row per running CLI, then **+ Add**. With **Group by repo** on, this
-  pane lists the repos instead.
+- **Users**: each person (login) with their weekly (Σ) and 5-hour (λ) bars beside their name, and under them one row per
+  running CLI, then **+ Add**. With **Group by repo** on, this pane lists the repos instead.
 - **Resources**: this PC's drives and RAM.
+- **Pacing**: everyone's cutoff chart, each on its own under a header with that person's name (M.ORCH-T5415). The API key has
+  no usage window, so it has no chart.
 
 Every pane starts open. A pane you fold stays folded after a restart; the folded panes are kept in the renderer's
 localStorage as `orch.closedPanes`.

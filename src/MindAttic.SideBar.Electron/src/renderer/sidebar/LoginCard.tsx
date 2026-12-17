@@ -29,7 +29,7 @@ export function LoginCard({
 }: {
   readonly login: SidebarLogin;
   readonly machine?: SidebarMachine;
-  /** False in the Users pane (M.ORCH-T5414): the bars show in the Pacing pane's header instead. */
+  /** False to leave the weekly and 5-hour bars off. */
   readonly bars?: boolean;
 }) {
   const sidebar = host.useHostState("sidebar");
@@ -133,7 +133,8 @@ function LoginBars({ email }: { readonly email: string }) {
   );
 }
 
-/** A person's header in the Pacing pane (M.ORCH-T5414): their name and usage bars, their cutoff chart in the rows under it. */
+/** A person's header in the Pacing pane (M.ORCH-T5414): their name, their cutoff chart in the rows under it; their bars are
+ * on their row in Users (M.ORCH-T5415). */
 export function PacingHeader({ login }: { readonly login: SidebarLogin }) {
   return (
     <span className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"} title={login.statusWord || undefined}>
@@ -141,7 +142,6 @@ export function PacingHeader({ login }: { readonly login: SidebarLogin }) {
         <span className="orch-login-card__top">
           <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
         </span>
-        {login.showBars && <LoginBars email={login.email} />}
       </span>
     </span>
   );

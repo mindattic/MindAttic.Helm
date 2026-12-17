@@ -140,8 +140,8 @@ test("a signed-out user shows a broken link, a signed-in one doesn't (M.ORCH-T52
 });
 
 test("the countdowns are one unit each (M.ORCH-T5241)", async ({ window }) => {
-  // The bars and their countdowns are in Erin's Pacing header (M.ORCH-T5414).
-  const erinRow = window.getByRole("treeitem", { name: /Erin/, disabled: true });
+  // The bars and their countdowns are on Erin's row in Users (M.ORCH-T5415).
+  const erinRow = window.getByRole("treeitem", { name: /Erin/, disabled: false });
   await expect(erinRow).toContainText("5h");
   await expect(erinRow).toContainText("2d");
   await expect(erinRow).not.toContainText(/\d+h \d+m/);

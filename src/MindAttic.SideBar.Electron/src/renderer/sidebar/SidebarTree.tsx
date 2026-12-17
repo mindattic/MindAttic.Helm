@@ -110,8 +110,7 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
     case "login":
       return (
         <TabDropZone machine={row.machine} login={row.login}>
-          {/* Its usage bars live in the Pacing pane (M.ORCH-T5414). */}
-          <LoginCard login={row.login} bars={false} />
+          <LoginCard login={row.login} />
         </TabDropZone>
       );
     case "pane":

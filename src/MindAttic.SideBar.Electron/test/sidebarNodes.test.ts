@@ -391,19 +391,19 @@ void test("Show only this person keeps just their CLIs on this machine, and ever
   assert.deepEqual(loginsShown(machine("n2", [amy, bo], { isThis: false }), "bo@x.com"), [amy, bo]);
 });
 
-void test("a machine holds three panes in order, Pacing, Users and Resources, each a group of its own (M.ORCH-T5414)", () => {
+void test("a machine holds three panes in order, Users, Resources and Pacing, each a group of its own (M.ORCH-T5414, M.ORCH-T5415)", () => {
   const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
   assert.deepEqual(
     (here?.children ?? []).map((node) => [node.key, node.label, node.children !== undefined]),
     [
-      ["pn|pc1|pacing", "Pacing", true],
       ["pn|pc1|users", "Users", true],
       ["pn|pc1|resources", "Resources", true],
+      ["pn|pc1|pacing", "Pacing", true],
     ],
   );
   assert.deepEqual(paneKeys(sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere)), [
-    "pn|pc1|pacing",
     "pn|pc1|users",
     "pn|pc1|resources",
+    "pn|pc1|pacing",
   ]);
 });

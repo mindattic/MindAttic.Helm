@@ -157,14 +157,14 @@ export type SidebarRow =
 
 export type SidebarNode = TreeNode<SidebarRow>;
 
-/** A machine's panes (M.ORCH-T5414), in the order they show: every person's pacing together, the people and their CLIs, then
- * the machine's drives and RAM. */
+/** A machine's panes (M.ORCH-T5414), in the order they show (M.ORCH-T5415): the people and their CLIs, the machine's drives
+ * and RAM, then every person's cutoff chart together. */
 export type SidebarPane = "pacing" | "users" | "resources";
 
 export const PANES: readonly { readonly pane: SidebarPane; readonly title: string }[] = [
-  { pane: "pacing", title: "Pacing" },
   { pane: "users", title: "Users" },
   { pane: "resources", title: "Resources" },
+  { pane: "pacing", title: "Pacing" },
 ];
 
 /** The node keys: one per machine, login, CLI, chat and leaf; a CLI's key carries its tab id, a chat's its chat id. */
@@ -230,8 +230,8 @@ function resourceNodes(
   });
 }
 
-/** The Pacing pane's body (M.ORCH-T5414): every person's usage in one place, a header per person (their name, colour and
- * weekly and 5-hour bars) with their cutoff chart under it. The API key has no usage window, so no header. */
+/** The Pacing pane's body (M.ORCH-T5414): every person's cutoff chart in one place, each under a header with their name and
+ * colour (their weekly and 5-hour bars are on their row in Users, M.ORCH-T5415). The API key has no usage window, so no header. */
 function pacingNodes(
   machine: SidebarMachine,
   logins: readonly SidebarLogin[],
@@ -443,10 +443,9 @@ export function sidebarNodes(
       // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
       tint: machineTint(machine.name, names),
       data: { kind: "machine", machine },
-      // Three collapsible panes (M.ORCH-T5414): Pacing, Users, Resources. Agents are this node's; another machine's logins
-      // list only what its node published.
+      // Three collapsible panes (M.ORCH-T5414), Users, Resources, Pacing (M.ORCH-T5415). Agents are this node's; another
+      // machine's logins list only what its node published.
       children: [
-        ...paneNode(machine, "pacing", pacingNodes(machine, loginsShown(machine, options.onlyLogin), colourOf)),
         ...paneNode(machine, "users", [
           ...(machine.isThis && options.byRepo === true ? repoGroupNodes(machine, options) : []),
           ...(machine.isThis && options.byRepo === true ? [] : loginsShown(machine, options.onlyLogin)).map((login) =>
@@ -456,6 +455,7 @@ export function sidebarNodes(
           ),
         ]),
         ...paneNode(machine, "resources", resourceNodes(machine, stats)),
+        ...paneNode(machine, "pacing", pacingNodes(machine, loginsShown(machine, options.onlyLogin), colourOf)),
       ],
     }));
 }
