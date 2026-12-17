@@ -175,22 +175,15 @@ export const BARS_PER_RESOURCE_ROW = 2;
 
 /** A machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
  * (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room (one row for every
- * BARS_PER_RESOURCE_ROW bars), after its users, then its capacity lines. Another machine's (M.ORCH-T5329) show only while peers
+ * BARS_PER_RESOURCE_ROW bars), after its users; the capacity lines that followed are gone (owner, M.ORCH-T5388). Another machine's (M.ORCH-T5329) show only while peers
  * are turned on (options.peers), from its mesh_resources row's RAM and fits and its logins' published plans; none while the mesh
  * has no reading of it. */
 function resourceNodes(
   machine: SidebarMachine,
   stats: HostStatsSlice | undefined,
-  planOf?: (email: string) => string | null | undefined,
 ): SidebarNode[] {
   const bars = resourceBars(machine, stats);
   if (bars.length === 0) return [];
-  const capacity = capacityLines(machine, stats, planOf).map((text, i) => ({
-    key: `${sidebarKeys.resources(machine)}|cap|${String(i)}`,
-    label: text,
-    disabled: true,
-    data: { kind: "capacity" as const, machine, text },
-  }));
   return [
     { key: sidebarKeys.resources(machine), label: "Resources", disabled: true, data: { kind: "resources", machine } },
     ...Array.from({ length: Math.ceil(bars.length / BARS_PER_RESOURCE_ROW) }, (_, i) => {
@@ -202,7 +195,6 @@ function resourceNodes(
         data: { kind: "resource" as const, machine, bars: group },
       };
     }),
-    ...capacity,
   ];
 }
 
@@ -398,7 +390,7 @@ export function sidebarNodes(
             ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
             : loginNode(machine, login, [], [], colourOf(login.email), options),
         ),
-        ...resourceNodes(machine, stats, options.planOf),
+        ...resourceNodes(machine, stats),
       ],
     }));
 }
