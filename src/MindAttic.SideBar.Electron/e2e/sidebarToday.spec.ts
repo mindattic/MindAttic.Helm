@@ -127,19 +127,21 @@ test("there's no Machines panel header and no Layouts row (M.ORCH-T5249)", async
 });
 
 test("a user's row has no avatar (M.ORCH-T5253)", async ({ window }) => {
-  await expect(tree(window).getByText("Erin", { exact: true })).toBeVisible();
+  await expect(tree(window).getByText("Erin", { exact: true }).first()).toBeVisible();
   await expect(tree(window).locator(".ma-avatar")).toHaveCount(0);
 });
 
 test("a signed-out user shows a broken link, a signed-in one doesn't (M.ORCH-T5244)", async ({ window }) => {
   const rows = tree(window);
   await expect(rows.getByRole("img", { name: "Signed out" })).toHaveCount(1);
-  const erinRow = window.getByRole("treeitem", { name: /Erin/ });
+  // Erin's row in Users (M.ORCH-T5414); her Pacing header is a disabled row.
+  const erinRow = window.getByRole("treeitem", { name: /Erin/, disabled: false });
   await expect(erinRow.getByRole("img", { name: "Signed out" })).toBeVisible();
 });
 
 test("the countdowns are one unit each (M.ORCH-T5241)", async ({ window }) => {
-  const erinRow = window.getByRole("treeitem", { name: /Erin/ });
+  // The bars and their countdowns are in Erin's Pacing header (M.ORCH-T5414).
+  const erinRow = window.getByRole("treeitem", { name: /Erin/, disabled: true });
   await expect(erinRow).toContainText("5h");
   await expect(erinRow).toContainText("2d");
   await expect(erinRow).not.toContainText(/\d+h \d+m/);
@@ -165,16 +167,16 @@ test("Resources is one cluster of bars (M.ORCH-T5242)", async ({ window }) => {
 });
 
 test("this machine's chevron folds it to one line, and unfolds it (M.ORCH-T5251)", async ({ window }) => {
-  await expect(tree(window).getByText("Erin", { exact: true })).toBeVisible();
+  await expect(tree(window).getByText("Erin", { exact: true }).first()).toBeVisible();
   await window.getByRole("treeitem", { name: /PC1/ }).click();
   await expect(tree(window).getByText("Erin", { exact: true })).toHaveCount(0);
   await expect(tree(window).locator(".orch-resources__cluster")).toHaveCount(0);
   await window.getByRole("treeitem", { name: /PC1/ }).click();
-  await expect(tree(window).getByText("Erin", { exact: true })).toBeVisible();
+  await expect(tree(window).getByText("Erin", { exact: true }).first()).toBeVisible();
 });
 
 test("a click on the tree draws no blue focus box (M.ORCH-T5251)", async ({ window }) => {
-  await window.getByRole("treeitem", { name: /Amy/ }).click();
+  await window.getByRole("treeitem", { name: /Amy/, disabled: false }).click();
   await window.keyboard.press("ArrowDown");
   const outline = await tree(window).evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).toBe("none");

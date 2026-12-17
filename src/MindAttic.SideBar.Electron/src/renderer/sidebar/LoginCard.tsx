@@ -22,15 +22,20 @@ import { useSnoozedIds } from "./cliPrefs";
  * On this machine it says whether the login is signed in, and its CLI count with how many have their own window open; its menu
  * starts with Start CLIs… (the many-repos New CLI dialog), Sign in while signed out, and Sign in all (M.ORCH-T4986).
  */
-export function LoginCard({ login, machine }: { readonly login: SidebarLogin; readonly machine?: SidebarMachine }) {
+export function LoginCard({
+  login,
+  machine,
+  bars = true,
+}: {
+  readonly login: SidebarLogin;
+  readonly machine?: SidebarMachine;
+  /** False in the Users pane (M.ORCH-T5414): the bars show in the Pacing pane's header instead. */
+  readonly bars?: boolean;
+}) {
   const sidebar = host.useHostState("sidebar");
   const under = machine ?? sidebar?.machines.find((m) => m.logins.includes(login));
   const signIn = useSignInOnPeer();
   const card = cardOf(host.useHostState("logins"), login.email);
-  const chart = chartOf(host.useHostState("charts")?.charts, login.email);
-  const nowMs = useNow();
-  // WPF's UsageSigmaLabel/UsageLambdaLabel (M.ORCH-T4923): Σ and λ unless the setting turns them off.
-  const symbols = host.useHostState("preferences")?.symbolTabLabels !== false;
   const setColour = useSetLoginColour();
   const refreshProjects = useRefreshProjects();
   const lock = useLockLogin();
@@ -93,15 +98,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
             </span>
           )}
         </span>
-        {login.showBars && card && (
-          <span className="orch-login-card__bars">
-            <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} percent reset />
-            {/* No 5-hour window (an Ultra login, M.ORCH-T5267): no words for it, and the weekly bar takes the whole line. */}
-            {!card.weeklyPace.noFiveHourWindow && (
-              <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} percent reset />
-            )}
-          </span>
-        )}
+        {bars && login.showBars && <LoginBars email={login.email} />}
         {/* The Team plan's monthly API credit (M.ORCH-T5356): credit, spent, left, next deposit, on the API key's card. */}
         {card?.teamCredit && (
           <span
@@ -114,6 +111,39 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
       </span>
       <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>
+  );
+}
+
+/** A login's weekly and 5-hour bars, each with its percent and the time to its reset (M.ORCH-T5112). */
+function LoginBars({ email }: { readonly email: string }) {
+  const card = cardOf(host.useHostState("logins"), email);
+  const chart = chartOf(host.useHostState("charts")?.charts, email);
+  const nowMs = useNow();
+  // WPF's UsageSigmaLabel/UsageLambdaLabel (M.ORCH-T4923): Σ and λ unless the setting turns them off.
+  const symbols = host.useHostState("preferences")?.symbolTabLabels !== false;
+  if (!card) return null;
+  return (
+    <span className="orch-login-card__bars">
+      <UsageBar label={symbols ? "Σ" : "wk"} what="Weekly" window={card.weekly} cutoff={chart?.weeklyCutoffPercent} nowMs={nowMs} pace={card.weeklyPace} percent reset />
+      {/* No 5-hour window (an Ultra login, M.ORCH-T5267): no words for it, and the weekly bar takes the whole line. */}
+      {!card.weeklyPace.noFiveHourWindow && (
+        <UsageBar label={symbols ? "λ" : "5h"} what="5-hour" window={card.fiveHour} cutoff={chart?.fiveHourCutoffPercent} nowMs={nowMs} percent reset />
+      )}
+    </span>
+  );
+}
+
+/** A person's header in the Pacing pane (M.ORCH-T5414): their name and usage bars, their cutoff chart in the rows under it. */
+export function PacingHeader({ login }: { readonly login: SidebarLogin }) {
+  return (
+    <span className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"} title={login.statusWord || undefined}>
+      <span className="orch-login-card__body">
+        <span className="orch-login-card__top">
+          <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
+        </span>
+        {login.showBars && <LoginBars email={login.email} />}
+      </span>
+    </span>
   );
 }
 

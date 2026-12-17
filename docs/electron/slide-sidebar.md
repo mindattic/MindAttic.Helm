@@ -85,11 +85,17 @@ notification naming them; clicking it brings the first forward. A snoozed CLI gi
 
 ### The tree
 
-**Machines › SnowCrash** (this PC, always open). Under it:
+**SnowCrash** (this PC) is one collapsible container. Its chevron folds everything below it to one line. Inside it are three
+panes, and each one folds by its own chevron (M.ORCH-T5414):
 
-- each person (login) with their 5-hour and weekly use as plain bars;
-- under each person, one row per running CLI, then **+ Add**;
-- **Resources**: this PC's CPU, RAM and drives.
+- **Pacing**: everyone's pacing in one place. Each person has a header with their name and their weekly and 5-hour bars,
+  and their cutoff chart sits under it. The API key has no usage window, so it has no header.
+- **Users**: each person (login), and under them one row per running CLI, then **+ Add**. With **Group by repo** on, this
+  pane lists the repos instead.
+- **Resources**: this PC's drives and RAM.
+
+Every pane starts open. A pane you fold stays folded after a restart; the folded panes are kept in the renderer's
+localStorage as `orch.closedPanes`.
 
 Other machines (Omni and peers) are shuttered for now, because they can't be reached reliably yet. To bring them back, set
 `orch.peers` to `on` in the renderer's localStorage.

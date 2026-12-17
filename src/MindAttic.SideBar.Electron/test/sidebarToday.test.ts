@@ -114,7 +114,9 @@ void test("Resources draws every bar in its first row, with empty rows after it 
   const here = machine("pc1", true, true);
   const [node] = sidebarNodes({ machines: [here] }, undefined, undefined, undefined, stats(4));
   assert.ok(node);
-  const rows = (node.children ?? []).filter((n) => n.data?.kind === "resource");
+  // In this machine's Resources pane (M.ORCH-T5414).
+  const pane = (node.children ?? []).find((n) => n.data?.kind === "pane" && n.data.pane === "resources");
+  const rows = (pane?.children ?? []).filter((n) => n.data?.kind === "resource");
   // Four drives and RAM: five bars, in ceil(5 / 2) rows.
   assert.equal(rows.length, Math.ceil(5 / BARS_PER_RESOURCE_ROW));
   const [first, ...rest] = rows;

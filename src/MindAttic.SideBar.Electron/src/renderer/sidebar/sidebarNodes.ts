@@ -145,8 +145,10 @@ export type SidebarRow =
   // M.ORCH-T5396: the login's cutoff chart, drawn by the first row over the empty rows after it that keep its room.
   | { readonly kind: "chart"; readonly login: SidebarLogin; readonly first: boolean }
   | { readonly kind: "agent"; readonly agent: AgentEntry }
-  // M.ORCH-T5117: this machine's Resources sit inside its listing, after its users: a heading, then a row per bar.
-  | { readonly kind: "resources"; readonly machine: SidebarMachine }
+  // M.ORCH-T5414: one of a machine's three collapsible panes, Pacing, Users and Resources.
+  | { readonly kind: "pane"; readonly machine: SidebarMachine; readonly pane: SidebarPane; readonly title: string }
+  // M.ORCH-T5414: a person's header in the Pacing pane: their name and usage bars, their cutoff chart under it.
+  | { readonly kind: "pacingUser"; readonly machine: SidebarMachine; readonly login: SidebarLogin }
   // M.ORCH-T5129: grouped by repo, this machine's CLIs list under a heading per repo.
   | { readonly kind: "repoGroup"; readonly machine: SidebarMachine; readonly repo: string; readonly count: number }
   | { readonly kind: "resource"; readonly machine: SidebarMachine; readonly bars: readonly ResourceBar[] }
@@ -154,6 +156,16 @@ export type SidebarRow =
   | { readonly kind: "capacity"; readonly machine: SidebarMachine; readonly text: string };
 
 export type SidebarNode = TreeNode<SidebarRow>;
+
+/** A machine's panes (M.ORCH-T5414), in the order they show: every person's pacing together, the people and their CLIs, then
+ * the machine's drives and RAM. */
+export type SidebarPane = "pacing" | "users" | "resources";
+
+export const PANES: readonly { readonly pane: SidebarPane; readonly title: string }[] = [
+  { pane: "pacing", title: "Pacing" },
+  { pane: "users", title: "Users" },
+  { pane: "resources", title: "Resources" },
+];
 
 /** The node keys: one per machine, login, CLI, chat and leaf; a CLI's key carries its tab id, a chat's its chat id. */
 export const sidebarKeys = {
@@ -167,7 +179,8 @@ export const sidebarKeys = {
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   chart: (machine: SidebarMachine, login: SidebarLogin, row: number) => `ch|${machine.nodeId}|${login.email}|${String(row)}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
-  resources: (machine: SidebarMachine) => `r|${machine.nodeId}`,
+  pane: (machine: SidebarMachine, pane: SidebarPane) => `pn|${machine.nodeId}|${pane}`,
+  pacingUser: (machine: SidebarMachine, login: SidebarLogin) => `pu|${machine.nodeId}|${login.email}`,
   repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
   resource: (machine: SidebarMachine, bars: readonly ResourceBar[]) => `rb|${machine.nodeId}|${bars.map((bar) => bar.label).join("+")}`,
 };
@@ -195,9 +208,9 @@ function chartNodes(machine: SidebarMachine, login: SidebarLogin): SidebarNode[]
   }));
 }
 
-/** A machine's Resources rows (M.ORCH-T5117): a heading, then one block of every bar stacked with no gap between them
- * (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room (one row for every
- * BARS_PER_RESOURCE_ROW bars), after its users; the capacity lines that followed are gone (owner, M.ORCH-T5388). Another machine's (M.ORCH-T5329) show only while peers
+/** A machine's Resources rows (M.ORCH-T5117), the Resources pane's body (M.ORCH-T5414): one block of every bar stacked with
+ * no gap between them (M.ORCH-T5242), drawn by the first row and running down over the empty rows after it that hold its room
+ * (one row for every BARS_PER_RESOURCE_ROW bars); the capacity lines that followed are gone (owner, M.ORCH-T5388). Another machine's (M.ORCH-T5329) show only while peers
  * are turned on (options.peers), from its mesh_resources row's RAM and fits and its logins' published plans; none while the mesh
  * has no reading of it. */
 function resourceNodes(
@@ -206,18 +219,44 @@ function resourceNodes(
 ): SidebarNode[] {
   const bars = resourceBars(machine, stats);
   if (bars.length === 0) return [];
-  return [
-    { key: sidebarKeys.resources(machine), label: "Resources", disabled: true, data: { kind: "resources", machine } },
-    ...Array.from({ length: Math.ceil(bars.length / BARS_PER_RESOURCE_ROW) }, (_, i) => {
-      const group = i === 0 ? bars : [];
-      return {
-        key: i === 0 ? sidebarKeys.resource(machine, bars) : `${sidebarKeys.resource(machine, bars)}|${String(i)}`,
-        label: i === 0 ? bars.map((bar) => `${bar.label} ${bar.text}`).join(", ") : "",
-        disabled: true,
-        data: { kind: "resource" as const, machine, bars: group },
-      };
-    }),
-  ];
+  return Array.from({ length: Math.ceil(bars.length / BARS_PER_RESOURCE_ROW) }, (_, i) => {
+    const group = i === 0 ? bars : [];
+    return {
+      key: i === 0 ? sidebarKeys.resource(machine, bars) : `${sidebarKeys.resource(machine, bars)}|${String(i)}`,
+      label: i === 0 ? bars.map((bar) => `${bar.label} ${bar.text}`).join(", ") : "",
+      disabled: true,
+      data: { kind: "resource" as const, machine, bars: group },
+    };
+  });
+}
+
+/** The Pacing pane's body (M.ORCH-T5414): every person's usage in one place, a header per person (their name, colour and
+ * weekly and 5-hour bars) with their cutoff chart under it. The API key has no usage window, so no header. */
+function pacingNodes(
+  machine: SidebarMachine,
+  logins: readonly SidebarLogin[],
+  colourOf: (email: string) => string | undefined,
+): SidebarNode[] {
+  return logins
+    .filter((login) => !isApiKey(login.email))
+    .map((login) => ({
+      key: sidebarKeys.pacingUser(machine, login),
+      label: `${login.name} pacing`,
+      disabled: true,
+      chevron: false,
+      band: colourOf(login.email),
+      data: { kind: "pacingUser" as const, machine, login },
+      // A group with no children, so its chart rows (lead) show under it, open or not.
+      children: [],
+      lead: chartNodes(machine, login),
+    }));
+}
+
+/** A pane's node (M.ORCH-T5414), or none when it has nothing to show. */
+function paneNode(machine: SidebarMachine, pane: SidebarPane, children: SidebarNode[]): SidebarNode[] {
+  if (children.length === 0) return [];
+  const title = PANES.find((entry) => entry.pane === pane)?.title ?? pane;
+  return [{ key: sidebarKeys.pane(machine, pane), label: title, data: { kind: "pane", machine, pane, title }, children }];
 }
 
 /** The connector of spine child `index` of `count`: only the last one is the "L". */
@@ -309,7 +348,6 @@ function loginNode(
     // The login's colour runs the whole height of the login and its CLIs (M.ORCH-T4907): the kit TreeView's band.
     band,
     data: { kind: "login", machine, login },
-    lead: chartNodes(machine, login),
     children,
   };
 }
@@ -405,15 +443,19 @@ export function sidebarNodes(
       // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
       tint: machineTint(machine.name, names),
       data: { kind: "machine", machine },
-      // Agents are this node's; another machine's logins list only what its node published.
+      // Three collapsible panes (M.ORCH-T5414): Pacing, Users, Resources. Agents are this node's; another machine's logins
+      // list only what its node published.
       children: [
-        ...(machine.isThis && options.byRepo === true ? repoGroupNodes(machine, options) : []),
-        ...(machine.isThis && options.byRepo === true ? [] : loginsShown(machine, options.onlyLogin)).map((login) =>
-          machine.isThis
-            ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
-            : loginNode(machine, login, [], [], colourOf(login.email), options),
-        ),
-        ...resourceNodes(machine, stats),
+        ...paneNode(machine, "pacing", pacingNodes(machine, loginsShown(machine, options.onlyLogin), colourOf)),
+        ...paneNode(machine, "users", [
+          ...(machine.isThis && options.byRepo === true ? repoGroupNodes(machine, options) : []),
+          ...(machine.isThis && options.byRepo === true ? [] : loginsShown(machine, options.onlyLogin)).map((login) =>
+            machine.isThis
+              ? loginNode(machine, login, agentsOf(login.email), chats?.chats ?? [], colourOf(login.email), options)
+              : loginNode(machine, login, [], [], colourOf(login.email), options),
+          ),
+        ]),
+        ...paneNode(machine, "resources", resourceNodes(machine, stats)),
       ],
     }));
 }
@@ -460,13 +502,16 @@ export function expansionChanges(slice: SidebarSlice | undefined, next: Readonly
 export const localExpandedKeys = (keys: ReadonlySet<string>): Set<string> =>
   new Set([...keys].filter((key) => key.startsWith("g|")));
 
-/** The repo-group keys among <paramref name="nodes"/>' children (M.ORCH-T5129); they start open, and closing one is this
- * window's own. */
-export const repoGroupKeys = (nodes: readonly SidebarNode[]): string[] =>
-  nodes
-    .flatMap((node) => node.children ?? [])
-    .filter((node) => node.data?.kind === "repoGroup")
-    .map((node) => node.key);
+/** The keys of every node of row kind `kind` in <paramref name="nodes"/>, depth-first. */
+const keysOfKind = (nodes: readonly SidebarNode[], kind: SidebarRow["kind"]): string[] =>
+  nodes.flatMap((node) => [...(node.data?.kind === kind ? [node.key] : []), ...keysOfKind(node.children ?? [], kind)]);
+
+/** The repo-group keys in <paramref name="nodes"/> (M.ORCH-T5129), inside each machine's Users pane; they start open, and
+ * closing one is this window's own. */
+export const repoGroupKeys = (nodes: readonly SidebarNode[]): string[] => keysOfKind(nodes, "repoGroup");
+
+/** The pane keys in <paramref name="nodes"/> (M.ORCH-T5414); they start open, and closing one is this window's own. */
+export const paneKeys = (nodes: readonly SidebarNode[]): string[] => keysOfKind(nodes, "pane");
 
 /** The tab id of a CLI key, or undefined for any other node. */
 export function tabIdOfKey(key: string): string | undefined {

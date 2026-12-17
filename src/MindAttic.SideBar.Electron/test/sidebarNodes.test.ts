@@ -18,6 +18,7 @@ import {
   type SidebarNode,
   type SidebarSlice,
   loginsShown,
+  paneKeys,
 } from "../src/renderer/sidebar/sidebarNodes.ts";
 
 /** Other machines' sections are shuttered unless asked for (M.ORCH-T5117); the tests of them ask. */
@@ -96,6 +97,12 @@ const agents = {
 };
 
 const childAt = (node: SidebarNode | undefined, index: number): SidebarNode | undefined => node?.children?.at(index);
+/** A machine's pane (M.ORCH-T5414): Pacing, Users or Resources. */
+const paneOf = (machineNode: SidebarNode | undefined, pane: string): SidebarNode | undefined =>
+  machineNode?.children?.find((node) => node.data?.kind === "pane" && node.data.pane === pane);
+/** A machine's Users pane rows: its logins, or its repo groups. */
+const usersOf = (machineNode: SidebarNode | undefined): readonly SidebarNode[] => paneOf(machineNode, "users")?.children ?? [];
+const userAt = (machineNode: SidebarNode | undefined, index: number): SidebarNode | undefined => usersOf(machineNode).at(index);
 /** A login's children; its cutoff chart rows (M.ORCH-T5396) are its lead rows, not among them. */
 const belowChart = (node: SidebarNode | undefined) => node?.children ?? [];
 const kindsOf = (node: SidebarNode | undefined) => node && belowChart(node).map((child) => child.data?.kind);
@@ -112,43 +119,48 @@ void test("only the last spine child is the L elbow", () => {
 void test("every login's last child is + Add with the L elbow, every other a tee; Agents sit off the spine", () => {
   const nodes = sidebarNodes(slice, agents);
   for (const machineNode of nodes) {
-    for (const loginNode of machineNode.children ?? []) {
+    for (const loginNode of usersOf(machineNode)) {
       const spine = spineOf(loginNode);
       assert.equal(spine.at(-1)?.data?.kind, "add", loginNode.key);
       const marks = elbows(loginNode);
       assert.deepEqual(marks, [...marks.slice(0, -1).map(() => "tee"), "last"], loginNode.key);
     }
   }
-  const first = childAt(nodes.at(0), 0);
+  const first = userAt(nodes.at(0), 0);
   assert.deepEqual(kindsOf(first), ["cli", "cli", "add", "agents"]);
   const agentsNode = childAt(first, -1);
   assert.equal(agentsNode?.data?.kind === "agents" ? agentsNode.data.elbow : undefined, "none");
 });
 
-void test("each login leads with its cutoff chart rows, shown open or closed, and keeps its own chevron; the API key has no chart (M.ORCH-T5396, M.ORCH-T5412)", () => {
-  const first = childAt(sidebarNodes(slice, agents).at(0), 0);
+void test("the Pacing pane has a header per person, each with their cutoff chart rows under it open or closed; the API key has none, and a login in Users carries no chart (M.ORCH-T5396, M.ORCH-T5414)", () => {
+  const pc1 = sidebarNodes(slice, agents).at(0);
+  const first = userAt(pc1, 0);
   const of = first?.data?.kind === "login" ? first.data : undefined;
-  const lead = first?.lead ?? [];
+  assert.deepEqual(first?.lead ?? [], []);
   assert.notEqual(first?.chevron, false);
-  assert.ok(!(kindsOf(first) ?? []).some((kind) => kind === "chart"));
+  const header = paneOf(pc1, "pacing")?.children?.at(0);
+  assert.ok(header?.data?.kind === "pacingUser" && header.data.login === of?.login);
+  assert.equal(header.chevron, false);
+  assert.ok(header.disabled);
+  const lead = header.lead ?? [];
   assert.deepEqual(
     lead.map((child) => child.data),
-    Array.from({ length: CHART_ROWS }, (_, i) => ({ kind: "chart", login: of?.login, first: i === 0 })),
+    Array.from({ length: CHART_ROWS }, (_, i) => ({ kind: "chart", login: of.login, first: i === 0 })),
   );
   assert.ok(lead.every((child) => child.disabled));
   const key: SidebarSlice = { machines: [machine("pc9", [login("api-key@mindattic.vault")])] };
-  assert.deepEqual(childAt(sidebarNodes(key).at(0), 0)?.lead ?? [], []);
+  assert.equal(paneOf(sidebarNodes(key).at(0), "pacing"), undefined);
 });
 
 void test("no login shows a General Prompt stand-in any more, only + Add (M.ORCH-T5135)", () => {
   const pc1 = sidebarNodes(slice).at(0);
-  assert.deepEqual(kindsOf(childAt(pc1, 1)), ["add"]);
-  assert.deepEqual(kindsOf(childAt(pc1, 2)), ["add"]);
+  assert.deepEqual(kindsOf(userAt(pc1, 1)), ["add"]);
+  assert.deepEqual(kindsOf(userAt(pc1, 2)), ["add"]);
 });
 
 void test("+ Add is disabled when the login can't add", () => {
   const pc1 = sidebarNodes(slice).at(0);
-  const addOf = (index: number) => childAt(pc1, index)?.children?.find((child) => child.data?.kind === "add");
+  const addOf = (index: number) => userAt(pc1, index)?.children?.find((child) => child.data?.kind === "add");
   assert.equal(addOf(0)?.disabled, false);
   assert.equal(addOf(2)?.disabled, true);
   const row = addOf(2)?.data;
@@ -157,7 +169,7 @@ void test("+ Add is disabled when the login can't add", () => {
 
 void test("only this machine's logins carry their agents", () => {
   const nodes = sidebarNodes(slice, agents, undefined, undefined, undefined, withPeers);
-  assert.ok(!kindsOf(childAt(nodes.at(1), 0))?.includes("agents"));
+  assert.ok(!kindsOf(userAt(nodes.at(1), 0))?.includes("agents"));
 });
 
 void test("expansion comes from the slice and a chevron becomes cmd.sidebar.setExpanded calls", () => {
@@ -225,7 +237,7 @@ void test("another node is its own section with its logins, their CLIs and + Add
   const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers)[1];
   assert.ok(peer);
   assert.equal(peer.label, "PC2");
-  const logins = peer.children ?? [];
+  const logins = usersOf(peer);
   assert.deepEqual(
     logins.map((n) => n.label),
     ["a", "l", "o"],
@@ -239,7 +251,7 @@ void test("another node is its own section with its logins, their CLIs and + Add
 void test("another node's + Add is disabled while that login is locked or signed out there, and no General Prompt stands in", () => {
   const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, undefined, withPeers)[1];
   assert.ok(peer);
-  const [, locked, off] = peer.children ?? [];
+  const [, locked, off] = usersOf(peer);
   assert.ok(locked && off);
   assert.deepEqual(
     belowChart(locked).map((n) => [n.label, n.disabled]),
@@ -277,7 +289,7 @@ void test("a peer's Stop and open name its gateway and session", () => {
   assert.equal(peerTabId(peer, cli("bare")), "pc2/bare");
 });
 
-// Resources (M.ORCH-T5117): inside this machine's listing, after its logins, a heading then one bar per drive and RAM.
+// Resources (M.ORCH-T5117): this machine's Resources pane (M.ORCH-T5414), one bar per drive and RAM.
 const statsHere = {
   drives: [{ root: "C:\\", freeGb: 120, usedPercent: 60 }],
   ramFreeGb: 9.4,
@@ -285,18 +297,17 @@ const statsHere = {
   nodes: [],
 } as unknown as Parameters<typeof sidebarNodes>[4];
 
-void test("this machine's listing ends with Resources: its heading, then one block of a bar for each drive and RAM", () => {
+void test("this machine's Resources pane is one block of a bar for each drive and RAM (M.ORCH-T5414)", () => {
   const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
   assert.ok(here);
-  const kinds = (here.children ?? []).map((n) => n.data?.kind);
+  const block = paneOf(here, "resources")?.children ?? [];
   // Two bars fit one row since they're clustered (M.ORCH-T5242); no capacity lines follow them (M.ORCH-T5388).
-  const at = kinds.indexOf("resources");
-  assert.ok(at >= 0);
-  const block = (here.children ?? []).slice(at);
-  assert.deepEqual(kinds.slice(at, at + 2), ["resources", "resource"]);
-  assert.ok(!kinds.includes("capacity"));
+  assert.deepEqual(
+    block.map((n) => n.data?.kind),
+    ["resource"],
+  );
   assert.ok(block.every((n) => n.disabled === true));
-  const barsRow = block[1];
+  const barsRow = block[0];
   assert.ok(barsRow?.data?.kind === "resource");
   assert.deepEqual(
     barsRow.data.bars.map((bar) => bar.label),
@@ -307,10 +318,10 @@ void test("this machine's listing ends with Resources: its heading, then one blo
 void test("with no host stats there are no Resources rows, and a peer's section has none while the mesh has no reading of it (M.ORCH-T5329)", () => {
   const [here] = sidebarNodes(twoNodes);
   assert.ok(here);
-  assert.ok(!(here.children ?? []).some((n) => n.data?.kind === "resources"));
+  assert.equal(paneOf(here, "resources"), undefined);
   const peer = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere, withPeers)[1];
   assert.ok(peer);
-  assert.ok(!(peer.children ?? []).some((n) => n.data?.kind === "resources" || n.data?.kind === "resource"));
+  assert.equal(paneOf(peer, "resources"), undefined);
 });
 
 void test("a person's CLIs list pinned first, then waiting on you when asked (M.ORCH-T5129)", () => {
@@ -318,7 +329,7 @@ void test("a person's CLIs list pinned first, then waiting on you when asked (M.
     machines: [machine("pc9", [login("r@example.com", { clis: [cli("A"), cli("B", "asking"), cli("C")] })])],
   };
   const titles = (options: Parameters<typeof sidebarNodes>[5]) =>
-    (sidebarNodes(ordered, undefined, undefined, undefined, undefined, options)[0]?.children?.[0]?.children ?? [])
+    (usersOf(sidebarNodes(ordered, undefined, undefined, undefined, undefined, options)[0])[0]?.children ?? [])
       .filter((node) => node.data?.kind === "cli")
       .map((node) => node.label);
   assert.deepEqual(titles({}), ["A", "B", "C"]);
@@ -338,7 +349,7 @@ void test("grouped by repo, this machine's CLIs list under a heading per repo, A
     ],
   };
   const [pc] = sidebarNodes(grouped, undefined, undefined, undefined, undefined, { byRepo: true });
-  const groups = (pc?.children ?? []).filter((node) => node.data?.kind === "repoGroup");
+  const groups = usersOf(pc).filter((node) => node.data?.kind === "repoGroup");
   assert.deepEqual(
     groups.map((group) => group.label),
     ["Docs", "SideBar"],
@@ -357,7 +368,7 @@ void test("grouped by repo, this machine's CLIs list under a heading per repo, A
   );
   // No person rows, no + Add, in the repo view.
   assert.equal(
-    (pc?.children ?? []).some((node) => node.data?.kind === "login"),
+    usersOf(pc).some((node) => node.data?.kind === "login"),
     false,
   );
   assert.deepEqual(repoGroupKeys(sidebarNodes(grouped, undefined, undefined, undefined, undefined, { byRepo: true })), [
@@ -378,4 +389,21 @@ void test("Show only this person keeps just their CLIs on this machine, and ever
   assert.deepEqual(loginsShown(here, "gone@x.com"), [amy, bo]);
   // Another machine is never filtered.
   assert.deepEqual(loginsShown(machine("n2", [amy, bo], { isThis: false }), "bo@x.com"), [amy, bo]);
+});
+
+void test("a machine holds three panes in order, Pacing, Users and Resources, each a group of its own (M.ORCH-T5414)", () => {
+  const [here] = sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere);
+  assert.deepEqual(
+    (here?.children ?? []).map((node) => [node.key, node.label, node.children !== undefined]),
+    [
+      ["pn|pc1|pacing", "Pacing", true],
+      ["pn|pc1|users", "Users", true],
+      ["pn|pc1|resources", "Resources", true],
+    ],
+  );
+  assert.deepEqual(paneKeys(sidebarNodes(twoNodes, undefined, undefined, undefined, statsHere)), [
+    "pn|pc1|pacing",
+    "pn|pc1|users",
+    "pn|pc1|resources",
+  ]);
 });

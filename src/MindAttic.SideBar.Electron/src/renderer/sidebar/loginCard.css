@@ -171,3 +171,12 @@
   color: var(--ma-bad);
   line-height: 1;
 }
+
+/* A machine's pane header (M.ORCH-T5414): Pacing, Users or Resources, its chevron folding the pane away. */
+.orch-sidebar-pane {
+  color: var(--ma-muted);
+  font-size: var(--ma-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

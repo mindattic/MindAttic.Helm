@@ -10,7 +10,7 @@ import { tabDropPlan, treeDropPlan } from "../tabs/drops";
 import { loginOfTab } from "../tabs/tabStrip";
 import { carriesTab, draggedTab, useRunDrop } from "../tabs/useDrops";
 import { bandTone, cardOf } from "./loginCards";
-import { LoginCard } from "./LoginCard";
+import { LoginCard, PacingHeader } from "./LoginCard";
 import { showOnly, useCliPrefs, withPins } from "./cliPrefs";
 import { LeafRow } from "./rows/LeafRow";
 import { MachineRow } from "./rows/MachineRow";
@@ -20,6 +20,7 @@ import {
   expandedKeysOf,
   expansionChanges,
   localExpandedKeys,
+  paneKeys,
   repoGroupKeys,
   peerCliParams,
   peerTabId,
@@ -38,6 +39,18 @@ import {
 /** A login row as a drop target for a CLI tab dragged from the tab strip: the drop moves the CLI to this login. */
 /** Where this machine's fold is kept (M.ORCH-T5251): "1" when its chevron folded it. */
 const THIS_CLOSED_KEY = "orch.thisMachineClosed";
+
+/** The panes folded here (M.ORCH-T5414), kept across restarts: their keys, as JSON. Every pane starts open. */
+const CLOSED_PANES_KEY = "orch.closedPanes";
+
+const closedPanesStored = (): ReadonlySet<string> => {
+  try {
+    const keys: unknown = JSON.parse(globalThis.localStorage.getItem(CLOSED_PANES_KEY) ?? "[]");
+    return new Set(Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : []);
+  } catch {
+    return new Set();
+  }
+};
 
 /** Other machines' sections are shuttered (M.ORCH-T5117); localStorage orch.peers = "on" brings them back. */
 const peersOn = (): boolean => {
@@ -97,11 +110,14 @@ function renderRow(node: TreeNode<SidebarRow>, _state: TreeRowState) {
     case "login":
       return (
         <TabDropZone machine={row.machine} login={row.login}>
-          <LoginCard login={row.login} />
+          {/* Its usage bars live in the Pacing pane (M.ORCH-T5414). */}
+          <LoginCard login={row.login} bars={false} />
         </TabDropZone>
       );
-    case "resources":
-      return <span className="orch-resources__heading">Resources</span>;
+    case "pane":
+      return <span className="orch-sidebar-row orch-sidebar-pane">{row.title}</span>;
+    case "pacingUser":
+      return <PacingHeader login={row.login} />;
     case "repoGroup":
       return (
         <span className="orch-repo-group">
@@ -175,11 +191,15 @@ export function SidebarTree() {
   // Repo groups (M.ORCH-T5129) start open; the ones closed here stay closed.
   const [closedGroups, setClosedGroups] = useState<ReadonlySet<string>>(new Set());
   const groupKeys = useMemo(() => repoGroupKeys(nodes), [nodes]);
+  // Pacing, Users and Resources (M.ORCH-T5414) start open; the ones closed here stay closed across restarts.
+  const [closedPanes, setClosedPanes] = useState(closedPanesStored);
+  const panes = useMemo(() => paneKeys(nodes), [nodes]);
   const expandedKeys = useMemo(() => {
     const keys = expandedKeysOf(slice, localOpen, thisClosed);
     for (const key of groupKeys) if (!closedGroups.has(key)) keys.add(key);
+    for (const key of panes) if (!closedPanes.has(key)) keys.add(key);
     return keys;
-  }, [slice, localOpen, thisClosed, groupKeys, closedGroups]);
+  }, [slice, localOpen, thisClosed, groupKeys, closedGroups, panes, closedPanes]);
   const selectedKeys = useMemo(() => {
     const tabId = route.params.tabId;
     if (!tabId || !slice) return new Set<string>();
@@ -205,6 +225,10 @@ export function SidebarTree() {
       localStorage.setItem(THIS_CLOSED_KEY, closed ? "1" : "0");
     }
     setClosedGroups(new Set(groupKeys.filter((key) => !keys.has(key))));
+    const nowClosed = new Set([...closedPanes].filter((key) => !panes.includes(key)));
+    for (const key of panes) if (!keys.has(key)) nowClosed.add(key);
+    setClosedPanes(nowClosed);
+    localStorage.setItem(CLOSED_PANES_KEY, JSON.stringify([...nowClosed]));
     for (const change of expansionChanges(slice, keys)) void setExpanded.call(change);
   };
 
