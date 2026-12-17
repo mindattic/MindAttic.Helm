@@ -61,6 +61,9 @@ public static class NewCli
     public static IReadOnlyList<CliProviderChoice> Providers(string? settingsPath = null) =>
         [.. LauncherProviders.All(settingsPath).Select(p => new CliProviderChoice(p.Key, p.Name, LauncherProviders.ModelsFor(p)))];
 
+    /// <summary>The Vault's Claude API key (seam), read when a Lite CLI is asked for so a missing one is refused with its reason.</summary>
+    internal static Func<string?> LiteKey { get; set; } = () => OrchestratorKeys.ForCurrentUser().ClaudeKey();
+
     /// <summary>What's wrong with <paramref name="p"/>'s provider, page kind and model, beside its login and repo.</summary>
     public static IEnumerable<string> Problems(NewCliCommand p, IReadOnlyList<CliProviderChoice>? providers = null)
     {
@@ -69,6 +72,7 @@ public static class NewCli
         {
             if (p.Kind == Terminal || p.CommandLine is not null || p.Elevated) yield return "A Lite CLI opens as a chat only.";
             if (!ApiKeyPerson.Is(p.Login)) yield return $"A Lite CLI runs on the API key ({ApiKeyPerson.Email}) only.";
+            else if (string.IsNullOrWhiteSpace(LiteKey())) yield return "A Lite CLI bills the Vault's Claude API key, and none is set: add it in MindAttic.Vault, then start it again.";
         }
         else if (!(providers ?? Providers()).Any(c => c.Key.Equals(provider, StringComparison.OrdinalIgnoreCase)))
             yield return $"Not a provider: \"{provider}\".";

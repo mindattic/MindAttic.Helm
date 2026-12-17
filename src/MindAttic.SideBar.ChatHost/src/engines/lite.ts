@@ -77,6 +77,9 @@ const billingVariable = "MINDATTIC_CLAUDE_BILLING";
 const refusal =
   "The lite engine runs only on the MindAttic.Vault API key (the API key login); this chat's login bills a Claude subscription, so it was refused.";
 
+const noKey =
+  "The lite engine has no API key: the MindAttic.Vault Claude key is missing or empty. Add it in MindAttic.Vault (Keys, or LLM providers.json claude apiKey), then start the CliLite again.";
+
 /** The SDK message envelope every engine message shares. */
 const envelope = (sessionId: string) => ({ uuid: randomUUID(), session_id: sessionId, parent_tool_use_id: null });
 
@@ -114,6 +117,7 @@ class LiteQuery implements ChatQuery {
   readonly #prompt: AsyncIterable<SDKUserMessage>;
   readonly #cwd: string;
   readonly #key: string | null;
+  readonly #refusal: string;
   readonly #session: string;
   readonly #history: MessageParam[];
   readonly #limits: LiteLimits;
@@ -133,6 +137,7 @@ class LiteQuery implements ChatQuery {
     const env = options.env ?? {};
     const key = env.ANTHROPIC_API_KEY;
     this.#key = env[billingVariable] === apiBilling && key !== undefined && key !== "" ? key : null;
+    this.#refusal = env[billingVariable] === apiBilling ? noKey : refusal;
     this.#model = options.model ?? liteDefaultModel;
     this.#mode = options.permissionMode;
     this.#session = options.resume ?? randomUUID();
@@ -192,7 +197,7 @@ class LiteQuery implements ChatQuery {
   async *#turn(message: SDKUserMessage): AsyncGenerator<SDKMessage> {
     const began = Date.now();
     if (this.#key === null) {
-      yield this.#result(began, undefined, 0, refusal);
+      yield this.#result(began, undefined, 0, this.#refusal);
       return;
     }
     const start = this.#history.length;

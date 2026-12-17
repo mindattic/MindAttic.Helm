@@ -55,9 +55,14 @@ export function useNewCliLite(): (login: string, repo?: string) => Promise<boole
     if (!repo) return false;
     if (given === undefined) localStorage.setItem(LAST_REPO_KEY, repo);
     const before = chatIdsOn(chats ?? [], login);
-    const ok = (await start.call({ login, repo, provider: liteProvider, kind: "chat" })) === true;
-    if (!ok) toast({ kind: "warning", title: "CliLite not started", message: `${repo} didn't open as a CliLite; the log says why.` });
-    else if (given === undefined) setPending({ login, before });
+    let ok = false;
+    try {
+      ok = (await start.call({ login, repo, provider: liteProvider, kind: "chat" })) === true;
+      if (!ok) toast({ kind: "warning", title: "CliLite not started", message: `${repo} didn't open as a CliLite; the log says why.` });
+      else if (given === undefined) setPending({ login, before });
+    } catch (error) {
+      toast({ kind: "error", title: "CliLite not started", message: error instanceof Error ? error.message : String(error) });
+    }
     return ok;
   };
 }
