@@ -157,17 +157,11 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(0, 3600)]
     public int MaxAgentDelaySeconds { get; set; } = 300;
 
-    /// <summary>The login's 5-hour use under which no tool call is held (M.ORCH-T2943).</summary>
-    [Setting("Agent holds start at (%)", Group = "Pacing", Order = 9,
-        Help = "The login's 5-hour use under which no tool call is held, however fast it burns (M.ORCH-T2943). From here to the 5-hour stop the hold grows by the ramp exponent, starting tiny and full near the cutoff.")]
-    [SettingRange(0, 97)]
-    public double ThrottleStartPercent { get; set; } = 50;
-
-    /// <summary>How the per-call hold grows from its start line to the 5-hour stop (M.ORCH-T2943).</summary>
-    [Setting("Agent hold ramp exponent", Group = "Pacing", Order = 9,
-        Help = "How the per-call hold grows from its start line to the 5-hour stop (M.ORCH-T2943): the hold is scaled by the share of that stretch used, raised to this. 1 is a straight ramp; higher holds back later and harder near the cutoff.")]
-    [SettingRange(0.5, 4)]
-    public double ThrottleRampExponent { get; set; } = 2.0;
+    /// <summary>The projection at the reset past which running agents are held between tool calls (M.ORCH-T5422).</summary>
+    [Setting("Drag ceiling (% at reset)", Group = "Pacing", Order = 9,
+        Help = "While a login's 5-hour window is on course past this percent at its reset, running agents wait between tool calls just long enough to land it here, using as much of the window as they may; a window on course under it is never slowed (M.ORCH-T5422). The 5-hour stop still refuses every call once reached.")]
+    [SettingRange(1, 100)]
+    public double DragCeilingPercent { get; set; } = OrchestratorSettings.DefaultDragCeilingPercent;
 
     /// <summary>The points of the 5-hour window one more subagent is assumed to spend before the stop can reach it.</summary>
     [Setting("Subagent headroom (% of window)", Group = "Pacing", Order = 10,
@@ -2988,8 +2982,7 @@ public sealed class OrchestratorVaultSettings
         ProviderCapPercent = s.ProviderCapPercent,
         PaceCurveK = s.PaceCurveK,
         MaxAgentDelaySeconds = s.MaxAgentDelaySeconds,
-        ThrottleStartPercent = s.ThrottleStartPercent,
-        ThrottleRampExponent = s.ThrottleRampExponent,
+        DragCeilingPercent = s.DragCeilingPercent,
         HeadroomPerSubagentPercent = s.HeadroomPerSubagentPercent,
         WindDownPercent = s.WindDownPercent,
         BurstMarginFromPercent = s.BurstMarginFromPercent,
@@ -3506,8 +3499,7 @@ public sealed class OrchestratorVaultSettings
         ProviderCapPercent = ProviderCapPercent,
         PaceCurveK = PaceCurveK,
         MaxAgentDelaySeconds = MaxAgentDelaySeconds,
-        ThrottleStartPercent = ThrottleStartPercent,
-        ThrottleRampExponent = ThrottleRampExponent,
+        DragCeilingPercent = DragCeilingPercent,
         HeadroomPerSubagentPercent = HeadroomPerSubagentPercent,
         WindDownPercent = WindDownPercent,
         BurstMarginFromPercent = BurstMarginFromPercent,

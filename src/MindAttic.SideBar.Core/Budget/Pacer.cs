@@ -57,14 +57,17 @@ public sealed record Pace(
     /// <summary>Seconds running agents wait before each tool call so the burn lasts until the reset; 0 runs them free.</summary>
     public double AgentDelaySeconds { get; init; }
 
-    /// <summary>The login's 5-hour use <see cref="AgentDelaySeconds"/> was ramped by (M.ORCH-T2943); null with no 5-hour window.</summary>
-    public double? HoldUsedPercent { get; init; }
+    /// <summary>Where the login's 5-hour window lands at its reset at the unheld burn (M.ORCH-T5422), the figure the drag goes by;
+    /// null with no 5-hour window.</summary>
+    public double? HoldProjectedPercent { get; init; }
 
-    /// <summary>The 5-hour use under which no tool call is held (<see cref="OrchestratorSettings.ThrottleStartPercent"/>).</summary>
-    public double HoldStartPercent { get; init; }
+    /// <summary>The projection at the reset over which tool calls are held (<see cref="OrchestratorSettings.DragCeilingPercent"/>).</summary>
+    public double DragCeilingPercent { get; init; }
 
-    /// <summary>Why tool calls are held, for the hold's text: "(72% used; holds start at 50%)"; empty with no 5-hour use.</summary>
-    public string HoldReason => HoldUsedPercent is { } used ? $" ({used:0}% used; holds start at {HoldStartPercent:0.#}%)" : "";
+    /// <summary>Why tool calls are held, for the hold's text: "(on course for 112% at the reset, over the 100% ceiling)"; empty with
+    /// no 5-hour window.</summary>
+    public string HoldReason => HoldProjectedPercent is { } projected
+        ? $" (on course for {projected:0}% at the reset, over the {DragCeilingPercent:0.#}% ceiling)" : "";
 
     /// <summary>How many subagents may run at once across every CLI right now (the gate holds a new one past it);
     /// null when unpaced, so nothing is held.</summary>
@@ -284,8 +287,8 @@ public static class Pacer
                 $"Past the {spent.Name} limit until {Clock(spent.ResetUtc, nowUtc)}.",
                 $"Past the {spent.Name} limit until {Clock(spent.ResetUtc, nowUtc)}. Finish the current step and stop at a clean point.")
             {
-                AgentDelaySeconds = AgentDelay(b.ControlFreshPerHour, 0, recentDelaySeconds, StopPercentOf(b), s),
-                HoldUsedPercent = StopPercentOf(b), HoldStartPercent = s.ThrottleStartPercent,
+                AgentDelaySeconds = AgentDelay(b.ControlFreshPerHour, 0, recentDelaySeconds, s),
+                HoldProjectedPercent = StopPercentOf(b), DragCeilingPercent = DragCeiling(s),
                 SubagentAllowance = 0, Subagents = subagents, Stop = true,
             };
 
@@ -331,9 +334,16 @@ public static class Pacer
                 ? $"Coasting: the {gov.Name} window is ahead of its front-loaded curve; held until the curve catches up (resets {Clock(gov.ResetUtc, nowUtc)})."
                 : $"Coasting: {rates}; not even one more session fits.",
         };
+        // The drag (M.ORCH-T5422, owner 2026-12-17): idle time between tool calls only while the 5-hour window is on course past the
+        // ceiling at its reset, sized to land it on the ceiling, so a window on course under it runs free and one over it uses all it may.
         var used = StopPercentOf(b);
-        var delay = AgentDelay(b.ControlFreshPerHour, sustainable, recentDelaySeconds, used, s);
-        var holdReason = $" ({used:0}% used; holds start at {s.ThrottleStartPercent:0.#}%)";
+        var five = windows[0];
+        var hoursLeft = Math.Max((five.ResetUtc - nowUtc).TotalHours, 1.0 / 60);
+        var measured = Math.Max(b.RecentFreshPerHour, b.ControlFreshPerHour);
+        var ceiling = DragCeiling(s);
+        var projected = ProjectedPercent(used, Unheld(measured, recentDelaySeconds, s), five.Limit, hoursLeft);
+        var delay = AgentDelay(measured, CeilingRate(five.Limit, used, ceiling, hoursLeft), recentDelaySeconds, s);
+        var holdReason = $" (on course for {projected:0}% at the reset, over the {ceiling:0.#}% ceiling)";
         var agentNote = $"Usage is running ahead of the {gov.Name} limit (resets {Clock(gov.ResetUtc, nowUtc)}); the orchestrator is stretching it" +
                         (delay > 0 ? $" by holding each tool call about {delay:0.#}s{holdReason}" : "") +
                         ". Keep working normally; the subagent allowance says how many subagents may run at once.";
@@ -346,7 +356,7 @@ public static class Pacer
         var allowance = atTarget ? 0 : SubagentAllowance(sustainable, demand, perSession, subagents, s.MaxSubagents);
         return new Pace(mode, cap, sustainable, recent, perSession, gov.Name, gov.ResetUtc, note, agentNote)
         {
-            RoomTokens = room, AgentDelaySeconds = delay, HoldUsedPercent = used, HoldStartPercent = s.ThrottleStartPercent,
+            RoomTokens = room, AgentDelaySeconds = delay, HoldProjectedPercent = projected, DragCeilingPercent = ceiling,
             SubagentAllowance = allowance, Subagents = subagents,
             SpareSessions = SpareSessions(sustainable, demand, perSession),
             Stop = atTarget,
@@ -562,7 +572,7 @@ public static class Pacer
         // In week-points an hour: what's left to the target over the hours left, against the week's own recent burn.
         var sustainable = Math.Max(0, u.TargetPercent - u.NowPercent) / Math.Max(1.0 / 60, (u.EndUtc - u.NowUtc).TotalHours);
         // The week's own pace line is this hold's start, not the 5-hour ramp.
-        var hold = Math.Max(pace.AgentDelaySeconds, AgentDelay(Math.Max(0, u.PercentPerHour), sustainable, recentDelaySeconds, null, s));
+        var hold = Math.Max(pace.AgentDelaySeconds, AgentDelay(Math.Max(0, u.PercentPerHour), sustainable, recentDelaySeconds, s));
         // Beside a 5-hour pace the stricter governs: the allowance only ever lowered (one already at 0 stays 0).
         var allowance = bindsPercent is not null && pace.SubagentAllowance is { } own ? Math.Min(own, slowed) : slowed;
         var governs = bindsPercent is null || pace.SubagentAllowance is not { } before || allowance < before || hold > pace.AgentDelaySeconds;
@@ -743,34 +753,34 @@ public static class Pacer
     /// already reflects the delay agents were under, so the demand they'd burn unheld is estimated first
     /// (a step of <see cref="StepSeconds"/> plus the wait burns what <see cref="StepSeconds"/> alone
     /// would); judging the held rate instead would release the hold the moment it worked, and oscillate.
-    /// Zero as soon as that demand fits, and while the login's 5-hour use is under
-    /// <see cref="OrchestratorSettings.ThrottleStartPercent"/>; from there it is scaled by <see cref="HoldRamp"/> (M.ORCH-T2943).
+    /// Zero as soon as that demand fits. <see cref="Compute"/> hands it the rate that lands the 5-hour window on
+    /// <see cref="OrchestratorSettings.DragCeilingPercent"/> at its reset (<see cref="CeilingRate"/>), so it holds only while the
+    /// window is on course past the ceiling and eases off as it falls back (M.ORCH-T5422, replacing M.ORCH-T2943's use ramp).
     /// </summary>
-    /// <param name="usedPercent">The login's 5-hour use; null with no 5-hour window, which holds unramped.</param>
-    public static double AgentDelay(double recent, double sustainable, double recentDelaySeconds, double? usedPercent, OrchestratorSettings s)
+    public static double AgentDelay(double recent, double sustainable, double recentDelaySeconds, OrchestratorSettings s)
     {
         var max = Math.Max(0, s.MaxAgentDelaySeconds);
         if (!s.ThrottleAgents || max == 0) return 0;
-        var ramp = usedPercent is { } used ? HoldRamp(used, s) : 1;
-        if (ramp <= 0) return 0;
-        if (sustainable <= 0) return recent > 0 ? max * ramp : 0;
+        if (sustainable <= 0) return recent > 0 ? max : 0;
         var demand = Unheld(recent, recentDelaySeconds, s);
         if (demand <= sustainable) return 0;
-        return Math.Round(Math.Min(max, StepOf(s) * (demand / sustainable - 1))) * ramp;
+        return Math.Min(max, StepOf(s) * (demand / sustainable - 1));
     }
 
-    /// <summary>The share of the per-call hold that applies at <paramref name="usedPercent"/> of the 5-hour window (M.ORCH-T2943): 0
-    /// under <see cref="OrchestratorSettings.ThrottleStartPercent"/>, ((used - start) / (target - start)) ^
-    /// <see cref="OrchestratorSettings.ThrottleRampExponent"/> up to <see cref="OrchestratorSettings.PaceTargetPercent"/>, 1 from there.</summary>
-    internal static double HoldRamp(double usedPercent, OrchestratorSettings s)
-    {
-        var start = double.IsFinite(s.ThrottleStartPercent) ? Math.Clamp(s.ThrottleStartPercent, 0, 97) : 50;
-        var target = (double)Math.Clamp(s.PaceTargetPercent, 1, 100);
-        if (usedPercent < start) return 0;
-        if (target <= start) return 1;
-        var exponent = double.IsFinite(s.ThrottleRampExponent) ? Math.Clamp(s.ThrottleRampExponent, 0.5, 4) : 2;
-        return Math.Clamp(Math.Pow(Math.Clamp((usedPercent - start) / (target - start), 0, 1), exponent), 0, 1);
-    }
+    /// <summary>The projection ceiling the drag holds a window to (<see cref="OrchestratorSettings.DragCeilingPercent"/>), kept to 1-100.
+    /// The hard stop at <see cref="OrchestratorSettings.PaceTargetPercent"/> still refuses every call once reached, whatever the ceiling.</summary>
+    public static double DragCeiling(OrchestratorSettings s) =>
+        double.IsFinite(s.DragCeilingPercent) ? Math.Clamp(s.DragCeilingPercent, 1, 100) : OrchestratorSettings.DefaultDragCeilingPercent;
+
+    /// <summary>Where a window at <paramref name="usedPercent"/> lands at its reset, <paramref name="hoursLeft"/> away, at
+    /// <paramref name="perHour"/> tokens an hour against <paramref name="limit"/>: the chart's estimate, at full precision.</summary>
+    internal static double ProjectedPercent(double usedPercent, double perHour, double limit, double hoursLeft) =>
+        limit > 0 ? usedPercent + perHour / limit * 100 * Math.Max(0, hoursLeft) : usedPercent;
+
+    /// <summary>The tokens an hour that land a window at <paramref name="usedPercent"/> on <paramref name="ceilingPercent"/> at its
+    /// reset: a burn over it projects past the ceiling (<see cref="ProjectedPercent"/>), one under it doesn't. 0 at or past the ceiling.</summary>
+    internal static double CeilingRate(double limit, double usedPercent, double ceilingPercent, double hoursLeft) =>
+        Math.Max(0, ceilingPercent - usedPercent) / 100 * limit / Math.Max(hoursLeft, 1.0 / 60);
 
     /// <summary>
     /// Your usual burn for one session while it's working: the median uncached tokens per hour over

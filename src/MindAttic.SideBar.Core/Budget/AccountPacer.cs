@@ -179,14 +179,14 @@ public sealed class AccountPacer
     /// window (owner 2026-12-08, hard rule): a weekly stop stands.</summary>
     internal static Pace LiftFiveHourStop(Pace pace) =>
         pace is { Stop: true, StopKind: null } && pace.Governing != "weekly"
-            ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldUsedPercent = null, AgentDelaySeconds = 0,
+            ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldProjectedPercent = null, AgentDelaySeconds = 0,
                 Note = "No 5-hour window on this plan (Ultra): only the week is paced.", AgentNote = "" }
             : pace;
 
     /// <summary>A window's stop lifted for a login let run into the usage credits (M.ORCH-T5368); a lock or a borrowed sign-in stands.</summary>
     internal static Pace LiftForUsageCredits(Pace pace, UsageCreditOptIn credit) =>
         pace is { Stop: true, StopKind: null }
-            ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldUsedPercent = null, AgentDelaySeconds = 0,
+            ? pace with { Stop = false, Governing = null, ResetUtc = null, HoldProjectedPercent = null, AgentDelaySeconds = 0,
                 Note = UsageCreditOptIns.Note(credit), AgentNote = "" }
             : pace with { Note = $"{pace.Note} {UsageCreditOptIns.Note(credit)}" };
 

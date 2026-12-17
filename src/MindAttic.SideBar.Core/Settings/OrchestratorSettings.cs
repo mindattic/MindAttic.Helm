@@ -282,16 +282,14 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int MaxAgentDelaySeconds { get; init; } = 300;
 
-    /// <summary>The login's 5-hour use under which no tool call is held, whatever the burn (M.ORCH-T2943: held 3-45s at 28% used).
-    /// From here to <see cref="PaceTargetPercent"/> the hold <see cref="Budget.Pacer.AgentDelay"/> works out grows by
-    /// <see cref="ThrottleRampExponent"/>, so it starts tiny and is full near the cutoff.</summary>
+    /// <summary>The projection ceiling (M.ORCH-T5422, owner 2026-12-17): while a login's 5-hour window is on course past this percent
+    /// at its reset, running agents wait between tool calls (<see cref="Budget.Pacer.AgentDelay"/>, up to <see cref="MaxAgentDelaySeconds"/>)
+    /// just enough to land it here, and run free once it's back under. <see cref="PaceTargetPercent"/> stays the hard stop.</summary>
     [MeshShared]
-    public double ThrottleStartPercent { get; init; } = 50;
+    public double DragCeilingPercent { get; init; } = DefaultDragCeilingPercent;
 
-    /// <summary>How the per-call hold grows from <see cref="ThrottleStartPercent"/> to <see cref="PaceTargetPercent"/> (M.ORCH-T2943):
-    /// the hold is scaled by the share of that stretch used, raised to this; 1 is a straight ramp, higher holds back later.</summary>
-    [MeshShared]
-    public double ThrottleRampExponent { get; init; } = 2.0;
+    /// <summary>The default <see cref="DragCeilingPercent"/>.</summary>
+    public const double DefaultDragCeilingPercent = 100;
 
     /// <summary>The most subagents that may run at once across every CLI, however much room the pace has; under it,
     /// the allowance is worked out live from the pace (<see cref="Budget.Pace.SubagentAllowance"/>).</summary>
