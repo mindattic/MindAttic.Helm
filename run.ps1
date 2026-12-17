@@ -504,13 +504,27 @@ function Copy-Published([string]$from, [string]$to) {
         foreach ($m in $moved) { try { Move-Item -LiteralPath $m[1] -Destination $m[0] -ErrorAction Stop } catch { } }
         throw
     }
-    # Pass 2: copy everything in. A file that fails to copy after being moved aside is put back; its name is never left empty.
+    # Pass 2: copy everything in. A hook or a new 'orchestrator attach' can load a file pass 1 found free before it is copied
+    # over (M.ORCH-T5409), so a file that won't take the copy is renamed aside then and copied again, a few times. A file
+    # that still fails to copy after being moved aside is put back; its name is never left empty.
     foreach ($p in $pairs) {
         New-Item -ItemType Directory -Force (Split-Path $p.Target) | Out-Null
-        try { Copy-Item -LiteralPath $p.Source -Destination $p.Target -Force -ErrorAction Stop }
-        catch {
-            foreach ($m in $moved) { if ($m[0] -eq $p.Target -and -not (Test-Path -LiteralPath $m[0])) { try { Move-Item -LiteralPath $m[1] -Destination $m[0] -ErrorAction Stop } catch { } } }
-            throw
+        for ($try = 1; ; $try++) {
+            try { Copy-Item -LiteralPath $p.Source -Destination $p.Target -Force -ErrorAction Stop; break }
+            catch {
+                if ($try -lt 4) {
+                    try {
+                        if (Test-Path -LiteralPath $p.Target) {
+                            $aside = $p.Target + '.old-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+                            Rename-Item -LiteralPath $p.Target -NewName (Split-Path $aside -Leaf) -ErrorAction Stop
+                            [void]$moved.Add(@($p.Target, $aside))
+                        }
+                    } catch { Start-Sleep -Milliseconds (250 * $try) }
+                    continue
+                }
+                foreach ($m in $moved) { if ($m[0] -eq $p.Target -and -not (Test-Path -LiteralPath $m[0])) { try { Move-Item -LiteralPath $m[1] -Destination $m[0] -ErrorAction Stop } catch { } } }
+                throw
+            }
         }
     }
     # Pass 3: the folder ends up the new build alone (M.ORCH-T2744): a file the new build no longer has is deleted, or renamed
