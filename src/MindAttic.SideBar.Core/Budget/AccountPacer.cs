@@ -384,6 +384,8 @@ public sealed class AccountPacer
         // login starts nothing new while the work in flight finishes (M.ORCH-T4542).
         pace = Pacer.WeeklySessions(pace, weekly, active);
         pace = Pacer.WeeklyWindDown(pace, weekly, active, settings);
+        // From the pace guards' start line the login works single-threaded: no new subagents (M.ORCH-T5420).
+        pace = Pacer.SingleThread(pace, paceBudget, settings);
         // The room under the stop limits a burst of new subagents (M.ORCH-T959): they spend past the stop while it waits for a tool call.
         pace = Pacer.CapByStopHeadroom(pace, fiveHourPercent, Pacer.StopPercent(settings), settings);
         // The cluster's allowance split between the machines running this login by demand, the same on every peer; or, with the

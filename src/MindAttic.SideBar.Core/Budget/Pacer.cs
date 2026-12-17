@@ -129,6 +129,10 @@ public sealed record Pace(
     /// <summary>The pace guards are dormant: full speed, nothing held, no agent asked to conserve.</summary>
     public bool GuardsDormant => DormantPercent is not null;
 
+    /// <summary>The higher of the login's 5-hour and weekly use when <see cref="Pacer.SingleThread"/> stopped new subagents for being at
+    /// or past <see cref="GuardStartPercent"/> (M.ORCH-T5420); null when it didn't.</summary>
+    public double? SingleThreadPercent { get; init; }
+
     /// <summary>The window is at its target or a limit: nothing more may be spent before the reset. The pace gate then
     /// refuses tool calls (every CLI, /pacing off included) rather than letting a held call through, so usage never
     /// passes the limit, whatever the hold settings.</summary>
@@ -170,6 +174,9 @@ public sealed record Pace(
             $"{used:0}%, under the {GuardStartPercent:0}% line where pacing starts, so run at full speed: a subagent on every ticket you've claimed " +
             "or been handed, and parallel subagents for independent pieces." +
             (AgentDelaySeconds > 0 ? $" Tool calls are still held about {AgentDelaySeconds:0.#}s each{HoldReason}: the burn is outpacing the curve even this early." : ""),
+        _ when SingleThreadPercent is { } single => $"Subagents: none new ({Subagents} running). Usage is at {single:0}%, past the " +
+            $"{GuardStartPercent:0}% line where pacing starts, so work single-threaded: do the next step yourself instead of handing it to a " +
+            "subagent, and let the running ones finish.",
         0 => $"Subagents: none new right now ({Note}). Finish with the {Subagents} running; a new one waits until there's room.",
         var a when CoolOffPercent is { } hot => $"Subagents: {a} at once across all agents ({Subagents} running now). Cooling off: this login's " +
             $"{CoolOffClis} CLIs together are on course to end the 5-hour window near {hot:0}%, past its {TargetPercent:0}% pace line, so new " +
@@ -673,6 +680,26 @@ public static class Pacer
             CoolOffPercent = null, CoolOffClis = 0, UnderTargetPercent = null,
             DormantPercent = used, GuardStartPercent = line,
             Note = $"Full speed: the 5-hour window is at {five:0.#}% and the week at {week:0.#}%, under the {line:0.#}% line where pacing starts.",
+        };
+    }
+
+    /// <summary>
+    /// Single-threaded from the pace guards' start line (M.ORCH-T5420, owner 2026-12-17): once the login's 5-hour use
+    /// (<see cref="StopPercentOf"/>) or its weekly use reaches <see cref="OrchestratorSettings.PaceGuardStartPercent"/>, its CLIs start
+    /// no new subagents; the ones running finish and are never cut. Sessions are left as the pace has them. Left as it is while the
+    /// guards are dormant, unpaced, at the stop, and for a peak-relative window, which has no real percent.
+    /// </summary>
+    public static Pace SingleThread(Pace pace, BudgetStatus b, OrchestratorSettings s)
+    {
+        if (pace is not { IsPaced: true, Stop: false, GuardsDormant: false } || b.BlockLimitIsPeak) return pace;
+        var line = Math.Clamp(s.PaceGuardStartPercent, 0, 100);
+        var used = Math.Max(StopPercentOf(b), b.WeeklyPercent ?? 0);
+        if (used < line) return pace;
+        return pace with
+        {
+            SubagentAllowance = Math.Min(pace.SubagentAllowance ?? pace.Subagents, pace.Subagents),
+            UnderTargetPercent = null,
+            SingleThreadPercent = used, GuardStartPercent = line,
         };
     }
 

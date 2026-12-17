@@ -124,7 +124,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>A login's 5-hour or weekly use under which no pace guard is considered: no pace holds, no subagent allowance cap, no cool-off.</summary>
     [Setting("Pace guards start at (% used)", Group = "Pacing", Order = 2,
-        Help = "A login's 5-hour or weekly use under which no pace guard is considered: no pace holds, no subagent allowance cap, no cool-off. Work runs full speed until either window reaches it.")]
+        Help = "A login's 5-hour or weekly use under which no pace guard is considered: no pace holds, no subagent allowance cap, no cool-off. Work runs full speed until either window reaches it; from there the login works single-threaded, starting no new subagents while the running ones finish.")]
     [SettingRange(0, 100)]
     public double PaceGuardStartPercent { get; set; } = OrchestratorSettings.DefaultPaceGuardStartPercent;
 

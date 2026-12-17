@@ -537,6 +537,8 @@ public sealed class StatusAggregator(OrchestratorOptions options, JsonStore? sto
                 pace = Pacer.WeeklyPace(pace, weeklyUtilization, rateLimitFile?.AgentDelay(now) ?? 0, settings.MaxSubagents, paceSettings);
             pace = Pacer.WeeklySessions(pace, weeklyUtilization, active);
             pace = Pacer.WeeklyWindDown(pace, weeklyUtilization, active, paceSettings);
+            // From the pace guards' start line the login works single-threaded: no new subagents (M.ORCH-T5420).
+            pace = Pacer.SingleThread(pace, paceBudget, paceSettings);
             // The room under the stop limits a burst of new subagents (M.ORCH-T959): they spend past the stop while it waits for a tool call.
             pace = Pacer.CapByStopHeadroom(pace, noFiveHour ? null : ReportedUsage.Usable(reported?.FiveHour, now)?.Percent, Pacer.StopPercent(paceSettings), paceSettings);
             // No window's stop holds it while it may spend the usage credits (M.ORCH-T5368); a lock still does, just below.
