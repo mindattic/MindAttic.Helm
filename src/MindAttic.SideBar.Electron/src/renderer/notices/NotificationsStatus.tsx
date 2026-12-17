@@ -128,6 +128,7 @@ function useToastBridge(): void {
       message: event.text,
       kind: toastKindOf(event.kind),
       actions,
+      copyable: true,
       ...(duration ? { duration } : {}),
     });
   });
