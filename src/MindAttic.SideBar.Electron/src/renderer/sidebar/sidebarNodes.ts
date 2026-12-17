@@ -4,6 +4,7 @@ import type contract from "@mindattic/orchestrator-contract";
 import { chatsOn, isApiKey, type ChatRow } from "../dialogs/newCli";
 import type { TabsSlice } from "../tabs/tabStrip";
 import { orderClis } from "./cliPrefs";
+import type { QuicksaveHandoff } from "./QuicksavesPanel";
 
 /** UiHost's `sidebar` state: machines > logins > CLIs, this node first (Core's SidebarModel). */
 export type SidebarSlice = StateOf<typeof contract, "sidebar">;
@@ -148,6 +149,8 @@ export type SidebarRow =
   // M.ORCH-T5414: one of a machine's three collapsible panes, Pacing, Users and Resources.
   | { readonly kind: "pane"; readonly machine: SidebarMachine; readonly pane: SidebarPane; readonly title: string }
   // M.ORCH-T5414: a person's header in the Pacing pane: their name and usage bars, their cutoff chart under it.
+  // M.ORCH-T5419: a pending /quicksave handoff in the Quicksaves pane.
+  | { readonly kind: "quicksave"; readonly handoff: QuicksaveHandoff }
   | { readonly kind: "pacingUser"; readonly machine: SidebarMachine; readonly login: SidebarLogin }
   // M.ORCH-T5129: grouped by repo, this machine's CLIs list under a heading per repo.
   | { readonly kind: "repoGroup"; readonly machine: SidebarMachine; readonly repo: string; readonly count: number }
@@ -159,12 +162,13 @@ export type SidebarNode = TreeNode<SidebarRow>;
 
 /** A machine's panes (M.ORCH-T5414), in the order they show (M.ORCH-T5415): the people and their CLIs, the machine's drives
  * and RAM, then every person's cutoff chart together. */
-export type SidebarPane = "pacing" | "users" | "resources";
+export type SidebarPane = "pacing" | "users" | "resources" | "quicksaves";
 
 export const PANES: readonly { readonly pane: SidebarPane; readonly title: string }[] = [
   { pane: "users", title: "Users" },
   { pane: "resources", title: "Resources" },
   { pane: "pacing", title: "Pacing" },
+  { pane: "quicksaves", title: "Quicksaves" },
 ];
 
 /** The node keys: one per machine, login, CLI, chat and leaf; a CLI's key carries its tab id, a chat's its chat id. */
@@ -179,6 +183,7 @@ export const sidebarKeys = {
   agents: (machine: SidebarMachine, login: SidebarLogin) => `g|${machine.nodeId}|${login.email}`,
   chart: (machine: SidebarMachine, login: SidebarLogin, row: number) => `ch|${machine.nodeId}|${login.email}|${String(row)}`,
   agent: (machine: SidebarMachine, agent: AgentEntry) => `x|${machine.nodeId}|${agent.id}`,
+  quicksave: (machine: SidebarMachine, code: string) => `qs|${machine.nodeId}|${code}`,
   pane: (machine: SidebarMachine, pane: SidebarPane) => `pn|${machine.nodeId}|${pane}`,
   pacingUser: (machine: SidebarMachine, login: SidebarLogin) => `pu|${machine.nodeId}|${login.email}`,
   repoGroup: (machine: SidebarMachine, repo: string) => `rg|${machine.nodeId}|${repo.toLowerCase()}`,
@@ -368,6 +373,8 @@ export interface SidebarOptions {
   readonly byRepo?: boolean;
   /** Only this person's CLIs on this machine (lower-case email); everyone when null or when they aren't listed. */
   readonly onlyLogin?: string | null;
+  /** This machine's pending quicksave handoffs, the Quicksaves pane's rows (M.ORCH-T5419); no pane while none. */
+  readonly quicksaves?: readonly QuicksaveHandoff[];
   /** A login's plan as its sign-in names it (the logins slice's billing), for the Resources' account kinds (M.ORCH-T4992). */
   readonly planOf?: (email: string) => string | null | undefined;
 }
@@ -443,7 +450,7 @@ export function sidebarNodes(
       // Each machine reads as its own panel (M.ORCH-T4907): the kit TreeView's tint over the machine and its subtree.
       tint: machineTint(machine.name, names),
       data: { kind: "machine", machine },
-      // Three collapsible panes (M.ORCH-T5414), Users, Resources, Pacing (M.ORCH-T5415). Agents are this node's; another
+      // Three collapsible panes (M.ORCH-T5414), Users, Resources, Pacing (M.ORCH-T5415), Quicksaves (M.ORCH-T5419). Agents are this node's; another
       // machine's logins list only what its node published.
       children: [
         ...paneNode(machine, "users", [
@@ -456,6 +463,17 @@ export function sidebarNodes(
         ]),
         ...paneNode(machine, "resources", resourceNodes(machine, stats)),
         ...paneNode(machine, "pacing", pacingNodes(machine, loginsShown(machine, options.onlyLogin), colourOf)),
+        ...paneNode(
+          machine,
+          "quicksaves",
+          machine.isThis
+            ? (options.quicksaves ?? []).map((handoff) => ({
+                key: sidebarKeys.quicksave(machine, handoff.code),
+                label: handoff.code,
+                data: { kind: "quicksave" as const, handoff },
+              }))
+            : [],
+        ),
       ],
     }));
 }

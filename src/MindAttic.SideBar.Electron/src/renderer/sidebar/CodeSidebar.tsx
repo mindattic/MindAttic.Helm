@@ -14,7 +14,6 @@ import { LinkNotifier } from "./LinkNotifier";
 import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
-import { QuicksavesPanel } from "./QuicksavesPanel";
 import { usePanelGroup } from "./panelLayout";
 import { SidebarPanel } from "./SidebarPanel";
 import { SidebarTree } from "./SidebarTree";
@@ -84,7 +83,6 @@ export function CodeSidebar() {
       <div className="ma-scroll orch-code-sidebar__scroll">
         <HotkeyBanner />
         {order.map((key) => panel(key))}
-        <QuicksavesPanel />
       </div>
       <CliPreview />
       <DoneFeed />

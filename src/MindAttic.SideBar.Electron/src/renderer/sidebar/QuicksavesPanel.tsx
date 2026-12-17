@@ -1,7 +1,7 @@
 import { confirm, ContextMenu, toast, type MenuItem } from "@mindattic/electron-react";
 import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isApiKey, liteProvider, loginChoices, loginProblem, type LoginCard } from "../dialogs/newCli";
 import { host } from "../host";
 import { agoLabel } from "./cliActivity";
@@ -63,47 +63,56 @@ export function openAsItems(handoff: QuicksaveHandoff, logins: readonly LoginCar
   ];
 }
 
+/** Dispatched on window after a Delete so the list is read again at once. */
+const CHANGED = "orch:quicksaves-changed";
+
 /**
- * The sidebar's Quicksaves (M.ORCH-T5385): the newest pending /quicksave handoffs on this machine, as /quicksaves lists them,
- * each with its alias or code, repo, age and description. A row's right-click Open in CLI as starts a CLI on the login picked in
- * that handoff's repo and runs /quickload on it. Closed until opened; absent while none is pending.
+ * The sidebar's Quicksaves (M.ORCH-T5385, M.ORCH-T5419): the newest pending /quicksave handoffs on this machine, as /quicksaves
+ * lists them, read again every REFRESH_MS. They are the rows of the sidebar tree's Quicksaves pane, a pane like Users and
+ * Resources, so its header, chevron and remembered fold are theirs; none pending, no pane.
  */
-/** Handoff codes whose start hasn't answered yet: a second pick of one is ignored. */
-const pending = new Set<string>();
-
-export function QuicksavesPanel() {
+export function useQuicksaves(): readonly QuicksaveHandoff[] {
   const list = host.useHostCall("cmd.sessions.quicksaves");
-  const start = host.useHostCall("cmd.cli.new");
-  const retire = host.useHostCall("cmd.sessions.deleteQuicksave");
-  const logins = host.useHostState("logins")?.logins ?? [];
   const [handoffs, setHandoffs] = useState<readonly QuicksaveHandoff[]>([]);
-  const [now, setNow] = useState(() => Date.now());
-
-  // Bumped after a Delete so the list is read again at once.
-  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let live = true;
     const read = () => {
       void list.call({}).then((rows) => {
-        if (!live || !rows) return;
-        setHandoffs(rows);
-        setNow(Date.now());
+        if (live && rows) setHandoffs(rows);
       });
     };
     read();
     const timer = setInterval(read, REFRESH_MS);
+    window.addEventListener(CHANGED, read);
     return () => {
       live = false;
       clearInterval(timer);
+      window.removeEventListener(CHANGED, read);
     };
     // Read on mount, on the timer and after a Delete; the call's own state changing doesn't.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reads]);
+  }, []);
 
-  if (handoffs.length === 0) return null;
+  return handoffs;
+}
 
-  const open = (handoff: QuicksaveHandoff, login: string) => {
+/** Handoff codes whose start hasn't answered yet: a second pick of one is ignored. */
+const pending = new Set<string>();
+
+/**
+ * One handoff's row: its alias or code, repo and age, its description in the tooltip. Right-click: Open in CLI as, which starts
+ * a CLI on the login picked in that handoff's repo and runs /quickload on it, and Delete.
+ */
+export function QuicksaveRow({ handoff }: { readonly handoff: QuicksaveHandoff }) {
+  const start = host.useHostCall("cmd.cli.new");
+  const retire = host.useHostCall("cmd.sessions.deleteQuicksave");
+  const logins = host.useHostState("logins")?.logins ?? [];
+  // The age is as of this read of the list, which hands every row a fresh handoff each REFRESH_MS.
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/purity
+  const readAt = useMemo(() => Date.now(), [handoff]);
+
+  const open = (login: string) => {
     if (pending.has(handoff.code)) return;
     pending.add(handoff.code);
     void start
@@ -118,7 +127,7 @@ export function QuicksavesPanel() {
       .finally(() => pending.delete(handoff.code));
   };
 
-  const remove = async (handoff: QuicksaveHandoff) => {
+  const remove = async () => {
     const ok = await confirm({
       title: "Delete quicksave?",
       message: `Delete ${handoffLabel(handoff)} (${handoff.repo})? It leaves this list, /quicksaves and /quickload. It is filed under the registry's consumed folder, not destroyed.`,
@@ -130,39 +139,25 @@ export function QuicksavesPanel() {
     } catch (error: unknown) {
       toast({ kind: "error", title: "Not deleted", message: error instanceof Error ? error.message : String(error) });
     }
-    setReads((n) => n + 1);
+    window.dispatchEvent(new Event(CHANGED));
   };
 
   return (
-    <details className="orch-quicksaves">
-      <summary>{`Quicksaves (${String(handoffs.length)})`}</summary>
-      <ul className="orch-quicksaves__list">
-        {handoffs.map((handoff) => (
-          <li key={handoff.code}>
-            <ContextMenu
-              native
-              className="orch-quicksaves__item"
-              items={[
-                ...openAsItems(handoff, logins, (login) => {
-                  open(handoff, login);
-                }),
-                deleteItem(handoff, () => {
-                  void remove(handoff);
-                }),
-              ]}
-              label={handoffLabel(handoff)}
-              title={`${handoff.description}\nRight-click: Open in CLI as, Delete`}
-            >
-              <span className="orch-quicksaves__head">
-                <span className="orch-quicksaves__label">{handoffLabel(handoff)}</span>
-                <span className="orch-quicksaves__repo">{handoff.repo}</span>
-                <span className="orch-quicksaves__ago">{agoLabel(handoff.updatedAt, now)}</span>
-              </span>
-              <span className="orch-quicksaves__description">{handoff.description}</span>
-            </ContextMenu>
-          </li>
-        ))}
-      </ul>
-    </details>
+    <ContextMenu
+      native
+      className="orch-quicksaves__item"
+      items={[
+        ...openAsItems(handoff, logins, open),
+        deleteItem(handoff, () => {
+          void remove();
+        }),
+      ]}
+      label={handoffLabel(handoff)}
+      title={`${handoff.description}\nRight-click: Open in CLI as, Delete`}
+    >
+      <span className="orch-quicksaves__label">{handoffLabel(handoff)}</span>
+      <span className="orch-quicksaves__repo">{handoff.repo}</span>
+      <span className="orch-quicksaves__ago">{agoLabel(handoff.updatedAt, readAt)}</span>
+    </ContextMenu>
   );
 }
