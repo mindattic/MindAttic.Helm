@@ -107,19 +107,27 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
 
     private FileSystemWatcher? watcher;
     private Timer? settle;
+    private readonly HashSet<string> cloning = new(StringComparer.OrdinalIgnoreCase);
+    private int cloningChecks;
 
     /// <summary>
     /// Reads the roster again whenever a folder appears, goes or is renamed at the top of <paramref name="root"/> (a repo cloned,
-    /// moved or deleted), half a second after the last such change (M.ORCH-T5263), so Open Project never needs a Refresh. Once.
+    /// moved or deleted), half a second after the last such change (M.ORCH-T5263), so Open Project never needs a Refresh. A folder
+    /// that appeared without its <c>.git</c> yet (a clone still running) is checked again every few seconds until it has one or
+    /// goes, for a few minutes (M.ORCH-T5391), as nothing else fires when the clone finishes. Once.
     /// </summary>
     internal void Watch(string root)
     {
         if (watcher is not null || !Directory.Exists(root)) return;
         try
         {
-            settle = new Timer(_ => _ = RefreshAsync(), null, Timeout.Infinite, Timeout.Infinite);
+            settle = new Timer(_ => _ = SettleAsync(), null, Timeout.Infinite, Timeout.Infinite);
             var w = new FileSystemWatcher(root) { NotifyFilter = NotifyFilters.DirectoryName, IncludeSubdirectories = false };
-            void Changed(object? _, FileSystemEventArgs e) => settle?.Change(500, Timeout.Infinite);
+            void Changed(object? _, FileSystemEventArgs e)
+            {
+                lock (cloning) { cloning.Add(e.FullPath); cloningChecks = 0; }
+                settle?.Change(500, Timeout.Infinite);
+            }
             w.Created += Changed;
             w.Deleted += Changed;
             w.Renamed += Changed;
@@ -130,6 +138,19 @@ public sealed class ProjectsModel(Func<CancellationToken, Task<IReadOnlyList<Ros
         {
             OrchestratorLog.For("Dashboard").Warning(ex, "Projects: the workspace root can't be watched");
         }
+    }
+
+    private async Task SettleAsync()
+    {
+        await RefreshAsync().ConfigureAwait(false);
+        bool again;
+        lock (cloning)
+        {
+            cloning.RemoveWhere(d => !Directory.Exists(d) || Directory.Exists(Path.Combine(d, ".git")) || File.Exists(Path.Combine(d, ".git")));
+            again = cloning.Count > 0 && ++cloningChecks <= 60;
+            if (!again) cloning.Clear();
+        }
+        if (again) settle?.Change(3000, Timeout.Infinite);
     }
 
     /// <summary>The git repos under <paramref name="root"/> not on the roster; <paramref name="roster"/> reads it (the agent-settings
