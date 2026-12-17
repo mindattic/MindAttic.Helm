@@ -80,8 +80,10 @@ export function CodeSidebar() {
       </div>
       <SettingsCog />
       <PinButton />
-      <HotkeyBanner />
-      {order.map((key) => panel(key))}
+      <div className="ma-scroll orch-code-sidebar__scroll">
+        <HotkeyBanner />
+        {order.map((key) => panel(key))}
+      </div>
       <CliPreview />
       <DoneFeed />
       <UserSettingsHost />

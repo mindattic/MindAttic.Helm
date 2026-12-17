@@ -140,6 +140,13 @@ body {
   overflow: hidden;
 }
 
+/* Everything under the top bar scrolls as one (M.ORCH-T5386): the panels take their natural height, the kit's .ma-scroll
+   gives the narrow scrollbar. */
+.orch-code-sidebar__scroll {
+  flex: 1;
+  min-height: 0;
+}
+
 .orch-panel--grow {
   flex: 1;
   min-height: 0;
