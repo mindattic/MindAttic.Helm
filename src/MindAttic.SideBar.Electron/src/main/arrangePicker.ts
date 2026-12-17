@@ -95,7 +95,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     picker.window.webContents.send(ARRANGE_INPUT_EVENT, { kind: "point", x: point.x, y: point.y });
   };
 
-  const finish = (size: GridSize | null) => {
+  const finish = (size: GridSize | null, notify = true) => {
     const picker = open;
     if (!picker) return;
     open = undefined;
@@ -105,7 +105,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     if (!picker.parent.isDestroyed()) {
       // Focus goes back to the sidebar when the picker had it or a pick was made, so its own blur rule still decides.
       if (size || (!picker.window.isDestroyed() && picker.window.isFocused())) picker.parent.focus();
-      picker.parent.webContents.send(ARRANGE_PICKED_EVENT, size);
+      if (notify) picker.parent.webContents.send(ARRANGE_PICKED_EVENT, size);
     }
     const window = picker.window;
     if (!window.isDestroyed()) {
@@ -186,6 +186,10 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
         if (focused !== parent) focusLeft();
       }, 30);
     });
+    window.webContents.on("render-process-gone", () => {
+      if (open?.window === window) finish(null);
+      if (!window.isDestroyed()) window.destroy();
+    });
     window.on("closed", () => {
       if (warm === made) warm = undefined;
       if (open?.window === window) finish(null);
@@ -206,7 +210,8 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const asked = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
     const square = rectOf(asked.anchor);
     if (!square) return;
-    finish(null);
+    // The press replaces a session still open: the sidebar already shows the new one open, so it isn't told this one ended.
+    finish(null, false);
     const running = typeof asked.running === "number" && asked.running >= 0 ? Math.trunc(asked.running) : 0;
     const zoom = parent.webContents.getZoomFactor();
     const content = parent.getContentBounds();
