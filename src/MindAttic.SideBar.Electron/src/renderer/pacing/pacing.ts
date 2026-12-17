@@ -65,6 +65,10 @@ export function allowanceText(login: Pick<UnattendedLogin, "allowedPastWeek">): 
 export const allocateOf = (slice: UnattendedSlice | undefined, tabId: string): UnattendedCli | undefined =>
   slice?.logins.flatMap((login) => login.clis).find((cli) => cli.sessionId === tabId);
 
+/** Whether every CLI open here is paced: none has /pacing off (the Pacing switch reads on then). */
+export const pacedEveryCli = (slice: UnattendedSlice): boolean =>
+  ![...slice.logins.flatMap((login) => login.clis), ...slice.unplaced].some((cli) => cli.unthrottled && !cli.node);
+
 /** A CLI's /allocate as its row reads it: off, on for its own repo, or on for the repos it names. */
 export function allocateText(cli: Pick<UnattendedCli, "allocate" | "allocateRepos">): string {
   if (!cli.allocate) return "/allocate off";

@@ -1503,6 +1503,7 @@ public enum UnattendedState
     [JsonStringEnumMemberName("idle")] Idle,
 }
 
+/// <param name="Unthrottled">Its own /pacing is off (the unthrottled mark).</param>
 public sealed record UnattendedCli(
     [property: JsonPropertyName("sessionId")] string SessionId,
     [property: JsonPropertyName("pid")] long Pid,
@@ -1511,7 +1512,8 @@ public sealed record UnattendedCli(
     [property: JsonPropertyName("allocate")] bool Allocate,
     [property: JsonPropertyName("allocateRepos")] IReadOnlyList<string> AllocateRepos,
     [property: JsonPropertyName("idle")] bool Idle,
-    [property: JsonPropertyName("node")] string? Node);
+    [property: JsonPropertyName("node")] string? Node,
+    [property: JsonPropertyName("unthrottled")] bool Unthrottled);
 
 /// <param name="WeeklyPace">The week's pace as the pacer worked it out, shown only (M.ORCH-T4796).</param>
 public sealed record UnattendedLogin(
@@ -1530,6 +1532,7 @@ public sealed record UnattendedLogin(
     [property: JsonPropertyName("clis")] IReadOnlyList<UnattendedCli> Clis,
     [property: JsonPropertyName("weeklyPace")] WeeklyPaceLine WeeklyPace);
 
+/// <param name="Unthrottled">Its own /pacing is off (the unthrottled mark).</param>
 public sealed record UnattendedCli2(
     [property: JsonPropertyName("sessionId")] string SessionId,
     [property: JsonPropertyName("pid")] long Pid,
@@ -1538,7 +1541,8 @@ public sealed record UnattendedCli2(
     [property: JsonPropertyName("allocate")] bool Allocate,
     [property: JsonPropertyName("allocateRepos")] IReadOnlyList<string> AllocateRepos,
     [property: JsonPropertyName("idle")] bool Idle,
-    [property: JsonPropertyName("node")] string? Node);
+    [property: JsonPropertyName("node")] string? Node,
+    [property: JsonPropertyName("unthrottled")] bool Unthrottled);
 
 /// <summary>Each login's unattended state with its cutoffs, work, queue and CLIs, the other mesh machines' among them; the API key is never listed (Core's UnattendedModel).</summary>
 /// <param name="AllocateOn">The master /allocate switch.</param>

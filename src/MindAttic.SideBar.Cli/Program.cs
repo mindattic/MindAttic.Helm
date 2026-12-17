@@ -821,6 +821,11 @@ internal sealed class BudgetCommand : Command<BudgetCommand.Settings>
         long? blockTokens = null, weeklyTokens = null;
         if (settings.Block is { } bt) { if (!TokenText.TryParse(bt, out var v)) { AnsiConsole.MarkupLine("[red]--block: a number like 20M, 500k or 0.[/]"); return 1; } blockTokens = v; }
         if (settings.Weekly is { } wt) { if (!TokenText.TryParse(wt, out var v)) { AnsiConsole.MarkupLine("[red]--weekly: a number like 150M, 500k or 0.[/]"); return 1; } weeklyTokens = v; }
+        if (settings.Pace is { } paceOn)
+        {
+            var marked = MindAttic.SideBar.Sessions.PacingSwitch.Set(new MindAttic.SideBar.Sessions.ContextCycler(), paceOn);
+            AnsiConsole.MarkupLine(paceOn ? "Pacing: on (the open CLIs' /pacing off marks cleared)." : $"Pacing: /pacing off in the {marked.Count} CLI(s) open now; CLIs opened later are paced.");
+        }
         if (settings.Block is not null || settings.Weekly is not null || settings.Warn is not null || settings.WeeklyReset is not null ||
             settings.Pace is not null || settings.Target is not null)
         {

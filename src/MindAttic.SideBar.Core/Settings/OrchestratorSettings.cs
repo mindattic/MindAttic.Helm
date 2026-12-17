@@ -56,9 +56,11 @@ public sealed record OrchestratorSettings
     public int FiveHourWarnPercent { get; init; } = 80;
 
     /// <summary>On: with a limit to pace against (set or learned), the scheduler caps sessions so
-    /// spend lands on <see cref="PaceTargetPercent"/> at the reset instead of holding at the warn line.</summary>
+    /// spend lands on <see cref="PaceTargetPercent"/> at the reset instead of holding at the warn line. Always on (M.ORCH-T5374): a
+    /// stored false reads as on, because a CLI opened later is paced whatever the switch said; the switch marks the CLIs open then
+    /// (<see cref="Sessions.PacingSwitch"/>).</summary>
     [MeshShared]
-    public bool Pacing { get; init; } = true;
+    public bool Pacing { get => true; init { } }
 
     /// <summary>How much of each limit pacing aims to use by the reset; the rest is margin for usage
     /// the orchestrator can't see (claude.ai, other machines). M.ORCH-T1462 lowered this to 96% (2026-11-05) as a

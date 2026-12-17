@@ -22,16 +22,17 @@ export function compactCount(n: number): string {
 const HELD_STATES: ReadonlySet<UnattendedLogin["state"]> = new Set(["weeklyCutoff", "waitingReset", "memoryHold"]);
 
 /**
- * The pace mark: off when pacing is off; held while the pace gate holds this CLI (`heldText`) or its login is at a cutoff,
+ * The pace mark: off when this CLI's own /pacing is off; held while the pace gate holds this CLI (`heldText`) or its login is at a cutoff,
  * waiting for a reset or held for memory; else on, its tip the login's own line. None before the unattended slice is read.
  */
 export function paceMark(
   slice: UnattendedSlice | undefined,
   login: UnattendedLogin | undefined,
   heldText: string | null | undefined,
+  cli?: { readonly unthrottled: boolean },
 ): Mark | undefined {
   if (!slice) return undefined;
-  if (!slice.pacing) return { text: "pace", tone: "off", tip: "Pacing is off: nothing holds this CLI's turns" };
+  if (cli?.unthrottled) return { text: "pace", tone: "off", tip: "/pacing off in this CLI: nothing holds its turns until it closes or /pacing on" };
   if (heldText) return { text: "held", tone: "held", tip: heldText };
   if (login && HELD_STATES.has(login.state)) return { text: "held", tone: "held", tip: login.line };
   return { text: "pace", tone: "on", tip: login?.line ? `Pacing on: ${login.line}` : "Pacing on" };

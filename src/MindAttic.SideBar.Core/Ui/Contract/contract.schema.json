@@ -7467,6 +7467,10 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "unthrottled": {
+                      "type": "boolean",
+                      "description": "Its own /pacing is off (the unthrottled mark)."
                     }
                   },
                   "required": [
@@ -7477,7 +7481,8 @@
                     "allocate",
                     "allocateRepos",
                     "idle",
-                    "node"
+                    "node",
+                    "unthrottled"
                   ],
                   "additionalProperties": false
                 }
@@ -7614,6 +7619,10 @@
                     "type": "null"
                   }
                 ]
+              },
+              "unthrottled": {
+                "type": "boolean",
+                "description": "Its own /pacing is off (the unthrottled mark)."
               }
             },
             "required": [
@@ -7624,7 +7633,8 @@
               "allocate",
               "allocateRepos",
               "idle",
-              "node"
+              "node",
+              "unthrottled"
             ],
             "additionalProperties": false
           }

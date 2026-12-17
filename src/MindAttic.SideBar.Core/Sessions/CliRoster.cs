@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace MindAttic.SideBar.Sessions;
 
 /// <summary>One open Claude CLI: where it runs, what it bills, whether it's in a Launcher tab, and whether /allocate is on in it
-/// (with the repos it works, "*" for all).</summary>
+/// (with the repos it works, "*" for all) and whether its own /pacing is off (<see cref="Unthrottled"/>).</summary>
 public sealed record CliRow(
     int Pid,
     string SessionId,
@@ -17,7 +17,8 @@ public sealed record CliRow(
     bool Allocate,
     IReadOnlyList<string> AllocateRepos,
     bool Idle,
-    DateTime? LastTurnUtc);
+    DateTime? LastTurnUtc,
+    bool Unthrottled = false);
 
 /// <summary>The roster as written: when, and every open CLI.</summary>
 public sealed record CliRosterFile(DateTime WrittenUtc, IReadOnlyList<CliRow> Clis);
@@ -44,7 +45,7 @@ public static class CliRoster
     /// <summary>One row per CLI in <paramref name="clis"/>: its billing, its /allocate repos, and its session's idle state
     /// and last turn.</summary>
     public static IReadOnlyList<CliRow> Build(IReadOnlyList<CliBilling> clis, IReadOnlyDictionary<int, IReadOnlyList<string>> allocate,
-        IEnumerable<SessionContext> sessions)
+        IEnumerable<SessionContext> sessions, Func<int, bool>? unthrottled = null)
     {
         var turns = sessions.ToDictionary(s => s.SessionId, StringComparer.Ordinal);
         return [.. clis.Select(c =>
@@ -52,13 +53,13 @@ public static class CliRoster
             var on = allocate.TryGetValue(c.Pid, out var repos);
             turns.TryGetValue(c.SessionId, out var turn);
             return new CliRow(c.Pid, c.SessionId, c.Where, c.Cwd, c.Bills, c.Host is not null, on, on ? repos! : [],
-                turn?.Idle ?? false, turn is null || turn.TurnUtc == DateTime.MinValue ? null : turn.TurnUtc);
+                turn?.Idle ?? false, turn is null || turn.TurnUtc == DateTime.MinValue ? null : turn.TurnUtc, unthrottled?.Invoke(c.Pid) ?? false);
         })];
     }
 
     /// <summary>Every open CLI as this process sees it now.</summary>
     public static IReadOnlyList<CliRow> Build(ContextCycler cycler, BillingSwitch billing, IReadOnlyList<HostSession> hosts, DateTime nowUtc) =>
-        Build(billing.LiveClis(hosts, nowUtc), cycler.AllocateClis(), cycler.Load());
+        Build(billing.LiveClis(hosts, nowUtc), cycler.AllocateClis(), cycler.Load(), cycler.IsUnthrottled);
 
     /// <summary>Writes the roster as its <c>state</c> row; a <c>clis.json</c> left in <paramref name="oldDirectory"/> by a daemon
     /// from before the move is kept as <c>.bak</c> (what it held is a minute old by now, and this replaces it). A database that

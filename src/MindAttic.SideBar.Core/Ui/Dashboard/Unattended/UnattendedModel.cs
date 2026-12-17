@@ -28,10 +28,10 @@ public enum UnattendedState
     Idle,
 }
 
-/// <summary>One open CLI: its session, process, repo, login when known, whether /allocate is on in it (for which repos), and
-/// the mesh machine it runs on (<see cref="Node"/>, null on this one; M.ORCH-T4306).</summary>
+/// <summary>One open CLI: its session, process, repo, login when known, whether /allocate is on in it (for which repos), whether
+/// its own /pacing is off, and the mesh machine it runs on (<see cref="Node"/>, null on this one; M.ORCH-T4306).</summary>
 public sealed record UnattendedCli(string SessionId, int Pid, string Repo, string? Login, bool Allocate, IReadOnlyList<string> AllocateRepos, bool Idle,
-    string? Node = null);
+    string? Node = null, bool Unthrottled = false);
 
 /// <summary>One login in the unattended slice: its state, the line saying it, when that lifts (<see cref="Until"/>, null when
 /// nothing times it), its usage against its own cutoffs (reported, never changed here), the tickets worked on it and queued for
@@ -164,7 +164,7 @@ public sealed class UnattendedModel(Func<DateTime, UnattendedRead?> read) : IUiS
     /// holds of locked, off, at its weekly cutoff, at its 5-hour cutoff, held by the memory guard, working and idle.</summary>
     public static UnattendedSlice Of(UnattendedRead r, DateTime nowUtc)
     {
-        var clis = r.Clis.Select(c => new UnattendedCli(c.SessionId, c.Pid, c.Repo, AccountDirs.Normalize(r.LoginOfSession(c.SessionId)), c.Allocate, c.AllocateRepos, c.Idle))
+        var clis = r.Clis.Select(c => new UnattendedCli(c.SessionId, c.Pid, c.Repo, AccountDirs.Normalize(r.LoginOfSession(c.SessionId)), c.Allocate, c.AllocateRepos, c.Idle, null, c.Unthrottled))
             .Concat(r.Peers.Select(c => c with { Login = AccountDirs.Normalize(r.LoginOfSession(c.SessionId)) }))
             .OrderBy(c => c.Repo, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Node, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Pid).ToList();
         var open = r.Tickets.Where(t => string.Equals(t.Status, TicketRules.Open, StringComparison.OrdinalIgnoreCase)).ToList();

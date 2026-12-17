@@ -1474,6 +1474,7 @@ export default defineContract({
               allocateRepos: t.array(t.string()),
               idle: t.boolean(),
               node: t.nullable(t.string().describe('The mesh machine it runs on; null on this one.')),
+              unthrottled: t.boolean().describe("Its own /pacing is off (the unthrottled mark)."),
             }).named('UnattendedCli'),
             ),
             weeklyPace: weeklyPaceLine,
@@ -1489,6 +1490,7 @@ export default defineContract({
             allocateRepos: t.array(t.string()),
             idle: t.boolean(),
             node: t.nullable(t.string().describe('The mesh machine it runs on; null on this one.')),
+            unthrottled: t.boolean().describe("Its own /pacing is off (the unthrottled mark)."),
           }).named('UnattendedCli'),
         ),
       })

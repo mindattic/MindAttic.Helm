@@ -11,6 +11,7 @@ import {
   allowanceText,
   lockAction,
   masterAction,
+  pacedEveryCli,
   usageText,
   weeklyPaceText,
   type UnattendedCli,
@@ -128,6 +129,7 @@ export function PacingPanel() {
   if (!unattended)
     return <EmptyState title="Pacing and allocation" description="Waiting for UiHost's unattended state." />;
   const master = masterAction(unattended.allocateOn);
+  const paced = pacedEveryCli(unattended);
   const busy = pause.loading || resume.loading;
   return (
     <div className="orch-people" data-testid="pacing-panel">
@@ -150,14 +152,15 @@ export function PacingPanel() {
         <div className="orch-people__who">
           <span className="orch-people__name">Pace to the reset</span>
           <span className="orch-people__facts">
-            <Badge kind={unattended.pacing ? "success" : "warn"}>{unattended.pacing ? "on" : "off"}</Badge>
+            <Badge kind={paced ? "success" : "warn"}>{paced ? "on" : "off"}</Badge>
+            <span>Off marks only the CLIs open right now /pacing off; CLIs opened later are paced.</span>
           </span>
         </div>
         <Toggle
-          checked={pacingSet?.was === unattended.pacing ? pacingSet.on : unattended.pacing}
+          checked={pacingSet?.was === paced ? pacingSet.on : paced}
           disabled={setSetting.loading}
           onCheckedChange={(on) => {
-            setPacingSet({ on, was: unattended.pacing });
+            setPacingSet({ on, was: paced });
             void setSetting.call({ setting: "Pacing", value: String(on) }).then((saved) => {
               if (saved !== true) setPacingSet(undefined);
             });

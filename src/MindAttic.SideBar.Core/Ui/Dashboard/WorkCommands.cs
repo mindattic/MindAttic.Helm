@@ -196,6 +196,11 @@ public static class SettingChange
         if (Find(change.Setting) is not { } property) return false;
         var value = Parse(property, change.Value, out var problem);
         if (problem is not null) return false;
+        if (property.Name == nameof(OrchestratorVaultSettings.Pacing))
+        {
+            MindAttic.SideBar.Sessions.PacingSwitch.Set(new MindAttic.SideBar.Sessions.ContextCycler(), value is true);
+            value = true;
+        }
         MeshSettings.Save(store, s =>
         {
             var values = OrchestratorVaultSettings.From(s);

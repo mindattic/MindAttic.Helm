@@ -114,7 +114,7 @@ public sealed class OrchestratorVaultSettings
 
     /// <summary>Caps new sessions so spend lands on the pace target as the 5-hour window resets, instead of hitting the wall.</summary>
     [Setting("Pace to the reset", Group = "Pacing", Order = 1,
-        Help = "Caps new sessions so spend lands on the pace target as the 5-hour window resets, instead of hitting the wall. Off: new work holds at the warn line.")]
+        Help = "Caps new sessions so spend lands on the pace target as the 5-hour window resets, instead of hitting the wall. Off marks only the CLIs open right then /pacing off; CLIs opened later are paced, and the stored setting stays on.")]
     public bool Pacing { get; set; } = true;
 
     /// <summary>How much of each 5-hour limit pacing aims to use by its reset.</summary>

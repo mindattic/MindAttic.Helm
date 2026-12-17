@@ -56,7 +56,7 @@ export function CliStateMarks({
   const tab = tabs?.logins.flatMap((login) => login.tabs).find((entry) => entry.id === tabId);
   const login = unattended?.logins.find((l) => l.email.toLowerCase() === email.toLowerCase());
   const allocation = allocateOf(unattended, tabId);
-  const pace = paceMark(unattended, login, heldText);
+  const pace = paceMark(unattended, login, heldText, allocation);
   const alloc = allocation
     ? allocateMark(allocation.allocate, allocation.allocateRepos, unattended?.allocateOn ?? false)
     : undefined;
