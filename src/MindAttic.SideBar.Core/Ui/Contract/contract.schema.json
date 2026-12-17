@@ -910,6 +910,25 @@
         }
       }
     },
+    "cmd.sessions.deleteQuicksave": {
+      "description": "A Quicksave's Delete (M.ORCH-T5394): files the pending handoff under the registry's consumed folder, as the shared runner does a loaded one; false when it isn't pending.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The pending handoff code to retire."
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "boolean"
+      }
+    },
     "cmd.sessions.page": {
       "description": "The main window's page, sent when it changes once the window has taken its start page: kept as this machine's page so every frontend opens on it.",
       "params": {

@@ -98,6 +98,7 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
     public Task<bool> CmdSessionsQuickLoadAllAsync(CmdSessionsQuickLoadAllParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdSessionsQuickLoadAll, parameters, cancellationToken);
 
     public Task<IReadOnlyList<QuicksaveHandoff>> CmdSessionsQuicksavesAsync(CmdSessionsQuicksavesParams parameters, CancellationToken cancellationToken) => RunAsync<IReadOnlyList<QuicksaveHandoff>>(OrchestratorMethodNames.CmdSessionsQuicksaves, parameters, cancellationToken);
+    public Task<bool> CmdSessionsDeleteQuicksaveAsync(CmdSessionsDeleteQuicksaveParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdSessionsDeleteQuicksave, parameters, cancellationToken);
     public Task<bool> CmdSessionsPageAsync(CmdSessionsPageParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdSessionsPage, parameters, cancellationToken);
 
     public Task<HostInstruction> CmdReportUsageAsync(CmdReportUsageParams parameters, CancellationToken cancellationToken) => RunAsync<HostInstruction>(OrchestratorMethodNames.CmdReportUsage, parameters, cancellationToken);

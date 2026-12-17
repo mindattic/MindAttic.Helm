@@ -36,6 +36,36 @@ public static class QuicksaveHandoffs
         return [.. found.OrderByDescending(f => f.At).Take(Math.Max(0, limit)).Select(f => f.Row)];
     }
 
+    /// <summary>Retires the pending handoff <paramref name="code"/> as the shared runner consumes one: moved to
+    /// <c>consumed\&lt;code&gt;.&lt;UTC stamp&gt;.json</c> with <c>consumedAt</c> stamped (archived, never deleted), which frees the code.
+    /// False when no such handoff is pending (already consumed, or a code that isn't one).</summary>
+    public static bool Retire(string code, string? registry = null)
+    {
+        if (!CodePattern.IsMatch(code)) return false;
+        registry ??= Registry;
+        var path = Path.Combine(registry, code + ".json");
+        if (!File.Exists(path)) return false;
+        var consumed = Path.Combine(registry, "consumed");
+        Directory.CreateDirectory(consumed);
+        var dest = Path.Combine(consumed, $"{code}.{DateTime.UtcNow:yyyyMMdd'T'HHmmssfff'Z'}.json");
+        try { File.Move(path, dest); }
+        catch (FileNotFoundException) { return false; }
+        catch (IOException) when (!File.Exists(path)) { return false; }
+        try
+        {
+            var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(dest)) as System.Text.Json.Nodes.JsonObject;
+            if (node is not null)
+            {
+                node["consumedAt"] = DateTime.UtcNow.ToString("o");
+                File.WriteAllText(dest, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), new System.Text.UTF8Encoding(false));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or JsonException) { }
+        return true;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CodePattern = new("^[a-z]+-[a-z]+$");
+
     private static (DateTimeOffset, QuicksaveHandoff)? Read(string path)
     {
         try

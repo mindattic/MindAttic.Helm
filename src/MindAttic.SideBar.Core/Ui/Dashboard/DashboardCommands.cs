@@ -249,6 +249,10 @@ public sealed class DashboardCommands
             p => p.Limit is null or >= 0 ? [] : ["The limit can't be negative."]);
         commands.Handle<SessionsQuicksavesCommand, IReadOnlyList<Contract.QuicksaveHandoff>>(SessionsQuicksavesCommand.Name,
             (p, ct) => Task.Run(() => MindAttic.SideBar.Sessions.QuicksaveHandoffs.Pending(p.Limit ?? MindAttic.SideBar.Sessions.QuicksaveHandoffs.DefaultLimit), ct));
+        commands.Declare<SessionsDeleteQuicksaveCommand, bool>(SessionsDeleteQuicksaveCommand.Name, "a Quicksave's Delete (QuicksavesPanel)",
+            p => Blank(p.Code, "code"));
+        commands.Handle<SessionsDeleteQuicksaveCommand, bool>(SessionsDeleteQuicksaveCommand.Name,
+            (p, ct) => Task.Run(() => MindAttic.SideBar.Sessions.QuicksaveHandoffs.Retire(p.Code), ct));
         commands.Declare<WriteUsageReportCommand, HostInstruction>(WriteUsageReportCommand.Name, "Dashboard menu > Usage report (UsageReportCommand)");
 
         commands.Declare<AddLoginCommand, bool>(AddLoginCommand.Name, "Users > Add login (AddAccountCommand)", p => Email(p.Email));

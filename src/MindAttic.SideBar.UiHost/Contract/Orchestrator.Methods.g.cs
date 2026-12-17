@@ -119,6 +119,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdSessionsQuicksaves)]
     Task<IReadOnlyList<QuicksaveHandoff>> CmdSessionsQuicksavesAsync(CmdSessionsQuicksavesParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A Quicksave's Delete (M.ORCH-T5394): files the pending handoff under the registry's consumed folder, as the shared runner does a loaded one; false when it isn't pending.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdSessionsDeleteQuicksave)]
+    Task<bool> CmdSessionsDeleteQuicksaveAsync(CmdSessionsDeleteQuicksaveParams parameters, CancellationToken cancellationToken);
+
     /// <summary>The main window's page, sent when it changes once the window has taken its start page: kept as this machine's page so every frontend opens on it.</summary>
     [HostMethod(OrchestratorMethodNames.CmdSessionsPage)]
     Task<bool> CmdSessionsPageAsync(CmdSessionsPageParams parameters, CancellationToken cancellationToken);

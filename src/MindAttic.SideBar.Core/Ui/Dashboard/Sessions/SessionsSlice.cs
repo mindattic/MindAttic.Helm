@@ -45,6 +45,13 @@ public sealed record SessionsQuicksavesCommand(int? Limit)
     public const string Name = "cmd.sessions.quicksaves";
 }
 
+/// <summary>A sidebar Quicksave's Delete (M.ORCH-T5394): retires the pending handoff <see cref="Code"/> into the registry's
+/// <c>consumed</c> folder, as the shared runner does a loaded one. False when it isn't pending.</summary>
+public sealed record SessionsDeleteQuicksaveCommand(string Code)
+{
+    public const string Name = "cmd.sessions.deleteQuicksave";
+}
+
 /// <summary>Writes the usage report (HTML and Markdown) from the last refresh.</summary>
 public sealed record WriteUsageReportCommand
 {

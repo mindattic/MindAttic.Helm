@@ -1,4 +1,4 @@
-import { ContextMenu, toast, type MenuItem } from "@mindattic/electron-react";
+import { confirm, ContextMenu, toast, type MenuItem } from "@mindattic/electron-react";
 import type { ResultOf } from "@mindattic/electron-bridge/contract";
 import type contract from "@mindattic/orchestrator-contract";
 import { useEffect, useState } from "react";
@@ -28,6 +28,14 @@ export const quickloadParams = (handoff: QuicksaveHandoff, login: string) => ({
         kind: "chat" as const,
       }
     : { prompt: `/quickload ${handoff.code}`, kind: "terminal" as const }),
+});
+
+/** Delete: asks once, then retires the handoff (the runner's consume), which the list's next read drops. */
+export const deleteItem = (handoff: QuicksaveHandoff, remove: () => void): MenuItem => ({
+  id: "quicksave.delete",
+  label: "Delete",
+  toolTip: `Retire ${handoff.code}: it leaves this list, /quicksaves and /quickload (filed under the registry's consumed folder, not destroyed)`,
+  onSelect: remove,
 });
 
 /** Open in CLI as: every login, the people first and the API key (as a CliLite) last, one that can't start a CLI greyed. */
@@ -62,9 +70,13 @@ export function openAsItems(handoff: QuicksaveHandoff, logins: readonly LoginCar
 export function QuicksavesPanel() {
   const list = host.useHostCall("cmd.sessions.quicksaves");
   const start = host.useHostCall("cmd.cli.new");
+  const retire = host.useHostCall("cmd.sessions.deleteQuicksave");
   const logins = host.useHostState("logins")?.logins ?? [];
   const [handoffs, setHandoffs] = useState<readonly QuicksaveHandoff[]>([]);
   const [now, setNow] = useState(() => Date.now());
+
+  // Bumped after a Delete so the list is read again at once.
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -81,9 +93,9 @@ export function QuicksavesPanel() {
       live = false;
       clearInterval(timer);
     };
-    // Read on mount and on the timer only; the call's own state changing doesn't.
+    // Read on mount, on the timer and after a Delete; the call's own state changing doesn't.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reads]);
 
   if (handoffs.length === 0) return null;
 
@@ -99,6 +111,21 @@ export function QuicksavesPanel() {
       });
   };
 
+  const remove = async (handoff: QuicksaveHandoff) => {
+    const ok = await confirm({
+      title: "Delete quicksave?",
+      message: `Delete ${handoffLabel(handoff)} (${handoff.repo})? It leaves this list, /quicksaves and /quickload. It is filed under the registry's consumed folder, not destroyed.`,
+      confirmLabel: "Delete",
+    });
+    if (!ok) return;
+    try {
+      await retire.call({ code: handoff.code });
+    } catch (error: unknown) {
+      toast({ kind: "error", title: "Not deleted", message: error instanceof Error ? error.message : String(error) });
+    }
+    setReads((n) => n + 1);
+  };
+
   return (
     <details className="orch-quicksaves">
       <summary>{`Quicksaves (${String(handoffs.length)})`}</summary>
@@ -108,11 +135,16 @@ export function QuicksavesPanel() {
             <ContextMenu
               native
               className="orch-quicksaves__item"
-              items={openAsItems(handoff, logins, (login) => {
-                open(handoff, login);
-              })}
+              items={[
+                ...openAsItems(handoff, logins, (login) => {
+                  open(handoff, login);
+                }),
+                deleteItem(handoff, () => {
+                  void remove(handoff);
+                }),
+              ]}
               label={handoffLabel(handoff)}
-              title={`${handoff.description}\nRight-click: Open in CLI as`}
+              title={`${handoff.description}\nRight-click: Open in CLI as, Delete`}
             >
               <span className="orch-quicksaves__head">
                 <span className="orch-quicksaves__label">{handoffLabel(handoff)}</span>

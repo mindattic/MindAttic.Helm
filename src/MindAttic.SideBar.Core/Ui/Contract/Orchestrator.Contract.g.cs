@@ -186,6 +186,10 @@ public sealed record QuicksaveHandoff(
     [property: JsonPropertyName("updatedAt")] string UpdatedAt,
     [property: JsonPropertyName("alias"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Alias = null);
 
+/// <param name="Code">The pending handoff code to retire.</param>
+public sealed record CmdSessionsDeleteQuicksaveParams(
+    [property: JsonPropertyName("code")] string Code);
+
 /// <param name="Path">The route on screen, e.g. "/flow" or "/code/cli/abc".</param>
 public sealed record CmdSessionsPageParams(
     [property: JsonPropertyName("path")] string Path,
@@ -1862,6 +1866,7 @@ public static class OrchestratorMethodNames
     public const string CmdSessionsQuickSaveAll = "cmd.sessions.quickSaveAll";
     public const string CmdSessionsQuickLoadAll = "cmd.sessions.quickLoadAll";
     public const string CmdSessionsQuicksaves = "cmd.sessions.quicksaves";
+    public const string CmdSessionsDeleteQuicksave = "cmd.sessions.deleteQuicksave";
     public const string CmdSessionsPage = "cmd.sessions.page";
     public const string CmdReportUsage = "cmd.report.usage";
     public const string CmdUsersAddLogin = "cmd.users.addLogin";

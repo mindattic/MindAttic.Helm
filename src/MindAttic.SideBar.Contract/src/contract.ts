@@ -218,6 +218,11 @@ export default defineContract({
       ),
       "The sidebar's Quicksaves (M.ORCH-T5385): the newest pending /quicksave handoffs in this machine's registry, as /quicksaves lists them.",
     ),
+    'cmd.sessions.deleteQuicksave': command(
+      t.object({ code: t.string().describe('The pending handoff code to retire.') }),
+      done,
+      "A Quicksave's Delete (M.ORCH-T5394): files the pending handoff under the registry's consumed folder, as the shared runner does a loaded one; false when it isn't pending.",
+    ),
     'cmd.sessions.page': command(
       t.object({
         path: t.string().describe('The route on screen, e.g. "/flow" or "/code/cli/abc".'),
