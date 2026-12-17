@@ -112,9 +112,9 @@ function levelOf(path: readonly Point[]): number | undefined {
  * the pace line, the dotted projection to the reset in its landing tone, and the login's own cutoff as a marker (never
  * changed here: it is the login's setting), with any target line that isn't at the cutoff as a second one.
  */
-export function usageChartData(chart: LoginChart | undefined): UsageChartData | undefined {
+export function usageChartData(chart: LoginChart | undefined, weeklyOnly = false): UsageChartData | undefined {
   if (!chart) return undefined;
-  const five = chart.fiveHour;
+  const five = weeklyOnly ? undefined : chart.fiveHour;
   const [what, series, cutoffPercent] = five
     ? (["5-hour", five, chart.fiveHourCutoffPercent] as const)
     : (["Weekly", chart.weekly, chart.weeklyCutoffPercent] as const);

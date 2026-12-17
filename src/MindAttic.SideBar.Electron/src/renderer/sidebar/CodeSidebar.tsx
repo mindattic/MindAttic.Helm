@@ -1,5 +1,8 @@
 import { AppVersion } from "./AppVersion";
+import { useRoute } from "@mindattic/electron-shell";
 import { host } from "../host";
+import { UsageStrip } from "../terminal/UsageStrip";
+import { cardOf } from "./loginCards";
 import { TooltipDelaySync } from "../tooltips/TooltipDelay";
 import { ArrangeSquare } from "./ArrangeStrip";
 import { FindButton } from "./CliFinder";
@@ -14,6 +17,7 @@ import { LinkNotifier } from "./LinkNotifier";
 import { NextWaiting } from "./NextWaiting";
 import { UserSettingsHost } from "./LoginMenu";
 import { OrgStrip } from "./OrgStrip";
+import { QuicksavesPanel } from "./QuicksavesPanel";
 import { usePanelGroup } from "./panelLayout";
 import { SidebarPanel } from "./SidebarPanel";
 import { SidebarTree } from "./SidebarTree";
@@ -23,6 +27,25 @@ const PANELS = [
   { key: "orgs", title: "Organizations" },
   { key: "machines", title: "Machines" },
 ] as const;
+
+const GRAPH_HEIGHT = 64;
+
+/** The pacing graph pinned under the scrolling body: the selected CLI's login's window, else this machine's first login's;
+ * an Ultra login (no 5-hour window) shows its weekly one. */
+function PacingGraph() {
+  const slice = host.useHostState("sidebar");
+  const logins = host.useHostState("logins");
+  const { params } = useRoute();
+  const tabId = params.tabId;
+  const machines = slice?.machines ?? [];
+  const selected = tabId
+    ? machines.flatMap((machine) => machine.logins).find((login) => login.clis.some((cli) => cli.tabId === tabId))
+    : undefined;
+  const email = (selected ?? machines.find((machine) => machine.isThis)?.logins[0])?.email;
+  if (!email) return null;
+  const weeklyOnly = cardOf(logins, email)?.weeklyPace.noFiveHourWindow === true;
+  return <UsageStrip login={email} height={GRAPH_HEIGHT} weeklyOnly={weeklyOnly} className="orch-code-sidebar__graph" />;
+}
 
 /** The Code area's sidebar: the org strip and the machines > logins > CLIs tree, each in its own collapsible, draggable
  * panel (M.ORCH-T4921, WPF's MaPanelGroup), reorderable against each other by their grip. Resources lives inside the
@@ -83,7 +106,9 @@ export function CodeSidebar() {
       <div className="ma-scroll orch-code-sidebar__scroll">
         <HotkeyBanner />
         {order.map((key) => panel(key))}
+        <QuicksavesPanel />
       </div>
+      <PacingGraph />
       <CliPreview />
       <DoneFeed />
       <UserSettingsHost />

@@ -147,6 +147,23 @@ body {
   min-height: 0;
 }
 
+/* The pacing graph (M.ORCH-T5387): a footer outside the scrolling body, drawn like the terminal's usage strip. */
+.orch-code-sidebar__graph {
+  position: relative;
+  flex: none;
+  padding: 0 var(--ma-space-3);
+  border-top: 1px solid var(--ma-border);
+}
+
+.orch-code-sidebar__graph > .ma-chart {
+  display: flex;
+  width: 100%;
+}
+
+.orch-code-sidebar__graph > .orch-terminal-page__usage-caption {
+  top: 2px;
+}
+
 .orch-panel--grow {
   flex: 1;
   min-height: 0;
