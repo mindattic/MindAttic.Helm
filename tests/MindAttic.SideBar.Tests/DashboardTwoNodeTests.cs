@@ -169,16 +169,25 @@ public sealed class DashboardTwoNodeTests
         b.Bus.Dispatch(StatusEnvelope.Of(MeshPokeBus.UiKind,
             new MeshPokeEvent { What = MeshPokeBus.Ui, From = "a-pc", Rev = replica.Watermark, Epoch = replica.Epoch }, MeshPokeBus.Version));
 
-        await Until(() => !b.Sidebar.Slice.Machines.Single(m => m.IsThis).Expanded);
+        // Wait on the hinted pass itself, then on the slice. MeshUiReplica.Sync swallows a DbException (a locked database under a loaded
+        // run) and the product's timed Tick is what retries it, so the wait ticks the follower as the timed pass would instead of
+        // trusting the one hint pass to have read the row (M.ORCH-T5403).
+        await b.MeshUi.Pending;
+        await Until(() => !b.Sidebar.Slice.Machines.Single(m => m.IsThis).Expanded, tick: b.MeshUi.Tick, seconds: 90);
     }
 
     private static MeshDashboardRead TwoNodes(DateTime now) =>
         new("here-pc", [], ["here-pc", "far-pc"], [], [], new Dictionary<string, string?>(), [], 120, false, now, 300, false, 60, [], "");
 
-    private static async Task Until(Func<bool> done)
+    private static async Task Until(Func<bool> done, Action? tick = null, int seconds = 30)
     {
-        var until = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-        while (!done() && DateTime.UtcNow < until) await Task.Delay(50);
+        var until = DateTime.UtcNow + TimeSpan.FromSeconds(seconds);
+        var ticked = DateTime.UtcNow;
+        while (!done() && DateTime.UtcNow < until)
+        {
+            await Task.Delay(50);
+            if (tick is not null && DateTime.UtcNow - ticked > TimeSpan.FromSeconds(1)) { tick(); ticked = DateTime.UtcNow; }
+        }
         Assert.That(done(), Is.True, "timed out");
     }
 }
