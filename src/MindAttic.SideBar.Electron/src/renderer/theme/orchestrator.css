@@ -1116,14 +1116,10 @@ html.orch-slide .ma-sidebar {
   height: 1px;
 }
 
-/* A login's cutoff chart rows (M.ORCH-T5396): the spine runs straight past, no branch. */
-.orch-elbow--pass::after {
-  content: none;
-}
-
 /* The chart is drawn by its first row, from that row's top down over the empty row after it that keeps its room. */
 .orch-login-chart {
   align-self: stretch;
+  margin-left: -8px; /* back out of the lead row's level (SidebarTree's indent), to the login's own left edge (M.ORCH-T5412) */
   cursor: default;
 }
 
@@ -1143,53 +1139,6 @@ html.orch-slide .ma-sidebar {
 
 .orch-login-chart__strip > .orch-terminal-page__usage-caption {
   left: var(--ma-space-1);
-}
-
-/* A closed login's lead rows (M.ORCH-T5406): no spine, its room kept. */
-.orch-elbow--blank::before {
-  content: none;
-}
-
-/* A login's controls line (M.ORCH-T5406): its chevron, then its menu. */
-.orch-login-controls {
-  gap: var(--ma-space-1);
-  cursor: default;
-}
-
-.orch-login-controls__chevron {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ma-radius-sm);
-  background: none;
-  color: var(--ma-muted);
-  cursor: pointer;
-}
-
-.orch-login-controls__chevron:hover {
-  background: var(--ma-hover);
-}
-
-/* Drawn from two borders, as the tree's own chevron (M.ORCH-T5241): right while closed, down while open. */
-.orch-login-controls__chevron::before {
-  width: 6px;
-  height: 6px;
-  margin-left: -2px;
-  border-right: 1.5px solid var(--ma-text);
-  border-bottom: 1.5px solid var(--ma-text);
-  content: "";
-  transform: rotate(-45deg);
-  transition: transform var(--ma-motion-fast) var(--ma-motion-ease-standard);
-}
-
-.orch-login-controls__chevron--open::before {
-  margin: -3px 0 0;
-  transform: rotate(45deg);
 }
 
 /* A login's CLI tab strip over the routed page (M.ORCH-T3725). */

@@ -40,7 +40,6 @@ import { carryOut } from "../../app/hostInstruction";
 import { doingBySession, ticketChipText, ticketsByTab } from "../cliActivity";
 import { useIsStuck } from "../stuckWatch";
 import { UsageStrip } from "../../terminal/UsageStrip";
-import { LoginControls } from "./LoginControls";
 import { handOffTargets, rankedHandOffs, tabDropPlan } from "../../tabs/drops";
 import { useRunDrop } from "../../tabs/useDrops";
 import { isLite } from "../../dialogs/newCli";
@@ -53,14 +52,13 @@ function Connector({ elbow }: { readonly elbow: Elbow }) {
 }
 
 /** A login's cutoff chart under its name (M.ORCH-T5396), as the terminal's usage strip draws it: its 5-hour window, or its week
- * for an Ultra login, over CHART_ROWS rows with the spine running straight past it. */
-function LoginChart({ login, first, elbow }: { readonly login: SidebarLogin; readonly first: boolean; readonly elbow: Elbow }) {
+ * for an Ultra login, over CHART_ROWS rows from the login's left edge. */
+function LoginChart({ login, first }: { readonly login: SidebarLogin; readonly first: boolean }) {
   const logins = host.useHostState("logins");
   const { dense } = useCliPrefs();
   const weeklyOnly = cardOf(logins, login.email)?.weeklyPace.noFiveHourWindow === true;
   return (
     <span className="orch-sidebar-row orch-login-chart">
-      <span className={`orch-elbow orch-elbow--pass${elbow === "none" ? " orch-elbow--blank" : ""}`} aria-hidden />
       {first && (
         <UsageStrip
           login={login.email}
@@ -906,9 +904,7 @@ export function LeafRow({ row }: { readonly row: Exclude<SidebarRow, { kind: "ma
         />
       );
     case "chart":
-      return <LoginChart login={row.login} first={row.first} elbow={row.elbow} />;
-    case "controls":
-      return <LoginControls machine={row.machine} login={row.login} elbow={row.elbow} />;
+      return <LoginChart login={row.login} first={row.first} />;
     case "agents":
       return (
         <Leaf

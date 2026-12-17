@@ -4,7 +4,7 @@ import { host } from "../host";
 import { useNow } from "../live/LiveActivity";
 import { tabStatusKind } from "../theme/variants";
 import { loginWindowsOf, windowsFact } from "../people/people";
-import { loginMenuItems, useLockLogin, useLoginSignIns, useLoginTile, useRefreshProjects, useSetLoginColour, useSignInOnPeer, useUsageCredits } from "./LoginMenu";
+import { LoginMenu, loginMenuItems, useLockLogin, useLoginSignIns, useLoginTile, useRefreshProjects, useSetLoginColour, useSignInOnPeer, useUsageCredits } from "./LoginMenu";
 import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
 import { UsageBar } from "./UsageBar";
@@ -16,8 +16,7 @@ import { useSnoozedIds } from "./cliPrefs";
  * A login's card in the tree, as WPF's login tree header: its colour, its lock or off badge, its name and the last remote
  * start's or stop's answer, under them its weekly and 5-hour bars each with its percent and the time to its reset (M.ORCH-T5112;
  * from the logins slice, each tip with
- * its reset countdown, ticking here, and the login's own cutoff from the charts slice) and its menu on a right click; its "⋯"
- * is on its controls line (M.ORCH-T5406).
+ * its reset countdown, ticking here, and the login's own cutoff from the charts slice) and its menu, on "⋯" and on a right click.
  * Under another mesh machine the menu can sign the login in there (M.ORCH-T4991); the machine is `machine`, else the sidebar
  * slice's machine holding this row.
  * On this machine it says whether the login is signed in, and its CLI count with how many have their own window open; its menu
@@ -113,6 +112,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
           </span>
         )}
       </span>
+      <LoginMenu email={login.email} name={login.name} card={card} machine={under} />
     </ContextMenu>
   );
 }
