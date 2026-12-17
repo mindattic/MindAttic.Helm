@@ -1,4 +1,4 @@
-import type { ChartColor, ChartThreshold, ThresholdSeverity } from "@mindattic/electron-react/rich";
+import type { ChartColor, ChartThreshold } from "@mindattic/electron-react/rich";
 import type { LoginChart } from "../sidebar/loginCards";
 
 /**
@@ -26,7 +26,7 @@ export interface UsageLine {
   readonly label: string;
   readonly color: ChartColor;
   /** One value per x; null outside the line. */
-  readonly data: (number | null)[];
+  data: (number | null)[];
 }
 
 export interface UsageChartData {
@@ -35,7 +35,7 @@ export interface UsageChartData {
   /** Unix seconds, ascending: the window's start and end and every point any line passes through. */
   readonly x: number[];
   readonly lines: UsageLine[];
-  /** The login's own cutoff, then each level reference line (the target) that isn't at the cutoff. */
+  /** None (M.ORCH-T5426): the chart's top is the limit itself, so no cutoff or target line is drawn across it. */
   readonly thresholds: ChartThreshold[];
   readonly cutoffPercent: number;
   /** The window's reset, Unix seconds: where the pace line meets the target. */
@@ -51,6 +51,9 @@ interface Point {
   readonly at: number;
   readonly percent: number;
 }
+
+/** The chart's top: the window's limit (M.ORCH-T5426). */
+export const LIMIT_PERCENT = 100;
 
 const secondsOf = (iso: string): number => Date.parse(iso) / 1000;
 
@@ -77,7 +80,6 @@ export function sampled(path: readonly Point[], xs: readonly number[]): (number 
 }
 
 const toneColor = (tone: Tone, none: ChartColor): ChartColor => tone ?? none;
-const toneSeverity = (tone: Tone): ThresholdSeverity => (tone === null || tone === "accent" ? "info" : tone);
 
 /**
  * The window's own line split where its tone changes, as WPF's MaLineChart colours each stretch by the point it ends at
@@ -129,23 +131,15 @@ export function usageChartData(
 
   const runs = toneRuns(series.points);
   const own = pathOf(series.points);
-  const thresholds: ChartThreshold[] = [
-    { value: cutoffPercent, label: `${String(cutoffPercent)}% cutoff`, severity: "warn" },
-  ];
+  // M.ORCH-T5426: whatever the login's cutoff, the chart's top is the limit (100%) and no dashed cutoff or target line is drawn:
+  // pacing's job is to land the line just under that top.
+  const thresholds: ChartThreshold[] = [];
   const curves: { label: string; color: ChartColor; path: Point[] }[] = [];
-  let targetValue: number | undefined;
   for (const line of series.referenceLines ?? []) {
     const path = pathOf(line.path);
     const value = levelOf(path);
-    if (value !== undefined) {
-      targetValue ??= value;
-      if (Math.abs(value - cutoffPercent) >= 0.5)
-        thresholds.push({
-          value,
-          label: line.label ?? `${String(Math.round(value))}% target`,
-          severity: toneSeverity(line.tone),
-        });
-    } else if (path.length > 0)
+    // A level line (the target) isn't drawn: the chart's top is the limit (M.ORCH-T5426).
+    if (value === undefined && path.length > 0)
       curves.push({ label: line.label ?? "Pace", color: toneColor(line.tone, "muted"), path });
   }
   const projection = series.projection;
@@ -173,7 +167,7 @@ export function usageChartData(
         color: "muted",
         path: [
           { at: startAt, percent: 0 },
-          { at: endAt, percent: targetValue ?? cutoffPercent },
+          { at: endAt, percent: LIMIT_PERCENT },
         ],
       });
   }
@@ -195,7 +189,8 @@ export function usageChartData(
       data: sampled(projectionPath, x),
     });
 
-  const top = Math.max(100, ...lines.flatMap((line) => line.data.filter((v): v is number => v !== null)));
+  // Anything past the limit rides along the top edge rather than stretching the chart (M.ORCH-T5426).
+  for (const line of lines) line.data = line.data.map((v) => (v === null ? null : Math.min(v, LIMIT_PERCENT)));
   return {
     what,
     x,
@@ -205,6 +200,6 @@ export function usageChartData(
     resetAt: endAt,
     endPercent: projection?.percent ?? flat[0]?.percent,
     caption: projection?.label ?? series.endLabel ?? undefined,
-    yMax: Math.ceil(top),
+    yMax: LIMIT_PERCENT,
   };
 }

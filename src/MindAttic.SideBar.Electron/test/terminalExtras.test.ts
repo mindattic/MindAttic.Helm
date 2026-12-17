@@ -61,18 +61,19 @@ void test("the strip draws the 5-hour window with its own cutoff, else the weekl
   assert.equal(five.lines.length, 1);
   assert.deepEqual(five.lines[0]?.data, [null, 20, 30, null]);
   assert.equal(five.cutoffPercent, 98);
-  assert.deepEqual(five.thresholds, [{ value: 98, label: "98% cutoff", severity: "warn" }]);
+  // M.ORCH-T5426: the top is the limit; no cutoff line is drawn.
+  assert.deepEqual(five.thresholds, []);
   assert.equal(five.yMax, 100);
   const weekly = usageChartData({ ...chart, fiveHour: null });
   assert.ok(weekly);
   assert.equal(weekly.what, "Weekly");
   assert.equal(weekly.cutoffPercent, 90);
-  assert.equal(weekly.thresholds[0]?.value, 90);
+  assert.deepEqual(weekly.thresholds, []);
   assert.equal(usageChartData({ ...chart, fiveHour: null, weekly: null }), undefined);
   assert.equal(usageChartData(undefined), undefined);
 });
 
-void test("a custom cutoff is drawn where the login set it", () => {
+void test("a custom cutoff draws no line: the chart's top is the limit (M.ORCH-T5426)", () => {
   const chart: LoginChart = {
     email: "a@b.c",
     fiveHour: null,
@@ -80,7 +81,8 @@ void test("a custom cutoff is drawn where the login set it", () => {
     fiveHourCutoffPercent: 95,
     weeklyCutoffPercent: 75,
   };
-  assert.deepEqual(usageChartData(chart)?.thresholds, [{ value: 75, label: "75% cutoff", severity: "warn" }]);
+  assert.deepEqual(usageChartData(chart)?.thresholds, []);
+  assert.equal(usageChartData(chart)?.yMax, 100);
 });
 
 void test("the window's line splits where its tone changes, each stretch sharing its first point", () => {
@@ -109,7 +111,7 @@ void test("a line is sampled straight between its points and null outside it", (
   assert.deepEqual(sampled([], [1, 2]), [null, null]);
 });
 
-void test("the pace line, the projection and a target off the cutoff are drawn; a target at the cutoff is the cutoff marker", () => {
+void test("the pace line and the projection are drawn, capped at the limit; no target or cutoff line (M.ORCH-T5426)", () => {
   const level = (percent: number, label: string | null) => ({
     path: [
       { atUtc: "2026-12-08T00:00:00Z", percent, tone: null },
@@ -143,13 +145,7 @@ void test("the pace line, the projection and a target off the cutoff are drawn; 
   };
   const data = usageChartData(chart);
   assert.ok(data);
-  assert.deepEqual(
-    data.thresholds.map((t) => [t.value, t.label, t.severity]),
-    [
-      [98, "98% cutoff", "warn"],
-      [80, "80% target", "info"],
-    ],
-  );
+  assert.deepEqual(data.thresholds, []);
   assert.deepEqual(
     data.lines.map((line) => [line.label, line.color]),
     [
@@ -158,7 +154,8 @@ void test("the pace line, the projection and a target off the cutoff are drawn; 
       ["120%", "bad"],
     ],
   );
-  assert.deepEqual(data.lines[2]?.data, [null, null, 60, 120]);
+  // Past the limit, the projection rides the top edge (M.ORCH-T5426).
+  assert.deepEqual(data.lines[2]?.data, [null, null, 60, 100]);
   assert.equal(data.caption, "120%");
-  assert.equal(data.yMax, 120);
+  assert.equal(data.yMax, 100);
 });
