@@ -44,7 +44,7 @@ export function LoginCard({ login, machine }: { readonly login: SidebarLogin; re
   const signedIn = card?.signedIn ?? false;
   const credits = card?.usageCredits?.running ? card.usageCredits : null;
   const creditsWord = credits
-    ? `Running into usage credits: $${credits.spentUsd.toFixed(2)} / ${typeof credits.stopUsd === "number" ? `$${credits.stopUsd}` : "balance"}`
+    ? `Running into usage credits: $${credits.spentUsd.toFixed(2)} / ${typeof credits.stopUsd === "number" ? `$${String(credits.stopUsd)}` : "balance"}`
     : "";
   const tip = [
     login.statusWord,
