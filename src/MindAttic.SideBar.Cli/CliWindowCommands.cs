@@ -87,6 +87,8 @@ internal static partial class CliWindows
             var session = sessions.FirstOrDefault(s => s.Id.Equals(token, StringComparison.OrdinalIgnoreCase))
                 ?? (token.Length >= 6 ? sessions.SingleOrDefault(s => s.Id.StartsWith(token, StringComparison.OrdinalIgnoreCase)) : null);
             if (session is null) continue;
+            // A supervised attach's own attach child (M.ORCH-T5459): the window is the supervisor.
+            if (result.TryGetValue(session.Id, out var had) && had.Pid is { } held && entry.Parent == held) continue;
             result[session.Id] = new CliWindowState(true, pid, WindowOwner(pid, processes));
         }
         return result;
@@ -163,14 +165,19 @@ internal static partial class CliWindows
     internal static bool Hide(TermSessionRecord session)
     {
         AskUiHost("cmd.cli.visible", new JsonObject { ["tabId"] = session.Id, ["visible"] = false });
-        if (StateOf(session) is { Pid: { } pid }) Close(pid);
+        if (StateOf(session) is { Pid: { } pid })
+        {
+            AttachClosing.Mark(session.Id);
+            Close(pid);
+        }
         var freed = DateTime.UtcNow + SlotWait;
         while (TermViewerSlot.IsHeld(session.Id) && DateTime.UtcNow < freed) Thread.Sleep(50);
         return !StateOf(session).Shown;
     }
 
     /// <summary>Asks window process <paramref name="pid"/> to close as its close button would, and ends it when it doesn't (an
-    /// attach in a Windows Terminal tab has no window of its own: ended, its tab closes). The CLI's host is never touched.</summary>
+    /// attach in a Windows Terminal tab has no window of its own: ended with its attach child, its tab closes). The CLI's host is
+    /// never touched. The caller marks the session as closing on purpose first (<see cref="AttachClosing"/>).</summary>
     private static void Close(int pid)
     {
         try
@@ -179,7 +186,7 @@ internal static partial class CliWindows
             if (!p.CloseMainWindow() || !p.WaitForExit(2000))
             {
                 ProcessReaper.LogEnding("clis window close", p);
-                p.Kill();
+                p.Kill(entireProcessTree: true);
             }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException) { }
@@ -216,8 +223,13 @@ internal static partial class CliWindows
     internal static MindAttic.SideBar.Engine.Contract.EngineCliStopped Stop(TermSessionRecord session)
     {
         var window = StateOf(session).Pid;
+        if (window is not null) AttachClosing.Mark(session.Id);
         var stopped = MindAttic.SideBar.Engine.EngineDirect.StopCli(session.Id);
-        if (!stopped.Ok) return stopped;
+        if (!stopped.Ok)
+        {
+            AttachClosing.Clear(session.Id);
+            return stopped;
+        }
         // The attach or TermViewer ends itself once the host is gone; one still up a moment later is closed.
         if (window is { } pid)
         {

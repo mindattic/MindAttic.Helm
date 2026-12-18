@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using MindAttic.SideBar;
 using MindAttic.SideBar.Sessions;
 using MindAttic.SideBar.Term;
 using Spectre.Console;
@@ -10,6 +12,9 @@ using Spectre.Console.Cli;
 /// console's keys and size back, and holds the session's viewer slot (<see cref="TermViewerSlot"/>) so no fallback viewer or
 /// Show CLI window doubles it. It ends when the CLI exits or its host goes away; closing the window ends only this process, and
 /// the CLI runs on under its host.
+/// <para><c>--supervised</c> (M.ORCH-T5459), as a Windows Terminal tab runs it: runs the attach as its own child and starts it
+/// again when something outside ends it (any exit but 0 or 2), unless the window is being closed on purpose
+/// (<see cref="AttachClosing"/>), so a killed attach no longer leaves a dead tab.</para>
 /// </summary>
 internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
 {
@@ -18,7 +23,19 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         [CommandArgument(0, "<SESSION>")]
         [Description("A hosted CLI's session id, or the start of one, from orchestrator term list.")]
         public string Session { get; init; } = "";
+
+        [CommandOption("--supervised")]
+        [Description("Run the attach as a child and reattach when it is ended from outside, unless its window is being closed on purpose.")]
+        public bool Supervised { get; init; }
     }
+
+    /// <summary>How long after an attach was ended from outside it starts again.</summary>
+    private static readonly TimeSpan ReattachDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>At most this many reattaches within <see cref="ReattachWindow"/>; past it the tab stays to say why.</summary>
+    private const int MaxReattaches = 5;
+
+    private static readonly TimeSpan ReattachWindow = TimeSpan.FromMinutes(1);
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings)
     {
@@ -29,6 +46,7 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         if (string.Equals(session.Id, Environment.GetEnvironmentVariable("MINDATTIC_TERM_ID"), StringComparison.OrdinalIgnoreCase))
         { AnsiConsole.MarkupLine("[red]That is this CLI's own session: attach to it from another window.[/]"); return 1; }
         if (!OperatingSystem.IsWindows()) { AnsiConsole.MarkupLine("[red]attach runs on Windows only.[/]"); return 1; }
+        if (settings.Supervised) return await SuperviseAsync(session).ConfigureAwait(false);
 
         using var slot = TermAttach.TryHoldSlot(session.Id);
         if (slot is null)
@@ -61,6 +79,50 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
         // The pipe breaks a moment before the host removes its record, so the record gets a few seconds to go (live, 2026-12-14:
         // checked at once, a stopped CLI's tab stayed open).
         return ended.ExitCode is not null || await SessionGoneAsync(session.Id, TimeSpan.FromSeconds(5)).ConfigureAwait(false) ? 0 : 2;
+    }
+
+    /// <summary>Runs <c>attach &lt;id&gt;</c> as a child in this console until it exits 0 or 2, which this exits with too. Any
+    /// other exit (-1 when it was killed) starts it again after <see cref="ReattachDelay"/>, unless the session is marked as
+    /// closing on purpose (exit 0, so the tab closes) or it has already come back <see cref="MaxReattaches"/> times in a minute.</summary>
+    private static async Task<int> SuperviseAsync(TermSessionRecord session)
+    {
+        if (Environment.ProcessPath is not { } self) { AnsiConsole.MarkupLine("[red]This CLI's own exe can't be found to run the attach.[/]"); return 1; }
+        // The keys belong to the attach: Ctrl+C or Ctrl+Break never ends the supervisor under it.
+        Console.CancelKeyPress += (_, e) => e.Cancel = true;
+        var log = OrchestratorLog.For("Attach");
+        var name = session.Repo ?? session.Title ?? session.Id;
+        var restarts = new Queue<DateTime>();
+        while (true)
+        {
+            var psi = new ProcessStartInfo(self) { UseShellExecute = false };
+            psi.ArgumentList.Add("attach");
+            psi.ArgumentList.Add(session.Id);
+            int code;
+            using (var child = Process.Start(psi))
+            {
+                if (child is null) { AnsiConsole.MarkupLine("[red]The attach couldn't start.[/]"); return 1; }
+                await child.WaitForExitAsync().ConfigureAwait(false);
+                code = child.ExitCode;
+            }
+            if (code is 0 or 2) return code;
+            if (AttachClosing.IsMarked(session.Id))
+            {
+                log.Information("{Id:l}'s attach ended (exit {Code}) while its window closes on purpose; the tab closes", session.Id, code);
+                return 0;
+            }
+            var now = DateTime.UtcNow;
+            while (restarts.Count > 0 && now - restarts.Peek() > ReattachWindow) restarts.Dequeue();
+            if (restarts.Count >= MaxReattaches)
+            {
+                log.Warning("{Id:l}'s attach ended (exit {Code}) {Count} times within {Window}; not reattaching", session.Id, code, restarts.Count + 1, ReattachWindow);
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(name)}'s attach keeps being ended (exit {code}); not reattaching. Close this tab and show the CLI again.[/]");
+                return code;
+            }
+            restarts.Enqueue(now);
+            log.Warning("{Id:l}'s attach was ended from outside (exit {Code}); reattaching", session.Id, code);
+            AnsiConsole.MarkupLine($"[yellow]The attach to {Markup.Escape(name)} was ended (exit {code}); reattaching...[/]");
+            await Task.Delay(ReattachDelay).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Whether session <paramref name="id"/>'s record is gone within <paramref name="wait"/>: its CLI was stopped.

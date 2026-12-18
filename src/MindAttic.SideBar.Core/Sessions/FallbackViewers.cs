@@ -132,6 +132,47 @@ public static class TermViewerSlot
 }
 
 /// <summary>
+/// A CLI's own window is being closed on purpose (M.ORCH-T5459): Show CLI off, <c>clis hide</c> and <c>clis stop</c> mark the
+/// session just before they close or end its attach, so the tab's <c>attach --supervised</c> lets the attach go instead of
+/// reattaching it. The mark is a file beside the session's record, cleared when the window is shown again.
+/// </summary>
+public static class AttachClosing
+{
+    /// <summary>The mark's file for <paramref name="sessionId"/>.</summary>
+    public static string PathOf(string sessionId, string? directory = null) =>
+        Path.Combine(directory ?? TermSessions.DefaultDirectory, TermProtocol.Sanitize(sessionId) + ".closing");
+
+    /// <summary>Marks <paramref name="sessionId"/>'s window as closing on purpose. Never throws.</summary>
+    public static void Mark(string sessionId, string? directory = null)
+    {
+        try
+        {
+            var path = PathOf(sessionId, directory);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, DateTime.UtcNow.ToString("O"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            OrchestratorLog.For("FallbackViewers").Warning("{Id:l}'s window couldn't be marked as closing on purpose ({Why:l})", sessionId, ex.Message);
+        }
+    }
+
+    /// <summary>Whether <paramref name="sessionId"/>'s window is marked as closing on purpose.</summary>
+    public static bool IsMarked(string sessionId, string? directory = null)
+    {
+        try { return File.Exists(PathOf(sessionId, directory)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Clears <paramref name="sessionId"/>'s mark. Never throws.</summary>
+    public static void Clear(string sessionId, string? directory = null)
+    {
+        try { File.Delete(PathOf(sessionId, directory)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+}
+
+/// <summary>
 /// The fallback viewers (M.ORCH-T960): while the dashboard is down (<see cref="DashboardDownWatch"/>), every live hosted CLI
 /// (<see cref="TermSessions.Enumerate()"/>) without a viewer gets its own standalone TermViewer window, and one started while it
 /// stays down (the Launcher, M.LNCH-T82) gets one within a second or so, from the registry. The windows fold back themselves
@@ -522,6 +563,7 @@ public sealed class FallbackViewers
         var look = LoginLook.ForConfigDir(string.IsNullOrWhiteSpace(session.ConfigDir) ? null : session.ConfigDir);
         var processes = MindAttic.SideBar.Platform.Processes.ProcessPlatform.Current;
         var before = processes.Snapshot().Keys.ToHashSet();
+        AttachClosing.Clear(session.Id);
         var psi = new ProcessStartInfo(wt) { UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in AttachTabArgs(look, TabTitle(look, session), cli, session.Id)) psi.ArgumentList.Add(a);
         // wt forks the tab into the login's window (starting Windows Terminal when it isn't up) and exits; it starts outside the
@@ -532,9 +574,12 @@ public sealed class FallbackViewers
         do
         {
             Thread.Sleep(100);
-            foreach (var (pid, entry) in processes.Snapshot())
+            var snapshot = processes.Snapshot();
+            foreach (var (pid, entry) in snapshot)
             {
                 if (before.Contains(pid) || !IsCli(entry.Name, exe)) continue;
+                // The supervisor's own attach child matches too: the window is the supervisor, which outlives it.
+                if (snapshot.TryGetValue(entry.Parent, out var parent) && IsCli(parent.Name, exe)) continue;
                 if (processes.CommandLine(pid) is not { } line || !IsAttachOf(line, session.Id)) continue;
                 if (Breakaway.TryOpen(pid) is { } attach)
                 {
@@ -549,9 +594,10 @@ public sealed class FallbackViewers
     }
 
     /// <summary>The <c>wt</c> arguments for <paramref name="sessionId"/>'s own Windows Terminal window (<see cref="WindowName"/>),
-    /// titled <paramref name="title"/> and coloured by <paramref name="look"/>, running <paramref name="cli"/> <c>attach &lt;id&gt;</c>.</summary>
+    /// titled <paramref name="title"/> and coloured by <paramref name="look"/>, running <paramref name="cli"/> <c>attach &lt;id&gt;
+    /// --supervised</c>, which reattaches an attach that was ended from outside (M.ORCH-T5459).</summary>
     public static IReadOnlyList<string> AttachTabArgs(LoginLook look, string title, string cli, string sessionId) =>
-        ["-w", WindowName(sessionId), "new-tab", "--title", title, "--suppressApplicationTitle", "--tabColor", look.TabColor, "--", cli, "attach", sessionId];
+        ["-w", WindowName(sessionId), "new-tab", "--title", title, "--suppressApplicationTitle", "--tabColor", look.TabColor, "--", cli, "attach", sessionId, "--supervised"];
 
     /// <summary>The Windows Terminal window name of <paramref name="sessionId"/>'s CLI: one window per CLI, not per login, so bringing
     /// it forward always shows that CLI (owner's choice B, M.ORCH-T5111).</summary>
