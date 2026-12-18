@@ -379,7 +379,8 @@ public sealed class AccountPacer
         // to MaxConcurrentSessions minus every busy ticket across the whole workspace, leaving a fresh account no room of its
         // own (M.ORCH-T660). Its room is its own: the session setting, bounded by MaxSubagents, counted against its own marks.
         if (pace is { IsPaced: false, SubagentAllowance: null, Stop: false })
-            pace = pace with { SubagentAllowance = Math.Max(1, Math.Min(settings.MaxConcurrentSessions, settings.MaxSubagents)), Subagents = subagents };
+            // Max subagents 0 holds every new one (its help says so), not one (M.ORCH-T5431).
+            pace = pace with { SubagentAllowance = settings.MaxSubagents <= 0 ? 0 : Math.Max(1, Math.Min(settings.MaxConcurrentSessions, settings.MaxSubagents)), Subagents = subagents };
         // Above the week's line no more sessions start than its rate pays for (M.ORCH-T4543); just under its weekly cutoff a
         // login starts nothing new while the work in flight finishes (M.ORCH-T4542).
         pace = Pacer.WeeklySessions(pace, weekly, active);

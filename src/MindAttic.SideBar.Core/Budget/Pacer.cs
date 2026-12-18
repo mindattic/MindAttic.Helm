@@ -575,6 +575,7 @@ public static class Pacer
         var hold = Math.Max(pace.AgentDelaySeconds, AgentDelay(Math.Max(0, u.PercentPerHour), sustainable, recentDelaySeconds, s));
         // Beside a 5-hour pace the stricter governs: the allowance only ever lowered (one already at 0 stays 0).
         var allowance = bindsPercent is not null && pace.SubagentAllowance is { } own ? Math.Min(own, slowed) : slowed;
+        if (maxSubagents <= 0) allowance = 0; // Max subagents 0 holds every new one (M.ORCH-T5431)
         var governs = bindsPercent is null || pace.SubagentAllowance is not { } before || allowance < before || hold > pace.AgentDelaySeconds;
         // Woken from full speed, its "Full speed" note no longer holds.
         var prior = pace.GuardsDormant ? "" : pace.Note;
