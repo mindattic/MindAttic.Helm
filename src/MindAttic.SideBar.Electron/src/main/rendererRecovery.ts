@@ -29,7 +29,7 @@ export function installRendererRecovery(
     const now = Date.now();
     while (recent.length > 0 && now - (recent[0] ?? now) > WINDOW_MS) recent.shift();
     if (recent.length >= RELOADS_PER_WINDOW) {
-      if (!gaveUpLogged) log.warn("renderer", `Not reloading the page again (${why}): ${RELOADS_PER_WINDOW} reloads in the last minute.`);
+      if (!gaveUpLogged) log.warn("renderer", `Not reloading the page again (${why}): ${String(RELOADS_PER_WINDOW)} reloads in the last minute.`);
       gaveUpLogged = true;
       return;
     }
