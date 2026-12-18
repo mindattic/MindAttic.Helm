@@ -50,7 +50,9 @@ public static class AdoptedClis
             dirs ??= new AccountDirs();
             var hosted = hostedPids.ToHashSet();
             var snapshot = (processes ?? ProcessPlatform.Current).Snapshot();
-            var folders = new List<(string? Email, string Dir)> { (null, dirs.ClaudeDir) };
+            // M.ORCH-T5463: the global dir's CLIs go under the login it charges, read here from its own .claude.json, never left
+            // without one (a login-less node is an orphan in the tree).
+            var folders = new List<(string? Email, string Dir)> { (GlobalLogin(dirs), dirs.ClaudeDir) };
             folders.AddRange(dirs.All().Select(a => ((string?)a.Email, a.Directory)));
             var found = new List<TermSessionRecord>();
             var seen = new HashSet<int>();
@@ -62,7 +64,7 @@ public static class AdoptedClis
                     if (hosted.Contains(s.Pid) || !snapshot.TryGetValue(s.Pid, out var entry) || !IsClaude(entry.Name)) continue;
                     if (UnderOurs(snapshot, s.Pid)) continue;
                     if (TermSessions.HostStartOf(s.Pid) is not { } started || !SameStart(started, s.ProcStart)) continue;
-                    found.Add(RecordOf(s, email, email is null ? null : dir, started));
+                    found.Add(RecordOf(s, email, dir.Equals(dirs.ClaudeDir, StringComparison.OrdinalIgnoreCase) ? null : dir, started));
                 }
             foreach (var gone in Names.Keys.Except(found.Select(f => f.Id), StringComparer.OrdinalIgnoreCase)) Names.TryRemove(gone, out _);
             foreach (var r in found) Names[r.Id] = r.Title ?? "";
@@ -73,6 +75,25 @@ public static class AdoptedClis
             OrchestratorLog.For("Dashboard").Warning(ex, "CLIs opened by hand couldn't be read");
             return [];
         }
+    }
+
+    private static (DateTime Written, string? Email) globalLogin;
+
+    /// <summary>
+    /// The login a Claude CLI on the global config dir charges (M.ORCH-T5463): the account signed in there (<c>~/.claude.json</c>'s
+    /// <c>oauthAccount</c>), read again only when the file changes; the API key's login when none is signed in, since a Claude CLI
+    /// running with no account is spending an API key. Never null, so no CLI is left without a login.
+    /// </summary>
+    public static string GlobalLogin(AccountDirs? dirs = null)
+    {
+        dirs ??= new AccountDirs();
+        DateTime written;
+        try { written = File.GetLastWriteTimeUtc(dirs.HomeConfigPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { written = DateTime.MinValue; }
+        var cached = globalLogin;
+        if (cached.Written != written || written == DateTime.MinValue)
+            globalLogin = cached = (written, LoginLook.GlobalEmail(dirs));
+        return cached.Email ?? MindAttic.SideBar.Billing.ApiKeyPerson.Email;
     }
 
     /// <summary>Each adopted CLI's badge, from what its file says it is doing.</summary>

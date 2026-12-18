@@ -236,10 +236,11 @@ public sealed class TabsFeed(DashboardModel model, Func<LoginCardsRead, DateTime
     public static IReadOnlyList<LoginTabs> Build(IEnumerable<TermSessionRecord> sessions, IReadOnlyDictionary<string, TermActivityEntry> badges,
         LoginCardsRead cards)
     {
-        var global = cards.Snapshot.GlobalEmail ?? "";
+        // M.ORCH-T5463: a CLI naming no login goes under the one the global dir charges, never under a login-less (orphan) node.
+        var global = cards.Snapshot.GlobalEmail ?? AdoptedClis.GlobalLogin();
         return [.. sessions.Where(s => !s.Exited && s.Id.Length > 0)
             .OrderBy(s => s.StartedUtc)
-            .GroupBy(s => s.Login ?? global, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(s => string.IsNullOrWhiteSpace(s.Login) ? global : s.Login, StringComparer.OrdinalIgnoreCase)
             .Select(g => new LoginTabs(g.Key, [.. g.Select(s => EntryOf(s, badges.GetValueOrDefault(s.Id), Locked(cards, g.Key)))]))];
     }
 
