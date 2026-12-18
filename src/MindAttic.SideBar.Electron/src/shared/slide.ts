@@ -75,9 +75,10 @@ export const lingerOver = (elapsedMs: number, lingerMs: number): boolean => elap
 export const slideMsOf = (raw: unknown): number | undefined =>
   typeof raw === "number" && Number.isFinite(raw) && raw >= 0 && raw <= SLIDE_MS_MAX ? Math.round(raw) : undefined;
 
-/** Off for the cover; Ctrl+Alt+Space for the hotkey. */
+/** Off for the cover; Ctrl+Alt+Space for the hotkey; pinned (M.ORCH-T5464). */
 export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   cover: false,
+  pinned: true,
   hotkey: "Control+Alt+Space",
   nextHotkey: "Control+Alt+N",
   slideMs: 0,
@@ -108,7 +109,8 @@ export function slideSettingsOf(raw: unknown): SlideSettings {
     lingerMs: lingerMsOf(o.lingerMs) ?? DEFAULT_SLIDE_SETTINGS.lingerMs,
     dwellMs: dwellMsOf(o.dwellMs) ?? DEFAULT_SLIDE_SETTINGS.dwellMs,
     ...(chosen && { slideMsChosen: true as const }),
-    ...(o.pinned === true && { pinned: true }),
+    // Pinned unless the owner unpinned it (M.ORCH-T5464): a slide.json that names no choice starts pinned.
+    pinned: o.pinned !== false,
     ...(o.side === "right" && { side: "right" as const }),
   };
 }
