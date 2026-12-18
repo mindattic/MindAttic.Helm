@@ -1,7 +1,8 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { glob, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { killTree } from "./killTree.js";
 import type { Tool } from "@anthropic-ai/sdk/resources/messages";
 
 /**
@@ -205,22 +206,6 @@ async function edit(cwd: string, input: Input): Promise<ToolOutcome> {
   if (found > 1 && !all) return failed(`old_string occurs ${String(found)} times in ${file}; give more context or set replace_all.`);
   await writeFile(file, all ? before.split(from).join(to) : before.replace(from, () => to), "utf8");
   return ok(`Edited ${file}${all ? ` (${String(found)} replacements)` : ""}.`);
-}
-
-function killTree(child: ChildProcess): void {
-  const pid = child.pid;
-  if (pid === undefined) return;
-  if (process.platform === "win32") {
-    spawn("taskkill", ["/T", "/F", "/PID", String(pid)], { windowsHide: true, stdio: "ignore" }).on("error", () => {
-      child.kill();
-    });
-    return;
-  }
-  try {
-    process.kill(-pid, "SIGKILL");
-  } catch {
-    child.kill("SIGKILL");
-  }
 }
 
 function bash(cwd: string, input: Input, signal: AbortSignal): Promise<ToolOutcome> {

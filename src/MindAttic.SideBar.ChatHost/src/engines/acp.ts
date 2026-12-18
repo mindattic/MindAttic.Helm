@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import type { CanUseTool, ModelInfo, Options, SDKMessage, SDKUserMessage, SlashCommand } from "@anthropic-ai/claude-agent-sdk";
 import type { ChatQuery, QueryFn } from "../sessions/ChatSession.js";
+import { killTree } from "./killTree.js";
 
 /**
  * ChatHost's ACP engine (M.ORCH-T4887 Antigravity, M.ORCH-T4888 Kimi; feature M.ORCH-T4879): a CLI that speaks the Agent
@@ -502,7 +503,8 @@ class AcpQuery implements ChatQuery {
     if (this.#closed) return;
     this.#closed = true;
     for (const abort of this.#aborts.values()) abort.abort();
-    this.#child.kill();
+    this.#child.stdin.end();
+    killTree(this.#child);
     this.#out.end();
   }
 

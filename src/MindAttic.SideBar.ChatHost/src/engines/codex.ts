@@ -6,6 +6,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { Options, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { ChatQuery, QueryFn } from "../sessions/ChatSession.js";
+import { killTree } from "./killTree.js";
 
 /**
  * ChatHost's Codex engine (M.ORCH-T4883, feature M.ORCH-T4879): a Codex CLI run headless behind the same chat protocol as
@@ -259,7 +260,8 @@ class CodexQuery implements ChatQuery {
           resolve(-1);
         });
       });
-      const session = () => this.#thread ?? "codex";
+      // Empty until Codex names its thread: ChatSession keeps any non-empty id and would resume a placeholder (M.ORCH-T5431).
+      const session = () => this.#thread ?? "";
       const model = this.#model ?? "codex";
       const started = new Set<string>();
       let usage: CodexEvent["usage"];
@@ -348,12 +350,12 @@ class CodexQuery implements ChatQuery {
 
   close(): void {
     this.#closed = true;
-    this.#child?.kill();
+    if (this.#child) killTree(this.#child);
   }
 
   interrupt(): Promise<undefined> {
     if (this.#child !== undefined) this.#interrupted = true;
-    this.#child?.kill();
+    if (this.#child) killTree(this.#child);
     return Promise.resolve(undefined);
   }
 
