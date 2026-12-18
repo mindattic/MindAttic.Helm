@@ -162,7 +162,11 @@ public static class CliVisibility
                 if (window.HasExited) return;
                 // Asked to close first, as its own close button would; ended when it doesn't (an attach in a Windows Terminal
                 // tab has no window of its own, so it is ended, and its tab closes). The CLI's host is untouched.
-                if (!window.CloseMainWindow() || !window.WaitForExit(2000)) window.Kill();
+                if (!window.CloseMainWindow() || !window.WaitForExit(2000))
+                {
+                    ProcessReaper.LogEnding("Show CLI off (CliVisibility.Hide)", window);
+                    window.Kill();
+                }
                 log.Information("Show CLI {Tab:l}: its own window is closed; the CLI runs on headless", tabId);
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)

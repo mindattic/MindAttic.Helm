@@ -261,6 +261,7 @@ public static partial class ProcessReaper
             // Its id may have gone to another process since the scan (it exited while command lines were read): not that one.
             // Without a start time there's no telling it's still the same process: leave it (M.ORCH-T5431).
             if (target.StartUtc == Unknown || !BackgroundAgent.SameStart(p.StartTime.ToUniversalTime(), target.StartUtc)) return;
+            LogEnding("ProcessReaper", p);
             p.Kill(true);
         }
         // AggregateException: part of its tree couldn't be ended; the rest of the sweep still runs.
@@ -314,6 +315,22 @@ public static partial class ProcessReaper
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(IntPtr handle);
+
+    /// <summary>Logs, as a warning, that <paramref name="site"/> is about to end <paramref name="target"/>: its name, pid and command line
+    /// (cut to 200 characters, and withheld when it could hold a key), so a process ended with exit -1 can be traced to its killer
+    /// (M.ORCH-T5458). Never throws.</summary>
+    public static void LogEnding(string site, Process target)
+    {
+        try
+        {
+            var commandLine = CommandLineOf(target.Id);
+            var shown = commandLine is null ? "(unreadable)"
+                : commandLine.Contains("sk-", StringComparison.OrdinalIgnoreCase) || commandLine.Contains("KEY=", StringComparison.OrdinalIgnoreCase) ? "(withheld: it may hold a key)"
+                : commandLine.Length > 200 ? commandLine[..200] + "..." : commandLine;
+            OrchestratorLog.For("ProcessReaper").Warning("{Site:l} is ending {Name:l} (pid {Pid}): {CommandLine:l}", site, target.ProcessName, target.Id, shown);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+    }
 
     /// <summary>A process's command line (WMI), or null; also read by <see cref="CliExitWatch"/> (M.ORCH-T5428).</summary>
     internal static string? CommandLineOf(int pid)

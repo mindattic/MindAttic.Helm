@@ -211,6 +211,7 @@ public static partial class MemoryReclaim
         try
         {
             using var p = Process.GetProcessById(pid);
+            ProcessReaper.LogEnding("MemoryReclaim", p);
             p.Kill(entireProcessTree);
             return true;
         }

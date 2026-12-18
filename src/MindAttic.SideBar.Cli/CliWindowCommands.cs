@@ -176,7 +176,11 @@ internal static partial class CliWindows
         try
         {
             using var p = Process.GetProcessById(pid);
-            if (!p.CloseMainWindow() || !p.WaitForExit(2000)) p.Kill();
+            if (!p.CloseMainWindow() || !p.WaitForExit(2000))
+            {
+                ProcessReaper.LogEnding("clis window close", p);
+                p.Kill();
+            }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception or NotSupportedException) { }
     }

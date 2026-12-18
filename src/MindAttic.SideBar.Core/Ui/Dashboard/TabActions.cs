@@ -145,6 +145,7 @@ public static class TabActions
         {
             using var process = System.Diagnostics.Process.GetProcessById(pid);
             if (!AdoptedClis.IsClaude(process.ProcessName) && !AdoptedClis.IsClaude(process.ProcessName + ".exe")) return true;
+            MindAttic.SideBar.Sessions.ProcessReaper.LogEnding("TabActions (closing an adopted CLI's tab)", process);
             process.Kill(entireProcessTree: true);
             return process.WaitForExit(5000);
         }
