@@ -314,7 +314,8 @@ public static partial class ProcessReaper
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(IntPtr handle);
 
-    private static string? CommandLineOf(int pid)
+    /// <summary>A process's command line (WMI), or null; also read by <see cref="CliExitWatch"/> (M.ORCH-T5428).</summary>
+    internal static string? CommandLineOf(int pid)
     {
         if (!OperatingSystem.IsWindows()) return null;
         try

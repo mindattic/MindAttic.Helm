@@ -308,6 +308,10 @@ public sealed partial class Daemon(JsonStore store, Action<LogEventLevel, string
                     Say(LogEventLevel.Warning, $"reaped pid {r.Process.Pid} ({r.Process.Name}): {r.Reason}" +
                         (string.IsNullOrWhiteSpace(r.Process.CommandLine) ? "" : $" — was running: {r.Process.CommandLine}"));
                 tick.Lap("process reaper");
+                // M.ORCH-T5428: every Claude CLI exit, with its code, so a CLI killed by something unknown leaves a line naming when and how.
+                try { Sessions.CliExitWatch.Track((level, line) => Say(level, line)); }
+                catch (Exception ex) { Say(LogEventLevel.Warning, $"CLI exit watch: couldn't scan (retrying next tick): {ex.Message}"); }
+                tick.Lap("CLI exit watch");
                 foreach (var e in ReapTestHostsIfDue(s))
                     Say(LogEventLevel.Warning, $"ended leaked test CliHost pid {e.Host.Pid} in {e.Cwd}: {e.Reason}");
                 tick.Lap("leaked test CliHosts");
