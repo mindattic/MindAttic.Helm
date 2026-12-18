@@ -383,6 +383,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
         if (held !== "") globalShortcut.unregister(held);
         held = "";
       },
+      /** The key actually bound now, which after a failed change is the fallback kept, not the one asked for (M.ORCH-T5431). */
+      held: () => held,
     };
   };
   const hotkey = hotkeySlot("hotkey", toggle);
@@ -413,12 +415,17 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     if (!page || page.isDestroyed()) return;
     void page.webContents.executeJavaScript(hotkeyTroubleScript([...troubles.values()])).catch(() => undefined);
   };
+  // Held until clicked or closed: a Notification nothing references is collected, and its click no longer fires (M.ORCH-T5431).
+  const notices = new Set<Notification>();
   const notify = (trouble: HotkeyTrouble) => {
     if (!Notification.isSupported()) return;
     const notice = new Notification(hotkeyTroubleNotice(trouble));
+    notices.add(notice);
     notice.on("click", () => {
+      notices.delete(notice);
       reveal();
     });
+    notice.on("close", () => notices.delete(notice));
     notice.show();
   };
   const noteHotkey = (which: HotkeyName, reason: HotkeyTrouble["reason"] | undefined, kept?: string) => {
@@ -449,6 +456,9 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     // Both let go first, so swapping the two hotkeys over binds both (review fix, M.ORCH-T5129); one that can't be bound (another
     // app holds it) falls back to the keys it had, so the sidebar is never left without a hotkey.
     const before = settings;
+    // What each slot really holds: after a key that couldn't be bound, that's the fallback, which must stay the fallback on
+    // the next unrelated change (M.ORCH-T5431).
+    const had = { hotkey: hotkey.held(), nextHotkey: nextHotkey.held() };
     if (next.hotkey !== before.hotkey || next.nextHotkey !== before.nextHotkey) {
       hotkey.release();
       nextHotkey.release();
@@ -456,10 +466,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
     settings = next;
     const bind = (slot: typeof hotkey, which: HotkeyName) => {
       const reason = slot.use(next[which]);
-      const kept =
-        reason && before[which] !== "" && before[which] !== next[which] && !slot.use(before[which])
-          ? before[which]
-          : undefined;
+      const fallback = had[which];
+      const kept = reason && fallback !== "" && fallback !== next[which] && !slot.use(fallback) ? fallback : undefined;
       noteHotkey(which, reason, kept);
     };
     bind(hotkey, "hotkey");
