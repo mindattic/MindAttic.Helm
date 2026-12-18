@@ -180,3 +180,14 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* M.ORCH-T5456: the Pacing pane's name at the left and its chart's projected percent at the right of the same line. */
+.orch-pacing-header__top {
+  flex: 1 1 auto;
+}
+
+/* Its right edge on the chart's frame below: the card's own padding plus this one match the strip's right padding. */
+.orch-pacing-header__end {
+  margin-left: auto;
+  padding-right: calc(var(--ma-space-2) - var(--ma-space-1));
+}

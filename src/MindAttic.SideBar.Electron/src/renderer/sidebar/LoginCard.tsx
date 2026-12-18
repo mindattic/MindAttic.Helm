@@ -8,6 +8,7 @@ import { LoginMenu, loginMenuItems, useLockLogin, useLoginSignIns, useLoginTile,
 import { cardOf, chartOf } from "./loginCards";
 import type { SidebarLogin, SidebarMachine } from "./sidebarNodes";
 import { UsageBar } from "./UsageBar";
+import { UsageEnd } from "../terminal/UsageStrip";
 import "./loginCard.css";
 import { waitingCountOf } from "./finder";
 import { useSnoozedIds } from "./cliPrefs";
@@ -133,14 +134,16 @@ function LoginBars({ email }: { readonly email: string }) {
   );
 }
 
-/** A person's header in the Pacing pane (M.ORCH-T5414): their name, their cutoff chart in the rows under it; their bars are
- * on their row in Users (M.ORCH-T5415). */
+/** A person's header in the Pacing pane (M.ORCH-T5414): their name at the left and their chart's projected percent at the right
+ * of one line (M.ORCH-T5456), their cutoff chart in the rows under it; their bars are on their row in Users (M.ORCH-T5415). */
 export function PacingHeader({ login }: { readonly login: SidebarLogin }) {
+  const weeklyOnly = cardOf(host.useHostState("logins"), login.email)?.weeklyPace.noFiveHourWindow === true;
   return (
     <span className={login.off ? "orch-sidebar-row orch-login-card orch-sidebar-row--dim" : "orch-sidebar-row orch-login-card"} title={login.statusWord || undefined}>
       <span className="orch-login-card__body">
-        <span className="orch-login-card__top">
+        <span className="orch-login-card__top orch-pacing-header__top">
           <span className="orch-sidebar-row__label orch-sidebar-login__name">{login.name}</span>
+          {!isApiKey(login.email) && <UsageEnd login={login.email} weeklyOnly={weeklyOnly} className="orch-usage-side orch-pacing-header__end" />}
         </span>
       </span>
     </span>
