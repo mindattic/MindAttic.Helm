@@ -194,6 +194,27 @@ public sealed class ProcessReaperTests
     }
 
     [Test]
+    public void An_app_an_agent_opened_is_never_reaped_after_the_agent_exits()
+    {
+        // M.ORCH-T5429: an agent opened a file in an Adobe app; Creative Cloud's node.exe came up under that agent's CLI
+        // (claude -> pwsh -> Photoshop -> CCXProcess -> node) and was reaped once the CLI exited (2026-12-17 03:36, 12:07).
+        // A chain through an app that isn't a tool or shell is the owner's, never the agent's.
+        var seen = new HashSet<(int, DateTime)>();
+        var claude = P(1, "claude.exe", parentPid: 0, startUtc: Now.AddHours(-1));
+        var pwsh = P(2, "pwsh.exe", parentPid: 1, startUtc: Now.AddMinutes(-30));
+        var photoshop = P(3, "Photoshop.exe", parentPid: 2, startUtc: Now.AddMinutes(-29));
+        var ccx = P(4, "CCXProcess.exe", parentPid: 3, startUtc: Now.AddMinutes(-29));
+        var ccNode = P(5, "node.exe", parentPid: 4, startUtc: Now.AddMinutes(-28));
+        var killed = new List<int>();
+
+        ReapOnce(Now, () => [claude, pwsh, photoshop, ccx, ccNode], _ => null, p => killed.Add(p.Pid), seen);
+        ReapOnce(Now.AddMinutes(1), () => [photoshop, ccx, ccNode], _ => null, p => killed.Add(p.Pid), seen);
+        ReapOnce(Now.AddMinutes(2), () => [ccNode], _ => null, p => killed.Add(p.Pid), seen);
+
+        Assert.That(killed, Is.Empty);
+    }
+
+    [Test]
     public void A_non_target_process_is_never_reaped_even_when_orphaned_and_huge()
     {
         var processes = new[] { P(3, "notepad.exe", parentPid: 2, handles: MaxHandleCount + 1, startUtc: Now.AddYears(-1)) };

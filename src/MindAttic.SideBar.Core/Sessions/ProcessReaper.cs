@@ -59,6 +59,10 @@ public static partial class ProcessReaper
         {
             if (!IsTarget(p.Name)) continue;
             var (foundClaude, chainBroken, chain) = WalkAncestors(p, byPid);
+            // M.ORCH-T5429: only a chain of tools and shells is the agent's own. An app the agent opened (a file opened in an
+            // Adobe app starts Creative Cloud, whose node.exe outlives the agent) is the owner's from then on: never recorded,
+            // never reaped.
+            if (!chain.All(c => IsTarget(c.Name) || IsShell(c.Name))) continue;
             if (foundClaude)
                 foreach (var c in chain.Where(c => c.StartUtc != Unknown)) underAgent.Add((c.Pid, c.StartUtc)); // without a start, a reused id would match
             if (chainBroken && !foundClaude)
@@ -75,6 +79,10 @@ public static partial class ProcessReaper
         }
         return reaped;
     }
+
+    private static readonly string[] ShellNames = ["cmd", "powershell", "pwsh", "sh", "conhost", "OpenConsole"];
+
+    private static bool IsShell(string name) => ShellNames.Any(t => Bare(name).Equals(t, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsSearch(string name) => Bare(name).ToLowerInvariant() is "find" or "rg" or "grep";
 
