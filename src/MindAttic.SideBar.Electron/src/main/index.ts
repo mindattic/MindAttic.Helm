@@ -19,6 +19,7 @@ import { chatHostEndpoint } from "./chatHost";
 import { dataFolder, discoveryAppName, engineProduct, orchestratorExe } from "./dataFolder";
 import { installArrangePicker } from "./arrangePicker";
 import { installChatWindows } from "./chatWindow";
+import { installRendererRecovery } from "./rendererRecovery";
 import { installSlide, slideModeOn } from "./slide";
 import { installTray } from "./tray";
 import { helmStateMoves, moveHelmState } from "./migrateHelm";
@@ -125,8 +126,10 @@ void createApp({
   if (!app) return;
   // M.ORCH-T3751: the tray with WPF's menu; closing or minimizing the window hides it there.
   installTray(app);
+  // M.ORCH-T5460: a renderer that dies (out of memory) is loaded again, rather than leaving a blank window for good.
+  const recovery = installRendererRecovery(() => app.mainWindow, app.logger);
   // M.ORCH-T5117: the window waits off screen and slides in from the left edge (a 500 ms rest on its leftmost column).
-  const slider = slideModeOn() ? installSlide(() => app.mainWindow) : undefined;
+  const slider = slideModeOn() ? installSlide(() => app.mainWindow, recovery.reloadIfCrashed) : undefined;
   // M.ORCH-T5216: the Arrange picker's own window over everything; a click elsewhere that leaves SideBar slides the sidebar away.
   installArrangePicker(app, () => slider?.focusLeft());
   // M.ORCH-T5351: a CliLite chat in its own window, the chat id in its title.

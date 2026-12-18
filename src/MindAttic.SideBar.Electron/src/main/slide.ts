@@ -73,7 +73,7 @@ export interface Slider {
 }
 
 /** Turns <paramref name="getWindow"/>'s window into the slide-in sidebar. */
-export function installSlide(getWindow: () => BrowserWindow | undefined): Slider {
+export function installSlide(getWindow: () => BrowserWindow | undefined, beforeReveal?: () => void): Slider {
   let shown = false;
   let moving: NodeJS.Timeout | undefined;
   let restingSince: number | undefined;
@@ -233,6 +233,8 @@ export function installSlide(getWindow: () => BrowserWindow | undefined): Slider
   };
 
   const revealOn = (window: BrowserWindow, display?: Display) => {
+    // M.ORCH-T5460: a page whose renderer is gone is loaded again before it slides in, never shown as a blank strip.
+    beforeReveal?.();
     const on = display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     // From the screen's own edge, pinned or not (M.ORCH-T5270, M.ORCH-T5273), its chosen side (M.ORCH-T5301): never beside its
     // own strip or another bar's.
