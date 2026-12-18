@@ -26,6 +26,10 @@ function launchOf(value: unknown): { program: string; args: string[] } | undefin
   return { program, args };
 }
 
+/** File types Windows runs rather than opens: an open-file instruction shows these in their folder instead. */
+const RUNS_CODE =
+  /\.(exe|com|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|msi|msp|scr|pif|lnk|url|hta|cpl|reg|jar|appref-ms|application|msc|scf|inf|ws|sct|appx|msix|appinstaller)[. ]*$/i;
+
 /** Carries out `raw` with `actions`; resolves why it couldn't, or undefined once done. Never throws. */
 export async function carryOutInstruction(raw: unknown, actions: HostActions): Promise<string | undefined> {
   if (!raw || typeof raw !== "object") return "Not a host instruction.";
@@ -36,6 +40,12 @@ export async function carryOutInstruction(raw: unknown, actions: HostActions): P
       case "openFile":
       case "revealFile":
         if (!isWholePath(target)) return `Not a whole path: ${target}`;
+        // M.ORCH-T5431: shell.openPath runs a program as readily as it opens a document, and a link in a chat answer reaches
+        // here; open a program's folder instead, never the program.
+        if (kind === "openFile" && RUNS_CODE.test(target)) {
+          actions.showItemInFolder(target);
+          return undefined;
+        }
         if (kind === "revealFile") {
           actions.showItemInFolder(target);
           return undefined;

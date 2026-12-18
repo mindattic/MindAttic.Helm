@@ -17,6 +17,9 @@ const psQuote = (text: string) => `'${text.replace(/'/g, "''")}'`;
  */
 export function adminShellCommand(exe: unknown, root: unknown): string | undefined {
   if (!ADMIN_SHELLS.includes(exe as AdminShell) || typeof root !== "string" || !isWholePath(root)) return undefined;
+  // M.ORCH-T5431: the root sits inside double quotes for an elevated shell; a quote would end them early and run what follows,
+  // and cmd expands %VAR% even inside quotes. No Windows folder name holds a quote; a % one is refused rather than misread.
+  if (root.includes('"') || (exe === "cmd.exe" && root.includes("%"))) return undefined;
   const args =
     exe === "cmd.exe" ? `/k cd /d "${root}"` : `-NoExit -Command "Set-Location -LiteralPath ${psQuote(root)}"`;
   return `Start-Process -FilePath ${psQuote(exe as string)} -Verb RunAs -ArgumentList ${psQuote(args)}`;
