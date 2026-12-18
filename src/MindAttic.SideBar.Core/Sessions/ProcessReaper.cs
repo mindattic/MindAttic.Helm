@@ -259,7 +259,8 @@ public static partial class ProcessReaper
         {
             using var p = Process.GetProcessById(target.Pid);
             // Its id may have gone to another process since the scan (it exited while command lines were read): not that one.
-            if (target.StartUtc != Unknown && !BackgroundAgent.SameStart(p.StartTime.ToUniversalTime(), target.StartUtc)) return;
+            // Without a start time there's no telling it's still the same process: leave it (M.ORCH-T5431).
+            if (target.StartUtc == Unknown || !BackgroundAgent.SameStart(p.StartTime.ToUniversalTime(), target.StartUtc)) return;
             p.Kill(true);
         }
         // AggregateException: part of its tree couldn't be ended; the rest of the sweep still runs.

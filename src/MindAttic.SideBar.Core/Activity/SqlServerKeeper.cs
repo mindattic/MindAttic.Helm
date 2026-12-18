@@ -55,8 +55,10 @@ public sealed class SqlServerKeeper
     {
         var info = new ProcessStartInfo("sc.exe", args) { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
         using var p = Process.Start(info) ?? throw new InvalidOperationException("sc.exe didn't start");
-        var text = p.StandardOutput.ReadToEnd();
-        if (!p.WaitForExit(30_000)) { try { p.Kill(); } catch { } throw new TimeoutException("sc.exe timed out"); }
+        // Read alongside the wait: ReadToEnd first would block until sc.exe exits, so the timeout could never fire (M.ORCH-T5431).
+        var reading = p.StandardOutput.ReadToEndAsync();
+        if (!p.WaitForExit(30_000)) { try { p.Kill(); } catch { } throw new InvalidOperationException("sc.exe timed out"); }
+        var text = reading.GetAwaiter().GetResult();
         if (p.ExitCode != 0) throw new InvalidOperationException($"sc.exe {args} exited {p.ExitCode}: {text.Trim()}");
         return text;
     }

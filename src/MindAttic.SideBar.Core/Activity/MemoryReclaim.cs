@@ -172,12 +172,15 @@ public static partial class MemoryReclaim
     /// flush" once none of the list is running.</summary>
     private static string KillForeignAllowList()
     {
+        // Never one under a Claude CLI or an Orchestrator host (an agent's headless Chrome, a login's sign-in browser), which
+        // the trim step already spares (M.ORCH-T5431).
+        var tree = ProcessTree.Snapshot();
         foreach (var name in ForeignKillAllowList)
         {
             var processes = Process.GetProcessesByName(name);
             try
             {
-                if (processes.FirstOrDefault() is { } p && Kill(p.Id)) return $"closed {name} (pid {p.Id})";
+                if (processes.FirstOrDefault(p => !ProcessTree.IsProtected(p.Id, tree)) is { } p && Kill(p.Id)) return $"closed {name} (pid {p.Id})";
             }
             finally { foreach (var p in processes) p.Dispose(); }
         }
