@@ -15,6 +15,12 @@ public sealed class WaitingClis
     /// waiting forgets its time, so waiting again starts a new wait at <paramref name="nowUtc"/>.</summary>
     public List<(string Key, DateTime SinceUtc)> Update(IEnumerable<string> keys, DateTime nowUtc)
     {
+        // Called from the poll timer and from commands at once: one at a time (M.ORCH-T5431).
+        lock (since) return UpdateLocked(keys, nowUtc);
+    }
+
+    private List<(string Key, DateTime SinceUtc)> UpdateLocked(IEnumerable<string> keys, DateTime nowUtc)
+    {
         var found = keys.Distinct(StringComparer.Ordinal).ToList();
         foreach (var key in since.Keys.Where(k => !found.Contains(k, StringComparer.Ordinal)).ToList()) since.Remove(key);
         List<(string Key, DateTime SinceUtc)> waiting = [.. found.Select(k => (k, since.TryGetValue(k, out var at) ? at : since[k] = nowUtc))

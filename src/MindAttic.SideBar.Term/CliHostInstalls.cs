@@ -86,15 +86,15 @@ public static class CliHostInstalls
         var running = runningExePaths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(Normalize).ToList();
         return [.. sorted.Take(sorted.Count - 1).Where(v =>
         {
-            var dir = Normalize(v.Directory) + '\\';
+            var dir = Normalize(v.Directory) + Path.DirectorySeparatorChar; // not '\\': a Unix host's path never had one (M.ORCH-T5431)
             return !running.Any(p => p.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
         })];
     }
 
     private static string Normalize(string path)
     {
-        try { return Path.GetFullPath(path).TrimEnd('\\'); }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path.TrimEnd('\\'); }
+        try { return Path.GetFullPath(path).TrimEnd('\\', '/'); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path.TrimEnd('\\', '/'); }
     }
 
     /// <summary>The main-module paths of every running CliHost, under its Orchestrator name or the SideBar one an interim build ran under. Null when one can't be read (access denied): nothing may then

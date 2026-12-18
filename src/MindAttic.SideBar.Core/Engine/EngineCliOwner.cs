@@ -72,7 +72,8 @@ public sealed class EngineCliOwner(JsonStore store, SessionControl control)
             }, cancel: ct).ConfigureAwait(false);
             return new(true, chatId, $"{target.Title}: chat opened");
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { return new(false, null, ex.Message); }
+        // Only the caller's own cancel passes through; the open's own timeout is a chat that didn't open (M.ORCH-T5431).
+        catch (Exception ex) when (ex is not OutOfMemoryException && !(ex is OperationCanceledException && ct.IsCancellationRequested)) { return new(false, null, ex.Message); }
     }
 
     public static EngineCliStopped Stop(string id)

@@ -422,7 +422,10 @@ public static class TermProtocol
     {
         if (text.Length == 0) return "";
         // A paste-end marker inside TEXT would end the bracket early and run the rest as keystrokes (M.ORCH-T2302).
-        text = text.Replace("\u001b[200~", "").Replace("\u001b[201~", "").Replace("\r\n", "\r").Replace('\n', '\r');
+        // Until none is left: one pass would let "ESC[ESC[201~201~" put a new marker together (M.ORCH-T5431).
+        string before;
+        do { before = text; text = text.Replace("\u001b[200~", "").Replace("\u001b[201~", ""); } while (text.Length != before.Length);
+        text = text.Replace("\r\n", "\r").Replace('\n', '\r');
         return bracketed ? "\u001b[200~" + text + "\u001b[201~" : text;
     }
 }

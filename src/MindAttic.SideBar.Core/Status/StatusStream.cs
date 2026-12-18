@@ -633,7 +633,7 @@ public static class StatusStreamClient
                 if (ex is not TimeoutException) flow?.Failed();
                 if (ex is not TimeoutException && ex.Message != lastError)
                     log.Warning(ex, "The status stream failed; connecting again");
-                lastError ??= ex.Message;
+                if (ex is not TimeoutException) lastError = ex.Message; // the latest, so a repeating one is said once (M.ORCH-T5431)
             }
             if (up) Notify(() => connected(false));
             try { await Task.Delay(wait, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
