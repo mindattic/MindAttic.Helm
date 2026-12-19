@@ -16,7 +16,10 @@ export function resetText(resetAt: number, nowMs: number): string | undefined {
   return `resets ${today ? time : `${at.toLocaleDateString(undefined, { weekday: "short" })} ${time}`}`;
 }
 
-/** The percent a login's chart projects at its reset (M.ORCH-T5456), for the name's line over the sidebar's chart. */
+/**
+ * Where a login's use stands now and the percent its chart projects at its reset (M.ORCH-T5456, M.ORCH-T5462), for the name's
+ * line over the sidebar's chart: "10% now → 62%".
+ */
 export function UsageEnd({ login, weeklyOnly, className = "orch-usage-side" }: { readonly login: string; readonly weeklyOnly?: boolean; readonly className?: string }) {
   const chart = chartOf(host.useHostState("charts")?.charts, login);
   const card = cardOf(host.useHostState("logins"), login);
@@ -24,9 +27,12 @@ export function UsageEnd({ login, weeklyOnly, className = "orch-usage-side" }: {
   const used = (weeklyOnly || !chart?.fiveHour ? card?.weekly : card?.fiveHour)?.used;
   const data = useMemo(() => usageChartData(chart, weeklyOnly, nowMs, used), [chart, weeklyOnly, nowMs, used]);
   if (data?.endPercent === undefined) return null;
+  const now = data.nowPercent;
+  const title = `${now === undefined ? "" : `${percentText(now)} used now, `}estimated ${percentText(data.endPercent)} at reset`;
   return (
-    <span className={`${className}${data.endPercent > 100 ? " orch-usage-end--warn" : ""}`} title={`Estimated ${String(Math.round(data.endPercent))}% at reset`}>
-      {percentText(data.endPercent)}
+    <span className={className} title={title.charAt(0).toUpperCase() + title.slice(1)}>
+      {now !== undefined && <span className="orch-usage-now">{percentText(now)} now → </span>}
+      <span className={data.endPercent > 100 ? "orch-usage-end--warn" : undefined}>{percentText(data.endPercent)}</span>
     </span>
   );
 }

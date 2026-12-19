@@ -27,6 +27,9 @@ export interface UsageLine {
   readonly color: ChartColor;
   /** One value per x; null outside the line. */
   data: (number | null)[];
+  readonly dash?: readonly number[];
+  readonly opacity?: number;
+  readonly fill?: boolean | number;
 }
 
 export interface UsageChartData {
@@ -42,10 +45,16 @@ export interface UsageChartData {
   readonly resetAt: number;
   /** The percent the window is projected to be at when it resets: the host's projection, else where an idle window stands. */
   readonly endPercent: number | undefined;
+  /** Where the window's use stands now (M.ORCH-T5462): the login's live figure, else the use line's last point. */
+  readonly nowPercent: number | undefined;
   /** The one label WPF's compact chart draws: where the window is predicted to end, else how it ended or stands. */
   readonly caption: string | undefined;
   readonly yMax: number;
 }
+
+/** M.ORCH-T5462: the pace line a faint dotted guide with nothing under it, the use line filled half-opaque in its tone. */
+const paceStyle = { dash: [1, 3], opacity: 0.35, fill: false } as const;
+const useStyle = { fill: 0.5 } as const;
 
 interface Point {
   readonly at: number;
@@ -178,15 +187,16 @@ export function usageChartData(
   const x = [...xs].filter(Number.isFinite).sort((a, b) => a - b);
 
   const lines: UsageLine[] = [
-    ...curves.map((curve) => ({ label: curve.label, color: curve.color, data: sampled(curve.path, x) })),
-    ...runs.map((run) => ({ label: `${what} use`, color: toneColor(run.tone, "accent"), data: sampled(run.path, x) })),
+    ...curves.map((curve) => ({ label: curve.label, color: curve.color, data: sampled(curve.path, x), ...paceStyle })),
+    ...runs.map((run) => ({ label: `${what} use`, color: toneColor(run.tone, "accent"), data: sampled(run.path, x), ...useStyle })),
   ];
-  if (flat.length === 2) lines.push({ label: `${what} use`, color: "good", data: sampled(flat, x) });
+  if (flat.length === 2) lines.push({ label: `${what} use`, color: "good", data: sampled(flat, x), ...useStyle });
   if (projection && projectionPath.length === 2)
     lines.push({
       label: projection.label ?? "Projected",
       color: toneColor(projection.tone, "accent"),
       data: sampled(projectionPath, x),
+      fill: false,
     });
 
   // Anything past the limit rides along the top edge rather than stretching the chart (M.ORCH-T5426).
@@ -199,6 +209,7 @@ export function usageChartData(
     cutoffPercent,
     resetAt: endAt,
     endPercent: projection?.percent ?? flat[0]?.percent,
+    nowPercent: used ?? lastOwn?.percent ?? flat[0]?.percent,
     caption: projection?.label ?? series.endLabel ?? undefined,
     yMax: LIMIT_PERCENT,
   };

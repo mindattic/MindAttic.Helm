@@ -104,6 +104,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.orch-usage-now {
+  color: var(--ma-text);
+}
+
 .orch-usage-end--warn {
   color: var(--ma-warn);
 }
