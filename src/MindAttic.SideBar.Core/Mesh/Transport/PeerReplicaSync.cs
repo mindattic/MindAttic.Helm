@@ -153,6 +153,10 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
     /// rows that arrive, until the channel ends.</summary>
     public async Task RunAsync(PeerChannel channel, CancellationToken cancel)
     {
+        using var writing = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var outbox = System.Threading.Channels.Channel.CreateUnbounded<byte[]>(new() { SingleReader = true });
+        outboxes[channel] = outbox;
+        _ = DrainAsync(channel, outbox.Reader, writing.Token);
         live[channel] = 0;
         try
         {
@@ -220,7 +224,7 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
                 }
             }
         }
-        catch (Exception e) when (e is IOException or JsonException or InvalidDataException or ObjectDisposedException)
+        catch (Exception e) when (e is IOException or JsonException or InvalidDataException or ObjectDisposedException or ArgumentOutOfRangeException)
         {
             log?.Invoke($"ui sync with {Short(channel.PeerNodeId)} ended: {e.Message}");
         }
@@ -229,6 +233,33 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
         {
             live.TryRemove(channel, out _);
             older.TryRemove(channel, out _);
+            outboxes.TryRemove(channel, out _);
+            outbox.Writer.TryComplete();
+            await writing.CancelAsync();
+        }
+    }
+
+    /// <summary>
+    /// Each live session's outgoing messages, in order (M.ORCH-T5468). Sends were awaited inside the receive loop, and both carriers
+    /// grant send credit only as the peer reads: two nodes answering each other's digest at once with more than a window unread
+    /// each waited on the other and neither read again. Now the loop only queues, and <see cref="DrainAsync"/> writes.
+    /// </summary>
+    private readonly ConcurrentDictionary<PeerChannel, System.Threading.Channels.Channel<byte[]>> outboxes = new();
+
+    /// <summary>Writes <paramref name="channel"/>'s queued messages in order until the session ends; a write that fails ends the
+    /// channel, so its receive loop ends as an inline send's failure used to end it.</summary>
+    private async Task DrainAsync(PeerChannel channel, System.Threading.Channels.ChannelReader<byte[]> queued, CancellationToken cancel)
+    {
+        try
+        {
+            await foreach (var bytes in queued.ReadAllAsync(cancel).ConfigureAwait(false))
+                await channel.SendAsync(bytes, cancel).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException or ArgumentOutOfRangeException)
+        {
+            log?.Invoke($"ui sync to {Short(channel.PeerNodeId)} failed: {e.Message}");
+            await channel.DisposeAsync().ConfigureAwait(false);
         }
     }
 
@@ -333,6 +364,7 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
         {
             Interlocked.Increment(ref rowsSent);
             var size = 256 + 2 * (row.Key.Length + (row.Value?.Length ?? 0) + row.SetBy.Length + (row.SetByUser?.Length ?? 0));
+            if (size > maxMessage / 2 && TooBig(new UiSyncMessage(Version, "rows", scope, readIn, Rows: [row]), row.Key)) continue;
             if (batch.Count > 0 && (batch.Count >= options.BatchRows || bytes + size > maxMessage / 2))
             {
                 await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, readIn, Rows: batch), cancel);
@@ -344,12 +376,40 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
         if (batch.Count > 0) await SendAsync(channel, new UiSyncMessage(Version, "rows", scope, readIn, Rows: batch), cancel);
     }
 
+    /// <summary>Sends <paramref name="edits"/> in batches of at most <see cref="UiSyncOptions.BatchRows"/> edits and half a channel
+    /// message, as rows go; an edit too big for one message on its own is left to the store (bughunt M.ORCH-T5465).</summary>
     private async Task SendEditsAsync(PeerChannel channel, IReadOnlyList<PeerEdit> edits, CancellationToken cancel)
     {
         var (scope, epoch) = (replica.Scope, replica.Epoch);
-        foreach (var batch in edits.Chunk(Math.Max(1, Math.Min(options.BatchRows, maxMessage / 1024))))
-            await SendAsync(channel, new UiSyncMessage(Version, "edits", scope, epoch, Edits: batch), cancel);
+        var most = Math.Max(1, Math.Min(options.BatchRows, maxMessage / 1024));
+        var batch = new List<PeerEdit>();
+        var bytes = 0;
+        foreach (var edit in edits)
+        {
+            var size = 256 + 2 * (edit.Key.Length + (edit.Value?.Length ?? 0) + edit.Writer.Length);
+            if (size > maxMessage / 2 && TooBig(new UiSyncMessage(Version, "edits", scope, epoch, Edits: [edit]), edit.Key)) continue;
+            if (batch.Count > 0 && (batch.Count >= most || bytes + size > maxMessage / 2))
+            {
+                await SendAsync(channel, new UiSyncMessage(Version, "edits", scope, epoch, Edits: batch), cancel);
+                (batch, bytes) = ([], 0);
+            }
+            batch.Add(edit);
+            bytes += size;
+        }
+        if (batch.Count > 0) await SendAsync(channel, new UiSyncMessage(Version, "edits", scope, epoch, Edits: batch), cancel);
     }
+
+    /// <summary>Whether <paramref name="message"/>, one row or edit alone, is over the channel's largest message (bughunt
+    /// M.ORCH-T5465): framing refuses it, which ended the link's ui-sync session. Logged once per key; the store still carries it.</summary>
+    private bool TooBig(UiSyncMessage message, string key)
+    {
+        var length = JsonSerializer.SerializeToUtf8Bytes(message, Json).Length;
+        if (length <= maxMessage) return false;
+        if (tooBig.TryAdd(key, 0)) log?.Invoke($"ui sync: {key} ({length} bytes) is over the {maxMessage}-byte channel message; not sent to peers");
+        return true;
+    }
+
+    private readonly ConcurrentDictionary<string, byte> tooBig = new(StringComparer.Ordinal);
 
     /// <summary>Stamps each edit the store hasn't answered that should travel (every one with <c>peer</c>, with <c>both</c> only while
     /// the store can't be reached: this replica says it is offline, or a send of the edit failed) as a <see cref="PeerEdit"/>, once per op, and sends the ones the replica takes to every link.
@@ -382,14 +442,23 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
     private async Task TrySendEditsAsync(PeerChannel channel, IReadOnlyList<PeerEdit> edits)
     {
         try { await SendEditsAsync(channel, edits, stop.Token); }
-        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException)
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException or ArgumentOutOfRangeException)
         {
             log?.Invoke($"ui sync edits to {Short(channel.PeerNodeId)} failed: {e.Message}");
         }
     }
 
-    private static ValueTask SendAsync(PeerChannel channel, UiSyncMessage message, CancellationToken cancel) =>
-        channel.SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, Json), cancel);
+    /// <summary>Queues <paramref name="message"/> on <paramref name="channel"/>'s session (M.ORCH-T5468), or writes it when the channel has
+    /// none; one over the channel's largest message throws here, as framing would.</summary>
+    private ValueTask SendAsync(PeerChannel channel, UiSyncMessage message, CancellationToken cancel)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, Json);
+        if (!outboxes.TryGetValue(channel, out var outbox)) return channel.SendAsync(bytes, cancel);
+        if (bytes.Length > channel.MaxMessage)
+            throw new ArgumentOutOfRangeException(nameof(message), $"a channel message of {bytes.Length} bytes is over the {channel.MaxMessage}-byte limit");
+        if (!outbox.Writer.TryWrite(bytes)) throw new ObjectDisposedException(nameof(PeerChannel), "the ui-sync session ended");
+        return ValueTask.CompletedTask;
+    }
 
     private void OnChanged(object? sender, MeshUiReplica.Change change)
     {
@@ -430,7 +499,7 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
             if (older.ContainsKey(channel)) await SendDigestAsync(channel, stop.Token, ask: true);
             else await SendRangesAsync(channel, stop.Token);
         }
-        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException)
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException or ArgumentOutOfRangeException)
         {
             log?.Invoke($"ui sync ranges to {Short(channel.PeerNodeId)} failed: {e.Message}");
         }
@@ -439,7 +508,7 @@ public sealed class PeerReplicaSync : IReplicaSync, IDisposable
     private async Task TrySendRowsAsync(PeerChannel channel, IReadOnlyList<MeshUiState.Row> rows)
     {
         try { await SendRowsAsync(channel, rows, stop.Token); }
-        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException)
+        catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or System.Net.Quic.QuicException or ArgumentOutOfRangeException)
         {
             log?.Invoke($"ui sync to {Short(channel.PeerNodeId)} failed: {e.Message}");
         }
