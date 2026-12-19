@@ -379,6 +379,10 @@ public interface IOrchestratorMethods
     [HostMethod(OrchestratorMethodNames.CmdAllocateSet)]
     Task<long> CmdAllocateSetAsync(CmdAllocateSetParams parameters, CancellationToken cancellationToken);
 
+    /// <summary>A CLI's own /pacing switch (M.ORCH-T5466): the sidebar's pace mark on its row. Sent only by a person's click.</summary>
+    [HostMethod(OrchestratorMethodNames.CmdPacingSet)]
+    Task<long> CmdPacingSetAsync(CmdPacingSetParams parameters, CancellationToken cancellationToken);
+
     /// <summary>What this window shows, for the other nodes' presence marks: published, or cleared once it's idle past PresenceIdleMinutes.</summary>
     [HostMethod(OrchestratorMethodNames.CmdPresenceReport)]
     Task<bool> CmdPresenceReportAsync(CmdPresenceReportParams parameters, CancellationToken cancellationToken);

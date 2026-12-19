@@ -26,6 +26,13 @@ public sealed record SetAllocateCommand(IReadOnlyList<string>? SessionIds = null
     public const string All = "all";
 }
 
+/// <summary>A CLI's own /pacing switch (M.ORCH-T5466), the sidebar's pace mark: <paramref name="On"/> paces the CLIs of
+/// <paramref name="SessionIds"/> again, off is /pacing off in each. Only a person's click sends it.</summary>
+public sealed record SetPacingCommand(IReadOnlyList<string>? SessionIds = null, bool On = true)
+{
+    public const string Name = "cmd.pacing.set";
+}
+
 /// <summary>
 /// The unattended page's bulk switches (M.ORCH-T3876): the existing master /allocate switch and login locks, applied to every
 /// login at once. No cutoff, pace rule or billing changes here, and the API key is never locked or chosen (LoginLocks refuses it).
@@ -51,6 +58,23 @@ public static class UnattendedCommands
             var here = SetAllocate(Pick(slice, p), p.On, (pid, repos) => MindAttic.SideBar.Sessions.CliMarks.SetAllocate(marks, pid, repos));
             return here + await OnPeersAsync(store, mesh?.Invoke(), ForPeers(slice, p), ct).ConfigureAwait(false);
         }, ct));
+        commands.Declare<SetPacingCommand, int>(SetPacingCommand.Name, "a CLI's own /pacing switch (the sidebar's pace mark)",
+            p => p.SessionIds is { Count: > 0 } ? [] : ["Name the CLIs by session."]);
+        commands.Handle<SetPacingCommand, int>(SetPacingCommand.Name, p =>
+        {
+            var marks = new MindAttic.SideBar.Sessions.ContextCycler().Directory;
+            return PacingPids(model.Tick(), p.SessionIds ?? []).Count(pid => MindAttic.SideBar.Sessions.PacingSwitch.SetOne(marks, pid, p.On));
+        });
+    }
+
+    /// <summary>The process ids of this machine's CLIs among <paramref name="sessionIds"/>, one each: a CLI the unattended slice
+    /// lists by its session, else a CLI opened by hand by its adopt-&lt;pid&gt; tab id (M.ORCH-T5466).</summary>
+    public static IReadOnlyList<int> PacingPids(UnattendedSlice slice, IEnumerable<string> sessionIds)
+    {
+        var here = slice.Logins.SelectMany(l => l.Clis).Concat(slice.Unplaced).Where(c => c.Node is null).ToList();
+        return [.. sessionIds.Select(id =>
+                here.FirstOrDefault(c => c.SessionId.Equals(id, StringComparison.OrdinalIgnoreCase))?.Pid ?? Tabs.AdoptedClis.PidOf(id) ?? 0)
+            .Where(pid => pid > 0).Distinct()];
     }
 
     /// <summary>A gateway to another mesh machine that turns /allocate on or off in its CLIs: how many it changed, null and why

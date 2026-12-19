@@ -221,6 +221,7 @@ internal sealed class OrchestratorMethods(DashboardModel model, IHostCallContext
     public Task<bool> CmdUnattendedResumeAllAsync(CmdUnattendedResumeAllParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdUnattendedResumeAll, parameters, cancellationToken);
 
     public Task<long> CmdAllocateSetAsync(CmdAllocateSetParams parameters, CancellationToken cancellationToken) => RunAsync<long>(OrchestratorMethodNames.CmdAllocateSet, parameters, cancellationToken);
+    public Task<long> CmdPacingSetAsync(CmdPacingSetParams parameters, CancellationToken cancellationToken) => RunAsync<long>(OrchestratorMethodNames.CmdPacingSet, parameters, cancellationToken);
 
     public Task<bool> CmdGuardReclaimAsync(CmdGuardReclaimParams parameters, CancellationToken cancellationToken) => RunAsync<bool>(OrchestratorMethodNames.CmdGuardReclaim, parameters, cancellationToken);
 

@@ -608,6 +608,14 @@ export default defineContract({
       t.integer().describe('How many CLIs changed.'),
       'A CLI’s /allocate switch, as /allocate -target does: on works its own repo, off winds it down. Sent only by a person’s click.',
     ),
+    'cmd.pacing.set': command(
+      t.object({
+        sessionIds: t.array(t.string()).describe("The CLIs to change, by tab or session id; a CLI opened by hand by its adopt-<pid> tab id."),
+        on: t.boolean().describe('true paces them again; false is /pacing off in each.'),
+      }),
+      t.integer().describe('How many CLIs changed.'),
+      "A CLI's own /pacing switch (M.ORCH-T5466): the sidebar's pace mark on its row. Sent only by a person's click.",
+    ),
     'cmd.presence.report': command(
       t.object({
         shown: t.optional(t.string().describe("The CLI tab or chat on screen (a chat by its chatId); none when neither is shown.")),

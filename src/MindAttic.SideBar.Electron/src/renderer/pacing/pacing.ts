@@ -65,6 +65,28 @@ export function allowanceText(login: Pick<UnattendedLogin, "allowedPastWeek">): 
 export const allocateOf = (slice: UnattendedSlice | undefined, tabId: string): UnattendedCli | undefined =>
   slice?.logins.flatMap((login) => login.clis).find((cli) => cli.sessionId === tabId);
 
+/** CLI tab <paramref name="tabId"/>'s entry for its own /pacing (M.ORCH-T5466): by its session, or a CLI opened by hand
+ * (its tab id adopt-<pid>) by its process id; undefined when the slice doesn't list it. */
+export function paceCliOf(slice: UnattendedSlice | undefined, tabId: string): UnattendedCli | undefined {
+  const bySession = allocateOf(slice, tabId);
+  if (bySession) return bySession;
+  const adopted = /^adopt-(\d+)$/i.exec(tabId);
+  const pid = adopted ? Number(adopted[1]) : undefined;
+  return pid ? slice?.logins.flatMap((login) => login.clis).find((cli) => cli.pid === pid) : undefined;
+}
+
+/** What a CLI's pace mark click does (M.ORCH-T5466): pace it again while its /pacing is off, else /pacing off, as
+ * cmd.pacing.set's params for that CLI alone. */
+export function pacingAction(tabId: string, unthrottled: boolean): {
+  readonly label: string;
+  readonly params: { readonly sessionIds: string[]; readonly on: boolean };
+} {
+  return {
+    label: unthrottled ? "click to turn pacing on" : "click to turn pacing off",
+    params: { sessionIds: [tabId], on: unthrottled },
+  };
+}
+
 /** Whether every CLI open here is paced: none has /pacing off (the Pacing switch reads on then). */
 export const pacedEveryCli = (slice: UnattendedSlice): boolean =>
   ![...slice.logins.flatMap((login) => login.clis), ...slice.unplaced].some((cli) => cli.unthrottled && !cli.node);

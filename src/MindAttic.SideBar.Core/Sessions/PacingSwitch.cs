@@ -29,4 +29,26 @@ public static class PacingSwitch
         }
         return changed;
     }
+
+    /// <summary>One CLI's own /pacing (M.ORCH-T5466): <paramref name="on"/> clears process <paramref name="pid"/>'s
+    /// <c>unthrottled-&lt;pid&gt;</c> mark in <paramref name="directory"/>, off writes it; whether anything changed.</summary>
+    public static bool SetOne(string directory, int pid, bool on)
+    {
+        if (pid <= 0) return false;
+        var mark = Path.Combine(directory, "unthrottled-" + pid);
+        try
+        {
+            if (on)
+            {
+                if (!File.Exists(mark)) return false;
+                File.Delete(mark);
+                return true;
+            }
+            if (File.Exists(mark)) return false;
+            System.IO.Directory.CreateDirectory(directory);
+            File.WriteAllText(mark, DateTime.UtcNow.ToString("o"));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
 }

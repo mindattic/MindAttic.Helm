@@ -531,6 +531,12 @@ public sealed record CmdAllocateSetParams(
     [property: JsonPropertyName("sessionIds"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? SessionIds = null,
     [property: JsonPropertyName("target"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CmdAllocateSetParamsTarget? Target = null);
 
+/// <param name="SessionIds">The CLIs to change, by tab or session id; a CLI opened by hand by its adopt-&lt;pid&gt; tab id.</param>
+/// <param name="On">true paces them again; false is /pacing off in each.</param>
+public sealed record CmdPacingSetParams(
+    [property: JsonPropertyName("sessionIds")] IReadOnlyList<string> SessionIds,
+    [property: JsonPropertyName("on")] bool On);
+
 /// <param name="Open">Every CLI tab and chat this window has open, a chat by its chatId.</param>
 /// <param name="LastInputAt">When the person last typed or clicked in the window (ISO 8601 UTC).</param>
 public sealed record CmdPresenceReportParams(
@@ -1932,6 +1938,7 @@ public static class OrchestratorMethodNames
     public const string CmdUnattendedPauseAll = "cmd.unattended.pauseAll";
     public const string CmdUnattendedResumeAll = "cmd.unattended.resumeAll";
     public const string CmdAllocateSet = "cmd.allocate.set";
+    public const string CmdPacingSet = "cmd.pacing.set";
     public const string CmdPresenceReport = "cmd.presence.report";
     public const string CmdDesktopPin = "cmd.desktop.pin";
     public const string CmdTimelapseDue = "cmd.timelapse.due";

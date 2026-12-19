@@ -2670,6 +2670,34 @@
         "description": "How many CLIs changed."
       }
     },
+    "cmd.pacing.set": {
+      "description": "A CLI's own /pacing switch (M.ORCH-T5466): the sidebar's pace mark on its row. Sent only by a person's click.",
+      "params": {
+        "type": "object",
+        "properties": {
+          "sessionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The CLIs to change, by tab or session id; a CLI opened by hand by its adopt-<pid> tab id."
+          },
+          "on": {
+            "type": "boolean",
+            "description": "true paces them again; false is /pacing off in each."
+          }
+        },
+        "required": [
+          "sessionIds",
+          "on"
+        ],
+        "additionalProperties": false
+      },
+      "result": {
+        "type": "integer",
+        "description": "How many CLIs changed."
+      }
+    },
     "cmd.presence.report": {
       "description": "What this window shows, for the other nodes' presence marks: published, or cleared once it's idle past PresenceIdleMinutes.",
       "params": {
