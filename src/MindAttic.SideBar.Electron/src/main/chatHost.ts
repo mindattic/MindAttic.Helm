@@ -72,7 +72,10 @@ function startChatHost(first: readonly string[]): void {
     detached: true,
     stdio: "ignore",
     windowsHide: true,
-  }).unref();
+  })
+    // A spawn that fails (bughunt M.ORCH-T5465) was an uncaught exception in Main; waitForChatHost says it never came up.
+    .on("error", () => undefined)
+    .unref();
 }
 
 async function waitForChatHost(folder: string): Promise<ChatHostTarget> {

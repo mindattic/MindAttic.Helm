@@ -32,6 +32,9 @@ public static class CliVisibility
     /// <summary>The windows opened here, by session id.</summary>
     private static readonly ConcurrentDictionary<string, Process> Shown = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Each tab's show lock, so one tab's window is opened by one caller at a time.</summary>
+    private static readonly ConcurrentDictionary<string, object> ShowLocks = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>How long a window shown here has to take its slot before it counts as shown anyway.</summary>
     private static readonly TimeSpan SlotWait = TimeSpan.FromSeconds(3);
 
@@ -127,16 +130,28 @@ public static class CliVisibility
         if (TermSessions.Get(tabId) is not { HostPid: > 0 } session) return No("its session isn't running here");
         switch (visible)
         {
-            case true when !IsShown(tabId):
-                if (FallbackViewers.OpenOwn(session) is not { } window) return No("neither a Windows Terminal tab nor a TermViewer could start; the log says why");
-                Shown[tabId] = window;
-                // Its close button closes the CLI too (M.ORCH-T5255); Hide lets it go first, so SideBar's own close doesn't.
-                CliLifetimes.WatchWindow(model, tabId, window, w => Shown.TryGetValue(tabId, out var held) && ReferenceEquals(held, w)
-                    && Shown.TryRemove(new KeyValuePair<string, Process>(tabId, w)));
-                var until = DateTime.UtcNow + SlotWait;
-                while (!TermViewerSlot.IsHeld(tabId) && !window.HasExited && DateTime.UtcNow < until) Thread.Sleep(50);
-                log.Information("Show CLI {Tab:l}: its own window is open", tabId);
-                return !window.HasExited;
+            case true:
+                // One show at a time per tab (bughunt M.ORCH-T5465): two callers at once (a new CLI's own Focus and Show CLI
+                // windows) both saw it unshown and each opened a window, the first left untracked.
+                lock (ShowLocks.GetOrAdd(tabId, _ => new object()))
+                {
+                    if (IsShown(tabId)) return true;
+                    if (Shown.TryRemove(tabId, out var gone)) gone.Dispose();
+                    if (FallbackViewers.OpenOwn(session) is not { } window) return No("neither a Windows Terminal tab nor a TermViewer could start; the log says why");
+                    Shown[tabId] = window;
+                    // Its close button closes the CLI too (M.ORCH-T5255); Hide lets it go first, so SideBar's own close doesn't.
+                    CliLifetimes.WatchWindow(model, tabId, window, w =>
+                    {
+                        if (!Shown.TryGetValue(tabId, out var held) || !ReferenceEquals(held, w) ||
+                            !Shown.TryRemove(new KeyValuePair<string, Process>(tabId, w))) return false;
+                        w.Dispose();
+                        return true;
+                    });
+                    var until = DateTime.UtcNow + SlotWait;
+                    while (!TermViewerSlot.IsHeld(tabId) && !window.HasExited && DateTime.UtcNow < until) Thread.Sleep(50);
+                    log.Information("Show CLI {Tab:l}: its own window is open", tabId);
+                    return !window.HasExited;
+                }
             case false:
                 Hide(tabId, log);
                 // The closed window's viewer slot is let go by CliHost a moment after the window exits; answer once it has,

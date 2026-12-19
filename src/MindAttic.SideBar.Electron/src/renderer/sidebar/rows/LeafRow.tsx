@@ -218,7 +218,8 @@ function useStopCli(cli: SidebarCli): () => Promise<void> {
     if (!ok) return;
     // Whose it was and its repo, taken before it goes, so Reopen can start it again (undo close, M.ORCH-T5129).
     const was = runningClis(machines, tabs).find((each) => each.tabId === cli.tabId);
-    if ((await close.call({ tabId: cli.tabId })) === false) {
+    // Only true is stopped (bughunt M.ORCH-T5465): a failed call resolves undefined, and Reopen would start a second CLI.
+    if ((await close.call({ tabId: cli.tabId })) !== true) {
       toast({ kind: "warning", title: "Not stopped", message: `${cli.title} couldn't be stopped; the log says why.` });
       return;
     }

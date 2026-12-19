@@ -14,7 +14,9 @@ function recorder(openError = "") {
       return Promise.resolve(openError);
     },
     showItemInFolder: (path) => calls.push(`reveal ${path}`),
-    start: (program, args) => calls.push(`start ${program} ${args.join(" ")}`),
+    start: (program, args) => {
+      calls.push(`start ${program} ${args.join(" ")}`);
+    },
   };
   return { calls, actions };
 }

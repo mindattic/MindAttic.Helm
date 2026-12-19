@@ -241,6 +241,20 @@ class LiteQuery implements ChatQuery {
                 : [],
           ),
         });
+        if (calls.length > 0 && reply.stop_reason !== "tool_use") {
+          // A reply cut off mid-call (max_tokens) still names its tool_use blocks; each needs a tool_result after it or the API
+          // refuses every later turn of this chat (bughunt M.ORCH-T5465). None was run.
+          this.#history.push({
+            role: "user",
+            content: calls.map((call): ToolResultBlockParam => ({
+              type: "tool_result",
+              tool_use_id: call.id,
+              content: `Not run: the reply stopped (${String(reply.stop_reason)}) before this call was complete.`,
+              is_error: true,
+            })),
+          });
+          break;
+        }
         if (reply.stop_reason !== "tool_use" || calls.length === 0) break;
         const results: ToolResultBlockParam[] = [];
         for (const call of calls) {

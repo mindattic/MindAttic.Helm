@@ -55,7 +55,7 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
         if (SharedColors.LoginOf(change.Key) is null) return;
         try
         {
-            if (Last is { } r) Update(r, DateTime.UtcNow);
+            Update(null, DateTime.UtcNow);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -91,13 +91,8 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
         if (message.Readings.Count == 0) return;
         try
         {
-            LoginCardsRead? r;
-            lock (passing)
-            {
-                readings.Apply(message.Readings);
-                r = lastRead;
-            }
-            if (r is not null) Update(r, DateTime.UtcNow);
+            lock (passing) readings.Apply(message.Readings);
+            Update(null, DateTime.UtcNow);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -105,12 +100,15 @@ public sealed class LoginCardsFeed(DashboardModel model, Func<DateTime, LoginCar
         }
     }
 
-    private void Update(LoginCardsRead r, DateTime nowUtc)
+    /// <summary>Rebuilds the cards from <paramref name="read"/>, a new read (only <see cref="Tick"/> gives one), else from the newest
+    /// read as it stands inside the lock, so a meter reading or a colour change never lays an older read over a newer one.</summary>
+    private void Update(LoginCardsRead? read, DateTime nowUtc)
     {
         var options = model.Aggregator.Options;
         lock (passing)
         {
-            lastRead = r;
+            if (read is not null) lastRead = read;
+            if (lastRead is not { } r) return;
             var (cards, charts) = Build(r, options.WorkingWindow, options.WaitingWindow, nowUtc, readings.Get, model.MeshFeed.Last is null ? null : Shared);
             model.Logins.Update(cards, charts);
         }

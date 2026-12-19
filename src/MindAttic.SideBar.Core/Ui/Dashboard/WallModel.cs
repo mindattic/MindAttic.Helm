@@ -156,7 +156,9 @@ public sealed class WallModel
         {
             screen = await read(id, ct).ConfigureAwait(false) ?? (Chats is { } chats ? await chats.ReadAsync(id, ct).ConfigureAwait(false) : null);
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or OperationCanceledException)
+        // Any failure (a garbled frame throws InvalidDataException) leaves no screen; Reading must still clear below, or the tile
+        // is never read again.
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
         }
         lock (gate)

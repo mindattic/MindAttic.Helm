@@ -1,5 +1,6 @@
 import { isTrustedSender, secureWebPreferences, senderWindow, type MindAtticApp } from "@mindattic/electron-main";
 import { BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent } from "electron";
+import { readSlideSettings } from "./slideSettings";
 import {
   ARRANGE_CLOSE_CHANNEL,
   ARRANGE_DONE_CHANNEL,
@@ -220,7 +221,7 @@ export function installArrangePicker(app: MindAtticApp, focusLeft: () => void): 
     const content = parent.getContentBounds();
     const anchor = pickerAnchor(content, square, zoom);
     const display = screen.getDisplayNearestPoint({ x: Math.round(anchor.x), y: Math.round(anchor.y) });
-    const work = pickerRoom(display.bounds, display.workArea);
+    const work = pickerRoom(display.bounds, display.workArea, readSlideSettings().side);
     const lead = pickerLead(square);
     const cap = pickerCap(anchor, work, zoom, GRID_MAX, lead);
     const bounds = pickerBounds(anchor, pickerLayout({ cols: 1, rows: 1 }, cap), zoom, work, lead);

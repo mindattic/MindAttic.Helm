@@ -134,11 +134,10 @@ export function QuicksaveRow({ handoff }: { readonly handoff: QuicksaveHandoff }
       confirmLabel: "Delete",
     });
     if (!ok) return;
-    try {
-      await retire.call({ code: handoff.code });
-    } catch (error: unknown) {
-      toast({ kind: "error", title: "Not deleted", message: error instanceof Error ? error.message : String(error) });
-    }
+    // The call never throws: false is "not pending", undefined a failed call (bughunt M.ORCH-T5465).
+    const retired = await retire.call({ code: handoff.code });
+    if (retired !== true)
+      toast({ kind: "error", title: "Not deleted", message: retire.error?.message ?? "It is no longer pending." });
     window.dispatchEvent(new Event(CHANGED));
   };
 

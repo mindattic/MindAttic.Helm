@@ -52,8 +52,16 @@ export function TicketsArea({ params }: PageProps) {
   const asked = useRef(new Set<string>());
   const id = params.id;
 
+  const askedFor = useRef<string | undefined>(undefined);
+
   useEffect(() => {
     if (!id) return;
+    // What was expanded is asked once per link followed (bughunt M.ORCH-T5465): kept for good, a branch collapsed since stayed
+    // shut when a later link led into it.
+    if (askedFor.current !== id) {
+      asked.current.clear();
+      askedFor.current = id;
+    }
     const path = revealPath(slice, id);
     if (!path) {
       const key = `reveal:${id.toUpperCase()}`;
@@ -61,6 +69,8 @@ export function TicketsArea({ params }: PageProps) {
       asked.current.add(key);
       void reveal({ id }).then((answer) => {
         if (answer !== undefined) setFound((was) => new Map([...was, [id.toUpperCase(), answer?.repo ?? null]]));
+        // A failed call may be asked again.
+        else asked.current.delete(key);
       });
       return;
     }

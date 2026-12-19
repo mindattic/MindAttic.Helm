@@ -401,7 +401,8 @@ public sealed class OpenTicketSource
             var fresh = rows.Where(r => !known.ContainsKey(r.Id)).Select(r => r.Repo).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (fresh.Count > 0)
                 foreach (var (_, ticket) in known.Count == 0 ? db.Tickets() : [.. fresh.SelectMany(r => db.Tickets(r))])
-                    known[ticket.Id] = (known.Count, ticket);
+                    // A ticket read again keeps its place in its repo's log; only a new one goes on the end.
+                    known[ticket.Id] = known.TryGetValue(ticket.Id, out var had) ? (had.Order, ticket) : (known.Count, ticket);
             return [.. rows.Where(r => known.ContainsKey(r.Id))
                 .Select(r => (r.Repo, Order: known[r.Id].Order, Ticket: known[r.Id].Ticket with { Status = r.Status, Summary = r.Summary }))
                 .OrderBy(t => t.Repo, StringComparer.OrdinalIgnoreCase).ThenBy(t => t.Order)

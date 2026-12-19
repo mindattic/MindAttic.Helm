@@ -110,6 +110,12 @@ internal sealed class AttachCommand : AsyncCommand<AttachCommand.Settings>
                 log.Information("{Id:l}'s attach ended (exit {Code}) while its window closes on purpose; the tab closes", session.Id, code);
                 return 0;
             }
+            // Its CLI is gone (bughunt M.ORCH-T5465): every reattach would exit 1 at once and the tab would end up dead after the cap.
+            if (TermSessions.Get(session.Id) is null)
+            {
+                log.Information("{Id:l}'s attach ended (exit {Code}) and its session is gone; the tab closes", session.Id, code);
+                return 0;
+            }
             var now = DateTime.UtcNow;
             while (restarts.Count > 0 && now - restarts.Peek() > ReattachWindow) restarts.Dequeue();
             if (restarts.Count >= MaxReattaches)

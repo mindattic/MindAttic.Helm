@@ -187,7 +187,11 @@ public sealed class SnapshotFile(string path)
         }
     }
 
-    /// <summary>Deletes the parts the head just written doesn't name once they're older than <see cref="KeepParts"/>.</summary>
+    /// <summary>When each part file was first seen no longer named by the head (bughunt M.ORCH-T5465): a part unchanged for
+    /// longer than <see cref="KeepParts"/> was deleted the moment it was superseded, under a reader of the old head.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> superseded = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Deletes the parts the head just written doesn't name once they've been superseded for <see cref="KeepParts"/>.</summary>
     private void Sweep(IReadOnlyDictionary<string, string> versions)
     {
         var dir = System.IO.Path.GetDirectoryName(Path) is { Length: > 0 } d ? d : ".";
@@ -200,7 +204,13 @@ public sealed class SnapshotFile(string path)
             if (name.Length <= stem.Length + ext.Length) continue;
             if (name[stem.Length..^ext.Length].Split('.') is not [var part, var version] ||
                 !versions.TryGetValue(part, out var current) || version.Length != current.Length || version == current) continue;
-            try { if (now - File.GetLastWriteTimeUtc(file) > KeepParts) File.Delete(file); }
+            var since = superseded.GetOrAdd(file, now);
+            try
+            {
+                if (now - since <= KeepParts) continue;
+                File.Delete(file);
+                superseded.TryRemove(file, out _);
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }

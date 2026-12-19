@@ -21,6 +21,20 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
     private MeshPresence.Publisher? publisher;
     private Task write = Task.CompletedTask;
 
+    /// <summary>Guards <see cref="publisher"/>'s creation and the <see cref="write"/> chain (bughunt M.ORCH-T5465): windows report at
+    /// once, and an unguarded swap ran two writes side by side and dropped one from the chain End waits on.</summary>
+    private readonly object writeGate = new();
+
+    private MeshPresence.Publisher Target(string machine)
+    {
+        lock (writeGate) return publisher ??= new(ui.Replica, machine);
+    }
+
+    private void Chain(Action publish)
+    {
+        lock (writeGate) write = write.ContinueWith(_ => publish(), TaskScheduler.Default);
+    }
+
     /// <summary>One window's last report (M.ORCH-T4851): each of the machine's windows selects on its own, and the row names them all.</summary>
     private sealed record WindowReport(string? Shown, IReadOnlyList<string> Open, DateTime LastInputUtc, DateTime At);
 
@@ -34,7 +48,7 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
         try
         {
             if (read is not { Config: { } config, Settings: var settings }) return;
-            var target = publisher ??= new(ui.Replica, config.Machine);
+            var target = Target(config.Machine);
             var expiry = TimeSpan.FromSeconds(Math.Max(1, settings.PresenceExpirySeconds));
             List<WindowReport> live;
             lock (windows)
@@ -44,7 +58,7 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
                 live = [.. windows.Values.Where(w => !MeshPresence.Idle(w.LastInputUtc, now, settings.PresenceIdleMinutes))];
             }
             var latest = live.OrderByDescending(w => w.LastInputUtc).FirstOrDefault();
-            write = write.ContinueWith(_ =>
+            Chain(() =>
             {
                 try
                 {
@@ -55,7 +69,7 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
                 {
                     OrchestratorLog.For("Dashboard").Error(ex, "Publishing this dashboard's presence failed; contained");
                 }
-            }, TaskScheduler.Default);
+            });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -102,9 +116,9 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
         try
         {
             if (read is not { Config: { } config, Settings: var settings }) return;
-            var target = publisher ??= new(ui.Replica, config.Machine);
+            var target = Target(config.Machine);
             var idle = MeshPresence.Idle(lastInputUtc, now, settings.PresenceIdleMinutes);
-            write = write.ContinueWith(_ =>
+            Chain(() =>
             {
                 try
                 {
@@ -114,7 +128,7 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
                 {
                     OrchestratorLog.For("Dashboard").Error(ex, "Publishing this dashboard's presence failed; contained");
                 }
-            }, TaskScheduler.Default);
+            });
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -168,7 +182,9 @@ public sealed class PresenceModel(MeshUiFollower ui, JsonStore store)
         if (publisher is not { } target) return;
         try
         {
-            write.Wait(TimeSpan.FromSeconds(Math.Max(1, Settings.MeshConnectTimeoutSeconds)));
+            Task last;
+            lock (writeGate) last = write;
+            last.Wait(TimeSpan.FromSeconds(Math.Max(1, Settings.MeshConnectTimeoutSeconds)));
             if (!target.Clear()) return;
             if (store.TryLoadSettings(out var settings) && store.Db.MeshShare is { } mesh && MeshUiState.For(settings, mesh) is { } state)
                 state.Delete(target.Key, ui.Replica.Pending(target.Key)?.OpId ?? Guid.NewGuid());

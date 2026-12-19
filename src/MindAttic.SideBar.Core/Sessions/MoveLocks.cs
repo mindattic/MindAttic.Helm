@@ -142,6 +142,7 @@ public sealed class MoveLocks(JsonStore store)
         var ends = new List<MoveEnd>();
         Store.Update<List<MoveLock>>(StateName, all =>
         {
+            ends.Clear(); // a busy retry runs this again
             foreach (var m in all.ToList())
             {
                 MoveEnd? end = null;
@@ -191,6 +192,7 @@ public sealed class MoveHandback(JsonStore store)
         {
             store.UpdateAssignments(all =>
             {
+                claims.Clear(); // a busy retry runs this again
                 for (var i = 0; i < all.Count; i++)
                 {
                     var a = all[i];

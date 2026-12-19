@@ -270,7 +270,10 @@ export function SavedLayouts() {
         return;
       }
       await openChatWindowsOf(tabIds, latestChats.current);
-      await tile.call({ tabIds, cols: layout.cols, rows: layout.rows });
+      // Pinned windows stay where they are and the grid fills the area left (M.ORCH-T5144), as the square's arrange does; a
+      // restore laid its grid over them (bughunt M.ORCH-T5465).
+      const { pinned } = cliPrefs();
+      await tile.call(withPins({ tabIds: tabIds.filter((id) => !pinned.has(id)), cols: layout.cols, rows: layout.rows }, pinned));
     } finally {
       setBusy(undefined);
     }

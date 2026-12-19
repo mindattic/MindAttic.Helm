@@ -96,7 +96,9 @@ function HotkeyRow({
  * banner's Change asked for while the window was shut, which this section captures as soon as it shows.
  */
 export function SlideSettingsPanel({ ask }: { readonly ask?: HotkeyName } = {}) {
-  const native = orchestratorNative();
+  // Read once (bughunt M.ORCH-T5465): it is a new object every call, which re-ran the effect below after every render, each
+  // run's settings read rendering again, an endless IPC loop while the panel was open.
+  const [native] = useState(orchestratorNative);
   const prefs = useCliPrefs();
   const [settings, setSettings] = useState<SlideSettings | undefined>(undefined);
   const [asked, setAsked] = useState<{ readonly which: HotkeyName; readonly times: number }>({

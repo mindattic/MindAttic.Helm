@@ -64,8 +64,9 @@ export function LoginTabs({
     if (!tab) return;
     const ok = await confirm({ title: "Close CLI", message: `Close ${tab.title}?`, confirmLabel: "Close" });
     if (!ok) return;
+    // False is a close the engine refused, undefined a failed call; either way it is still open (bughunt M.ORCH-T5465).
     const done = await close.call({ tabId });
-    if (done === undefined) failed(`Couldn't close ${tab.title}.`);
+    if (done !== true) failed(`Couldn't close ${tab.title}.`);
   };
 
   const tabUnder = (target: EventTarget) => {

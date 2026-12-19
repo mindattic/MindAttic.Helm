@@ -47,6 +47,9 @@ interface Watch {
   readonly listener: ChatEventListener;
   /** The last seq the listener got; 0 before any. */
   lastSeq: number;
+  /** Live events held while a subscribe call is out (bughunt M.ORCH-T5465): one delivered before the reply's replay moved
+   * lastSeq past the whole replay, which was then dropped. */
+  pending?: ChatEvent[] | undefined;
 }
 
 /**
@@ -180,20 +183,31 @@ export class ChatClient {
   }
 
   async #subscribeFrom(chatId: string, watch: Watch, fromSeq: number | undefined): Promise<ChatSubscribed> {
-    const subscribed = await this.#call<ChatSubscribed>(
-      chatMethods.subscribe,
-      fromSeq === undefined ? { chatId } : { chatId, fromSeq },
-    );
-    if (this.#watches.get(chatId) === watch) {
-      for (const event of subscribed.events) this.#deliverTo(watch, event);
-      watch.lastSeq = Math.max(watch.lastSeq, subscribed.nextSeq - 1);
+    watch.pending ??= [];
+    let subscribed: ChatSubscribed | undefined;
+    try {
+      subscribed = await this.#call<ChatSubscribed>(
+        chatMethods.subscribe,
+        fromSeq === undefined ? { chatId } : { chatId, fromSeq },
+      );
+      if (this.#watches.get(chatId) === watch) {
+        for (const event of subscribed.events) this.#deliverTo(watch, event);
+        watch.lastSeq = Math.max(watch.lastSeq, subscribed.nextSeq - 1);
+      }
+      return subscribed;
+    } finally {
+      // The replay first, then what arrived live while it was asked for, the ones it already covered dropped.
+      const held = watch.pending;
+      watch.pending = undefined;
+      if (this.#watches.get(chatId) === watch) for (const event of held.sort((a, b) => a.seq - b.seq)) this.#deliverTo(watch, event);
     }
-    return subscribed;
   }
 
   #deliver(event: ChatEvent): void {
     const watch = this.#watches.get(event.chatId);
-    if (watch) this.#deliverTo(watch, event);
+    if (!watch) return;
+    if (watch.pending) watch.pending.push(event);
+    else this.#deliverTo(watch, event);
   }
 
   #deliverTo(watch: Watch, event: ChatTranscriptEvent): void {

@@ -93,7 +93,8 @@ function MsSlider({
 
 /** The Slide-in section (M.ORCH-T5139): slide.json's slide and fade lengths, through the native bridge; absent outside Electron. */
 function SlideSection() {
-  const native = orchestratorNative();
+  // Read once (bughunt M.ORCH-T5465): a new object every call re-ran the read below after every render, without end.
+  const [native] = useState(orchestratorNative);
   const [settings, setSettings] = useState<SlideSettings | undefined>(undefined);
   useEffect(() => {
     void native?.slideSettings?.().then(setSettings);

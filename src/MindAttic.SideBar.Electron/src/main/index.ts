@@ -143,7 +143,16 @@ void createApp({
     start: (program, args) => {
       if (!existsSync(program))
         throw new Error(`Tickets Desktop not found at ${program} (run MindAttic.Tickets/run.ps1).`);
-      spawn(program, args, { detached: true, stdio: "ignore" }).unref();
+      // Answers once it started or failed to (bughunt M.ORCH-T5465): an unheard spawn 'error' (the exe locked by a redeploy)
+      // was an uncaught exception in Main, and the instruction had already said it was done.
+      return new Promise<void>((resolve, reject) => {
+        const child = spawn(program, args, { detached: true, stdio: "ignore" });
+        child.once("error", reject);
+        child.once("spawn", () => {
+          child.unref();
+          resolve();
+        });
+      });
     },
   };
   ipcMain.handle(HOST_INSTRUCTION_CHANNEL, async (event, raw: unknown) => {
@@ -172,7 +181,11 @@ void createApp({
       detached: true,
       stdio: "ignore",
       windowsHide: true,
-    }).unref();
+    })
+      .on("error", (error) => {
+        app.logger.warn("adminShell", `The admin shell didn't start: ${error.message}`);
+      })
+      .unref();
     return null;
   });
   // M.ORCH-T4566: About's own vN and build, which differ from UiHost's when only one of them was reinstalled.

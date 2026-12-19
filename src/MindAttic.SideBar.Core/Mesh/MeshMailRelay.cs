@@ -85,7 +85,9 @@ public sealed class MeshMailRelay(Func<Mailbox> box, Func<OrchestratorSettings, 
             waiting = false;
             var mailbox = box();
             IReadOnlyList<LiveCli>? clis = null;
-            foreach (var m in store.Undelivered(Batch))
+            // Past the mail no CLI here can take yet (bughunt M.ORCH-T5465): it stays oldest, so a read of only Batch rows came back
+            // as the same stuck messages every pass once Batch of them piled up, and newer mail was never relayed.
+            foreach (var m in store.Undelivered(Batch + unplaced.Count))
             {
                 var id = Mailbox.MeshIdOf(m.Id);
                 var copy = mailbox.Find(id);

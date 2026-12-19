@@ -201,7 +201,11 @@ class AcpQuery implements ChatQuery {
       env,
       windowsHide: true,
       shell: process.platform === "win32",
+      // Its own process group off Windows, so killTree's kill(-pid) ends the agent's children too (bughunt M.ORCH-T5465).
+      detached: process.platform !== "win32",
     });
+    // A pipe broken by an agent that died (EPIPE) would otherwise be an uncaught error that ends ChatHost; close says why.
+    this.#child.stdin.on("error", () => undefined);
     this.#child.stderr.on("data", (chunk: Buffer) => {
       this.#stderr = (this.#stderr + chunk.toString("utf8")).slice(-4000);
     });

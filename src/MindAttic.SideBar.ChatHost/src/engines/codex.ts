@@ -23,6 +23,12 @@ import { killTree } from "./killTree.js";
 /** The provider key a Codex chat carries (Core's Providers.Codex). */
 export const codexProvider = "Codex";
 
+/** <paramref name="arg"/> as one argument on a cmd.exe command line: in double quotes (its own doubled), so spaces and cmd's
+ * & | < > ^ ( ) stay literal. */
+export function cmdQuote(arg: string): string {
+  return `"${arg.replace(/"/g, '""')}"`;
+}
+
 /** Where the Codex exe is: MINDATTIC_CODEX_EXE, else `codex` on PATH. */
 export const codexExeEnvVar = "MINDATTIC_CODEX_EXE";
 
@@ -240,13 +246,21 @@ class CodexQuery implements ChatQuery {
     const dir = mkdtempSync(path.join(os.tmpdir(), "chathost-codex-"));
     try {
       const { text, images } = promptOf(message, dir);
-      const child = spawn(this.#exe, codexArgs({ thread: this.#thread, cwd: this.#cwd, model: this.#model, mode: this.#mode, images }), {
+      // On Windows `codex` is an npm .cmd shim, which only runs through cmd, so the shell stays; Node joins the args with bare
+      // spaces there, so each is quoted for cmd (bughunt M.ORCH-T5465): a cwd or temp path with a space split, and & or | ran.
+      const windows = process.platform === "win32";
+      const args = codexArgs({ thread: this.#thread, cwd: this.#cwd, model: this.#model, mode: this.#mode, images });
+      const child = spawn(windows ? cmdQuote(this.#exe) : this.#exe, windows ? args.map(cmdQuote) : args, {
         cwd: this.#cwd,
         env: this.#env,
         windowsHide: true,
-        shell: process.platform === "win32",
+        shell: windows,
+        // Its own process group off Windows, so killTree's kill(-pid) ends Codex's children too (bughunt M.ORCH-T5465).
+        detached: !windows,
       });
       this.#child = child;
+      // A child gone before it read the prompt breaks the pipe (EPIPE); unheard, that would end ChatHost. Its exit says why.
+      child.stdin.on("error", () => undefined);
       child.stdin.end(text);
       let stderr = "";
       child.stderr.on("data", (chunk: Buffer) => {

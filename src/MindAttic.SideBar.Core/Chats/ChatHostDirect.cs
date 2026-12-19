@@ -26,6 +26,7 @@ public static class ChatHostDirect
             if (!string.IsNullOrWhiteSpace(request.Title)) create["title"] = request.Title.Trim();
             if (request.AgentId is not null) create["agentId"] = request.AgentId;
             if (request.Provider is not null) create["provider"] = request.Provider;
+            if (request.Elevated) create["elevated"] = true;
             var chatId = (await call("chat.create", create).ConfigureAwait(false))?["chatId"]?.GetValue<string>()
                 ?? throw new InvalidOperationException("ChatHost opened no chat.");
             if (!string.IsNullOrWhiteSpace(request.Prompt))

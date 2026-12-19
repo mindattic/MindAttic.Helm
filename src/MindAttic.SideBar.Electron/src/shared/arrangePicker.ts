@@ -2,6 +2,8 @@
 // sidebar's Arrange square. It starts as one cell and grows outward toward the pointer, as a rich-text editor's table picker
 // does. Its sizes and channels live here, apart from Electron and React, so Main, the page and the tests share them.
 
+import type { SlideSide } from "./slide";
+
 /** A grid size: columns x rows. */
 export interface GridSize {
   readonly cols: number;
@@ -125,13 +127,15 @@ export const pickerAnchor = (
 ): Point => ({ x: content.x + square.x * zoom, y: content.y + (square.y + square.height + PICKER_GAP) * zoom });
 
 /**
- * The room the picker may take (M.ORCH-T5261): the work area's height, but the whole screen's width from its left edge, since
- * a pinned sidebar's strip is cut out of the work area (M.ORCH-T5246) and the picker opens over that strip.
+ * The room the picker may take (M.ORCH-T5261): the work area's height, but the whole screen's width from the sidebar's edge, since
+ * a pinned sidebar's strip is cut out of the work area (M.ORCH-T5246) and the picker opens over that strip. On the right
+ * (M.ORCH-T5301) that strip is at the right, so the room runs to the screen's right edge (bughunt M.ORCH-T5465: it ended at the
+ * work area's, left of the square, and the grid was capped at one column).
  */
-export const pickerRoom = (screenBounds: Rect, workArea: Rect): Rect => ({
-  x: screenBounds.x,
+export const pickerRoom = (screenBounds: Rect, workArea: Rect, side: SlideSide = "left"): Rect => ({
+  x: side === "right" ? workArea.x : screenBounds.x,
   y: workArea.y,
-  width: workArea.x + workArea.width - screenBounds.x,
+  width: side === "right" ? screenBounds.x + screenBounds.width - workArea.x : workArea.x + workArea.width - screenBounds.x,
   height: workArea.height,
 });
 

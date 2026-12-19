@@ -88,11 +88,17 @@ internal sealed class CliHostMirrorProbes : IMirrorProbes, IDisposable
         try
         {
             using var launch = Process.Start(psi) ?? throw new InvalidOperationException($"Couldn't start {exe}.");
-            var stdout = launch.StandardOutput.ReadToEndAsync(ct);
-            var stderr = launch.StandardError.ReadToEndAsync(ct);
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeout.CancelAfter(TimeSpan.FromSeconds(30));
-            await launch.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            // Not the request's token (bughunt M.ORCH-T5465): a client gone after --launch started its detached host left that host
+            // running unrecorded, so Reap never ended it. Once launched it is recorded, and Reap ends it in time.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var stdout = launch.StandardOutput.ReadToEndAsync(timeout.Token);
+            var stderr = launch.StandardError.ReadToEndAsync(timeout.Token);
+            try { await launch.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException)
+            {
+                try { launch.Kill(entireProcessTree: true); } catch (Exception kill) when (kill is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                throw;
+            }
             var output = await stdout.ConfigureAwait(false);
             var error = await stderr.ConfigureAwait(false);
             if (launch.ExitCode != 0 || ReadLaunch(output) is not { } launched || TermSessions.HostStartOf(launched.Pid) is not { } hostStart)

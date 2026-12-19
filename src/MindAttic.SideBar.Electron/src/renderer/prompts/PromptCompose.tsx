@@ -124,12 +124,15 @@ export function PromptCompose({ initialTargets = [] }: PromptComposeProps) {
           : undefined,
         sendToChats((params) => chatClient().send(params), chosen.chats, text, attachments),
       ]);
-      if (sentAnywhere(queued, chats)) {
+      // A failed queue call resolves undefined (bughunt M.ORCH-T5465): the terminals never got it, so the draft stays and it says so.
+      const queueFailed = chosen.terminals.length > 0 && queued === undefined;
+      if (!queueFailed && sentAnywhere(queued, chats)) {
         for (const image of images) URL.revokeObjectURL(image.url);
         setImages([]);
         setText("");
       }
-      setMessage(sendResultText(queued, chats));
+      const result = sendResultText(queued, chats);
+      setMessage(queueFailed ? `Not queued on the terminal CLIs: ${queue.error?.message ?? "the call failed"}. ${result}`.trim() : result);
     } catch (error: unknown) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
