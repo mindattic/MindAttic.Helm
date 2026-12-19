@@ -173,9 +173,14 @@ public sealed class MeshLinkHost : IAsyncDisposable
         await applying.WaitAsync(stop.Token).ConfigureAwait(false);
         try
         {
-            if (roster.Roster is not { } body || body.Version <= appliedVersion) return;
-            appliedVersion = body.Version;
+            if (roster.Roster is not { } body) return;
             var now = DateTimeOffset.UtcNow;
+            if (body.Version <= appliedVersion)
+            {
+                await RetireExpiredAsync(body, now).ConfigureAwait(false);
+                return;
+            }
+            appliedVersion = body.Version;
             var wanted = body.Members.Where(m => m.Has(RosterMember.Node) && m.NodeId != manager.Self.NodeId && !body.Refuses(m.NodeId, now))
                 .ToDictionary(m => m.NodeId, StringComparer.Ordinal);
             foreach (var gone in kept.Where(id => !wanted.ContainsKey(id)).ToList())
@@ -190,6 +195,25 @@ public sealed class MeshLinkHost : IAsyncDisposable
             log($"mesh links: roster v{body.Version}, keeping {kept.Count} peer link(s)");
         }
         finally { applying.Release(); }
+    }
+
+    /// <summary>
+    /// The same roster, a later time (M.ORCH-T5469): a rotated key whose grace has run out is refused now though no newer roster
+    /// came, so its link is closed and its node no longer kept or dialled. Off with <see cref="PeerLinkOptions.CloseRetiredKeys"/>,
+    /// which keeps it until the roster changes. The caller holds <see cref="applying"/>.
+    /// </summary>
+    private async Task RetireExpiredAsync(RosterBody body, DateTimeOffset now)
+    {
+        if (!manager.Options.CloseRetiredKeys) return;
+        var retired = kept.Where(id => body.Refuses(id, now)).ToList();
+        if (retired.Count == 0) return;
+        foreach (var id in retired)
+        {
+            kept.Remove(id);
+            await manager.ForgetAsync(id, "its key's grace ran out").ConfigureAwait(false);
+        }
+        await manager.CloseRefusedAsync().ConfigureAwait(false);
+        log($"mesh links: {retired.Count} peer key(s) past their rotation grace; their links closed, keeping {kept.Count}");
     }
 
     private async Task WatchRosterAsync(TimeSpan every)

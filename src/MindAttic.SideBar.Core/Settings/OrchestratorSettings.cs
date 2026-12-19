@@ -651,6 +651,11 @@ public sealed record OrchestratorSettings
     [MeshShared]
     public int MeshLinkDialRetryMaxMinutes { get; init; } = 10;
 
+    /// <summary>Whether a link on a rotated key is closed, and its node no longer dialled, once its grace ends with no newer roster
+    /// (M.ORCH-T5469); off keeps it until the roster changes.</summary>
+    [MeshShared]
+    public bool MeshCloseRetiredKeys { get; init; } = true;
+
     /// <summary>Seconds the direct and punched paths to a mesh peer get before the link falls back to the relay (M.ORCH-T3701).</summary>
     [MeshShared]
     public int MeshPunchTimeoutSeconds { get; init; } = 8;

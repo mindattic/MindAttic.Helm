@@ -691,6 +691,11 @@ public sealed class OrchestratorVaultSettings
     [SettingRange(1, 1440)]
     public int MeshLinkDialRetryMaxMinutes { get; set; } = 10;
 
+    /// <summary>Whether a mesh link on a rotated key is closed once its grace ends (M.ORCH-T5469).</summary>
+    [Setting("Close links on retired keys", Group = "Scheduler", Order = 11,
+        Help = "When a machine's key was rotated and the old key's grace period runs out, this machine closes any link still up on the old key and stops dialling it, without waiting for a new roster. Off keeps such a link until the roster changes.")]
+    public bool MeshCloseRetiredKeys { get; set; } = true;
+
     /// <summary>Seconds the direct and punched paths to a mesh peer get before the link falls back to the relay (M.ORCH-T3701).</summary>
     [Setting("Mesh hole-punch timeout (seconds)", Group = "Scheduler", Order = 11,
         Help = "Seconds a new link to another mesh machine tries its local, public and hole-punched addresses before it goes through the rendezvous's relay instead.")]
@@ -3074,6 +3079,7 @@ public sealed class OrchestratorVaultSettings
         MeshLinkRetryMaxSeconds = s.MeshLinkRetryMaxSeconds,
         MeshLinkDialRetryMinSeconds = s.MeshLinkDialRetryMinSeconds,
         MeshLinkDialRetryMaxMinutes = s.MeshLinkDialRetryMaxMinutes,
+        MeshCloseRetiredKeys = s.MeshCloseRetiredKeys,
         MeshPunchTimeoutSeconds = s.MeshPunchTimeoutSeconds,
         MeshDirectRetrySeconds = s.MeshDirectRetrySeconds,
         MeshPunchPort = s.MeshPunchPort,
@@ -3591,6 +3597,7 @@ public sealed class OrchestratorVaultSettings
         MeshLinkRetryMaxSeconds = MeshLinkRetryMaxSeconds,
         MeshLinkDialRetryMinSeconds = MeshLinkDialRetryMinSeconds,
         MeshLinkDialRetryMaxMinutes = MeshLinkDialRetryMaxMinutes,
+        MeshCloseRetiredKeys = MeshCloseRetiredKeys,
         MeshPunchTimeoutSeconds = MeshPunchTimeoutSeconds,
         MeshDirectRetrySeconds = MeshDirectRetrySeconds,
         MeshPunchPort = MeshPunchPort,

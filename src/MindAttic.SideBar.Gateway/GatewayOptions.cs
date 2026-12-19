@@ -99,6 +99,7 @@ internal sealed record GatewayOptions
     public int MeshLinkRetryMaxSeconds { get; init; } = 30;
     public int MeshLinkDialRetryMinSeconds { get; init; } = 8;
     public int MeshLinkDialRetryMaxMinutes { get; init; } = 10;
+    public bool MeshCloseRetiredKeys { get; init; } = true;
 
     /// <summary>The link options these make.</summary>
     public MindAttic.SideBar.Mesh.Transport.PeerLinkOptions MeshLinks => new(MeshQuicPort, TimeSpan.FromSeconds(MeshLinkIdleSeconds),
@@ -108,6 +109,7 @@ internal sealed record GatewayOptions
         ChannelWindow = MeshChannels.Window,
         DialRetryMin = TimeSpan.FromSeconds(MeshLinkDialRetryMinSeconds),
         DialRetryMax = TimeSpan.FromMinutes(Math.Max(MeshLinkDialRetryMaxMinutes, MeshLinkDialRetryMinSeconds / 60.0)),
+        CloseRetiredKeys = MeshCloseRetiredKeys,
     };
 
     /// <summary>The channel numbers of the link manager's registry (M.ORCH-T3796), the daemon's <c>MeshChannel*</c> settings.</summary>
@@ -282,6 +284,7 @@ internal sealed record GatewayOptions
                 case "--mesh-link-retry-min-ms" when int.TryParse(value, out var rn) && rn is >= 50 and <= 60000: o = o with { MeshLinkRetryMinMs = rn }; break;
                 case "--mesh-link-retry-max-seconds" when int.TryParse(value, out var rx) && rx is >= 1 and <= 3600: o = o with { MeshLinkRetryMaxSeconds = rx }; break;
                 case "--mesh-link-dial-retry-min-seconds" when int.TryParse(value, out var dn) && dn is >= 1 and <= 3600: o = o with { MeshLinkDialRetryMinSeconds = dn }; break;
+                case "--mesh-close-retired-keys" when value is "on" or "off": o = o with { MeshCloseRetiredKeys = value == "on" }; break;
                 case "--mesh-link-dial-retry-max-minutes" when int.TryParse(value, out var dx) && dx is >= 1 and <= 1440: o = o with { MeshLinkDialRetryMaxMinutes = dx }; break;
                 case "--mesh-channel-window-kb" when int.TryParse(value, out var cw) && cw is >= 16 and <= 16384: o = o with { MeshChannelWindowKb = cw }; break;
                 case "--mesh-channel-message-kb" when int.TryParse(value, out var cm) && cm is >= 64 and <= 65536: o = o with { MeshChannelMessageKb = cm }; break;

@@ -73,6 +73,10 @@ public sealed record PeerLinkOptions(int QuicPort, TimeSpan IdleTimeout, TimeSpa
     /// <summary>The longest wait between dials of a peer that keeps failing (M.ORCH-T5025).</summary>
     public TimeSpan DialRetryMax { get; init; } = RetryMax;
 
+    /// <summary>Whether a link on a rotated key is closed, and its node no longer dialled, once the key's grace ends with no newer
+    /// roster (M.ORCH-T5469).</summary>
+    public bool CloseRetiredKeys { get; init; } = true;
+
     public static PeerLinkOptions From(OrchestratorSettings s) => new(
         s.MeshQuicPort,
         TimeSpan.FromSeconds(s.MeshLinkIdleSeconds),
@@ -84,6 +88,7 @@ public sealed record PeerLinkOptions(int QuicPort, TimeSpan IdleTimeout, TimeSpa
         ChannelWindow = ChannelOptions.From(s).Window,
         DialRetryMin = TimeSpan.FromSeconds(s.MeshLinkDialRetryMinSeconds),
         DialRetryMax = TimeSpan.FromMinutes(Math.Max(s.MeshLinkDialRetryMaxMinutes, s.MeshLinkDialRetryMinSeconds / 60.0)),
+        CloseRetiredKeys = s.MeshCloseRetiredKeys,
     };
 
     public static PeerLinkOptions Default { get; } = From(new OrchestratorSettings());

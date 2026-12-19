@@ -200,7 +200,9 @@ how the owner recovers if an issuer is stolen and starts revoking others.
 **Rotate.** `orchestrator mesh rotate-key` makes a new key pair, asks an issuer over the existing link for a
 certificate for it (the request is signed with the old key, which proves continuity), and the issuer publishes a roster
 with the new NodeId added and the old one marked `rotated`, valid for `MeshRotateGraceHours` (24) so open links drain,
-then revoked. The machine name stays the same; no re-join.
+then revoked. The machine name stays the same; no re-join. Once the grace runs out each node closes a link still up on the
+old key and stops dialling its NodeId on its next roster pass, without waiting for a newer roster (M.ORCH-T5469);
+`MeshCloseRetiredKeys` off keeps such a link until the roster changes.
 
 Revoking a lost laptop becomes: `orchestrator mesh revoke <laptop>` on any issuer, plus dropping its SQL login as
 today. No Tailscale console step.
@@ -382,6 +384,12 @@ processes' replicas take them in. The daemon passes `MeshUiPeerBatchRows` (500) 
 digest goes again on every live ui-sync channel marked `ask`, and the peer answers with the rows it lacks and its own
 digest, so two nodes that move to a new epoch one after the other (each ignoring the other's digest until it gets there)
 still catch up.
+
+**Sending never blocks reading (M.ORCH-T5468).** A session's receive loop only queues what it answers; one writer per
+ui-sync channel sends the queue in order, gossip from other threads included. Both carriers grant credit only as the peer
+reads, so two nodes answering each other's digest inline with more than a window each unread waited on each other for
+good. A row or edit too big for one channel message on its own (`MeshChannelMessageKb`) isn't sent to peers; it is logged
+once and still travels through the shared database. A write that fails ends the channel, and the link opens a new one.
 
 **Which process runs what (M.ORCH-T4097).** The ui-sync channel and `PeerReplicaSync` run only in the Gateway; UiHost, the WPF
 dashboard and the daemon open no mesh link. Each of those three keeps its own `MeshUiReplica` under a `MeshUiFollower`
@@ -648,7 +656,7 @@ still needs a gateway URL on its `mesh_members` row, since the peer remote each 
 Every number here is a Vault setting (ORCH-LAW-5); defaults in brackets: `MeshNodeCertDays` (90),
 `MeshJoinCodeMinutes` (10), `MeshJoinCodeAttempts` (5), `MeshRotateGraceHours` (24), `MeshRendezvousPort` (7446),
 `MeshQuicPort` (7445), `MeshLinkIdleSeconds` (30), `MeshLinkKeepAliveSeconds` (10), `MeshLinkHandshakeSeconds` (10),
-`MeshLinkRetryMinMs` (500), `MeshLinkRetryMaxSeconds` (30), `MeshLinkDialRetryMinSeconds` (8), `MeshLinkDialRetryMaxMinutes` (10), `MeshPunchTimeoutSeconds` (8), `MeshDirectRetrySeconds` (60), `MeshPunchPort` (7448), `MeshPunchProbeMs` (200), `MeshLanAnnounceSeconds` (5), `MeshLanDiscovery` (on),
+`MeshLinkRetryMinMs` (500), `MeshLinkRetryMaxSeconds` (30), `MeshLinkDialRetryMinSeconds` (8), `MeshLinkDialRetryMaxMinutes` (10), `MeshCloseRetiredKeys` (on), `MeshPunchTimeoutSeconds` (8), `MeshDirectRetrySeconds` (60), `MeshPunchPort` (7448), `MeshPunchProbeMs` (200), `MeshLanAnnounceSeconds` (5), `MeshLanDiscovery` (on),
 `MeshRelayMbpsPerNode` (20), `MeshRelayGbPerDay` (50), `MeshTransportMinProtocol` (1), plus `mesh.transport`
 (`tailscale`), `replica.sync` (`both`) and the rendezvous address.
 
