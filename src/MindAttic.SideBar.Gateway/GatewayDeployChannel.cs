@@ -51,9 +51,18 @@ internal static class GatewayDeployChannel
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(timeout);
         try { await process.WaitForExitAsync(limit.Token); }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
-            log($"deploy: node update ran past {timeout.TotalMinutes:0} minutes; its log is in the Setup temp folder");
+            // Timed out or the deploy was cancelled (its link dropped): the install is ended here (M.ORCH-T5467, owner's call), or
+            // the sender's retry or ssh fallback would run a second one beside it.
+            try { process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            if (cancel.IsCancellationRequested)
+            {
+                log("deploy: cancelled; node update was ended");
+                throw;
+            }
+            log($"deploy: node update ran past {timeout.TotalMinutes:0} minutes and was ended; its log is in the Setup temp folder");
             return -1;
         }
         return process.ExitCode;
